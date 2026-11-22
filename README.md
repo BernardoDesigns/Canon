@@ -50,7 +50,10 @@ The full plan is in [docs/PLAN.md](docs/PLAN.md).
 | `evals/` | Frozen question sets and committed eval runs |
 | `engine/` | Ingest, compile, lint, index, retrieve, respond, eval |
 | `demo/` | Pre-generated answers for the hosted read-only demo |
-| `docs/` | The plan and design notes |
+| `docs/` | The plan, the demo data answer key and design notes |
+| `config/` | Tenant list |
+| `tests/` | Repo checks: release notes, eval set validity |
+| `tools/` | One-off helpers, such as building the demo PDFs |
 
 ## License
 

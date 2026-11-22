@@ -173,9 +173,9 @@ Planted on purpose, so every surface has something real to show:
 
 ### Phase 0: prep (this week, before Atelier)
 - [x] Create the GitHub repo: `BernardoDesigns/canon`, private until the 1.0.0 launch, MIT, versioned per `RELEASING.md`
-- [ ] Write `CLAUDE.md` schema v1
-- [ ] Write the demo data for both tenants, with all six plants
-- [ ] Write `questions.yaml` for each tenant: about 25 questions each, including the plants
+- [x] Write `CLAUDE.md` schema v1
+- [x] Write the demo data for both tenants, with all six plants (answer key in `docs/demo-data.md`)
+- [x] Write `questions.yaml` for each tenant: 26 questions each, including the plants, validated by `tests/evals/check.py`
 - [ ] Anthropic Console: create an API key for the project, set a monthly spend limit
 
 ### Phase 1: engine (days 1–3, plain Claude Code, not /build)

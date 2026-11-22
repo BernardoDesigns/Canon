@@ -1,0 +1,10 @@
+# Demo tenants. Both companies are fictional and every document under raw/ was written for this repo.
+tenants:
+  - id: halden-goods
+    name: Halden Goods
+    kind: public policy brain
+    description: Online home goods retailer. Customer-facing terms, returns, shipping, privacy, warranty, community and brand voice, plus one internal staff policy.
+  - id: brightwater-labs
+    name: Brightwater Labs
+    kind: internal team brain
+    description: 40-person SaaS company. Employee handbook, time off, security, incident runbook and a public product FAQ.

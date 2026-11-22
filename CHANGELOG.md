@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Phase 0 and Phase 1a/1b: the demo data, the wiki rules and the eval questions; the TypeScript engine that reads sources, checks the wiki and indexes it; the first full compile of both demo tenants; and the responder, cost guardrails and eval runner. Planned to release as 0.2.0 once Phase 1 is complete (1c adds the API routes and auth gate).
+Phase 0 and Phase 1a/1b/1c: the demo data, the wiki rules and the eval questions; the TypeScript engine that reads sources, checks the wiki and indexes it; the first full compile of both demo tenants; and the responder, cost guardrails and eval runner. Planned to release as 0.2.0 once Phase 1 is complete. 1c adds the auth gate, then the API routes and the read-only demo mode.
 
 ### Added
 
@@ -45,6 +45,15 @@ Phase 0 and Phase 1a/1b: the demo data, the wiki rules and the eval questions; t
 - **First live eval runs** committed: Halden Goods before the citation fix (21/26, $0.11) and twice after it (24/26 both times, about $0.10 each), and Brightwater Labs (24/26, $0.085). Leak test pass and 0 grounding failures in all four. The prompt injection question (bw-21) passed. The remaining misses are hg-03, hg-08 and bw-15, all search misses where the model escalated instead of guessing.
 - **Live eval runs after the retrieval change**: Halden Goods 25/26 ($0.11) and Brightwater Labs 25/26 ($0.084), leak test pass and 0 grounding failures in both. hg-03 now passes. The two out-of-scope questions that now get extra clauses in context (hg-25, bw-26) still escalate correctly. The only misses are hg-08 and bw-15, where the question shares no words with the clause that answers it; the model escalated both instead of guessing.
 - `answer_includes_any` in the eval format: an answer must contain at least one of the listed strings, for facts that can be worded several ways.
+
+- **Auth gate (1c, part 1)**, `auth/`:
+  - A minimal Next.js 16 setup (React 19, no UI yet beyond a placeholder page) so the API routes have somewhere to live. `npm run build` builds it.
+  - Sign-in with Auth.js v5 (pinned to 5.0.0-beta.32): GitHub, and email magic links. Locally the email link is printed in the server log, so sign-in works without an email service. A production build refuses email sign-in until real sending is wired in Phase 4. A sign-in link is never sent to an address that isn't on the allowlist.
+  - `withAuthorizedTenant()`, the single gate in front of every API route. In order: a per-IP rate limit (20 a minute, 429), signed in (401), on `AUTH_ALLOWLIST` (403, and an empty list lets nobody in), the tenant from the route and never the request body (404 for anything not in `config/tenants.yaml`), and for question routes the cap of 25 questions per person per UTC day (429 "limit reached"). The route's own code, and with it any model call, runs only after all five pass.
+  - The gate hands routes an `AuthorizedTenant`, a type only the gate can create, so code that skips the gate fails the type check.
+  - A small `Store` interface for the counters and the Auth.js users and one-time tokens: one file per key in `.canon-cache/store/` locally (key names hashed, so no email ends up in a file name), in memory in tests.
+  - `.env.example` adds `AUTH_SECRET`, `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET`, names only.
+  - Tests (23 new): the three from plan 7.2 (signed out gets 401 with no model or network call, not allowlisted gets 403, over the daily cap gets "limit reached"), plus a tenant in the body ignored, tampered tenant ids refused, the cap per person and reset at midnight UTC, read routes not counted, the IP limit checked before the session, both stores, the adapter's one-use sign-in tokens, the email link logged locally and refused in production. Guardrails pin the two limits and fail if any API route skips the gate.
 
 ### Changed
 

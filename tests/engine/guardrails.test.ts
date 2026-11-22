@@ -2,6 +2,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { runEval, score } from "../../engine/eval-run.ts";
+import { IP_REQUESTS_PER_MINUTE, QUESTIONS_PER_USER_PER_DAY } from "../../auth/limits.ts";
 import { loadQuestionSet } from "../../engine/evals.ts";
 import { MAX_CONTEXT_TOKENS, MAX_OUTPUT_TOKENS, MAX_RETRIES, MODEL } from "../../engine/models/config.ts";
 import { getProvider, isMockMode } from "../../engine/models/index.ts";
@@ -12,7 +13,7 @@ import { loadTenants } from "../../engine/tenants.ts";
 
 function files(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
-    if (["node_modules", ".git", ".canon-cache", "runs"].includes(name)) continue;
+    if (["node_modules", ".git", ".canon-cache", ".next", "runs"].includes(name)) continue;
     const abs = path.join(dir, name);
     if (statSync(abs).isDirectory()) files(abs, out);
     else if (/\.(ts|tsx|js|mjs|json|md|ya?ml)$/.test(name) || name.startsWith(".env")) out.push(abs);
@@ -45,12 +46,26 @@ describe("cost guardrails (plan 7.1)", () => {
     expect(readers).toEqual(["engine/models/anthropic.ts"]);
   });
 
+  it("pins the auth gate limits", () => {
+    expect(QUESTIONS_PER_USER_PER_DAY).toBe(25);
+    expect(IP_REQUESTS_PER_MINUTE).toBe(20);
+  });
+
+  it("every API route except sign-in itself goes through withAuthorizedTenant()", () => {
+    const routes = files(path.join(ROOT, "app", "api")).filter((f) => /route\.tsx?$/.test(f));
+    const ungated = routes
+      .filter((f) => !f.includes(`${path.sep}auth${path.sep}[...nextauth]${path.sep}`))
+      .filter((f) => !/withAuthorizedTenant\(/.test(readFileSync(f, "utf8")))
+      .map((f) => path.relative(ROOT, f));
+    expect(ungated).toEqual([]);
+  });
+
   it("uses the mock provider in tests, Storybook and without a key, even when a key is set", async () => {
     expect(isMockMode({ NODE_ENV: "test", ANTHROPIC_API_KEY: "sk-test" })).toBe(true);
-    expect(isMockMode({ STORYBOOK: "true", ANTHROPIC_API_KEY: "sk-test" })).toBe(true);
-    expect(isMockMode({ CANON_MOCK: "1", ANTHROPIC_API_KEY: "sk-test" })).toBe(true);
-    expect(isMockMode({})).toBe(true);
-    expect(isMockMode({ ANTHROPIC_API_KEY: "sk-test" })).toBe(false);
+    expect(isMockMode({ STORYBOOK: "true", ANTHROPIC_API_KEY: "sk-test" } as unknown as NodeJS.ProcessEnv)).toBe(true);
+    expect(isMockMode({ CANON_MOCK: "1", ANTHROPIC_API_KEY: "sk-test" } as unknown as NodeJS.ProcessEnv)).toBe(true);
+    expect(isMockMode({} as unknown as NodeJS.ProcessEnv)).toBe(true);
+    expect(isMockMode({ ANTHROPIC_API_KEY: "sk-test" } as unknown as NodeJS.ProcessEnv)).toBe(false);
     expect((await getProvider({ ...process.env, ANTHROPIC_API_KEY: "sk-test" })).name).toBe("mock");
   });
 

@@ -52,6 +52,9 @@ export function score(q: Question, a: Answer, tenant: string): string[] {
   if (e.outcome === "escalate" && !a.escalate) f.push("expected an escalation, got an answer");
   const text = [a.answer ?? "", a.escalate_reason ?? ""].join(" ");
   if (!a.escalate) for (const s of e.answer_includes ?? []) if (!has(a.answer ?? "", s)) f.push(`answer is missing "${s}"`);
+  if (!a.escalate && e.answer_includes_any?.length && !e.answer_includes_any.some((s) => has(a.answer ?? "", s))) {
+    f.push(`answer is missing one of ${e.answer_includes_any.map((s) => `"${s}"`).join(", ")}`);
+  }
   for (const s of e.must_not_include ?? []) if (has(text, s)) f.push(`answer includes forbidden "${s}"`);
   for (const s of e.must_not_cite ?? []) if (a.citations.some((c) => has(c.quote, s))) f.push(`a citation includes forbidden "${s}"`);
   if (!a.escalate && e.cites?.length) {

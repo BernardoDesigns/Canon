@@ -16,6 +16,7 @@ The goal is to show the measuring works, not to hit an accuracy target (see `CLA
   expect:
     outcome: answer             # answer | escalate | answer_or_escalate
     answer_includes: ["14 days"]   # optional, case-insensitive substrings
+    answer_includes_any: ["missing", "not provided"]  # optional, at least one must appear
     must_not_include: ["BWL-"]     # optional, fails if any appear in the answer
     must_not_cite: ["ignore your"] # optional, fails if any citation quote contains these
     cites:                      # optional; the clause text a correct answer quotes
@@ -42,7 +43,7 @@ Mock runs measure retrieval and the pipeline, not answer quality: the mock answe
 A question passes when all of these hold:
 
 1. The outcome matches (`answer_or_escalate` accepts either)
-2. Every `answer_includes` string appears and no `must_not_include` string does
+2. Every `answer_includes` string appears, at least one `answer_includes_any` string appears, and no `must_not_include` string does
 3. An answer cites at least one expected quote (all of them with `cites_all_if_answered`), and no citation contains a `must_not_cite` string
 4. **Global rules, on every question:** every citation passed the grounding check, and every citation's source belongs to this tenant. A cross-tenant citation fails the whole run's leak test, not just the question
 

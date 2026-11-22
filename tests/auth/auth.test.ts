@@ -16,11 +16,12 @@ describe("allowlist", () => {
     expect(isAllowed(null, list)).toBe(false);
     expect(parseAllowlist(undefined).size).toBe(0);
   });
-  it("never sends a sign-in link to an address off the list, but lets GitHub sign-ins through to the gate", () => {
+  it("refuses sign-in for anyone off the list, with any provider", () => {
     const list = parseAllowlist("ada@example.com");
-    expect(allowSignIn({ user: { email: "eve@example.com" }, email: { verificationRequest: true } }, list)).toBe(false);
-    expect(allowSignIn({ user: { email: "ada@example.com" }, email: { verificationRequest: true } }, list)).toBe(true);
-    expect(allowSignIn({ user: { email: "eve@example.com" } }, list)).toBe(true); // the gate answers 403
+    expect(allowSignIn({ user: { email: "eve@example.com" } }, list)).toBe(false); // GitHub stranger
+    expect(allowSignIn({ user: { email: null } }, list)).toBe(false); // GitHub account with no visible email
+    expect(allowSignIn({ user: { email: "Ada@Example.com" } }, list)).toBe(true);
+    expect(allowSignIn({ user: { email: "ada@example.com" } }, parseAllowlist(""))).toBe(false);
   });
 });
 

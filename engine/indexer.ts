@@ -36,8 +36,8 @@ const HEADINGS: Record<string, string> = {
   conflict: "Conflicts",
 };
 
-/** Builds wiki/<tenant>/index.md and .canon-cache/index/<tenant>.json from the pages on disk. */
-export async function buildIndex(tenant: string, root = ROOT, now = new Date()): Promise<TenantIndex> {
+/** Builds the tenant index in memory from the pages on disk. Writes nothing. */
+export async function readIndex(tenant: string, root = ROOT, now = new Date()): Promise<TenantIndex> {
   const { pages } = await loadWiki(tenant, root);
   const ids = new Set(pages.map((p) => p.id));
   const index: TenantIndex = {
@@ -70,7 +70,12 @@ export async function buildIndex(tenant: string, root = ROOT, now = new Date()):
     }),
     edges: pages.flatMap((p) => p.links.filter((l) => ids.has(l) && l !== p.id).map((to) => ({ from: p.id, to }))),
   };
+  return index;
+}
 
+/** Builds wiki/<tenant>/index.md and .canon-cache/index/<tenant>.json from the pages on disk. */
+export async function buildIndex(tenant: string, root = ROOT, now = new Date()): Promise<TenantIndex> {
+  const index = await readIndex(tenant, root, now);
   const lines = [
     `# ${tenant} index`,
     "",

@@ -55,7 +55,7 @@ describe("cost guardrails (plan 7.1)", () => {
     const routes = files(path.join(ROOT, "app", "api")).filter((f) => /route\.tsx?$/.test(f));
     const ungated = routes
       .filter((f) => !f.includes(`${path.sep}auth${path.sep}[...nextauth]${path.sep}`))
-      .filter((f) => !/withAuthorizedTenant\(/.test(readFileSync(f, "utf8")))
+      .filter((f) => !/withAuthorizedTenant(<[^>()]*>)?\(/.test(readFileSync(f, "utf8"))) // allows a type parameter, nothing else
       .map((f) => path.relative(ROOT, f));
     expect(ungated).toEqual([]);
   });

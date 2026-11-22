@@ -8,10 +8,11 @@ export function isAllowed(email: string | null | undefined, allowlist: Set<strin
 }
 
 /**
- * Auth.js signIn callback rule. The allowlist is enforced in the gate (403); the one
- * thing refused here is sending a sign-in link to an address that isn't on the list,
- * so the email form can't be used to mail strangers.
+ * Auth.js signIn callback rule: only allowlisted people can sign in, with any provider.
+ * Auth.js runs this before it creates a user record, so strangers never get one in the
+ * store, and it runs before an email link is sent, so the email form can't mail them
+ * either. The gate's 403 stays as the second wall.
  */
-export function allowSignIn(args: { user: { email?: string | null }; email?: { verificationRequest?: boolean } }, allowlist: Set<string>): boolean {
-  return args.email?.verificationRequest ? isAllowed(args.user.email, allowlist) : true;
+export function allowSignIn(args: { user: { email?: string | null } }, allowlist: Set<string>): boolean {
+  return isAllowed(args.user.email, allowlist);
 }

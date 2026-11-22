@@ -11,15 +11,15 @@ export const store = fileStore();
  * Auth.js (v5): GitHub and email sign-in, JWT sessions. AUTH_SECRET, AUTH_GITHUB_ID
  * and AUTH_GITHUB_SECRET are read by Auth.js from the server environment.
  *
- * The allowlist is enforced in the gate (403), not here, with one exception:
- * a sign-in link is never sent to an address that isn't on the list, so the
- * email form can't be used to send mail to strangers.
+ * Only allowlisted people can sign in (see allowSignIn), and the gate checks the
+ * allowlist again on every request (403), so removing someone from the list locks
+ * them out even if they still hold a session.
  */
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: storeAdapter(store),
   session: { strategy: "jwt" },
   providers: [GitHub, emailProvider()],
   callbacks: {
-    signIn: ({ user, email }) => allowSignIn({ user, email }, parseAllowlist(process.env.AUTH_ALLOWLIST)),
+    signIn: ({ user }) => allowSignIn({ user }, parseAllowlist(process.env.AUTH_ALLOWLIST)),
   },
 });

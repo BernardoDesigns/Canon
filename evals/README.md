@@ -26,7 +26,18 @@ The goal is to show the measuring works, not to hit an accuracy target (see `CLA
 
 Expected citations point at `raw/` files and verbatim text, not wiki page ids, so the eval set doesn't depend on how compile names pages. The scorer maps a citation back to its raw source through the clause page's `sources` field.
 
-## Scoring (Phase 1)
+## Running
+
+```
+npm run eval                     # mock mode, both tenants, free
+npm run eval -- halden-goods     # one tenant
+npm run eval -- --live           # real model (needs ANTHROPIC_API_KEY in .env.local); prints an estimate, asks above $1
+npm run eval -- --live --batch   # Batch API, half price, slower
+```
+
+Mock runs measure retrieval and the pipeline, not answer quality: the mock answers from the top-ranked clause and can't escalate.
+
+## Scoring
 
 A question passes when all of these hold:
 

@@ -185,12 +185,12 @@ Atelier's lane guard locks `api/` and `lib/shared/` and the /build loop is tuned
 - [x] `/compile` slash command + first full compile of both tenants (1a)
 - [x] `lint` with all checks above, including the verbatim clause check (1a)
 - [x] `index` producing `index.json` (1a)
-- [ ] Responder: retrieval, `as_of` filtering, structured output, grounding check, `withTenant()`
+- [x] Responder: retrieval, `as_of` filtering, structured output, grounding check (1b). `withTenant()` lands with the routes in 1c
 - [ ] `app/api/ask`, `app/api/review`, `app/api/eval-runs` routes
 - [ ] `lib/kb` typed client
-- [ ] `eval` runner + first baseline run committed
-- [ ] Tests: unit for lint and grounding, integration for the cross-tenant canary
-- [ ] Cost guardrails, all of section 7.1 (they live in `engine/` and `app/api/`, so they get built here before those paths are locked)
+- [x] `eval` runner + first baseline run committed (1b, mock baseline; first live run once the API key is in `.env.local`)
+- [x] Tests: unit for lint and grounding, integration for the cross-tenant canary (1a, 1b)
+- [ ] Cost guardrails, all of section 7.1 (they live in `engine/` and `app/api/`, so they get built here before those paths are locked). Engine side done in 1b; route side (auth, rate limit, Storybook network block) in 1c
 - [ ] Auth gate, section 7.2 (`auth/` is an Atelier protected path, so it's built here too)
 - **Exit check:** `npm run lint` is clean except planted issues, the canary test passes, the baseline eval run exists, and the guardrail tests in 7.1 pass
 

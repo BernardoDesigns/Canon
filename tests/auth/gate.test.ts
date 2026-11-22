@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { makeGate, type GateUser } from "../../auth/gate.ts";
+import { makeGate, type GateDeps, type GateUser } from "../../auth/gate.ts";
 import { IP_REQUESTS_PER_MINUTE, QUESTIONS_PER_USER_PER_DAY } from "../../auth/limits.ts";
 import { memoryStore } from "../../auth/store.ts";
 import { parseAllowlist } from "../../auth/allowlist.ts";
@@ -7,14 +7,19 @@ import { parseAllowlist } from "../../auth/allowlist.ts";
 const ALLOWED = "ada@example.com";
 let clock = Date.parse("2026-11-22T12:00:00Z");
 
-function setup(user: GateUser | null, allow = ALLOWED) {
+function setup(user: GateUser | null, allow = ALLOWED, extra: Partial<GateDeps> = {}) {
   const store = memoryStore(() => clock);
-  const gate = makeGate({ session: async () => user, store, allowlist: () => parseAllowlist(allow), now: () => clock });
+  const gate = makeGate({
+    session: async () => user, store, allowlist: () => parseAllowlist(allow), now: () => clock,
+    reviewers: () => parseAllowlist(ALLOWED), hosted: () => false, demoMode: () => null, ...extra,
+  });
   // Stands in for a route that would create a model provider: if it runs, the gate let the request through.
   const handler = vi.fn(async (_req: Request, ctx: { tenant: { id: string }; user: GateUser }) => Response.json({ tenant: ctx.tenant.id, user: ctx.user.email }));
-  const ask = gate(handler, { question: true });
+  const demo = vi.fn(async (_req: Request, ctx: { tenant: { id: string } }) => Response.json({ replay: ctx.tenant.id }));
+  const ask = gate(handler, { question: true, demo });
   const read = gate(handler);
-  return { handler, ask, read };
+  const write = gate(handler, { reviewWrite: true });
+  return { handler, demo, ask, read, write };
 }
 const req = (ip = "203.0.113.7", body?: unknown) =>
   new Request("http://localhost/api/halden-goods/ask", { method: "POST", headers: { "x-forwarded-for": ip, "content-type": "application/json" }, body: JSON.stringify(body ?? { question: "q" }) });
@@ -111,3 +116,73 @@ describe("the gate, further", () => {
     expect(handler).not.toHaveBeenCalled();
   });
 });
+
+describe("review writes are owner-only and local-only", () => {
+  const BO = "bo@example.com"; // on the allowlist, not a reviewer
+  const both = `${ALLOWED},${BO}`;
+
+  it("a reviewer on a local copy can write", async () => {
+    const { write, handler } = setup({ email: ALLOWED }, both);
+    expect((await write(req(), route())).status).toBe(200);
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+  it("allowlisted but not on AUTH_REVIEWERS: 403 not_reviewer, and reading stays open", async () => {
+    const { write, read, handler } = setup({ email: BO }, both);
+    const res = await write(req(), route());
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ state: "not_reviewer" });
+    expect(handler).not.toHaveBeenCalled();
+    expect((await read(req("203.0.113.9"), route())).status).toBe(200);
+  });
+  it("an empty AUTH_REVIEWERS lets nobody write", async () => {
+    const { write } = setup({ email: ALLOWED }, both, { reviewers: () => parseAllowlist("") });
+    expect(await (await write(req(), route())).json()).toMatchObject({ state: "not_reviewer" });
+  });
+  it("on a hosted deployment even a reviewer is refused, with the local-only message", async () => {
+    const { write, read, handler } = setup({ email: ALLOWED }, both, { hosted: () => true });
+    const res = await write(req(), route());
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ state: "review_local_only", error: expect.stringMatching(/^Review is local-only in v1/) });
+    expect(handler).not.toHaveBeenCalled();
+    expect((await read(req("203.0.113.9"), route())).status).toBe(200); // reading decisions still works there
+  });
+  it("signed out still gets 401 first", async () => {
+    const { write } = setup(null, both, { hosted: () => true });
+    expect((await write(req(), route())).status).toBe(401);
+  });
+});
+
+describe("read-only demo mode", () => {
+  const demoMode = () => "readonly" as const;
+
+  it("serves the demo handler to everyone, signed out included, and never the real handler", async () => {
+    const { ask, handler, demo } = setup(null, ALLOWED, { demoMode });
+    const res = await ask(req(), route());
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ replay: "halden-goods" });
+    expect(demo).toHaveBeenCalledTimes(1);
+    expect(handler).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+  it("doesn't count replays toward the daily question cap", async () => {
+    const { ask } = setup({ email: ALLOWED }, ALLOWED, { demoMode });
+    for (let i = 0; i < QUESTIONS_PER_USER_PER_DAY + 5; i++) expect((await ask(req(`198.51.100.${i}`), route())).status).toBe(200);
+  });
+  it("still checks the tenant and the IP limit", async () => {
+    const { ask, demo } = setup(null, ALLOWED, { demoMode });
+    expect((await ask(req(), route("../brightwater-labs"))).status).toBe(404);
+    for (let i = 0; i < IP_REQUESTS_PER_MINUTE; i++) await ask(req("192.0.2.50"), route());
+    expect((await ask(req("192.0.2.50"), route())).status).toBe(429);
+    expect(demo).toHaveBeenCalledTimes(IP_REQUESTS_PER_MINUTE);
+  });
+  it("refuses review writes, even from a reviewer, with a demo message", async () => {
+    const { write, handler } = setup({ email: ALLOWED }, ALLOWED, { demoMode });
+    expect(await (await write(req(), route())).json()).toMatchObject({ state: "demo_readonly" });
+    expect(handler).not.toHaveBeenCalled();
+  });
+  it("routes without a demo handler keep the normal sign-in gate", async () => {
+    const { read } = setup(null, ALLOWED, { demoMode });
+    expect((await read(req(), route())).status).toBe(401);
+  });
+});
+

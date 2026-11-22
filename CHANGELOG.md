@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Phase 0 and Phase 1a/1b/1c: the demo data, the wiki rules and the eval questions; the TypeScript engine that reads sources, checks the wiki and indexes it; the first full compile of both demo tenants; and the responder, cost guardrails and eval runner. Planned to release as 0.2.0 once Phase 1 is complete. 1c adds the auth gate, then the API routes and the read-only demo mode.
+Phase 0 and Phase 1a/1b/1c: the demo data, the wiki rules and the eval questions; the TypeScript engine that reads sources, checks the wiki and indexes it; the first full compile of both demo tenants; and the responder, cost guardrails and eval runner. Planned to release as 0.2.0 now that Phase 1 is complete: 1c adds the auth gate, the API routes and the read-only demo mode.
 
 ### Added
 
@@ -62,6 +62,13 @@ Phase 0 and Phase 1a/1b/1c: the demo data, the wiki rules and the eval questions
   - `lib/kb/server.ts`: the typed reader the app uses on the server (index, pages, clauses in force, ask, decisions, eval runs). Every function takes the gate's `AuthorizedTenant`, so a type check fails on code that skips the gate. `lib/kb/client.ts`: a typed browser client for the routes, with the tenant in the URL only.
   - `readIndex()` in the engine builds a tenant's index in memory, so reading it from the app never rewrites `index.md`.
   - Tests (21 new): the real route files against a throwaway repo. All routes give 401 signed out and 403 off the allowlist with no model provider created and nothing written. Ask answers from the route's tenant (a tenant in the body is ignored) and respects as-of dates. Review appends only, keeps earlier lines, takes the reviewer from the session even if the body names someone else, refuses targets in another tenant, and leaves `wiki/` and `raw/` byte for byte unchanged. Eval runs never reach another tenant's files or walk out of the folder. The browser client's paths, escaping and error states.
+
+- **Read-only demo and owner-only review (1c, part 3)**:
+  - `DEMO_MODE=readonly` serves the public replay demo. Everyone, signed in or not, gets recorded answers on the ask route, and nothing in that path can create a model provider. A question outside the replay set gets a plain escalation with a few suggested questions. Answers are matched within the route's tenant and, when given, the as-of date. Eval runs are public; reading review decisions still needs sign-in; review writes are refused. An unclear `DEMO_MODE` value stops the server instead of picking a mode.
+  - `npm run demo:build` writes `demo/responses.json` from each tenant's latest live eval run (52 answers, 26 per tenant). It refuses to build from a run that failed the leak test, an answer that wasn't grounded, an answer citing another tenant, or a tenant with no live run, and reads the file back to confirm the write landed.
+  - Review writes are owner-only: `AUTH_REVIEWERS` lists who can record decisions (empty means nobody), and anyone else gets 403 even when on `AUTH_ALLOWLIST`. On any hosted deployment (Vercel, or any production server) review writes are refused with "Review is local-only in v1", reviewers included. Reading decisions stays open to allowlisted users.
+  - `.env.example` adds `AUTH_REVIEWERS`.
+  - Tests (30 new): the gate and the real routes for all three review cases (allowlisted non-reviewer refused, empty list refuses everyone, hosted refuses the owner) plus reading still open; demo replay with no session, no model provider, no network and no file written; misses, other tenants and other as-of dates never replayed; demo writes refused; the builder's refusals; the committed replay covering every eval question with no cross-tenant or forbidden text.
 
 ### Changed
 

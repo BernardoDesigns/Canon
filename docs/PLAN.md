@@ -117,7 +117,7 @@ Tags inside page text, from Ramm: `[Inference]` for conclusions, `[Unverified]` 
 ### 3.4 How a question gets answered (the responder)
 
 1. Server resolves the tenant from the session or route, never from the request body. One helper, `withTenant()`, wraps every read path.
-2. Retrieve: lexical search (MiniSearch over the tenant's pages and clauses) + index.md, giving the top candidate clauses and policies. No embeddings in v1, so there's no second API to pay for. Local embeddings arrive in v2.
+2. Retrieve: lexical search (MiniSearch over the tenant's pages and clauses) + index.md, giving the top candidate clauses and policies. When the top clause matches under a third of the question's words, the best-matching policy (searched as a whole document) has its in-force clauses pulled in too, inside the same caps. No embeddings in v1, so there's no second API to pay for. Local embeddings arrive in v2.
 3. Filter by `as_of` date: only clauses in force on the question's date, so "what was the return window in January?" works.
 4. Claude answers with a **structured contract**:
 
@@ -309,6 +309,7 @@ Settled questions, newest first. Open ones stay at the bottom.
 
 | Date | Question | Decision |
 |---|---|---|
+| 2026-11-22 | Improve retrieval now, or wait for local embeddings in v2? | Now, in a small way: when search is weak, pull in the rest of the best-matching policy, inside the existing caps. Questions that share no words with their clause wait for v2 embeddings |
 | 2026-11-22 | Does the responder use the Halden brand voice doc for tone? | No. v1 answers stay plain and neutral. Brand voice is a source in `raw/` only. Tone is a v2 idea |
 | 2026-11-22 | Does Approve in the review console write to `wiki/` or only to `review/`? | Only to `review/<tenant>/decisions.jsonl`. Compile and the app read decisions from there, one writer per layer. Writing straight into the wiki is parked for v2 |
 | 2026-11-22 | Design system for the app | shadcn/ui, as a project-specific copy Bernardo can tune tokens in without touching his design system pipeline |

@@ -1,0 +1,12 @@
+# Compile log: halden-goods
+
+Append-only. One entry per operation.
+
+## 2026-11-22 · compile · first full compile
+
+- Raw files compiled (9): `raw/halden-goods/2026-01-15/returns-policy.md`, `raw/halden-goods/2026-11-20/returns-policy.md`, `raw/halden-goods/2026-11-20/terms-of-service.md`, `raw/halden-goods/2026-11-20/shipping.html`, `raw/halden-goods/2026-11-20/privacy-policy.pdf`, `raw/halden-goods/2026-11-20/warranty.md`, `raw/halden-goods/2026-11-20/community-guidelines.md`, `raw/halden-goods/2026-11-20/brand-voice.md`, `raw/halden-goods/2026-11-20/staff-time-off.md`
+- Pages created: 9 sources, 9 policies, 38 clauses, 1 conflict, 1 topic
+- Clause versions: [[halden-goods/clauses/returns-window@v1]] superseded by [[halden-goods/clauses/returns-window@v2]] (30 to 14 days, effective 2026-03-01)
+- Conflicts opened: [[halden-goods/conflicts/refund-timing]]
+- Flags: none
+- Lint: 0 errors, 1 warning (open conflict, expected)

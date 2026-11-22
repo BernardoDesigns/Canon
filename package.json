@@ -1,0 +1,32 @@
+{
+  "name": "canon",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Compile documents into a versioned, cited knowledge base that people and AI responders can trust.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "ingest": "tsx engine/cli.ts ingest",
+    "lint": "tsx engine/cli.ts lint",
+    "index": "tsx engine/cli.ts index",
+    "check:evals": "tsx engine/cli.ts check-evals",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "gray-matter": "4.0.3",
+    "mammoth": "1.13.0",
+    "node-html-parser": "9.0.7",
+    "unpdf": "1.9.1",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "5.1.1"
+  }
+}

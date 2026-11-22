@@ -42,4 +42,4 @@ Both tenants are fictional. Every file under `raw/` was written for this repo, s
 - Halden's v2 returns policy keeps the 30-day window for orders delivered before March 1, 2026. That's a transition rule, so "as of" alone isn't enough: delivery date matters too. Good for showing why the answer quotes the clause instead of computing.
 - Halden's ToS says refunds go to "the original payment method", matching the returns policy. Not a conflict, on purpose, so the conflict check has a near-miss to get right.
 - Brightwater's handbook says specific policies "take precedence over this summary". A hint a human reviewer can use when resolving future conflicts.
-- Halden's brand voice doc is a style source, not a policy. Whether the responder should use it for tone is open question 1 in `docs/PLAN.md`.
+- Halden's brand voice doc is a style source, not a policy. It is a source only: v1 answers stay neutral (decisions log in `docs/PLAN.md`).

@@ -1,0 +1,144 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { ROOT } from "./paths.ts";
+import { sourceText } from "./raw.ts";
+import { normalize } from "./text.ts";
+import { PAGE_TYPES, STATUSES, TYPE_DIR, baseId, linksIn, loadWiki, type Page, type PageType } from "./wiki.ts";
+
+export type Level = "error" | "warning";
+export interface Finding {
+  level: Level;
+  rule: string;
+  page: string; // page id or root file
+  message: string;
+}
+
+const COMMON = ["id", "type", "tenant", "title", "sources", "status", "updated"];
+const REQUIRED: Record<PageType, string[]> = {
+  source: ["raw_path", "format", "drop_date", "flags"],
+  policy: ["area", "clauses"],
+  clause: ["policy", "version", "effective_from", "effective_to", "supersedes"],
+  topic: ["related"],
+  conflict: ["between", "resolution"],
+};
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function dayBefore(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+export async function lintTenant(tenant: string, root = ROOT): Promise<Finding[]> {
+  const findings: Finding[] = [];
+  const add = (level: Level, rule: string, page: string, message: string) => findings.push({ level, rule, page, message });
+  const { pages, rootFiles } = await loadWiki(tenant, root);
+  const byId = new Map(pages.map((p) => [p.id, p]));
+
+  for (const f of ["index.md", "log.md", "open-questions.md"]) {
+    if (!(f in rootFiles)) add("error", "missing-root-file", f, `wiki/${tenant}/${f} is missing`);
+  }
+
+  // Frontmatter shape
+  for (const p of pages) {
+    const type = p.data.type as PageType;
+    if (!PAGE_TYPES.includes(type)) {
+      add("error", "bad-type", p.id, `type "${String(p.data.type)}" is not one of ${PAGE_TYPES.join(", ")}`);
+      continue;
+    }
+    for (const field of [...COMMON, ...REQUIRED[type]]) {
+      if (!(field in p.data)) add("error", "missing-field", p.id, `missing required field "${field}"`);
+    }
+    if (p.data.id !== p.id) add("error", "id-mismatch", p.id, `frontmatter id "${String(p.data.id)}" doesn't match the file path`);
+    if (p.data.tenant !== tenant) add("error", "tenant-mismatch", p.id, `tenant "${String(p.data.tenant)}" in a ${tenant} page`);
+    if (!p.id.startsWith(`${tenant}/${TYPE_DIR[type]}/`)) add("error", "wrong-folder", p.id, `${type} pages live in ${TYPE_DIR[type]}/`);
+    if (!STATUSES.includes(p.data.status as (typeof STATUSES)[number])) add("error", "bad-status", p.id, `status "${String(p.data.status)}" is not valid`);
+    if ("review" in p.data) add("error", "review-in-frontmatter", p.id, "review state lives in review/, never in frontmatter");
+    if (!Array.isArray(p.data.sources)) add("error", "bad-sources", p.id, "sources must be a list");
+  }
+
+  // Sources exist and belong to this tenant
+  for (const p of pages) {
+    const sources = Array.isArray(p.data.sources) ? (p.data.sources as unknown[]).map(String) : [];
+    if (p.data.type === "source" && p.data.raw_path && !sources.includes(String(p.data.raw_path))) {
+      add("error", "bad-sources", p.id, "a source page must list its raw_path in sources");
+    }
+    for (const s of sources) {
+      const file = s.split("#")[0]!;
+      if (!file.startsWith(`raw/${tenant}/`)) add("error", "cross-tenant-source", p.id, `source ${s} is outside raw/${tenant}/`);
+      else if (!existsSync(path.join(root, file))) add("error", "missing-source", p.id, `source ${file} does not exist`);
+    }
+  }
+
+  // Links: broken, cross-tenant, orphans
+  const inbound = new Map<string, number>(pages.map((p) => [p.id, 0]));
+  const rootLinks = (name: string) => linksIn(rootFiles[name] ?? "");
+  for (const [name, links] of [["open-questions.md", rootLinks("open-questions.md")], ["log.md", rootLinks("log.md")]] as const) {
+    for (const l of links) if (inbound.has(l)) inbound.set(l, inbound.get(l)! + 1);
+    for (const l of links) if (!byId.has(l)) add("error", "broken-link", name, `[[${l}]] does not exist`);
+  }
+  for (const p of pages) {
+    for (const l of p.links) {
+      if (!l.startsWith(`${tenant}/`)) add("error", "cross-tenant-link", p.id, `[[${l}]] points outside ${tenant}`);
+      else if (!byId.has(l)) add("error", "broken-link", p.id, `[[${l}]] does not exist`);
+      else if (l !== p.id) inbound.set(l, inbound.get(l)! + 1);
+    }
+  }
+  for (const [id, n] of inbound) if (n === 0) add("error", "orphan", id, "no page links here (index.md doesn't count)");
+  for (const l of rootLinks("index.md")) if (!byId.has(l)) add("error", "broken-link", "index.md", `[[${l}]] does not exist`);
+  const indexed = new Set(rootLinks("index.md"));
+  for (const p of pages) if (!indexed.has(p.id)) add("error", "not-indexed", p.id, "missing from index.md (run npm run index)");
+
+  // Clauses: quote present and verbatim, versions consistent
+  const clauses = pages.filter((p) => p.data.type === "clause");
+  for (const c of clauses) {
+    if (!c.quote) {
+      add("error", "missing-quote", c.id, "clause body must start with a > quote block");
+      continue;
+    }
+    if (!c.summary) add("error", "missing-summary", c.id, "clause needs a plain language summary after the quote");
+    const sources = Array.isArray(c.data.sources) ? (c.data.sources as unknown[]).map(String) : [];
+    let found = false;
+    for (const s of sources) {
+      const file = s.split("#")[0]!;
+      if (!file.startsWith(`raw/${tenant}/`) || !existsSync(path.join(root, file))) continue;
+      if ((await sourceText(file, root)).includes(normalize(c.quote))) found = true;
+    }
+    if (!found) add("error", "quote-not-verbatim", c.id, "quote not found verbatim in any of its sources");
+    for (const field of ["effective_from"]) {
+      if (!DATE.test(String(c.data[field]))) add("error", "bad-date", c.id, `${field} must be YYYY-MM-DD`);
+    }
+    if (c.data.effective_to !== null && !DATE.test(String(c.data.effective_to))) add("error", "bad-date", c.id, "effective_to must be YYYY-MM-DD or null");
+    if (!/@v\d+$/.test(c.id)) add("error", "clause-version-id", c.id, "clause ids end in @v<version>");
+    else if (Number(c.id.split("@v")[1]) !== Number(c.data.version)) add("error", "clause-version-id", c.id, "version field doesn't match the id suffix");
+    if (c.data.policy && byId.get(String(c.data.policy))?.data.type !== "policy") add("error", "bad-policy", c.id, "policy must point at a policy page");
+  }
+  const families = new Map<string, Page[]>();
+  for (const c of clauses) families.set(baseId(c.id), [...(families.get(baseId(c.id)) ?? []), c]);
+  for (const [base, versions] of families) {
+    const active = versions.filter((v) => v.data.status === "active");
+    if (active.length > 1) add("error", "double-active", base, `${active.length} active versions: ${active.map((v) => v.id).join(", ")}`);
+    const sorted = [...versions].sort((a, b) => Number(a.data.version) - Number(b.data.version));
+    for (let i = 1; i < sorted.length; i++) {
+      const prev = sorted[i - 1]!;
+      const cur = sorted[i]!;
+      if (cur.data.supersedes !== prev.id) add("error", "version-chain", cur.id, `supersedes should be ${prev.id}`);
+      if (prev.data.effective_to !== dayBefore(String(cur.data.effective_from))) {
+        add("error", "overlapping-dates", prev.id, `effective_to should be ${dayBefore(String(cur.data.effective_from))}, the day before ${cur.id} takes effect`);
+      }
+      if (prev.data.status !== "superseded") add("error", "version-chain", prev.id, "an older version must be superseded");
+    }
+  }
+
+  // Warnings a human should see
+  for (const p of pages) {
+    if (p.data.type === "conflict" && p.data.resolution === "open") add("warning", "open-conflict", p.id, "unresolved: review needed");
+    if (p.data.type === "source") {
+      for (const flag of (Array.isArray(p.data.flags) ? p.data.flags : []) as string[]) {
+        add("warning", `flag:${flag}`, p.id, `source flagged ${flag}`);
+      }
+    }
+  }
+  return findings;
+}

@@ -37,4 +37,4 @@ A question passes when all of these hold:
 
 ## Checking the eval set itself
 
-`python3 tests/evals/check.py` confirms every expected quote exists verbatim in its raw source (after whitespace normalization), every source path exists and belongs to the question's tenant, and ids are unique. It needs PyYAML and, for PDFs, `pdftotext` (poppler). Run it whenever `raw/` or a question set changes. The engine will take this over in Phase 1.
+`npm run check:evals` confirms every expected quote exists verbatim in its raw source (after normalization), every source path exists and belongs to the question's tenant, and ids are unique. `npm test` runs it too, and also checks that every expected quote is covered by a compiled clause from the same source.

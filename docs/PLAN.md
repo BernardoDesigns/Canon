@@ -175,15 +175,16 @@ Planted on purpose, so every surface has something real to show:
 - [x] Create the GitHub repo: `BernardoDesigns/canon`, private until the 1.0.0 launch, MIT, versioned per `RELEASING.md`
 - [x] Write `CLAUDE.md` schema v1
 - [x] Write the demo data for both tenants, with all six plants (answer key in `docs/demo-data.md`)
-- [x] Write `questions.yaml` for each tenant: 26 questions each, including the plants, validated by `tests/evals/check.py`
+- [x] Write `questions.yaml` for each tenant: 26 questions each, including the plants, validated by `npm run check:evals`
 - [ ] Anthropic Console: create an API key for the project, set a monthly spend limit
 
 ### Phase 1: engine (days 1–3, plain Claude Code, not /build)
+Shipped as three pull requests: **1a** ingest, compile, lint, index · **1b** responder, cost guardrails, eval runner · **1c** API routes, `lib/kb`, auth gate.
 Atelier's lane guard locks `api/` and `lib/shared/` and the /build loop is tuned for UI, so the engine gets built first and then protected.
-- [ ] `ingest` with PDF/HTML/MD/DOCX extraction
-- [ ] `/compile` slash command + first full compile of both tenants
-- [ ] `lint` with all checks above, including the verbatim clause check
-- [ ] `index` producing `index.json`
+- [x] `ingest` with PDF/HTML/MD/DOCX extraction (1a)
+- [x] `/compile` slash command + first full compile of both tenants (1a)
+- [x] `lint` with all checks above, including the verbatim clause check (1a)
+- [x] `index` producing `index.json` (1a)
 - [ ] Responder: retrieval, `as_of` filtering, structured output, grounding check, `withTenant()`
 - [ ] `app/api/ask`, `app/api/review`, `app/api/eval-runs` routes
 - [ ] `lib/kb` typed client
@@ -301,11 +302,21 @@ Every guardrail gets a test, so "it can't overspend" is checked the same way gro
 | Atelier diffs run long on dense screens | Tickets already split (S5/S6, S7/S8). Builder proposes splits past 400 lines |
 | Scope creep into a real product | v1 has no auth, no uploads UI, no multi-user. Tenants are folders |
 
-## 9. Open questions
+## 9. Decisions log
 
-- Is the Halden brand voice doc part of the policy brain or a separate "voice" layer the responder uses for tone? Owner: Bernardo
-- Should the review console write directly to `wiki/` on approve, or only to `review/` with compile picking it up? Recommendation: `review/` only, keeping one writer per layer. Owner: Bernardo
-- Does Atelier need a host design system beyond stock shadcn (tokens, a type scale) before S1? Owner: Bernardo
+Settled questions, newest first. Open ones stay at the bottom.
+
+| Date | Question | Decision |
+|---|---|---|
+| 2026-11-22 | Does the responder use the Halden brand voice doc for tone? | No. v1 answers stay plain and neutral. Brand voice is a source in `raw/` only. Tone is a v2 idea |
+| 2026-11-22 | Does Approve in the review console write to `wiki/` or only to `review/`? | Only to `review/<tenant>/decisions.jsonl`. Compile and the app read decisions from there, one writer per layer. Writing straight into the wiki is parked for v2 |
+| 2026-11-22 | Design system for the app | shadcn/ui, as a project-specific copy Bernardo can tune tokens in without touching his design system pipeline |
+| 2026-11-22 | Release for Phase 0 | Ships together with the engine as 0.2.0 |
+| 2026-11-22 | Repo name and license | `BernardoDesigns/canon`, private until 1.0.0, MIT |
+
+### Still open
+
+- None right now.
 
 ---
 

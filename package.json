@@ -13,12 +13,15 @@
     "lint": "tsx engine/cli.ts lint",
     "index": "tsx engine/cli.ts index",
     "check:evals": "tsx engine/cli.ts check-evals",
+    "eval": "tsx --env-file-if-exists=.env.local engine/cli.ts eval",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.12.0",
     "gray-matter": "4.0.3",
     "mammoth": "1.13.0",
+    "minisearch": "7.2.0",
     "node-html-parser": "9.0.7",
     "unpdf": "1.9.1",
     "yaml": "2.9.1"

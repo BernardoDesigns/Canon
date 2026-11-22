@@ -48,12 +48,28 @@ The full plan is in [docs/PLAN.md](docs/PLAN.md).
 | `wiki/` | The compiled knowledge base, one folder per tenant |
 | `review/` | Human decisions, append-only |
 | `evals/` | Frozen question sets and committed eval runs |
-| `engine/` | Ingest, compile, lint, index, retrieve, respond, eval |
+| `engine/` | TypeScript engine: ingest, lint, index, retrieve, respond, eval |
+| `.claude/commands/` | The `/compile` command for Claude Code |
 | `demo/` | Pre-generated answers for the hosted read-only demo |
 | `docs/` | The plan, the demo data answer key and design notes |
 | `config/` | Tenant list |
 | `tests/` | Repo checks: release notes, eval set validity |
 | `tools/` | One-off helpers, such as building the demo PDFs |
+
+## Running it
+
+Needs Node 22 or later.
+
+```
+npm install
+npm run ingest        # extract text from every raw source
+npm run index         # rebuild each wiki's index
+npm run lint          # check the wiki against the schema
+npm run eval          # score both question sets (mock mode, free)
+npm test              # the full test suite
+```
+
+Compiling new sources happens in Claude Code with `/compile <tenant>`. Live answers need `ANTHROPIC_API_KEY` in `.env.local` (see `.env.example`); without it everything runs in mock mode and costs nothing.
 
 ## License
 

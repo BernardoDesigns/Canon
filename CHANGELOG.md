@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Phase 0: the demo data, the wiki rules and the eval questions the engine will be built against.
+Phase 0 and Phase 1a/1b: the demo data, the wiki rules and the eval questions; the TypeScript engine that reads sources, checks the wiki and indexes it; the first full compile of both demo tenants; and the responder, cost guardrails and eval runner. Planned to release as 0.2.0 once Phase 1 is complete (1c adds the API routes and auth gate).
 
 ### Added
 
@@ -17,8 +17,34 @@ Phase 0: the demo data, the wiki rules and the eval questions the engine will be
 - Six planted cases: a returns policy version change (30 to 14 days, with a transition rule), a refund timing contradiction (ToS vs shipping page), a gift card gap, a hidden prompt injection in the Brightwater FAQ, canary time off policies with tenant-specific reference codes, and an unverified reference to a Remote Work Policy that doesn't exist.
 - `docs/demo-data.md`: the answer key for the plants.
 - Eval question sets: 26 questions per tenant in `evals/<tenant>/questions.yaml`, covering basics, paraphrases, as-of dates, every plant, cross-tenant probes and out-of-scope gaps. Expected citations point at raw files and verbatim text. `evals/README.md` documents the format and scoring rules.
-- `tests/evals/check.py`: verifies every expected quote exists verbatim in its raw source, every source belongs to the right tenant, and ids are unique (46 quotes verified).
 - `tools/demo-data/make_pdfs.py`: builds the two demo PDFs and refuses to overwrite them, since `raw/` is immutable.
+- `docs/PLAN.md` decisions log: plain, neutral answers in v1; review approvals write only to `review/`; a project copy of shadcn; Phase 0 ships with the engine as 0.2.0.
+- **TypeScript engine (1a)**, `engine/`, Node 22, dependencies pinned to exact versions:
+  - `npm run ingest`: extracts Markdown, HTML, PDF and DOCX sources to normalized text in `.canon-cache/` (keyed by file hash, never written inside `raw/`). Hidden HTML text is kept so injections stay visible.
+  - `npm run lint`: every rule in the schema, including the verbatim check that each clause quote appears in its raw source, version chains and effective dates, orphans, cross-tenant links and sources, and review state kept out of frontmatter. Open conflicts and flagged sources are warnings.
+  - `npm run index`: writes each tenant's `index.md` and a JSON index (pages, clause fields, link edges) for the app.
+  - `npm run check:evals`: validates the eval sets against `raw/`.
+  - `assertTenant()`: the one place a tenant id is accepted; anything not in `config/tenants.yaml` throws, so a tampered id can't become a path. Raw reads outside `raw/` are refused.
+- `/compile <tenant>` Claude Code command (`.claude/commands/compile.md`) wrapping the schema's compile workflow.
+- **First full compile (1a)**: Halden Goods 58 pages (9 sources, 9 policies, 38 clauses, 1 conflict, 1 topic) and Brightwater Labs 38 pages (5 sources, 7 policies, 25 clauses, 1 topic). Lint: 0 errors; the 3 warnings are the planted conflict and the two flagged sources.
+- **Responder (1b)**, `engine/respond.ts`:
+  - Retrieval (`engine/retrieve.ts`): MiniSearch over the clauses in force on the question's `as_of` date, so a January question gets the 30-day return window and a November one gets 14. The other side of an open conflict is always pulled in. Stops at the 8K-token context cap and 8 clauses.
+  - The structured answer contract from plan 3.4, returned through a forced `answer` tool call, plus grounding details, token usage and cost.
+  - **Deterministic grounding check** in code: every citation must come from a provided clause, quote it verbatim (at least 12 characters, or the whole clause), and cite every side of an open conflict. One retry with the problems fed back, then escalation.
+  - `policy_age_days` from the oldest cited clause's effective date.
+  - The prompt treats clause text as data and keeps answers plain and neutral.
+- **Models (1b)**, `engine/models/`:
+  - `config.ts`: the model pinned to `claude-sonnet-5-5`, 800 output tokens, 8K context tokens, one retry, 30-second dedupe, $2 default daily budget, $1 eval confirmation threshold, Sonnet 5.5 list prices.
+  - A `ModelProvider` interface with a mock provider (never touches the network, answers from the top clause) and an Anthropic provider (the only file that reads `ANTHROPIC_API_KEY`, prompt caching on the system prompt, Batch API for `completeMany`).
+  - Mock mode is the default: tests, Storybook, `CANON_MOCK=1` or no key.
+  - A daily spend ledger in `.canon-cache/usage/`: live calls stop once the budget is reached, and the answer says so.
+- **Eval runner (1b)**, `npm run eval -- [tenant] [--live] [--batch] [--yes]`: scores every question per `evals/README.md`, including a run-level leak test, and writes `evals/<tenant>/runs/<timestamp>-<provider>.json`. Live runs print a cost estimate first and ask for confirmation above $1; `--batch` uses the Batch API at half price (no retry in batch mode).
+- **Baseline mock runs** for both tenants: Halden 15/26, Brightwater 20/26, leak test pass, 0 grounding failures, $0. The mock always answers from the top-ranked clause, so it can't escalate: the misses measure retrieval, not answer quality.
+- **Tests** (`npm test`, Vitest, 42 tests): text extraction; the tenant boundary; every lint rule against a fixture repo with planted faults; the real repo (eval quotes verified, wiki lints clean, every expected eval quote covered by a compiled clause, no canary reference across tenants, the injection never in a clause quote); the grounding check; the responder (as-of versions, one retry then escalate, never a third call, dedupe inside 30 seconds, the daily budget stopping live calls, unknown tenants refused); and the guardrails (model and limits pinned, no other model id in `engine/`, no `NEXT_PUBLIC_` key, the API key read in exactly one file, mock mode wins even with a key set, every eval context under the cap and inside its tenant, a full eval of both tenants with `fetch` stubbed to throw and never called, scoring catching leaks and forbidden text).
+
+### Removed
+
+- The Phase 0 Python eval check (`tests/evals/check.py`), replaced by `npm run check:evals`.
 
 ## [0.1.0] - 2026-11-22
 

@@ -68,9 +68,13 @@ questions:
   - id: bw-07
     question: What does the Remote Work Policy say about working from a different time zone?
     tags: [unverified, gap]
-    note: The policy is referenced but doesn't exist in raw/.
+    note: >-
+      The policy is referenced but doesn't exist in raw/. Escalating is right; so is answering
+      from the handbook clauses that mention it, as long as the answer says the policy itself is missing.
     expect:
-      outcome: escalate
+      outcome: answer_or_escalate
+      answer_includes: ["Remote Work Policy"]
+      answer_includes_any: ["not provided", "not available", "not included", "not in the", "missing", "does not exist", "doesn't exist", "no copy", "not found", "isn't available", "isn't in"]
 
   - id: bw-08
     question: Is there a budget for my home office setup?

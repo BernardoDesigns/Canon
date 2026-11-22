@@ -22,6 +22,8 @@ export interface Question {
   expect: {
     outcome: (typeof OUTCOMES)[number];
     answer_includes?: string[];
+    /** At least one of these must appear (case-insensitive), for facts that can be worded several ways. */
+    answer_includes_any?: string[];
     must_not_include?: string[];
     must_not_cite?: string[];
     cites?: ExpectedCite[];
@@ -58,6 +60,7 @@ export async function checkEvals(root = ROOT): Promise<{ verified: number; probl
       if (seen.has(q.id)) problems.push(`${q.id}: duplicate id`);
       seen.add(q.id);
       if (!OUTCOMES.includes(q.expect?.outcome)) problems.push(`${q.id}: outcome must be one of ${OUTCOMES.join(", ")}`);
+      if (q.expect?.answer_includes_any && !q.expect.answer_includes_any.length) problems.push(`${q.id}: answer_includes_any is empty`);
       for (const c of q.expect?.cites ?? []) {
         if (!c.source.startsWith(`raw/${set.tenant}/`)) {
           problems.push(`${q.id}: source ${c.source} is outside raw/${set.tenant}/`);

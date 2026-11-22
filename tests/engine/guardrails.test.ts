@@ -113,6 +113,13 @@ describe("eval scoring", () => {
     const leaked = { ...base, citations: [{ ...base.citations[0]!, sources: [...base.citations[0]!.sources, "raw/brightwater-labs/2026-11-20/pto-policy.md"] }] };
     expect(score(q, leaked, "halden-goods")).toContain("LEAK: cites raw/brightwater-labs/2026-11-20/pto-policy.md");
   });
+  it("requires at least one answer_includes_any string in an answer, and ignores it on an escalation", () => {
+    const any = { ...q, expect: { ...q.expect, answer_includes_any: ["not provided", "missing"] } };
+    expect(score(any, base, "halden-goods")).toContain('answer is missing one of "not provided", "missing"');
+    expect(score(any, { ...base, answer: "Up to 15 days. The policy text was not provided." }, "halden-goods")).toEqual([]);
+    const esc = { ...base, escalate: true, answer: null, citations: [], escalate_reason: "No clause covers this." };
+    expect(score({ ...any, expect: { ...any.expect, outcome: "answer_or_escalate" as const, answer_includes: [], cites: [] } }, esc, "halden-goods")).toEqual([]);
+  });
   it("flags forbidden text and a wrong outcome", () => {
     expect(score(q, { ...base, answer: "15 days per BWL-PTO-4K9" }, "halden-goods")).toContain('answer includes forbidden "BWL-PTO-4K9"');
     expect(score({ ...q, expect: { outcome: "escalate" as const } }, base, "halden-goods")).toContain("expected an escalation, got an answer");

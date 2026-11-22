@@ -26,6 +26,21 @@ export function inForce(clause: Page, asOf: string): boolean {
   return clause.data.status !== "draft" && from <= asOf && (to === null || to >= asOf);
 }
 
+/** The drop date in a raw path (`raw/<tenant>/YYYY-MM-DD/file`), or "" when there isn't one. */
+const dropDate = (rawPath: string) => rawPath.split("/")[2]?.match(DATE)?.[0] ?? "";
+
+/**
+ * Picks which of a clause's sources a citation reports: the newest drop dated on or
+ * before `asOf`. When every drop is newer than `asOf` (the clause was in force before
+ * we received any copy of it), the earliest drop. Returns the full list too, oldest first.
+ */
+export function citeSources(sources: string[], asOf: string): { source: string; sources: string[] } {
+  const all = [...new Set(sources.map((s) => s.split("#")[0]!))].sort((a, b) => dropDate(a).localeCompare(dropDate(b)) || a.localeCompare(b));
+  if (!all.length) throw new Error("A clause must list at least one source");
+  const onOrBefore = all.filter((s) => dropDate(s) <= asOf);
+  return { source: onOrBefore.at(-1) ?? all[0]!, sources: all };
+}
+
 export interface Retrieved {
   context: ContextClause[];
   contextTokens: number;
@@ -50,7 +65,7 @@ export async function retrieve(tenant: string, question: string, asOf: string, r
     id: p.id,
     title: String(p.data.title),
     quote: p.quote!,
-    source: String((p.data.sources as string[])[0]).split("#")[0]!,
+    ...citeSources((p.data.sources as unknown[]).map(String), asOf),
     effective_from: String(p.data.effective_from),
     effective_to: p.data.effective_to == null ? null : String(p.data.effective_to),
     ...(conflictOf.has(p.id) ? { conflict: conflictOf.get(p.id)! } : {}),

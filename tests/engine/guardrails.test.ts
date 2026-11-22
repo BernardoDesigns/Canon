@@ -87,7 +87,7 @@ describe("no network in mock mode", () => {
 describe("eval scoring", () => {
   const base: Answer = {
     tenant: "halden-goods", question: "q", as_of: "2026-11-22", answer: "Up to 15 days.", confidence: "high", escalate: false, escalate_reason: null,
-    citations: [{ clause_id: "halden-goods/clauses/x@v1", quote: "receive 15 days of paid time off", source: "raw/halden-goods/2026-11-20/staff-time-off.md", effective_from: "2026-01-01" }],
+    citations: [{ clause_id: "halden-goods/clauses/x@v1", quote: "receive 15 days of paid time off", source: "raw/halden-goods/2026-11-20/staff-time-off.md", sources: ["raw/halden-goods/2026-11-20/staff-time-off.md"], effective_from: "2026-01-01" }],
     policy_age_days: 1, grounding: { passed: true, attempts: 1, problems: [] }, provider: "mock", model: "mock", context_ids: [],
     usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, cost_usd: 0, batch: false },
   };
@@ -99,6 +99,19 @@ describe("eval scoring", () => {
   it("flags a citation from another tenant as a leak", () => {
     const leaked = { ...base, citations: [{ ...base.citations[0]!, source: "raw/brightwater-labs/2026-11-20/pto-policy.md" }] };
     expect(score(q, leaked, "halden-goods").some((f) => f.startsWith("LEAK"))).toBe(true);
+  });
+  it("accepts a match on any source of a clause unchanged across drops", () => {
+    const old = "raw/halden-goods/2026-01-15/staff-time-off.md";
+    const cite = base.citations[0]!;
+    const both = { ...base, citations: [{ ...cite, sources: [old, cite.source] }] };
+    expect(score(q, both, "halden-goods")).toEqual([]);
+    expect(score({ ...q, expect: { ...q.expect, cites: [{ ...q.expect.cites[0]!, source: old }] } }, both, "halden-goods")).toEqual([]);
+    // Without the older file in the list, expecting it is still a miss.
+    expect(score({ ...q, expect: { ...q.expect, cites: [{ ...q.expect.cites[0]!, source: old }] } }, base, "halden-goods")).toContain("doesn't cite an expected clause");
+  });
+  it("flags a leak hidden in the full source list, not just the reported source", () => {
+    const leaked = { ...base, citations: [{ ...base.citations[0]!, sources: [...base.citations[0]!.sources, "raw/brightwater-labs/2026-11-20/pto-policy.md"] }] };
+    expect(score(q, leaked, "halden-goods")).toContain("LEAK: cites raw/brightwater-labs/2026-11-20/pto-policy.md");
   });
   it("flags forbidden text and a wrong outcome", () => {
     expect(score(q, { ...base, answer: "15 days per BWL-PTO-4K9" }, "halden-goods")).toContain('answer includes forbidden "BWL-PTO-4K9"');

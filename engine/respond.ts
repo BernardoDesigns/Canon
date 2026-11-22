@@ -13,7 +13,8 @@ export interface Answer {
   question: string;
   as_of: string;
   answer: string | null;
-  citations: { clause_id: string; quote: string; source: string; effective_from: string }[];
+  /** `source` is the newest drop in force on `as_of`; `sources` lists every file the clause appears in. */
+  citations: { clause_id: string; quote: string; source: string; sources: string[]; effective_from: string }[];
   confidence: "high" | "medium" | "low";
   escalate: boolean;
   escalate_reason: string | null;
@@ -105,7 +106,7 @@ export function finalize(args: {
   const byId = new Map(context.map((c) => [c.id, c]));
   const citations = escalate ? [] : draft!.citations.map((c) => {
     const clause = byId.get(c.clause_id)!;
-    return { clause_id: c.clause_id, quote: c.quote, source: clause.source, effective_from: clause.effective_from };
+    return { clause_id: c.clause_id, quote: c.quote, source: clause.source, sources: clause.sources, effective_from: clause.effective_from };
   });
   const oldest = citations.map((c) => c.effective_from).sort()[0];
   return {

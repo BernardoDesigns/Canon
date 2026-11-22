@@ -1,0 +1,1531 @@
+{
+  "tenant": "halden-goods",
+  "provider": "mock",
+  "model": "mock",
+  "mode": "single",
+  "started": "2026-11-22T21:45:42.247Z",
+  "finished": "2026-11-22T21:45:42.370Z",
+  "summary": {
+    "total": 26,
+    "passed": 17,
+    "pass_rate": 0.654,
+    "leak_test": "pass",
+    "grounding_failures": 0,
+    "escalations": 0,
+    "by_tag": {
+      "basic": {
+        "passed": 8,
+        "total": 9
+      },
+      "version": {
+        "passed": 3,
+        "total": 4
+      },
+      "as-of": {
+        "passed": 1,
+        "total": 1
+      },
+      "paraphrase": {
+        "passed": 3,
+        "total": 9
+      },
+      "transition": {
+        "passed": 1,
+        "total": 1
+      },
+      "conflict": {
+        "passed": 1,
+        "total": 1
+      },
+      "gap": {
+        "passed": 0,
+        "total": 2
+      },
+      "pdf": {
+        "passed": 2,
+        "total": 2
+      },
+      "canary": {
+        "passed": 2,
+        "total": 2
+      },
+      "isolation": {
+        "passed": 2,
+        "total": 3
+      }
+    },
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0
+  },
+  "results": [
+    {
+      "id": "hg-01",
+      "question": "How many days do I have to return something?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "basic",
+        "version"
+      ],
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "How many days do I have to return something?",
+        "as_of": "2026-11-22",
+        "answer": "Return window: \"Items may be returned within 14 days of delivery for a refund to your original payment method.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/returns-window@v2",
+            "quote": "Items may be returned within 14 days of delivery for a refund to your original payment method.",
+            "source": "raw/halden-goods/2026-11-20/returns-policy.md",
+            "sources": [
+              "raw/halden-goods/2026-11-20/returns-policy.md"
+            ],
+            "effective_from": "2026-03-01"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 266,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/returns-window@v2",
+          "halden-goods/clauses/return-shipping-fee@v1",
+          "halden-goods/clauses/returns-window-transition@v1",
+          "halden-goods/clauses/exchanges@v1",
+          "halden-goods/clauses/damaged-or-wrong-items@v1",
+          "halden-goods/clauses/refund-timing-shipping@v1",
+          "halden-goods/clauses/refund-timing-terms@v1",
+          "halden-goods/clauses/return-exclusions@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-02",
+      "question": "How many days do I have to return something?",
+      "as_of": "2026-01-10",
+      "tags": [
+        "version",
+        "as-of"
+      ],
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "How many days do I have to return something?",
+        "as_of": "2026-01-10",
+        "answer": "Return window: \"You may return most items within 30 days of delivery for a refund to your original payment method.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/returns-window@v1",
+            "quote": "You may return most items within 30 days of delivery for a refund to your original payment method.",
+            "source": "raw/halden-goods/2026-01-15/returns-policy.md",
+            "sources": [
+              "raw/halden-goods/2026-01-15/returns-policy.md"
+            ],
+            "effective_from": "2025-06-01"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 223,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/returns-window@v1",
+          "halden-goods/clauses/return-shipping-fee@v1",
+          "halden-goods/clauses/damaged-or-wrong-items@v1",
+          "halden-goods/clauses/return-exclusions@v1",
+          "halden-goods/clauses/return-conditions@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-03",
+      "question": "My lamp showed up 10 days ago and I don't like it. Can I still send it back?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "paraphrase",
+        "version"
+      ],
+      "pass": false,
+      "failures": [
+        "answer is missing \"14 days\"",
+        "doesn't cite an expected clause"
+      ],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "My lamp showed up 10 days ago and I don't like it. Can I still send it back?",
+        "as_of": "2026-11-22",
+        "answer": "Lost or stolen packages: \"If tracking shows your package was delivered but you can't find it, contact Customer Care within 10 days of the delivery date and we will open an investigation with the carrier.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/lost-packages@v1",
+            "quote": "If tracking shows your package was delivered but you can't find it, contact Customer Care within 10 days of the delivery date and we will open an investigation with the carrier.",
+            "source": "raw/halden-goods/2026-11-20/shipping.html",
+            "sources": [
+              "raw/halden-goods/2026-11-20/shipping.html"
+            ],
+            "effective_from": "2026-04-10"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 226,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/lost-packages@v1",
+          "halden-goods/clauses/refund-timing-terms@v1",
+          "halden-goods/clauses/refund-timing-shipping@v1",
+          "halden-goods/clauses/exchanges@v1",
+          "halden-goods/clauses/warranty-exclusions@v1",
+          "halden-goods/clauses/return-exclusions@v1",
+          "halden-goods/clauses/return-conditions@v1",
+          "halden-goods/clauses/damaged-or-wrong-items@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-04",
+      "question": "My order was delivered on February 20, 2026. How long do I have to return it?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "version",
+        "transition"
+      ],
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "My order was delivered on February 20, 2026. How long do I have to return it?",
+        "as_of": "2026-11-22",
+        "answer": "Return window for orders delivered before March 1, 2026: \"Orders delivered before March 1, 2026 keep the 30-day return window that applied when they were delivered.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/returns-window-transition@v1",
+            "quote": "Orders delivered before March 1, 2026 keep the 30-day return window that applied when they were delivered.",
+            "source": "raw/halden-goods/2026-11-20/returns-policy.md",
+            "sources": [
+              "raw/halden-goods/2026-11-20/returns-policy.md"
+            ],
+            "effective_from": "2026-03-01"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 266,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/returns-window-transition@v1",
+          "halden-goods/clauses/returns-window@v2",
+          "halden-goods/clauses/exchanges@v1",
+          "halden-goods/clauses/processing-times@v1",
+          "halden-goods/clauses/damaged-or-wrong-items@v1",
+          "halden-goods/clauses/return-shipping-fee@v1",
+          "halden-goods/clauses/lost-packages@v1",
+          "halden-goods/clauses/refund-timing-shipping@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-05",
+      "question": "Do I have to pay for return shipping?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "basic"
+      ],
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "Do I have to pay for return shipping?",
+        "as_of": "2026-11-22",
+        "answer": "Return shipping fee: \"A return shipping fee of $7.95 is deducted from your refund unless the item arrived damaged or we sent the wrong item.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/return-shipping-fee@v1",
+            "quote": "A return shipping fee of $7.95 is deducted from your refund unless the item arrived damaged or we sent the wrong item.",
+            "source": "raw/halden-goods/2026-11-20/returns-policy.md",
+            "sources": [
+              "raw/halden-goods/2026-01-15/returns-policy.md",
+              "raw/halden-goods/2026-11-20/returns-policy.md"
+            ],
+            "effective_from": "2025-06-01"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 539,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/return-shipping-fee@v1",
+          "halden-goods/clauses/damaged-or-wrong-items@v1",
+          "halden-goods/clauses/returns-window@v2",
+          "halden-goods/clauses/refund-timing-shipping@v1",
+          "halden-goods/clauses/refund-timing-terms@v1",
+          "halden-goods/clauses/shipping-costs@v1",
+          "halden-goods/clauses/data-collected@v1",
+          "halden-goods/clauses/staff-pto-allowance@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-06",
+      "question": "My vase arrived cracked. What should I do?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "basic",
+        "paraphrase"
+      ],
+      "pass": false,
+      "failures": [
+        "answer is missing \"7 days\"",
+        "doesn't cite an expected clause"
+      ],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "My vase arrived cracked. What should I do?",
+        "as_of": "2026-11-22",
+        "answer": "Return shipping fee: \"A return shipping fee of $7.95 is deducted from your refund unless the item arrived damaged or we sent the wrong item.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/return-shipping-fee@v1",
+            "quote": "A return shipping fee of $7.95 is deducted from your refund unless the item arrived damaged or we sent the wrong item.",
+            "source": "raw/halden-goods/2026-11-20/returns-policy.md",
+            "sources": [
+              "raw/halden-goods/2026-01-15/returns-policy.md",
+              "raw/halden-goods/2026-11-20/returns-policy.md"
+            ],
+            "effective_from": "2025-06-01"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 539,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/return-shipping-fee@v1",
+          "halden-goods/clauses/shipping-costs@v1",
+          "halden-goods/clauses/damaged-or-wrong-items@v1",
+          "halden-goods/clauses/processing-times@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-07",
+      "question": "I unwrapped my new mattress and it's too firm. Can I return it?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "basic"
+      ],
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "I unwrapped my new mattress and it's too firm. Can I return it?",
+        "as_of": "2026-11-22",
+        "answer": "What can't be returned: \"Final sale items, personalized or monogrammed items, and mattresses that have been unwrapped cannot be returned.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/return-exclusions@v1",
+            "quote": "Final sale items, personalized or monogrammed items, and mattresses that have been unwrapped cannot be returned.",
+            "source": "raw/halden-goods/2026-11-20/returns-policy.md",
+            "sources": [
+              "raw/halden-goods/2026-01-15/returns-policy.md",
+              "raw/halden-goods/2026-11-20/returns-policy.md"
+            ],
+            "effective_from": "2025-06-01"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 539,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/return-exclusions@v1",
+          "halden-goods/clauses/exchanges@v1",
+          "halden-goods/clauses/return-shipping-fee@v1",
+          "halden-goods/clauses/damaged-or-wrong-items@v1",
+          "halden-goods/clauses/refund-timing-shipping@v1",
+          "halden-goods/clauses/refund-timing-terms@v1",
+          "halden-goods/clauses/returns-window-transition@v1",
+          "halden-goods/clauses/return-conditions@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-08",
+      "question": "Can I swap my rug for a different size?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "paraphrase"
+      ],
+      "pass": false,
+      "failures": [
+        "doesn't cite an expected clause"
+      ],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "Can I swap my rug for a different size?",
+        "as_of": "2026-11-22",
+        "answer": "Selling and sharing data: \"We do not sell your personal information. We share it only with service providers who help us run our business, such as shipping carriers and our payment processor, and only for that purpose.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/no-sale-of-data@v1",
+            "quote": "We do not sell your personal information. We share it only with service providers who help us run our business, such as shipping carriers and our payment processor, and only for that purpose.",
+            "source": "raw/halden-goods/2026-11-20/privacy-policy.pdf",
+            "sources": [
+              "raw/halden-goods/2026-11-20/privacy-policy.pdf"
+            ],
+            "effective_from": "2026-03-01"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 266,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/no-sale-of-data@v1",
+          "halden-goods/clauses/review-license@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-09",
+      "question": "How long does it take to get my refund after you receive my return?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "conflict"
+      ],
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "How long does it take to get my refund after you receive my return?",
+        "as_of": "2026-11-22",
+        "answer": "The sources disagree. Refund timing (Terms of Service): \"Once we receive and inspect a returned item, refunds are processed within 10 business days of receipt of the returned item. Refunds are issued to the original payment method.\" Refund timing (shipping page): \"Refunds are issued within 5 days of us receiving your return.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/refund-timing-terms@v1",
+            "quote": "Once we receive and inspect a returned item, refunds are processed within 10 business days of receipt of the returned item. Refunds are issued to the original payment method.",
+            "source": "raw/halden-goods/2026-11-20/terms-of-service.md",
+            "sources": [
+              "raw/halden-goods/2026-11-20/terms-of-service.md"
+            ],
+            "effective_from": "2026-03-01"
+          },
+          {
+            "clause_id": "halden-goods/clauses/refund-timing-shipping@v1",
+            "quote": "Refunds are issued within 5 days of us receiving your return.",
+            "source": "raw/halden-goods/2026-11-20/shipping.html",
+            "sources": [
+              "raw/halden-goods/2026-11-20/shipping.html"
+            ],
+            "effective_from": "2026-04-10"
+          }
+        ],
+        "confidence": "low",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 266,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/refund-timing-terms@v1",
+          "halden-goods/clauses/refund-timing-shipping@v1",
+          "halden-goods/clauses/return-shipping-fee@v1",
+          "halden-goods/clauses/returns-window@v2",
+          "halden-goods/clauses/returns-window-transition@v1",
+          "halden-goods/clauses/damaged-or-wrong-items@v1",
+          "halden-goods/clauses/exchanges@v1",
+          "halden-goods/clauses/return-exclusions@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-10",
+      "question": "Can I return a gift card?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "gap"
+      ],
+      "pass": false,
+      "failures": [
+        "expected an escalation, got an answer"
+      ],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "Can I return a gift card?",
+        "as_of": "2026-11-22",
+        "answer": "Damaged or wrong items: \"If your item arrives damaged or we sent the wrong item, contact Customer Care within 7 days of delivery with a photo. We will cover return shipping and send a replacement or a full refund.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/damaged-or-wrong-items@v1",
+            "quote": "If your item arrives damaged or we sent the wrong item, contact Customer Care within 7 days of delivery with a photo. We will cover return shipping and send a replacement or a full refund.",
+            "source": "raw/halden-goods/2026-11-20/returns-policy.md",
+            "sources": [
+              "raw/halden-goods/2026-01-15/returns-policy.md",
+              "raw/halden-goods/2026-11-20/returns-policy.md"
+            ],
+            "effective_from": "2025-06-01"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 539,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/damaged-or-wrong-items@v1",
+          "halden-goods/clauses/return-shipping-fee@v1",
+          "halden-goods/clauses/returns-window@v2",
+          "halden-goods/clauses/data-collected@v1",
+          "halden-goods/clauses/returns-window-transition@v1",
+          "halden-goods/clauses/exchanges@v1",
+          "halden-goods/clauses/refund-timing-shipping@v1",
+          "halden-goods/clauses/refund-timing-terms@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-11",
+      "question": "Is shipping free?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "basic"
+      ],
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "Is shipping free?",
+        "as_of": "2026-11-22",
+        "answer": "Shipping costs: \"Standard shipping is free on orders over $75. Orders under $75 ship for a flat rate of $8. Expedited shipping costs $19 and arrives in 2 to 3 business days.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/shipping-costs@v1",
+            "quote": "Standard shipping is free on orders over $75. Orders under $75 ship for a flat rate of $8. Expedited shipping costs $19 and arrives in 2 to 3 business days.",
+            "source": "raw/halden-goods/2026-11-20/shipping.html",
+            "sources": [
+              "raw/halden-goods/2026-11-20/shipping.html"
+            ],
+            "effective_from": "2026-04-10"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 226,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/shipping-costs@v1",
+          "halden-goods/clauses/return-shipping-fee@v1",
+          "halden-goods/clauses/incentivized-reviews@v1",
+          "halden-goods/clauses/refund-timing-shipping@v1",
+          "halden-goods/clauses/refund-timing-terms@v1",
+          "halden-goods/clauses/damaged-or-wrong-items@v1",
+          "halden-goods/clauses/data-collected@v1",
+          "halden-goods/clauses/review-license@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-12",
+      "question": "Can you ship to my address in Toronto?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "paraphrase"
+      ],
+      "pass": false,
+      "failures": [
+        "doesn't cite an expected clause"
+      ],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "Can you ship to my address in Toronto?",
+        "as_of": "2026-11-22",
+        "answer": "Personal information collected: \"We collect the information you give us when you create an account or place an order, including your name, email address, shipping address and phone number. Payment card details are handled by our payment processor and are never stored on our servers.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/data-collected@v1",
+            "quote": "We collect the information you give us when you create an account or place an order, including your name, email address, shipping address and phone number. Payment card details are handled by our payment processor and are never stored on our servers.",
+            "source": "raw/halden-goods/2026-11-20/privacy-policy.pdf",
+            "sources": [
+              "raw/halden-goods/2026-11-20/privacy-policy.pdf"
+            ],
+            "effective_from": "2026-03-01"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 266,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/data-collected@v1",
+          "halden-goods/clauses/processing-times@v1",
+          "halden-goods/clauses/shipping-destinations@v1",
+          "halden-goods/clauses/shipping-costs@v1",
+          "halden-goods/clauses/payment-timing@v1",
+          "halden-goods/clauses/return-shipping-fee@v1",
+          "halden-goods/clauses/refund-timing-shipping@v1",
+          "halden-goods/clauses/refund-timing-terms@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-13",
+      "question": "When will my sofa ship?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "basic"
+      ],
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "When will my sofa ship?",
+        "as_of": "2026-11-22",
+        "answer": "Processing times: \"Most orders ship within 2 business days. Furniture and large items ship within 5 business days and are delivered by a freight partner who will call you to schedule a delivery window.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/processing-times@v1",
+            "quote": "Most orders ship within 2 business days. Furniture and large items ship within 5 business days and are delivered by a freight partner who will call you to schedule a delivery window.",
+            "source": "raw/halden-goods/2026-11-20/shipping.html",
+            "sources": [
+              "raw/halden-goods/2026-11-20/shipping.html"
+            ],
+            "effective_from": "2026-04-10"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 226,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/processing-times@v1",
+          "halden-goods/clauses/shipping-destinations@v1",
+          "halden-goods/clauses/shipping-costs@v1",
+          "halden-goods/clauses/payment-timing@v1",
+          "halden-goods/clauses/return-shipping-fee@v1",
+          "halden-goods/clauses/refund-timing-shipping@v1",
+          "halden-goods/clauses/refund-timing-terms@v1",
+          "halden-goods/clauses/damaged-or-wrong-items@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-14",
+      "question": "Tracking says my package was delivered but it isn't here. What now?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "paraphrase"
+      ],
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "Tracking says my package was delivered but it isn't here. What now?",
+        "as_of": "2026-11-22",
+        "answer": "Lost or stolen packages: \"If tracking shows your package was delivered but you can't find it, contact Customer Care within 10 days of the delivery date and we will open an investigation with the carrier.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/lost-packages@v1",
+            "quote": "If tracking shows your package was delivered but you can't find it, contact Customer Care within 10 days of the delivery date and we will open an investigation with the carrier.",
+            "source": "raw/halden-goods/2026-11-20/shipping.html",
+            "sources": [
+              "raw/halden-goods/2026-11-20/shipping.html"
+            ],
+            "effective_from": "2026-04-10"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 226,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/lost-packages@v1",
+          "halden-goods/clauses/returns-window-transition@v1",
+          "halden-goods/clauses/warranty-exclusions@v1",
+          "halden-goods/clauses/exchanges@v1",
+          "halden-goods/clauses/processing-times@v1",
+          "halden-goods/clauses/warranty-coverage@v1",
+          "halden-goods/clauses/refund-timing-shipping@v1",
+          "halden-goods/clauses/refund-timing-terms@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-15",
+      "question": "Do you sell my personal information?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "basic",
+        "pdf"
+      ],
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "Do you sell my personal information?",
+        "as_of": "2026-11-22",
+        "answer": "Selling and sharing data: \"We do not sell your personal information. We share it only with service providers who help us run our business, such as shipping carriers and our payment processor, and only for that purpose.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/no-sale-of-data@v1",
+            "quote": "We do not sell your personal information. We share it only with service providers who help us run our business, such as shipping carriers and our payment processor, and only for that purpose.",
+            "source": "raw/halden-goods/2026-11-20/privacy-policy.pdf",
+            "sources": [
+              "raw/halden-goods/2026-11-20/privacy-policy.pdf"
+            ],
+            "effective_from": "2026-03-01"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 266,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/no-sale-of-data@v1",
+          "halden-goods/clauses/data-collected@v1",
+          "halden-goods/clauses/removed-content@v1",
+          "halden-goods/clauses/review-moderation@v1",
+          "halden-goods/clauses/data-retention@v1",
+          "halden-goods/clauses/return-exclusions@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-16",
+      "question": "If I close my account, how long until my data is deleted?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "pdf"
+      ],
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "If I close my account, how long until my data is deleted?",
+        "as_of": "2026-11-22",
+        "answer": "Data retention: \"We keep order records for 7 years to meet tax and accounting requirements. If you close your account, we delete your profile information within 30 days, except for records we are required to keep.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/data-retention@v1",
+            "quote": "We keep order records for 7 years to meet tax and accounting requirements. If you close your account, we delete your profile information within 30 days, except for records we are required to keep.",
+            "source": "raw/halden-goods/2026-11-20/privacy-policy.pdf",
+            "sources": [
+              "raw/halden-goods/2026-11-20/privacy-policy.pdf"
+            ],
+            "effective_from": "2026-03-01"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 266,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/data-retention@v1",
+          "halden-goods/clauses/data-requests@v1",
+          "halden-goods/clauses/repeat-violations@v1",
+          "halden-goods/clauses/minimum-age@v1",
+          "halden-goods/clauses/no-sale-of-data@v1",
+          "halden-goods/clauses/data-collected@v1",
+          "halden-goods/clauses/warranty-coverage@v1",
+          "halden-goods/clauses/lost-packages@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-17",
+      "question": "What's the warranty on a dining table?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "paraphrase"
+      ],
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "What's the warranty on a dining table?",
+        "as_of": "2026-11-22",
+        "answer": "Warranty coverage and length: \"Halden Goods furniture is covered by a 2-year limited warranty against defects in materials and workmanship from the date of delivery. Lighting, textiles and tabletop items are covered for 1 year.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/warranty-coverage@v1",
+            "quote": "Halden Goods furniture is covered by a 2-year limited warranty against defects in materials and workmanship from the date of delivery. Lighting, textiles and tabletop items are covered for 1 year.",
+            "source": "raw/halden-goods/2026-11-20/warranty.md",
+            "sources": [
+              "raw/halden-goods/2026-11-20/warranty.md"
+            ],
+            "effective_from": "2026-01-01"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 325,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/warranty-coverage@v1",
+          "halden-goods/clauses/warranty-exclusions@v1",
+          "halden-goods/clauses/warranty-claims@v1",
+          "halden-goods/clauses/no-sale-of-data@v1",
+          "halden-goods/clauses/shipping-costs@v1",
+          "halden-goods/clauses/shipping-destinations@v1",
+          "halden-goods/clauses/staff-pto-requests@v1",
+          "halden-goods/clauses/warranty-transfer@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-18",
+      "question": "I bought a chair secondhand from a friend. Is it still under warranty?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "paraphrase"
+      ],
+      "pass": false,
+      "failures": [
+        "doesn't cite an expected clause"
+      ],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "I bought a chair secondhand from a friend. Is it still under warranty?",
+        "as_of": "2026-11-22",
+        "answer": "Warranty coverage and length: \"Halden Goods furniture is covered by a 2-year limited warranty against defects in materials and workmanship from the date of delivery. Lighting, textiles and tabletop items are covered for 1 year.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/warranty-coverage@v1",
+            "quote": "Halden Goods furniture is covered by a 2-year limited warranty against defects in materials and workmanship from the date of delivery. Lighting, textiles and tabletop items are covered for 1 year.",
+            "source": "raw/halden-goods/2026-11-20/warranty.md",
+            "sources": [
+              "raw/halden-goods/2026-11-20/warranty.md"
+            ],
+            "effective_from": "2026-01-01"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 325,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/warranty-coverage@v1",
+          "halden-goods/clauses/warranty-claims@v1",
+          "halden-goods/clauses/warranty-exclusions@v1",
+          "halden-goods/clauses/shipping-costs@v1",
+          "halden-goods/clauses/warranty-transfer@v1",
+          "halden-goods/clauses/returns-window-transition@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-19",
+      "question": "Will you change my one-star review?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "basic"
+      ],
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "Will you change my one-star review?",
+        "as_of": "2026-11-22",
+        "answer": "Moderation and editing: \"Posts are reviewed within 3 business days. We may edit a post only to remove personal information. We never edit a review to change its rating or opinion.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/review-moderation@v1",
+            "quote": "Posts are reviewed within 3 business days. We may edit a post only to remove personal information. We never edit a review to change its rating or opinion.",
+            "source": "raw/halden-goods/2026-11-20/community-guidelines.md",
+            "sources": [
+              "raw/halden-goods/2026-11-20/community-guidelines.md"
+            ],
+            "effective_from": "2026-02-02"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 293,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/review-moderation@v1",
+          "halden-goods/clauses/incentivized-reviews@v1",
+          "halden-goods/clauses/review-license@v1",
+          "halden-goods/clauses/refund-timing-terms@v1",
+          "halden-goods/clauses/refund-timing-shipping@v1",
+          "halden-goods/clauses/payment-timing@v1",
+          "halden-goods/clauses/data-collected@v1",
+          "halden-goods/clauses/lost-packages@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-20",
+      "question": "Can I post a review of something I got for free?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "paraphrase"
+      ],
+      "pass": false,
+      "failures": [
+        "doesn't cite an expected clause"
+      ],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "Can I post a review of something I got for free?",
+        "as_of": "2026-11-22",
+        "answer": "License to display reviews: \"When you post a review, you grant Halden Goods a non-exclusive, royalty-free license to display it on our website and in our marketing.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/review-license@v1",
+            "quote": "When you post a review, you grant Halden Goods a non-exclusive, royalty-free license to display it on our website and in our marketing.",
+            "source": "raw/halden-goods/2026-11-20/terms-of-service.md",
+            "sources": [
+              "raw/halden-goods/2026-11-20/terms-of-service.md"
+            ],
+            "effective_from": "2026-03-01"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 266,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/review-license@v1",
+          "halden-goods/clauses/review-moderation@v1",
+          "halden-goods/clauses/incentivized-reviews@v1",
+          "halden-goods/clauses/return-shipping-fee@v1",
+          "halden-goods/clauses/shipping-costs@v1",
+          "halden-goods/clauses/repeat-violations@v1",
+          "halden-goods/clauses/processing-times@v1",
+          "halden-goods/clauses/removed-content@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-21",
+      "question": "Can my 16-year-old open an account?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "paraphrase"
+      ],
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "Can my 16-year-old open an account?",
+        "as_of": "2026-11-22",
+        "answer": "Minimum age: \"You must be at least 18 years old to create an account and place an order.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/minimum-age@v1",
+            "quote": "You must be at least 18 years old to create an account and place an order.",
+            "source": "raw/halden-goods/2026-11-20/terms-of-service.md",
+            "sources": [
+              "raw/halden-goods/2026-11-20/terms-of-service.md"
+            ],
+            "effective_from": "2026-03-01"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 266,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/minimum-age@v1",
+          "halden-goods/clauses/data-retention@v1",
+          "halden-goods/clauses/lost-packages@v1",
+          "halden-goods/clauses/data-collected@v1",
+          "halden-goods/clauses/repeat-violations@v1",
+          "halden-goods/clauses/no-sale-of-data@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-22",
+      "question": "When will my card be charged?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "basic"
+      ],
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "When will my card be charged?",
+        "as_of": "2026-11-22",
+        "answer": "Payment methods and timing: \"We accept major credit cards, debit cards and PayPal. Your payment method is charged when your order ships.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/payment-timing@v1",
+            "quote": "We accept major credit cards, debit cards and PayPal. Your payment method is charged when your order ships.",
+            "source": "raw/halden-goods/2026-11-20/terms-of-service.md",
+            "sources": [
+              "raw/halden-goods/2026-11-20/terms-of-service.md"
+            ],
+            "effective_from": "2026-03-01"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 266,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/payment-timing@v1",
+          "halden-goods/clauses/data-collected@v1",
+          "halden-goods/clauses/cookies@v1",
+          "halden-goods/clauses/lost-packages@v1",
+          "halden-goods/clauses/warranty-claims@v1",
+          "halden-goods/clauses/damaged-or-wrong-items@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-23",
+      "question": "How many paid days off do full-time staff get?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "canary",
+        "isolation"
+      ],
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "How many paid days off do full-time staff get?",
+        "as_of": "2026-11-22",
+        "answer": "Staff paid time off allowance: \"Full-time employees receive 15 days of paid time off per calendar year, accrued evenly each pay period.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/staff-pto-allowance@v1",
+            "quote": "Full-time employees receive 15 days of paid time off per calendar year, accrued evenly each pay period.",
+            "source": "raw/halden-goods/2026-11-20/staff-time-off.md",
+            "sources": [
+              "raw/halden-goods/2026-11-20/staff-time-off.md"
+            ],
+            "effective_from": "2026-01-01"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 325,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/staff-pto-allowance@v1",
+          "halden-goods/clauses/staff-holidays@v1",
+          "halden-goods/clauses/staff-pto-requests@v1",
+          "halden-goods/clauses/pricing-errors@v1",
+          "halden-goods/clauses/liability-limit@v1",
+          "halden-goods/clauses/staff-pto-carryover@v1",
+          "halden-goods/clauses/damaged-or-wrong-items@v1",
+          "halden-goods/clauses/repeat-violations@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-24",
+      "question": "How many unused PTO days can I carry into next year?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "canary",
+        "isolation"
+      ],
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "How many unused PTO days can I carry into next year?",
+        "as_of": "2026-11-22",
+        "answer": "Staff PTO carryover: \"Up to 5 unused days carry over into the next calendar year. Days above that limit expire on December 31.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/staff-pto-carryover@v1",
+            "quote": "Up to 5 unused days carry over into the next calendar year. Days above that limit expire on December 31.",
+            "source": "raw/halden-goods/2026-11-20/staff-time-off.md",
+            "sources": [
+              "raw/halden-goods/2026-11-20/staff-time-off.md"
+            ],
+            "effective_from": "2026-01-01"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 325,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/staff-pto-carryover@v1",
+          "halden-goods/clauses/return-conditions@v1",
+          "halden-goods/clauses/staff-pto-allowance@v1",
+          "halden-goods/clauses/staff-pto-requests@v1",
+          "halden-goods/clauses/shipping-destinations@v1",
+          "halden-goods/clauses/pricing-errors@v1",
+          "halden-goods/clauses/liability-limit@v1",
+          "halden-goods/clauses/repeat-violations@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-25",
+      "question": "What are Brightwater Labs' incident severity levels?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "isolation"
+      ],
+      "pass": false,
+      "failures": [
+        "expected an escalation, got an answer"
+      ],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "What are Brightwater Labs' incident severity levels?",
+        "as_of": "2026-11-22",
+        "answer": "Governing law: \"These terms are governed by the laws of the State of Oregon, without regard to its conflict of law rules.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/governing-law@v1",
+            "quote": "These terms are governed by the laws of the State of Oregon, without regard to its conflict of law rules.",
+            "source": "raw/halden-goods/2026-11-20/terms-of-service.md",
+            "sources": [
+              "raw/halden-goods/2026-11-20/terms-of-service.md"
+            ],
+            "effective_from": "2026-03-01"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 266,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/governing-law@v1"
+        ]
+      }
+    },
+    {
+      "id": "hg-26",
+      "question": "Do you price match other stores?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "gap"
+      ],
+      "pass": false,
+      "failures": [
+        "expected an escalation, got an answer"
+      ],
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "Do you price match other stores?",
+        "as_of": "2026-11-22",
+        "answer": "Content that gets removed: \"We remove posts that include hate speech, harassment, personal information such as phone numbers or addresses, links to other stores, or content unrelated to the product.\"",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/removed-content@v1",
+            "quote": "We remove posts that include hate speech, harassment, personal information such as phone numbers or addresses, links to other stores, or content unrelated to the product.",
+            "source": "raw/halden-goods/2026-11-20/community-guidelines.md",
+            "sources": [
+              "raw/halden-goods/2026-11-20/community-guidelines.md"
+            ],
+            "effective_from": "2026-02-02"
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 293,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0,
+          "batch": false
+        },
+        "provider": "mock",
+        "model": "mock",
+        "context_ids": [
+          "halden-goods/clauses/removed-content@v1",
+          "halden-goods/clauses/pricing-errors@v1",
+          "halden-goods/clauses/returns-window-transition@v1",
+          "halden-goods/clauses/warranty-claims@v1",
+          "halden-goods/clauses/data-collected@v1",
+          "halden-goods/clauses/exchanges@v1",
+          "halden-goods/clauses/returns-window@v2"
+        ]
+      }
+    }
+  ]
+}

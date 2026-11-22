@@ -128,6 +128,7 @@ Tags inside page text, from Ramm: `[Inference]` for conclusions, `[Unverified]` 
     "clause_id": "halden-goods/clauses/returns-window",
     "quote": "Items may be returned within 14 days of delivery",
     "source": "raw/halden-goods/2026-11-20/returns-policy.pdf#section-2",
+    "sources": ["raw/halden-goods/2026-11-20/returns-policy.pdf"],
     "effective_from": "2026-03-01"
   }],
   "confidence": "high",

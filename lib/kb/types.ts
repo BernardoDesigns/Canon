@@ -2,11 +2,13 @@
  * Shapes shared by the API routes, the server reader and the browser client.
  * Type-only: importing this file never pulls server code into the browser.
  */
+import type { GateState } from "../../auth/gate.ts";
+import type { DemoEntry, DemoResponses } from "../../engine/demo.ts";
 import type { EvalRun } from "../../engine/eval-run.ts";
 import type { IndexPage, TenantIndex } from "../../engine/indexer.ts";
 import type { Answer } from "../../engine/respond.ts";
 
-export type { Answer, EvalRun, IndexPage, TenantIndex };
+export type { Answer, DemoEntry, DemoResponses, EvalRun, IndexPage, TenantIndex };
 
 export interface AskInput {
   question: string;
@@ -40,6 +42,17 @@ export type EvalRunSummary = Omit<EvalRun, "results"> & { id: string };
 
 /** Every non-2xx response body. `state` is stable for the app to switch on. */
 export interface ApiError {
-  state: "rate_limited" | "signed_out" | "not_allowed" | "unknown_tenant" | "limit_reached" | "bad_request" | "not_found";
+  state: GateState | "bad_request" | "not_found";
   error: string;
 }
+
+/** Added to ask answers in read-only demo mode. */
+export interface ReplayInfo {
+  /** True when this is a recorded answer; false when the question isn't in the replay set. */
+  replayed: boolean;
+  /** When the recorded answer was produced (the eval run's start time). */
+  recorded_at?: string;
+  /** A few questions that do have recorded answers, offered on a miss. */
+  suggestions?: string[];
+}
+

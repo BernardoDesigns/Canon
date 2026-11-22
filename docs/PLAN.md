@@ -192,7 +192,7 @@ Atelier's lane guard locks `api/` and `lib/shared/` and the /build loop is tuned
 - [x] `eval` runner + first baseline run committed (1b, mock baseline; first live run once the API key is in `.env.local`)
 - [x] Tests: unit for lint and grounding, integration for the cross-tenant canary (1a, 1b)
 - [ ] Cost guardrails, all of section 7.1 (they live in `engine/` and `app/api/`, so they get built here before those paths are locked). Engine side done in 1b; route side (auth, rate limit, Storybook network block) in 1c
-- [ ] Auth gate, section 7.2 (`auth/` is an Atelier protected path, so it's built here too)
+- [x] Auth gate, section 7.2 (`auth/` is an Atelier protected path, so it's built here too). 1c; real email sending and the hosted store land in Phase 4
 - **Exit check:** `npm run lint` is clean except planted issues, the canary test passes, the baseline eval run exists, and the guardrail tests in 7.1 pass
 
 ### Phase 2: host app shell (day 4)
@@ -221,9 +221,9 @@ One SPEC per ticket, each sized to stay under the roughly 400-line hand-back. Su
 S4 is drafted in full in the appendix as a template for the rest. Run `/spec` for the others. It will move fast becuase most answers are in this doc.
 
 ### Phase 4: demo mode + launch (days 13–14)
-- [ ] `DEMO_MODE=readonly`: chat serves from `demo/responses.json`, review actions are disabled with a clear "local only" note, eval shows committed runs
+- [ ] `DEMO_MODE=readonly`: chat serves from `demo/responses.json`, review actions are disabled with a clear "local only" note, eval shows committed runs. API side done in 1c (replay, review writes refused, eval runs public); the UI notes come with the surfaces
 - [ ] Signed-in allowlisted visitors get live chat on the hosted demo (section 7.2); everyone else gets the replay
-- [ ] Script to regenerate `demo/responses.json` from the eval question set
+- [x] Script to regenerate `demo/responses.json` from the eval question set (1c: `npm run demo:build`, copied from the latest live run so the replay is real answers)
 - [ ] Hosted `Store` for the auth gate (counters, sign-in tokens) and for review decisions, since Vercel can't keep files between requests (decisions log, 2026-11-22)
 - [ ] Real email sending for magic-link sign-in (Resend). Until then a production build refuses email sign-in
 - [ ] Confirm which IP header Vercel sets and trusts for the per-IP rate limit (the gate reads the first `x-forwarded-for` entry, then `x-real-ip`), and that a client can't spoof it past the platform
@@ -289,7 +289,7 @@ Every guardrail gets a test, so "it can't overspend" is checked the same way gro
 ### 7.2 Auth gate for the hosted demo
 
 - [x] Sign-in with Auth.js (GitHub and email magic link), checked against an allowlist in an env var. You control who's on it. Email links are logged locally until Phase 4 wires real sending
-- [ ] Not signed in: the hosted demo is the replay, and the ask route returns 401 before touching the API
+- [x] Not signed in: the hosted demo is the replay, and the ask route returns 401 before touching the API
 - [x] Signed in and allowlisted: live chat, capped at 25 questions per person per day and the global daily budget counter from 7.1
 - [ ] The API key lives in Vercel's server environment only, and is only used after the session and allowlist check pass, in one helper (`withAuthorizedTenant()`) that also resolves the tenant
 - [x] Rate limit on the ask route per IP as a second layer, so a stolen session can't burn through the budget
@@ -312,6 +312,8 @@ Settled questions, newest first. Open ones stay at the bottom.
 
 | Date | Question | Decision |
 |---|---|---|
+| 2026-11-22 | Who can write review decisions? | Owner only: emails in `AUTH_REVIEWERS` (empty means nobody), even if others are on `AUTH_ALLOWLIST`. Any hosted deployment refuses review writes with "Review is local-only in v1". Reading decisions stays open to allowlisted users |
+| 2026-11-22 | What does the read-only demo replay? | Real answers copied from each tenant's latest live eval run (`npm run demo:build`), so the public demo costs nothing and shows what the model actually said |
 | 2026-11-22 | Email sign-in in Phase 1c? | Built and tested now. Locally the magic link is printed in the server log; a production build refuses to fall back to the log. Real sending (Resend) is wired in Phase 4 |
 | 2026-11-22 | Where do the auth gate's counters and Auth.js tokens live? | Behind one small `Store` interface: files in `.canon-cache/` locally, memory in tests. A hosted store plugs in for Phase 4, since Vercel can't keep files between requests |
 | 2026-11-22 | Auth.js v4 (stable) or v5 (beta, App Router native)? | v5, pinned exactly to 5.0.0-beta.32 |

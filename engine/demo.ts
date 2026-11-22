@@ -1,0 +1,63 @@
+import { existsSync } from "node:fs";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import type { EvalRun } from "./eval-run.ts";
+import { ROOT, rel } from "./paths.ts";
+import type { Answer } from "./respond.ts";
+import { loadTenants } from "./tenants.ts";
+
+export interface DemoEntry {
+  tenant: string;
+  question: string;
+  as_of: string;
+  /** When the answer was produced: the eval run's start time. */
+  recorded_at: string;
+  answer: Answer;
+}
+
+export interface DemoResponses {
+  built: string;
+  /** The live eval run files the answers were copied from. */
+  from: string[];
+  entries: DemoEntry[];
+}
+
+export const DEMO_FILE = "demo/responses.json";
+
+/**
+ * Builds demo/responses.json from each tenant's latest live eval run, so the
+ * read-only demo replays real answers at no cost. Fails loudly rather than
+ * shipping a replay that would show a leak, an ungrounded answer, or nothing.
+ */
+export async function buildDemoResponses(root = ROOT, now = new Date()): Promise<{ file: string; responses: DemoResponses }> {
+  const entries: DemoEntry[] = [];
+  const from: string[] = [];
+  for (const { id: tenant } of loadTenants(root)) {
+    const dir = path.join(root, "evals", tenant, "runs");
+    const files = existsSync(dir) ? (await readdir(dir)).filter((f) => f.endsWith("-anthropic.json")) : [];
+    if (!files.length) throw new Error(`No live eval run for ${tenant} in evals/${tenant}/runs/. Run \`npm run eval -- ${tenant} --live\` first.`);
+    const runs = await Promise.all(files.map(async (f) => ({ file: path.join(dir, f), run: JSON.parse(await readFile(path.join(dir, f), "utf8")) as EvalRun })));
+    const { file, run } = runs.sort((a, b) => b.run.started.localeCompare(a.run.started))[0]!;
+    const name = rel(file, root);
+    if (run.tenant !== tenant) throw new Error(`${name} says tenant ${run.tenant}, expected ${tenant}`);
+    if (run.summary.leak_test !== "pass") throw new Error(`${name} failed the leak test; refusing to replay it`);
+    for (const r of run.results) {
+      const a = r.answer;
+      if (a.tenant !== tenant) throw new Error(`${name} ${r.id}: answer belongs to ${a.tenant}`);
+      if (!a.escalate && !a.grounding.passed) throw new Error(`${name} ${r.id}: answered without passing the grounding check; refusing to replay it`);
+      for (const c of a.citations) {
+        for (const s of [c.source, ...(c.sources ?? [])]) if (!s.startsWith(`raw/${tenant}/`)) throw new Error(`${name} ${r.id}: cites ${s}, outside raw/${tenant}/`);
+      }
+      entries.push({ tenant, question: r.question, as_of: r.as_of, recorded_at: run.started, answer: a });
+    }
+    from.push(name);
+  }
+  const responses: DemoResponses = { built: now.toISOString(), from, entries };
+  const out = path.join(root, DEMO_FILE);
+  await mkdir(path.dirname(out), { recursive: true });
+  await writeFile(out, JSON.stringify(responses, null, 2) + "\n");
+  // Read it back: a write that didn't land must not pass silently.
+  const check = JSON.parse(await readFile(out, "utf8")) as DemoResponses;
+  if (check.entries.length !== entries.length || check.built !== responses.built) throw new Error(`${DEMO_FILE} did not write correctly`);
+  return { file: out, responses };
+}

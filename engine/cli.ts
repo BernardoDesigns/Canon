@@ -1,4 +1,5 @@
 import { createInterface } from "node:readline/promises";
+import { buildDemoResponses } from "./demo.ts";
 import { buildIndex } from "./indexer.ts";
 import { EVAL_CONFIRM_ABOVE_USD, estimateRun, runEval } from "./eval-run.ts";
 import { getProvider, isMockMode, mockProvider } from "./models/index.ts";
@@ -48,6 +49,12 @@ async function main(): Promise<number> {
         errors += e;
       }
       return errors ? 1 : 0;
+    }
+    case "demo-build": {
+      const { file, responses } = await buildDemoResponses();
+      for (const f of responses.from) console.log(`from ${f}`);
+      console.log(`demo-build: ${responses.entries.length} answers written to ${rel(file)}`);
+      return 0;
     }
     case "check-evals": {
       const { verified, problems } = await checkEvals();

@@ -3,6 +3,9 @@ import { checkEvals } from "../../engine/evals.ts";
 import { lintTenant } from "../../engine/lint.ts";
 import { loadTenants } from "../../engine/tenants.ts";
 import { retrieve } from "../../engine/retrieve.ts";
+import { readdirSync, readFileSync as readText } from "node:fs";
+import { score } from "../../engine/eval-run.ts";
+import type { DemoResponses } from "../../engine/demo.ts";
 
 // Checks against the real repo: the eval set and the compiled wiki.
 describe("repo", () => {
@@ -72,3 +75,26 @@ describe("retrieval on the real wiki", () => {
     expect(r.expandedPolicy).toBeNull();
   });
 });
+
+describe("demo/responses.json (the read-only replay)", () => {
+  const demo = JSON.parse(readText(new URL("../../demo/responses.json", import.meta.url), "utf8")) as DemoResponses;
+
+  it("was built from each tenant's latest live run", () => {
+    for (const t of loadTenants()) {
+      const latest = readdirSync(new URL(`../../evals/${t.id}/runs/`, import.meta.url)).filter((f) => f.endsWith("-anthropic.json")).sort().at(-1);
+      expect(demo.from).toContain(`evals/${t.id}/runs/${latest}`);
+    }
+  });
+  it("covers every eval question, and every replayed answer stays inside its tenant", async () => {
+    for (const t of loadTenants()) {
+      const set = await loadQuestionSet(t.id);
+      const mine = demo.entries.filter((e) => e.tenant === t.id);
+      expect(mine.map((e) => e.question)).toEqual(set.questions.map((q) => q.question));
+      for (const [i, q] of set.questions.entries()) {
+        const failures = score(q, mine[i]!.answer, t.id);
+        expect(failures.filter((f) => f.startsWith("LEAK") || f.includes("forbidden")), q.id).toEqual([]);
+      }
+    }
+  });
+});
+

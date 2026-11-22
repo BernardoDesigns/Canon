@@ -16,7 +16,8 @@
     "eval": "tsx --env-file-if-exists=.env.local engine/cli.ts eval",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build": "next build"
+    "build": "next build",
+    "demo:build": "tsx engine/cli.ts demo-build"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.12.0",

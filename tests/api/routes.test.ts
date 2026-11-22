@@ -9,7 +9,21 @@ vi.mock("../../engine/paths.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../engine/paths.ts")>();
   const { makeFixture } = await import("../engine/fixture.ts");
   const run = (tenant: string, started: string) => JSON.stringify({ tenant, provider: "mock", model: "mock", mode: "single", started, finished: started, summary: { total: 1, passed: 1, pass_rate: 1, leak_test: "pass", grounding_failures: 0, escalations: 0, by_tag: {}, input_tokens: 0, output_tokens: 0, cost_usd: 0 }, results: [{ id: `${tenant}-01` }] });
+  const answer = (tenant: string, question: string, clause: string | null) => ({
+    tenant, question, as_of: "2026-11-22", answer: clause ? "Recorded answer." : null,
+    citations: clause ? [{ clause_id: clause, quote: "Returns are accepted within 14 days of delivery.", source: `raw/${tenant}/2026-06-01/policy.md`, sources: [`raw/${tenant}/2026-06-01/policy.md`], effective_from: "2026-06-01" }] : [],
+    confidence: clause ? "high" : "low", escalate: !clause, escalate_reason: clause ? null : "Nothing covers this.", policy_age_days: clause ? 174 : null,
+    grounding: { passed: true, attempts: 1, problems: [] }, usage: { input_tokens: 900, output_tokens: 100, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, cost_usd: 0.004, batch: false },
+    provider: "anthropic", model: "claude-sonnet-5-5", context_ids: clause ? [clause] : [],
+  });
+  const entry = (tenant: string, question: string, clause: string | null) => ({ tenant, question, as_of: "2026-11-22", recorded_at: "2026-11-22T22:52:23.362Z", answer: answer(tenant, question, clause) });
+  const demo = JSON.stringify({ built: "2026-11-22T23:00:00.000Z", from: [], entries: [
+    entry("acme", "How long do I have to return something?", "acme/clauses/return-window@v2"),
+    entry("acme", "Do you price match?", null),
+    entry("other", "What is the other policy?", "other/clauses/x@v1"),
+  ] });
   const root = makeFixture({
+    "demo/responses.json": demo,
     "evals/acme/runs/2026-11-01T00-00-00-000Z-mock.json": run("acme", "2026-11-01T00:00:00.000Z"),
     "evals/acme/runs/2026-11-20T00-00-00-000Z-mock.json": run("acme", "2026-11-20T00:00:00.000Z"),
     "evals/other/runs/2026-11-21T00-00-00-000Z-mock.json": run("other", "2026-11-21T00:00:00.000Z"),
@@ -36,7 +50,8 @@ const runsRoute = await import("../../app/api/[tenant]/eval-runs/route.ts");
 const runRoute = await import("../../app/api/[tenant]/eval-runs/[run]/route.ts");
 const kb = await import("../../lib/kb/server.ts");
 
-const ADA = "ada@example.com";
+const ADA = "ada@example.com"; // allowlisted reviewer
+const BO = "bo@example.com"; // allowlisted, not a reviewer
 let ip = 0;
 const signedInAs = (email: string | null) => vi.mocked(auth as unknown as () => Promise<unknown>).mockResolvedValue(email ? { user: { email } } : null);
 const post = (url: string, body: unknown) =>
@@ -58,9 +73,11 @@ function fingerprint(dir: string): string {
   return h.digest("hex");
 }
 
-beforeAll(() => { process.env.AUTH_ALLOWLIST = ADA; });
-afterAll(() => { delete process.env.AUTH_ALLOWLIST; });
-beforeEach(() => { clearDedupe(); vi.mocked(getProvider).mockClear(); signedInAs(ADA); });
+const ENV_KEYS = ["AUTH_ALLOWLIST", "AUTH_REVIEWERS", "VERCEL", "DEMO_MODE"] as const;
+const saved = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
+beforeAll(() => { process.env.AUTH_ALLOWLIST = `${ADA},${BO}`; process.env.AUTH_REVIEWERS = ADA; });
+afterAll(() => { for (const k of ENV_KEYS) if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; });
+beforeEach(() => { delete process.env.VERCEL; delete process.env.DEMO_MODE; clearDedupe(); vi.mocked(getProvider).mockClear(); signedInAs(ADA); });
 
 describe("every route sits behind the gate", () => {
   const calls = () => [
@@ -204,3 +221,100 @@ describe("lib/kb", () => {
     expect(fingerprint(path.join(ROOT, "wiki"))).toBe(wiki);
   });
 });
+
+describe("review writes are owner-only (AUTH_REVIEWERS) and local-only", () => {
+  const decisions = () => path.join(ROOT, "review", "acme", "decisions.jsonl");
+  const count = () => (existsSync(decisions()) ? readFileSync(decisions(), "utf8").split("\n").filter(Boolean).length : 0);
+  const write = () => reviewRoute.POST(post("/api/acme/review", { target: "acme/clauses/return-window@v2", decision: "approve" }), params({ tenant: "acme" }));
+
+  it("allowlisted but not a reviewer: 403 not_reviewer, nothing written", async () => {
+    signedInAs(BO);
+    const before = count();
+    const res = await write();
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ state: "not_reviewer" });
+    expect(count()).toBe(before);
+  });
+  it("AUTH_REVIEWERS empty: nobody can write, the owner included", async () => {
+    process.env.AUTH_REVIEWERS = "";
+    try {
+      const before = count();
+      expect(await (await write()).json()).toMatchObject({ state: "not_reviewer" });
+      expect(count()).toBe(before);
+    } finally {
+      process.env.AUTH_REVIEWERS = ADA;
+    }
+  });
+  it("on a hosted deployment: 403 'review is local-only in v1' even for the owner, nothing written", async () => {
+    process.env.VERCEL = "1";
+    const before = count();
+    const res = await write();
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.state).toBe("review_local_only");
+    expect(body.error).toMatch(/Review is local-only in v1/);
+    expect(count()).toBe(before);
+  });
+  it("reading decisions stays open to allowlisted users, locally and hosted", async () => {
+    signedInAs(BO);
+    expect((await reviewRoute.GET(get("/api/acme/review"), params({ tenant: "acme" }))).status).toBe(200);
+    process.env.VERCEL = "1";
+    expect((await reviewRoute.GET(get("/api/acme/review"), params({ tenant: "acme" }))).status).toBe(200);
+  });
+  it("the owner on a local copy can write", async () => {
+    const before = count();
+    expect((await write()).status).toBe(201);
+    expect(count()).toBe(before + 1);
+  });
+});
+
+describe("DEMO_MODE=readonly", () => {
+  beforeEach(() => { process.env.DEMO_MODE = "readonly"; signedInAs(null); });
+  const ask = (tenant: string, body: unknown) => askRoute.POST(post(`/api/${tenant}/ask`, body), params({ tenant }));
+
+  it("replays a recorded answer to a signed-out visitor, with no model provider and no network", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => { throw new Error("no network in demo mode"); });
+    try {
+      const before = fingerprint(ROOT);
+      const res = await ask("acme", { question: "how long do I have to return something" });
+      expect(res.status).toBe(200);
+      const a = await res.json();
+      expect(a).toMatchObject({ tenant: "acme", escalate: false, provider: "anthropic", replay: { replayed: true, recorded_at: "2026-11-22T22:52:23.362Z" } });
+      expect(a.citations[0].clause_id).toBe("acme/clauses/return-window@v2");
+      expect(getProvider).not.toHaveBeenCalled();
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(fingerprint(ROOT)).toBe(before);
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+  it("a question outside the replay set gets a friendly escalation with suggestions", async () => {
+    const a = await (await ask("acme", { question: "Can I pay with crypto?" })).json();
+    expect(a).toMatchObject({ escalate: true, answer: null, provider: "replay", replay: { replayed: false } });
+    expect(a.escalate_reason).toMatch(/replays recorded answers only/);
+    expect(a.replay.suggestions).toEqual(["How long do I have to return something?"]); // escalated entries aren't suggested
+    expect(getProvider).not.toHaveBeenCalled();
+  });
+  it("never replays another tenant's answer, or an answer recorded for a different as-of date", async () => {
+    expect((await (await ask("acme", { question: "What is the other policy?" })).json()).replay.replayed).toBe(false);
+    expect((await (await ask("acme", { question: "How long do I have to return something?", as_of: "2026-03-01" })).json()).replay.replayed).toBe(false);
+  });
+  it("still validates input and the tenant", async () => {
+    expect((await ask("acme", { question: "" })).status).toBe(400);
+    expect((await ask("nope", { question: "q" })).status).toBe(404);
+  });
+  it("refuses review writes, even from the owner", async () => {
+    signedInAs(ADA);
+    const res = await reviewRoute.POST(post("/api/acme/review", { target: "acme/clauses/return-window@v2", decision: "approve" }), params({ tenant: "acme" }));
+    expect(res.status).toBe(403);
+    expect((await res.json()).state).toBe("demo_readonly");
+  });
+  it("eval runs are public; review decisions still need sign-in", async () => {
+    const runs = await runsRoute.GET(get("/api/acme/eval-runs"), params({ tenant: "acme" }));
+    expect(runs.status).toBe(200);
+    expect((await runs.json()).every((r: { tenant: string }) => r.tenant === "acme")).toBe(true);
+    expect((await runRoute.GET(get("/api/acme/eval-runs/x"), params({ tenant: "acme", run: "2026-11-20T00-00-00-000Z-mock" }))).status).toBe(200);
+    expect((await reviewRoute.GET(get("/api/acme/review"), params({ tenant: "acme" }))).status).toBe(401);
+  });
+});
+

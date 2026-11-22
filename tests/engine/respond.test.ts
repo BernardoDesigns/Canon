@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { recordSpend } from "../../engine/models/cost.ts";
 import type { AnswerDraft, ModelProvider, ModelRequest } from "../../engine/models/types.ts";
 import { checkGrounding, clearDedupe, respond } from "../../engine/respond.ts";
-import { citeSources, retrieve } from "../../engine/retrieve.ts";
+import { citeSources, questionTerms, retrieve } from "../../engine/retrieve.ts";
 import { makeFixture, page } from "./fixture.ts";
 
 const ctx = [
@@ -130,6 +130,59 @@ describe("responder", () => {
     expect(citeSources(s, "2026-11-20").source).toBe("raw/t/2026-11-20/a.md");
     expect(citeSources(s, "2025-01-01").source).toBe("raw/t/2026-01-15/a.md");
     expect(() => citeSources([], "2026-11-22")).toThrow();
+  });
+
+  describe("weak search pulls in the best-matching policy", () => {
+    // Returns policy: the window plus a restocking clause no casual question will match word for word.
+    // Shipping policy: one clause that shares the word "delivery" with casual returns questions.
+    const restock = "A restocking charge applies to opened electronics.";
+    const root = () => makeFixture({
+      "raw/acme/2026-06-01/policy.md": `# Acme policy\n\n## Returns\n\nReturns are accepted within 14 days of delivery.\n\n## Restocking\n\n${restock}\n\n## Shipping\n\nDelivery usually takes 3 to 5 business days.\n`,
+      "wiki/acme/policies/returns.md": page({ id: "acme/policies/returns", type: "policy", title: "Returns", sources: ["raw/acme/2026-01-01/policy.md", "raw/acme/2026-06-01/policy.md"], area: "returns", clauses: ["acme/clauses/return-window@v1", "acme/clauses/return-window@v2", "acme/clauses/restocking@v1"] }, "How to send things back, return them, and what it costs."),
+      "wiki/acme/clauses/restocking@v1.md": page({ id: "acme/clauses/restocking@v1", type: "clause", title: "Restocking", sources: ["raw/acme/2026-06-01/policy.md#restocking"], policy: "acme/policies/returns", version: 1, effective_from: "2026-06-01", effective_to: null, supersedes: null }, `> ${restock}\n\nOpened electronics cost extra to take back.`),
+      "wiki/acme/policies/shipping.md": page({ id: "acme/policies/shipping", type: "policy", title: "Shipping", sources: ["raw/acme/2026-06-01/policy.md"], area: "shipping", clauses: ["acme/clauses/delivery-time@v1"] }, "How long orders take to arrive."),
+      "wiki/acme/clauses/delivery-time@v1.md": page({ id: "acme/clauses/delivery-time@v1", type: "clause", title: "Delivery time", sources: ["raw/acme/2026-06-01/policy.md#shipping"], policy: "acme/policies/shipping", version: 1, effective_from: "2026-06-01", effective_to: null, supersedes: null }, "> Delivery usually takes 3 to 5 business days.\n\nShipping speed."),
+    });
+    const weak = "My lamp came after delivery and I hate it, can I send it back?";
+
+    it("counts the question's meaningful words the way the index does", () => {
+      expect(questionTerms(weak)).toEqual(["lamp", "came", "after", "delivery", "hate", "send", "back"]);
+    });
+
+    it("adds the policy's unmatched clauses right after the top hit when the top hit is weak", async () => {
+      const r = await retrieve("acme", weak, "2026-11-22", root());
+      expect(r.topMatchShare).toBeLessThan(1 / 3);
+      expect(r.expandedPolicy).toBe("acme/policies/returns");
+      expect(r.context.map((c) => c.id)).toContain("acme/clauses/restocking@v1");
+      expect(r.context.map((c) => c.id)).toContain("acme/clauses/return-window@v2");
+      // Only clauses in force on the date: the 30-day version is gone by November.
+      expect(r.context.map((c) => c.id)).not.toContain("acme/clauses/return-window@v1");
+    });
+
+    it("respects the as-of date when expanding", async () => {
+      const ids = (await retrieve("acme", weak, "2026-03-01", root())).context.map((c) => c.id);
+      expect(ids).toContain("acme/clauses/return-window@v1");
+      expect(ids).not.toContain("acme/clauses/restocking@v1"); // not in force until June
+    });
+
+    it("keeps the top hit first and stays inside the clause cap", async () => {
+      const full = await retrieve("acme", weak, "2026-11-22", root());
+      const capped = await retrieve("acme", weak, "2026-11-22", root(), 2);
+      expect(capped.context).toHaveLength(2);
+      expect(capped.context[0]!.id).toBe(full.context[0]!.id);
+    });
+
+    it("leaves a strong search alone", async () => {
+      const r = await retrieve("acme", "Are returns accepted within 14 days of delivery?", "2026-11-22", root());
+      expect(r.topMatchShare).toBeGreaterThanOrEqual(1 / 3);
+      expect(r.expandedPolicy).toBeNull();
+      expect(r.context[0]!.id).toBe("acme/clauses/return-window@v2");
+    });
+
+    it("does nothing when no clause matches at all", async () => {
+      const r = await retrieve("acme", "zebra quartz", "2026-11-22", root());
+      expect(r).toMatchObject({ context: [], expandedPolicy: null, topMatchShare: 0 });
+    });
   });
 
   it("refuses unknown tenants before doing anything", async () => {

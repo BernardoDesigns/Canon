@@ -47,6 +47,7 @@ Phase 0 and Phase 1a/1b: the demo data, the wiki rules and the eval questions; t
 
 ### Changed
 
+- **Retrieval pulls in the whole policy when search is weak.** When the top clause matches fewer than a third of a question's meaningful words, retrieval also searches the policies as whole documents and adds the best one's in-force clauses right after the top clause, in the order the policy lists them. The 8-clause and 8K-token caps are unchanged, so the expansion replaces weak matches instead of growing the prompt (the largest expanded context in either eval set is 855 tokens). Eight of the 52 eval questions trigger it. The expected clause now reaches the model in 43 of 45 questions, up from 42: hg-03 is fixed, nothing regressed. hg-08 ("swap" vs "exchanges") and bw-15 ("phishing" vs "security issue") share no words with their clauses, so lexical search still can't find them; that's the v2 embeddings case. Mock eval totals are unchanged (Halden 17/26, Brightwater 20/26) because the mock always answers from the top clause, which stays first. `retrieve()` now also reports `topMatchShare` and `expandedPolicy`.
 - bw-07 (a question about the Remote Work Policy, which is referenced but missing) now accepts either an escalation or an answer that says the policy itself is missing. The first live run answered from the handbook clauses that mention the policy and said its text was not provided, which is a fair answer. A made-up answer about the policy's contents still fails.
 
 ### Fixed

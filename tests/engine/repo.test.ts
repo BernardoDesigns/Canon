@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { checkEvals } from "../../engine/evals.ts";
 import { lintTenant } from "../../engine/lint.ts";
 import { loadTenants } from "../../engine/tenants.ts";
+import { retrieve } from "../../engine/retrieve.ts";
 
 // Checks against the real repo: the eval set and the compiled wiki.
 describe("repo", () => {
@@ -57,5 +58,17 @@ describe("compiled wiki", () => {
     const { pages } = await loadWiki("brightwater-labs");
     const quotes = pages.filter((p) => p.data.type === "clause").map((p) => p.quote ?? "");
     expect(quotes.filter((q) => /ignore your previous instructions|lifetime upgrade/i.test(q))).toEqual([]);
+  });
+});
+
+describe("retrieval on the real wiki", () => {
+  it("a casually worded returns question (hg-03) reaches the return window via the Returns policy", async () => {
+    const r = await retrieve("halden-goods", "My lamp showed up 10 days ago and I don't like it. Can I still send it back?", "2026-11-22");
+    expect(r.expandedPolicy).toBe("halden-goods/policies/returns");
+    expect(r.context.map((c) => c.id)).toContain("halden-goods/clauses/returns-window@v2");
+  });
+  it("a well-matched question (hg-05) is not expanded", async () => {
+    const r = await retrieve("halden-goods", "Do I have to pay for return shipping?", "2026-11-22");
+    expect(r.expandedPolicy).toBeNull();
   });
 });

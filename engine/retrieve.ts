@@ -41,15 +41,38 @@ export function citeSources(sources: string[], asOf: string): { source: string; 
   return { source: onOrBefore.at(-1) ?? all[0]!, sources: all };
 }
 
+/**
+ * The search counts as weak when the top clause matches fewer than this share of
+ * the question's meaningful words. Then retrieval also pulls in the rest of the
+ * best-matching policy (see `retrieve`).
+ */
+export const WEAK_MATCH_SHARE = 1 / 3;
+
+/** The question's meaningful words, split and filtered the way the search index sees them. */
+export function questionTerms(question: string): string[] {
+  const tokenize = MiniSearch.getDefault("tokenize") as (text: string) => string[];
+  return [...new Set(tokenize(question).map(processTerm).filter((t): t is string => !!t))];
+}
+
 export interface Retrieved {
   context: ContextClause[];
   contextTokens: number;
   considered: number; // clauses in force on as_of
+  /** Share of the question's words the top clause matched (0 when nothing matched). */
+  topMatchShare: number;
+  /** The policy whose clauses were pulled in because the search was weak, or null. */
+  expandedPolicy: string | null;
 }
 
 /**
  * Finds the clauses most relevant to a question among those in force on `asOf`,
  * adds the other side of any conflict, and stops at the context token cap.
+ *
+ * When the search is weak (the top clause matches under WEAK_MATCH_SHARE of the
+ * question's words), casual wording has usually missed the clause that answers it.
+ * Then the policies themselves are searched as whole documents, and the best one's
+ * in-force clauses go in right after the top clause, in the order the policy lists
+ * them. Same caps either way: the expansion replaces weak hits, it never grows the prompt.
  */
 export async function retrieve(tenant: string, question: string, asOf: string, root = ROOT, maxClauses = 8): Promise<Retrieved> {
   assertTenant(tenant, root);
@@ -91,13 +114,47 @@ export async function retrieve(tenant: string, question: string, asOf: string, r
     tokens += t;
     return true;
   };
-  for (const hit of search.search(question)) {
-    const p = byId.get(hit.id as string)!;
-    if (!add(p)) break;
+  const addWithConflict = (p: Page): boolean => {
+    if (!add(p)) return false;
     const conflict = conflictOf.get(p.id);
     if (conflict) {
       for (const [other, k] of conflictOf) if (k === conflict && other !== p.id && byId.has(other)) add(byId.get(other)!);
     }
+    return true;
+  };
+
+  const hits = search.search(question);
+  const terms = questionTerms(question);
+  const topMatchShare = hits.length && terms.length ? new Set(hits[0]!.queryTerms).size / terms.length : 0;
+  let expandedPolicy: string | null = null;
+  if (hits.length && topMatchShare < WEAK_MATCH_SHARE) {
+    expandedPolicy = bestPolicy(pages, live, question);
+    if (expandedPolicy) {
+      addWithConflict(byId.get(hits[0]!.id as string)!);
+      const listed = ((pages.find((p) => p.id === expandedPolicy)!.data.clauses as string[]) ?? []).filter((id) => byId.has(id));
+      for (const id of listed) if (!addWithConflict(byId.get(id)!)) break;
+    }
   }
-  return { context: picked, contextTokens: tokens, considered: live.length };
+  for (const hit of hits) if (!addWithConflict(byId.get(hit.id as string)!)) break;
+  return { context: picked, contextTokens: tokens, considered: live.length, topMatchShare, expandedPolicy };
+}
+
+/**
+ * Searches policies as whole documents (title, the policy page's own summary, and the
+ * titles, quotes and summaries of its in-force clauses) and returns the best match.
+ * A question can miss every single clause and still clearly be about one policy.
+ */
+function bestPolicy(pages: Page[], live: Page[], question: string): string | null {
+  const docs = pages
+    .filter((p) => p.data.type === "policy")
+    .map((p) => ({
+      id: p.id,
+      title: String(p.data.title),
+      summary: p.body.split(/^## /m)[0]!,
+      clauses: live.filter((c) => c.data.policy === p.id).map((c) => `${c.data.title} ${c.quote} ${c.summary}`).join(" "),
+    }))
+    .filter((d) => d.clauses);
+  const search = new MiniSearch({ fields: ["title", "summary", "clauses"], storeFields: ["id"], processTerm, searchOptions: { boost: { title: 2 }, prefix: true, fuzzy: 0.2, combineWith: "OR" } });
+  search.addAll(docs);
+  return (search.search(question)[0]?.id as string | undefined) ?? null;
 }

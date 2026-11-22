@@ -224,6 +224,8 @@ S4 is drafted in full in the appendix as a template for the rest. Run `/spec` fo
 - [ ] `DEMO_MODE=readonly`: chat serves from `demo/responses.json`, review actions are disabled with a clear "local only" note, eval shows committed runs
 - [ ] Signed-in allowlisted visitors get live chat on the hosted demo (section 7.2); everyone else gets the replay
 - [ ] Script to regenerate `demo/responses.json` from the eval question set
+- [ ] Hosted `Store` for the auth gate (counters, sign-in tokens) and for review decisions, since Vercel can't keep files between requests (decisions log, 2026-11-22)
+- [ ] Real email sending for magic-link sign-in (Resend). Until then a production build refuses email sign-in
 - [ ] Deploy to Vercel (free tier)
 - [ ] README: the metaphor table, a GIF of each surface, a quickstart, the grounding guarantee, architecture diagram (made once the product is final)
 - [ ] Case study draft for bellwetherdesigns.io
@@ -309,6 +311,9 @@ Settled questions, newest first. Open ones stay at the bottom.
 
 | Date | Question | Decision |
 |---|---|---|
+| 2026-11-22 | Email sign-in in Phase 1c? | Built and tested now. Locally the magic link is printed in the server log; a production build refuses to fall back to the log. Real sending (Resend) is wired in Phase 4 |
+| 2026-11-22 | Where do the auth gate's counters and Auth.js tokens live? | Behind one small `Store` interface: files in `.canon-cache/` locally, memory in tests. A hosted store plugs in for Phase 4, since Vercel can't keep files between requests |
+| 2026-11-22 | Auth.js v4 (stable) or v5 (beta, App Router native)? | v5, pinned exactly to 5.0.0-beta.32 |
 | 2026-11-22 | Improve retrieval now, or wait for local embeddings in v2? | Now, in a small way: when search is weak, pull in the rest of the best-matching policy, inside the existing caps. Questions that share no words with their clause wait for v2 embeddings |
 | 2026-11-22 | Does the responder use the Halden brand voice doc for tone? | No. v1 answers stay plain and neutral. Brand voice is a source in `raw/` only. Tone is a v2 idea |
 | 2026-11-22 | Does Approve in the review console write to `wiki/` or only to `review/`? | Only to `review/<tenant>/decisions.jsonl`. Compile and the app read decisions from there, one writer per layer. Writing straight into the wiki is parked for v2 |

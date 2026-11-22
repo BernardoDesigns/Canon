@@ -12,6 +12,16 @@ Built by [Bernardo Garcia](https://www.bellwetherdesigns.io), a product designer
 
 What each version brought, in plain English. Newest first. The full technical detail is in [CHANGELOG.md](CHANGELOG.md). Every new version gets an entry here; [RELEASING.md](RELEASING.md) has the checklist.
 
+**[0.2.0](https://github.com/BernardoDesigns/canon/releases/tag/v0.2.0), November 22, 2026: the engine that answers with quotes**
+
+Canon now works end to end, minus the screens. It reads a company's documents, turns them into a knowledge base where every claim points back to its source, and answers questions by quoting the exact sentence that supports the answer. If it can't find a quote that backs it up, it hands the question to a person instead of guessing, and a check in the code makes sure every quote is copied word for word.
+
+It knows that policies change. Ask what the return window was in January and you get January's rule, not today's. When two documents disagree, it says so instead of picking one.
+
+Two made-up companies ship with it to show the walls between customers hold: neither can ever see the other's documents. In the first real tests it answered 25 of 26 questions correctly for each company, never leaked between them, ignored a hidden instruction planted in one document, and cost about half a cent per question.
+
+There's also a front door for a future website: people sign in with GitHub or email, only people you invite get live answers, everyone gets a daily limit, and a public demo can replay recorded answers at no cost. Recording review decisions stays on your own computer for now.
+
 **[0.1.0](https://github.com/BernardoDesigns/canon/releases/tag/v0.1.0), November 22, 2026: the plan and the groundwork**
 
 The project starts with a plan, not code. This version holds the full build plan, the rules every future version follows, and empty folders for each part of the system so the build has a place to land. Nothing runs yet. The next version brings the engine: the part that reads documents, writes the knowledge base and answers questions with quotes.

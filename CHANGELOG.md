@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Phase 0 and Phase 1a/1b/1c: the demo data, the wiki rules and the eval questions; the TypeScript engine that reads sources, checks the wiki and indexes it; the first full compile of both demo tenants; and the responder, cost guardrails and eval runner. Planned to release as 0.2.0 now that Phase 1 is complete: 1c adds the auth gate, the API routes and the read-only demo mode.
+## [0.2.0] - 2026-11-22
+
+The engine and its guardrails: demo data and eval questions, the compile, lint and index tools, the first full compile of both demo tenants, the responder with its verbatim grounding check, cost guardrails, the eval runner and live baselines, and the API with its sign-in gate and read-only demo.
 
 ### Added
 
@@ -98,4 +100,6 @@ The groundwork. No runnable code yet: the plan, the repo rules and the folder la
 - `.gitignore` covering Node, Next.js, Storybook output and secrets; `.env.example` with no values.
 - MIT license.
 
+[Unreleased]: https://github.com/BernardoDesigns/canon/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/BernardoDesigns/canon/releases/tag/v0.2.0
 [0.1.0]: https://github.com/BernardoDesigns/canon/releases/tag/v0.1.0

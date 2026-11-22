@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { recordSpend } from "../../engine/models/cost.ts";
 import type { AnswerDraft, ModelProvider, ModelRequest } from "../../engine/models/types.ts";
 import { checkGrounding, clearDedupe, respond } from "../../engine/respond.ts";
-import { retrieve } from "../../engine/retrieve.ts";
-import { makeFixture } from "./fixture.ts";
+import { citeSources, retrieve } from "../../engine/retrieve.ts";
+import { makeFixture, page } from "./fixture.ts";
 
 const ctx = [
-  { id: "t/clauses/a@v1", title: "A", quote: "Refunds are processed within 10 business days of receipt.", source: "raw/t/x.md", effective_from: "2026-01-01", effective_to: null, conflict: "t/conflicts/k" },
-  { id: "t/clauses/b@v1", title: "B", quote: "Refunds are issued within 5 days of us receiving your return.", source: "raw/t/y.md", effective_from: "2026-01-01", effective_to: null, conflict: "t/conflicts/k" },
-  { id: "t/clauses/c@v1", title: "C", quote: "Standard shipping is free on orders over $75.", source: "raw/t/z.md", effective_from: "2026-01-01", effective_to: null },
+  { id: "t/clauses/a@v1", title: "A", quote: "Refunds are processed within 10 business days of receipt.", source: "raw/t/x.md", sources: ["raw/t/x.md"], effective_from: "2026-01-01", effective_to: null, conflict: "t/conflicts/k" },
+  { id: "t/clauses/b@v1", title: "B", quote: "Refunds are issued within 5 days of us receiving your return.", source: "raw/t/y.md", sources: ["raw/t/y.md"], effective_from: "2026-01-01", effective_to: null, conflict: "t/conflicts/k" },
+  { id: "t/clauses/c@v1", title: "C", quote: "Standard shipping is free on orders over $75.", source: "raw/t/z.md", sources: ["raw/t/z.md"], effective_from: "2026-01-01", effective_to: null },
 ];
 const draft = (citations: AnswerDraft["citations"], extra: Partial<AnswerDraft> = {}): AnswerDraft => ({
   answer: "Some answer.", citations, confidence: "high", escalate: false, escalate_reason: null, ...extra,
@@ -98,6 +98,38 @@ describe("responder", () => {
     expect(p.calls()).toBe(0);
     expect(a.escalate).toBe(true);
     expect(a.escalate_reason).toMatch(/Daily budget reached/);
+  });
+
+  it("cites the newest drop for a clause unchanged across two drops, and carries both", async () => {
+    // Both drops repeat the exchanges line word for word, so compile lists both files on one clause.
+    const exchanges = "Exchanges are free for any item in its original packaging.";
+    const root = makeFixture({
+      "raw/acme/2026-01-01/policy.md": `# Acme policy\n\n## Returns\n\nReturns are accepted within **30 days** of delivery.\n\n## Exchanges\n\n${exchanges}\n`,
+      "raw/acme/2026-06-01/policy.md": `# Acme policy\n\n## Returns\n\nReturns are accepted within 14 days of delivery.\n\n## Exchanges\n\n${exchanges}\n`,
+      "wiki/acme/clauses/exchanges@v1.md": page(
+        // Listed newest first on purpose: the order in frontmatter must not decide the citation.
+        { id: "acme/clauses/exchanges@v1", type: "clause", title: "Exchanges", sources: ["raw/acme/2026-06-01/policy.md#exchanges", "raw/acme/2026-01-01/policy.md#exchanges"], policy: "acme/policies/returns", version: 1, effective_from: "2025-06-01", effective_to: null, supersedes: null },
+        `> ${exchanges}\n\nFree exchanges.`,
+      ),
+    });
+    const both = ["raw/acme/2026-01-01/policy.md", "raw/acme/2026-06-01/policy.md"];
+    const sourceOn = async (asOf: string) => (await retrieve("acme", "exchanges packaging", asOf, root)).context.find((c) => c.id === "acme/clauses/exchanges@v1")!;
+    expect(await sourceOn("2026-11-22")).toMatchObject({ source: both[1], sources: both });
+    expect(await sourceOn("2026-03-01")).toMatchObject({ source: both[0], sources: both });
+    // Before either drop arrived the clause was already in force: report the earliest copy we have.
+    expect(await sourceOn("2025-09-01")).toMatchObject({ source: both[0], sources: both });
+
+    const a = await respond("acme", "exchanges packaging", "2026-11-22", { root, provider: fakeProvider("mock", good) });
+    expect(a.citations[0]).toMatchObject({ clause_id: "acme/clauses/exchanges@v1", source: both[1], sources: both });
+  });
+
+  it("picks the newest source on or before the as-of date, whatever order they are listed in", () => {
+    const s = ["raw/t/2026-11-20/a.md#x", "raw/t/2026-01-15/a.md", "raw/t/2026-11-20/a.md#y"];
+    expect(citeSources(s, "2026-11-22")).toEqual({ source: "raw/t/2026-11-20/a.md", sources: ["raw/t/2026-01-15/a.md", "raw/t/2026-11-20/a.md"] });
+    expect(citeSources(s, "2026-11-19").source).toBe("raw/t/2026-01-15/a.md");
+    expect(citeSources(s, "2026-11-20").source).toBe("raw/t/2026-11-20/a.md");
+    expect(citeSources(s, "2025-01-01").source).toBe("raw/t/2026-01-15/a.md");
+    expect(() => citeSources([], "2026-11-22")).toThrow();
   });
 
   it("refuses unknown tenants before doing anything", async () => {

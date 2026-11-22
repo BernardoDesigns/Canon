@@ -3,7 +3,10 @@ export interface ContextClause {
   id: string;
   title: string;
   quote: string;
+  /** The source a citation reports: the newest drop in force on the as-of date. */
   source: string;
+  /** Every raw file this clause appears in unchanged, oldest drop first. */
+  sources: string[];
   effective_from: string;
   effective_to: string | null;
   conflict?: string; // conflict page id when this clause is disputed

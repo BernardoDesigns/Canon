@@ -24,7 +24,7 @@ The goal is to show the measuring works, not to hit an accuracy target (see `CLA
     cites_all_if_answered: true # optional; with answer_or_escalate, an answer must cite every entry
 ```
 
-Expected citations point at `raw/` files and verbatim text, not wiki page ids, so the eval set doesn't depend on how compile names pages. The scorer maps a citation back to its raw source through the clause page's `sources` field.
+Expected citations point at `raw/` files and verbatim text, not wiki page ids, so the eval set doesn't depend on how compile names pages. The scorer maps a citation back to its raw source through the clause page's `sources` field. A clause that appears unchanged in several drops lists every file, and a citation matches the expected source if any of them does.
 
 ## Running
 

@@ -44,6 +44,7 @@ Phase 0 and Phase 1a/1b: the demo data, the wiki rules and the eval questions; t
 
 ### Fixed
 
+- Citations reported the wrong source for clauses that appear unchanged in more than one drop. Compile lists every file on such a clause, and the responder always reported the first one, usually the oldest. A citation now reports the newest drop dated on or before the question's as-of date (or the earliest drop, when the question predates them all) and carries the full list in a new `sources` field. The eval scorer accepts a match on any file in that list and checks every one of them for cross-tenant leaks. This was behind hg-05, hg-06 and hg-07 failing in the first live Halden run. New tests cover a clause repeated across two drops, the as-of selection rules and the scorer. Halden mock baseline: 17/26, up from 15.
 - The first live eval run failed with a 400: Claude Sonnet 5.5 rejects forced tool use (`tool_choice` of type `tool` or `any`). The Anthropic provider now asks for the answer as a structured output (`output_config.format` with a closed JSON schema), with `thinking: between_tools` and `effort: low` as the lowest thinking setting. A reply that can't be read as answer JSON now escalates instead of crashing the run. New tests pin the request shape (no forced tool, structured output, pinned model and caps) without calling the API.
 
 ### Removed

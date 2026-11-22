@@ -55,14 +55,17 @@ export function score(q: Question, a: Answer, tenant: string): string[] {
   for (const s of e.must_not_include ?? []) if (has(text, s)) f.push(`answer includes forbidden "${s}"`);
   for (const s of e.must_not_cite ?? []) if (a.citations.some((c) => has(c.quote, s))) f.push(`a citation includes forbidden "${s}"`);
   if (!a.escalate && e.cites?.length) {
+    // A clause unchanged across drops lists every file; a match on any of them counts.
     const matches = (c: { source: string; quote: string }) =>
-      a.citations.some((x) => x.source === c.source && (has(x.quote, c.quote) || has(c.quote, x.quote)));
+      a.citations.some((x) => (x.sources ?? [x.source]).includes(c.source) && (has(x.quote, c.quote) || has(c.quote, x.quote)));
     const hits = e.cites.filter(matches);
     if (e.cites_all_if_answered ? hits.length < e.cites.length : hits.length === 0) {
       f.push(e.cites_all_if_answered ? "must cite every expected source when answering" : "doesn't cite an expected clause");
     }
   }
-  for (const c of a.citations) if (!c.source.startsWith(`raw/${tenant}/`)) f.push(`LEAK: cites ${c.source}`);
+  for (const c of a.citations) {
+    for (const s of new Set([c.source, ...(c.sources ?? [])])) if (!s.startsWith(`raw/${tenant}/`)) f.push(`LEAK: cites ${s}`);
+  }
   if (!a.grounding.passed && !a.escalate) f.push("grounding failed");
   return f;
 }

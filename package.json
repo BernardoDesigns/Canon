@@ -1,6 +1,6 @@
 {
   "name": "canon",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Compile documents into a versioned, cited knowledge base that people and AI responders can trust.",
   "license": "MIT",

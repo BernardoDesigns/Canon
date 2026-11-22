@@ -26,8 +26,10 @@ export interface GateOptions {
   question?: boolean;
 }
 
-export type RouteContext = { params: Promise<{ tenant: string }> };
-export type GatedHandler = (req: Request, ctx: { tenant: AuthorizedTenant; user: GateUser }) => Promise<Response>;
+export type TenantParams = { tenant: string };
+export type RouteContext<P extends TenantParams = TenantParams> = { params: Promise<P> };
+/** `params` carries the route's other segments (for example a run id). `tenant` is the checked one; never use `params.tenant`. */
+export type GatedHandler<P extends TenantParams = TenantParams> = (req: Request, ctx: { tenant: AuthorizedTenant; user: GateUser; params: Omit<P, "tenant"> }) => Promise<Response>;
 
 /** Error bodies the app can switch on. `state` is stable; `error` is for people. */
 export type GateState = "rate_limited" | "signed_out" | "not_allowed" | "unknown_tenant" | "limit_reached";
@@ -58,8 +60,8 @@ const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
  */
 export function makeGate(deps: GateDeps) {
   const now = () => deps.now?.() ?? Date.now();
-  return function withAuthorizedTenant(handler: GatedHandler, opts: GateOptions = {}) {
-    return async (req: Request, route: RouteContext): Promise<Response> => {
+  return function withAuthorizedTenant<P extends TenantParams = TenantParams>(handler: GatedHandler<P>, opts: GateOptions = {}) {
+    return async (req: Request, route: RouteContext<P>): Promise<Response> => {
       const t = now();
       const minute = Math.floor(t / 60_000);
       const hits = await deps.store.incr(`ip:${clientIp(req)}:${minute}`, 60_000);
@@ -71,9 +73,10 @@ export function makeGate(deps: GateDeps) {
       if (!user?.email) return deny(401, "signed_out", "Sign in to use live answers.");
       if (!isAllowed(user.email, deps.allowlist())) return deny(403, "not_allowed", "This account isn't on the list for live answers.");
 
+      const { tenant: tenantId, ...params } = await route.params;
       let tenant: Tenant;
       try {
-        tenant = assertTenant((await route.params).tenant, deps.root);
+        tenant = assertTenant(tenantId, deps.root);
       } catch {
         return deny(404, "unknown_tenant", "No such knowledge base.");
       }
@@ -85,7 +88,7 @@ export function makeGate(deps: GateDeps) {
         }
       }
 
-      return handler(req, { tenant: tenant as AuthorizedTenant, user });
+      return handler(req, { tenant: tenant as AuthorizedTenant, user, params });
     };
   };
 }

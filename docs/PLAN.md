@@ -187,8 +187,8 @@ Atelier's lane guard locks `api/` and `lib/shared/` and the /build loop is tuned
 - [x] `lint` with all checks above, including the verbatim clause check (1a)
 - [x] `index` producing `index.json` (1a)
 - [x] Responder: retrieval, `as_of` filtering, structured output, grounding check (1b). `withTenant()` lands with the routes in 1c
-- [ ] `app/api/ask`, `app/api/review`, `app/api/eval-runs` routes
-- [ ] `lib/kb` typed client
+- [x] `app/api/ask`, `app/api/review`, `app/api/eval-runs` routes (1c), under `app/api/[tenant]/` so the tenant comes from the route
+- [x] `lib/kb` typed client (1c): a server reader that only accepts a gated tenant, and a browser client
 - [x] `eval` runner + first baseline run committed (1b, mock baseline; first live run once the API key is in `.env.local`)
 - [x] Tests: unit for lint and grounding, integration for the cross-tenant canary (1a, 1b)
 - [ ] Cost guardrails, all of section 7.1 (they live in `engine/` and `app/api/`, so they get built here before those paths are locked). Engine side done in 1b; route side (auth, rate limit, Storybook network block) in 1c
@@ -226,6 +226,7 @@ S4 is drafted in full in the appendix as a template for the rest. Run `/spec` fo
 - [ ] Script to regenerate `demo/responses.json` from the eval question set
 - [ ] Hosted `Store` for the auth gate (counters, sign-in tokens) and for review decisions, since Vercel can't keep files between requests (decisions log, 2026-11-22)
 - [ ] Real email sending for magic-link sign-in (Resend). Until then a production build refuses email sign-in
+- [ ] Confirm which IP header Vercel sets and trusts for the per-IP rate limit (the gate reads the first `x-forwarded-for` entry, then `x-real-ip`), and that a client can't spoof it past the platform
 - [ ] Deploy to Vercel (free tier)
 - [ ] README: the metaphor table, a GIF of each surface, a quickstart, the grounding guarantee, architecture diagram (made once the product is final)
 - [ ] Case study draft for bellwetherdesigns.io
@@ -287,12 +288,12 @@ Every guardrail gets a test, so "it can't overspend" is checked the same way gro
 
 ### 7.2 Auth gate for the hosted demo
 
-- [ ] Sign-in with Auth.js (GitHub and email magic link), checked against an allowlist in an env var. You control who's on it
+- [x] Sign-in with Auth.js (GitHub and email magic link), checked against an allowlist in an env var. You control who's on it. Email links are logged locally until Phase 4 wires real sending
 - [ ] Not signed in: the hosted demo is the replay, and the ask route returns 401 before touching the API
-- [ ] Signed in and allowlisted: live chat, capped at 25 questions per person per day and the global daily budget counter from 7.1
+- [x] Signed in and allowlisted: live chat, capped at 25 questions per person per day and the global daily budget counter from 7.1
 - [ ] The API key lives in Vercel's server environment only, and is only used after the session and allowlist check pass, in one helper (`withAuthorizedTenant()`) that also resolves the tenant
-- [ ] Rate limit on the ask route per IP as a second layer, so a stolen session can't burn through the budget
-- [ ] Tests: unauthenticated request gets 401 with zero API calls; non-allowlisted user gets 403; allowlisted user over the daily cap gets the "limit reached" state
+- [x] Rate limit on the ask route per IP as a second layer, so a stolen session can't burn through the budget
+- [x] Tests: unauthenticated request gets 401 with zero API calls; non-allowlisted user gets 403; allowlisted user over the daily cap gets the "limit reached" state
 - Note: `auth/` is an Atelier protected path, so this is built in Phase 1 with plain Claude Code, then locked. The sign-in screen itself can be a small Atelier ticket later if it needs design attention
 
 ## 8. Risks and mitigations

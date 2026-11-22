@@ -53,7 +53,15 @@ Phase 0 and Phase 1a/1b/1c: the demo data, the wiki rules and the eval questions
   - The gate hands routes an `AuthorizedTenant`, a type only the gate can create, so code that skips the gate fails the type check.
   - A small `Store` interface for the counters and the Auth.js users and one-time tokens: one file per key in `.canon-cache/store/` locally (key names hashed, so no email ends up in a file name), in memory in tests.
   - `.env.example` adds `AUTH_SECRET`, `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET`, names only.
+  - Only allowlisted people can sign in, with any provider. Auth.js checks this before it creates a user record, so strangers never get one in the store; the gate's 403 stays as the second wall.
   - Tests (23 new): the three from plan 7.2 (signed out gets 401 with no model or network call, not allowlisted gets 403, over the daily cap gets "limit reached"), plus a tenant in the body ignored, tampered tenant ids refused, the cap per person and reset at midnight UTC, read routes not counted, the IP limit checked before the session, both stores, the adapter's one-use sign-in tokens, the email link logged locally and refused in production. Guardrails pin the two limits and fail if any API route skips the gate.
+- **API routes and `lib/kb` (1c, part 2)**, `app/api/[tenant]/`:
+  - `POST ask`: the answer contract from plan 3.4, through the existing responder (grounding check, one retry, daily budget, dedupe). Counts toward the daily question cap. Bad input gets a 400 and never reaches the model.
+  - `GET` and `POST review`: lists decisions, or appends one line to `review/<tenant>/decisions.jsonl` (time, reviewer from the session, target page, approve, reject or override, note). The target must be a page in that tenant's wiki. Never writes `wiki/` or `raw/`.
+  - `GET eval-runs` and `GET eval-runs/[run]`: that tenant's runs, newest first as summaries, or one run in full. Only run ids that exist in that tenant's runs folder resolve.
+  - `lib/kb/server.ts`: the typed reader the app uses on the server (index, pages, clauses in force, ask, decisions, eval runs). Every function takes the gate's `AuthorizedTenant`, so a type check fails on code that skips the gate. `lib/kb/client.ts`: a typed browser client for the routes, with the tenant in the URL only.
+  - `readIndex()` in the engine builds a tenant's index in memory, so reading it from the app never rewrites `index.md`.
+  - Tests (21 new): the real route files against a throwaway repo. All routes give 401 signed out and 403 off the allowlist with no model provider created and nothing written. Ask answers from the route's tenant (a tenant in the body is ignored) and respects as-of dates. Review appends only, keeps earlier lines, takes the reviewer from the session even if the body names someone else, refuses targets in another tenant, and leaves `wiki/` and `raw/` byte for byte unchanged. Eval runs never reach another tenant's files or walk out of the folder. The browser client's paths, escaping and error states.
 
 ### Changed
 

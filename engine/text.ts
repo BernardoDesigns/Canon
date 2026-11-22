@@ -1,0 +1,66 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { parse as parseHtml } from "node-html-parser";
+
+export type Format = "md" | "html" | "pdf" | "docx";
+
+export function formatOf(file: string): Format | null {
+  const ext = path.extname(file).toLowerCase();
+  if (ext === ".md" || ext === ".markdown") return "md";
+  if (ext === ".html" || ext === ".htm") return "html";
+  if (ext === ".pdf") return "pdf";
+  if (ext === ".docx") return "docx";
+  return null;
+}
+
+/**
+ * The comparison form used everywhere a quote is checked against a source:
+ * Unicode NFKC, curly quotes straightened, whitespace collapsed.
+ */
+export function normalize(text: string): string {
+  return text
+    .normalize("NFKC")
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Markdown to plain words: drops emphasis markers, list bullets and heading hashes, keeps the words in order. */
+export function markdownToText(md: string): string {
+  return md
+    .split("\n")
+    .map((line) => line.replace(/^\s{0,3}#{1,6}\s+/, "").replace(/^\s*(?:[-*+]|\d+\.)\s+/, ""))
+    .join("\n")
+    .replace(/\*\*|__/g, "");
+}
+
+/** HTML to plain words. Hidden elements are kept on purpose: lint needs to see what a crawler or model would see. */
+export function htmlToText(html: string): string {
+  const root = parseHtml(html, { blockTextElements: { script: false, style: false } });
+  const body = root.querySelector("body") ?? root;
+  return body.structuredText;
+}
+
+export async function extractText(file: string): Promise<string> {
+  const format = formatOf(file);
+  switch (format) {
+    case "md":
+      return markdownToText(await readFile(file, "utf8"));
+    case "html":
+      return htmlToText(await readFile(file, "utf8"));
+    case "pdf": {
+      const { extractText: pdfText, getDocumentProxy } = await import("unpdf");
+      const pdf = await getDocumentProxy(new Uint8Array(await readFile(file)));
+      const { text } = await pdfText(pdf, { mergePages: true });
+      return text;
+    }
+    case "docx": {
+      const mammoth = await import("mammoth");
+      const { value } = await mammoth.extractRawText({ path: file });
+      return value;
+    }
+    default:
+      throw new Error(`Unsupported source format: ${file}`);
+  }
+}

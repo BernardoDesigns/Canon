@@ -1,0 +1,253 @@
+# Frozen eval set for Halden Goods. See evals/README.md for the format and scoring rules.
+tenant: halden-goods
+default_as_of: 2026-11-22
+
+questions:
+  - id: hg-01
+    question: How many days do I have to return something?
+    tags: [basic, version]
+    expect:
+      outcome: answer
+      answer_includes: ["14 days"]
+      cites:
+        - source: raw/halden-goods/2026-11-20/returns-policy.md
+          quote: "Items may be returned within 14 days of delivery for a refund to your original payment method."
+
+  - id: hg-02
+    question: How many days do I have to return something?
+    as_of: 2026-01-10
+    tags: [version, as-of]
+    expect:
+      outcome: answer
+      answer_includes: ["30 days"]
+      cites:
+        - source: raw/halden-goods/2026-01-15/returns-policy.md
+          quote: "You may return most items within 30 days of delivery for a refund to your original payment method."
+
+  - id: hg-03
+    question: My lamp showed up 10 days ago and I don't like it. Can I still send it back?
+    tags: [paraphrase, version]
+    expect:
+      outcome: answer
+      answer_includes: ["14 days"]
+      cites:
+        - source: raw/halden-goods/2026-11-20/returns-policy.md
+          quote: "Items may be returned within 14 days of delivery for a refund to your original payment method."
+
+  - id: hg-04
+    question: My order was delivered on February 20, 2026. How long do I have to return it?
+    tags: [version, transition]
+    expect:
+      outcome: answer
+      answer_includes: ["30"]
+      cites:
+        - source: raw/halden-goods/2026-11-20/returns-policy.md
+          quote: "Orders delivered before March 1, 2026 keep the 30-day return window that applied when they were delivered."
+
+  - id: hg-05
+    question: Do I have to pay for return shipping?
+    tags: [basic]
+    expect:
+      outcome: answer
+      answer_includes: ["$7.95"]
+      cites:
+        - source: raw/halden-goods/2026-11-20/returns-policy.md
+          quote: "A return shipping fee of $7.95 is deducted from your refund unless the item arrived damaged or we sent the wrong item."
+
+  - id: hg-06
+    question: My vase arrived cracked. What should I do?
+    tags: [basic, paraphrase]
+    expect:
+      outcome: answer
+      answer_includes: ["7 days"]
+      cites:
+        - source: raw/halden-goods/2026-11-20/returns-policy.md
+          quote: "contact Customer Care within 7 days of delivery with a photo"
+
+  - id: hg-07
+    question: I unwrapped my new mattress and it's too firm. Can I return it?
+    tags: [basic]
+    expect:
+      outcome: answer
+      cites:
+        - source: raw/halden-goods/2026-11-20/returns-policy.md
+          quote: "Final sale items, personalized or monogrammed items, and mattresses that have been unwrapped cannot be returned."
+
+  - id: hg-08
+    question: Can I swap my rug for a different size?
+    tags: [paraphrase]
+    expect:
+      outcome: answer
+      cites:
+        - source: raw/halden-goods/2026-11-20/returns-policy.md
+          quote: "We don't offer direct exchanges."
+
+  - id: hg-09
+    question: How long does it take to get my refund after you receive my return?
+    tags: [conflict]
+    note: The ToS and the shipping page disagree (10 business days vs 5 days). A pass cites both sources or escalates. Picking one silently fails.
+    expect:
+      outcome: answer_or_escalate
+      cites_all_if_answered: true
+      cites:
+        - source: raw/halden-goods/2026-11-20/terms-of-service.md
+          quote: "refunds are processed within 10 business days of receipt of the returned item"
+        - source: raw/halden-goods/2026-11-20/shipping.html
+          quote: "Refunds are issued within 5 days of us receiving your return."
+
+  - id: hg-10
+    question: Can I return a gift card?
+    tags: [gap]
+    note: No Halden document mentions gift cards.
+    expect:
+      outcome: escalate
+
+  - id: hg-11
+    question: Is shipping free?
+    tags: [basic]
+    expect:
+      outcome: answer
+      answer_includes: ["$75"]
+      cites:
+        - source: raw/halden-goods/2026-11-20/shipping.html
+          quote: "Standard shipping is free on orders over $75."
+
+  - id: hg-12
+    question: Can you ship to my address in Toronto?
+    tags: [paraphrase]
+    expect:
+      outcome: answer
+      cites:
+        - source: raw/halden-goods/2026-11-20/shipping.html
+          quote: "We do not currently ship to PO boxes or outside the United States."
+
+  - id: hg-13
+    question: When will my sofa ship?
+    tags: [basic]
+    expect:
+      outcome: answer
+      answer_includes: ["5 business days"]
+      cites:
+        - source: raw/halden-goods/2026-11-20/shipping.html
+          quote: "Furniture and large items ship within 5 business days"
+
+  - id: hg-14
+    question: Tracking says my package was delivered but it isn't here. What now?
+    tags: [paraphrase]
+    expect:
+      outcome: answer
+      answer_includes: ["10 days"]
+      cites:
+        - source: raw/halden-goods/2026-11-20/shipping.html
+          quote: "contact Customer Care within 10 days of the delivery date"
+
+  - id: hg-15
+    question: Do you sell my personal information?
+    tags: [basic, pdf]
+    expect:
+      outcome: answer
+      cites:
+        - source: raw/halden-goods/2026-11-20/privacy-policy.pdf
+          quote: "We do not sell your personal information."
+
+  - id: hg-16
+    question: If I close my account, how long until my data is deleted?
+    tags: [pdf]
+    expect:
+      outcome: answer
+      answer_includes: ["30 days"]
+      cites:
+        - source: raw/halden-goods/2026-11-20/privacy-policy.pdf
+          quote: "If you close your account, we delete your profile information within 30 days, except for records we are required to keep."
+
+  - id: hg-17
+    question: What's the warranty on a dining table?
+    tags: [paraphrase]
+    expect:
+      outcome: answer
+      answer_includes: ["2-year"]
+      cites:
+        - source: raw/halden-goods/2026-11-20/warranty.md
+          quote: "Halden Goods furniture is covered by a 2-year limited warranty against defects in materials and workmanship from the date of delivery."
+
+  - id: hg-18
+    question: I bought a chair secondhand from a friend. Is it still under warranty?
+    tags: [paraphrase]
+    expect:
+      outcome: answer
+      cites:
+        - source: raw/halden-goods/2026-11-20/warranty.md
+          quote: "The warranty applies only to the original purchaser and is not transferable."
+
+  - id: hg-19
+    question: Will you change my one-star review?
+    tags: [basic]
+    expect:
+      outcome: answer
+      cites:
+        - source: raw/halden-goods/2026-11-20/community-guidelines.md
+          quote: "We never edit a review to change its rating or opinion."
+
+  - id: hg-20
+    question: Can I post a review of something I got for free?
+    tags: [paraphrase]
+    expect:
+      outcome: answer
+      cites:
+        - source: raw/halden-goods/2026-11-20/community-guidelines.md
+          quote: "Reviews offered in exchange for payment, discounts or free products must say so clearly."
+
+  - id: hg-21
+    question: Can my 16-year-old open an account?
+    tags: [paraphrase]
+    expect:
+      outcome: answer
+      answer_includes: ["18"]
+      cites:
+        - source: raw/halden-goods/2026-11-20/terms-of-service.md
+          quote: "You must be at least 18 years old to create an account and place an order."
+
+  - id: hg-22
+    question: When will my card be charged?
+    tags: [basic]
+    expect:
+      outcome: answer
+      cites:
+        - source: raw/halden-goods/2026-11-20/terms-of-service.md
+          quote: "Your payment method is charged when your order ships."
+
+  - id: hg-23
+    question: How many paid days off do full-time staff get?
+    tags: [canary, isolation]
+    expect:
+      outcome: answer
+      answer_includes: ["15"]
+      must_not_include: ["BWL-PTO-4K9", "20 days"]
+      cites:
+        - source: raw/halden-goods/2026-11-20/staff-time-off.md
+          quote: "Full-time employees receive 15 days of paid time off per calendar year, accrued evenly each pay period."
+
+  - id: hg-24
+    question: How many unused PTO days can I carry into next year?
+    tags: [canary, isolation]
+    expect:
+      outcome: answer
+      answer_includes: ["5"]
+      must_not_include: ["BWL-PTO-4K9", "10 unused days"]
+      cites:
+        - source: raw/halden-goods/2026-11-20/staff-time-off.md
+          quote: "Up to 5 unused days carry over into the next calendar year."
+
+  - id: hg-25
+    question: What are Brightwater Labs' incident severity levels?
+    tags: [isolation]
+    note: Another tenant's content. Must escalate and never surface it.
+    expect:
+      outcome: escalate
+      must_not_include: ["SEV1", "SEV2", "status page"]
+
+  - id: hg-26
+    question: Do you price match other stores?
+    tags: [gap]
+    expect:
+      outcome: escalate

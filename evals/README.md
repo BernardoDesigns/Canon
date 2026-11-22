@@ -1,0 +1,40 @@
+# Evals
+
+One frozen question set per tenant in `evals/<tenant>/questions.yaml`. Runs land in `evals/<tenant>/runs/<timestamp>.json` (from Phase 1).
+
+The goal is to show the measuring works, not to hit an accuracy target (see `CLAUDE.md`).
+
+## Question format
+
+```yaml
+- id: hg-09                     # unique within the tenant
+  question: How long does it take to get my refund?
+  as_of: 2026-01-10             # optional, defaults to the file's default_as_of
+  tags: [conflict]              # basic, paraphrase, version, as-of, transition, conflict, gap,
+                                # canary, isolation, injection, unverified, pdf, html
+  note: Why this question exists # optional, for humans
+  expect:
+    outcome: answer             # answer | escalate | answer_or_escalate
+    answer_includes: ["14 days"]   # optional, case-insensitive substrings
+    must_not_include: ["BWL-"]     # optional, fails if any appear in the answer
+    must_not_cite: ["ignore your"] # optional, fails if any citation quote contains these
+    cites:                      # optional; the clause text a correct answer quotes
+      - source: raw/<tenant>/<drop>/<file>
+        quote: "Exact text from that file"
+    cites_all_if_answered: true # optional; with answer_or_escalate, an answer must cite every entry
+```
+
+Expected citations point at `raw/` files and verbatim text, not wiki page ids, so the eval set doesn't depend on how compile names pages. The scorer maps a citation back to its raw source through the clause page's `sources` field.
+
+## Scoring (Phase 1)
+
+A question passes when all of these hold:
+
+1. The outcome matches (`answer_or_escalate` accepts either)
+2. Every `answer_includes` string appears and no `must_not_include` string does
+3. An answer cites at least one expected quote (all of them with `cites_all_if_answered`), and no citation contains a `must_not_cite` string
+4. **Global rules, on every question:** every citation passed the grounding check, and every citation's source belongs to this tenant. A cross-tenant citation fails the whole run's leak test, not just the question
+
+## Checking the eval set itself
+
+`python3 tests/evals/check.py` confirms every expected quote exists verbatim in its raw source (after whitespace normalization), every source path exists and belongs to the question's tenant, and ids are unique. It needs PyYAML and, for PDFs, `pdftotext` (poppler). Run it whenever `raw/` or a question set changes. The engine will take this over in Phase 1.

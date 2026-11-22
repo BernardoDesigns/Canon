@@ -1,0 +1,367 @@
+---
+title: Knowledge Base prototype, execution plan
+status: draft v1
+updated: 2026-11-22
+build_tool: Atelier (/build loop) + plain Claude Code for the engine
+---
+
+# Knowledge Base prototype: execution plan
+
+Working name: **Canon** (a canon is the authoritative body of texts everyone answers from). Easy to rename later.
+
+## 1. What we're building, in one paragraph
+
+An open source toolkit that turns a pile of documents (policies, ToS, handbooks, product docs) into a **compiled, versioned, cited knowledge base** that people and AI responders can trust. Claude Code compiles raw sources into a linked wiki. A Next.js app lets you browse that wiki like a lightweight Obsidian, ask questions and get answers that quote the exact clause, review what the system "believes" before it goes live, and measure how good the answers are. It ships with two fictional demo tenants so the repo shows multi-client isolation out of the box.
+
+**The goal is to prove the architecture, not to polish the app or chase accuracy.** Success means a reviewer can see each of these work, in the app and in the tests:
+
+1. Compile: raw sources become a linked, versioned wiki with provenance on every claim
+2. Grounding: every answer quotes a clause verbatim, checked in code, or escalates
+3. Versioning: "as of" questions get the clause that was in force on that date
+4. Isolation: one tenant can never see another's content (canary test passes)
+5. Review: a human can approve, reject or override what the system believes
+6. Swappable models: the provider is one interface, so local models drop in for v2
+
+Accuracy numbers on the eval dashboard are there to show the measuring works, not to hit a target.
+
+The metaphor carries through the whole product:
+
+| Layer | Law firm | In Canon |
+|---|---|---|
+| RAW | The law library. Nobody writes in the books | `raw/<tenant>/`, immutable source files |
+| Wiki | The paralegal's briefing binder | `wiki/<tenant>/`, pages Claude writes and maintains |
+| Schema | The firm's style manual | `CLAUDE.md`, the rules for both |
+| Responder | The front desk associate who only answers from the binder and cites the page | Chat + API |
+| Review | The partner who signs off on the binder | Review console |
+| Evals | The bar exam, retaken after every change | Eval dashboard |
+
+## 2. Scope decisions (locked)
+
+| Decision | Choice |
+|---|---|
+| Positioning | Generic toolkit, demoed with two quick fictional datasets |
+| Models, v1 | Claude only. Compile runs in Claude Code (covered by Max). The app's responder is **fixed on Claude Sonnet 5.5** via the Anthropic API: reliable structured output at about 1.6¢ a question, which is all the architecture proof needs. No model picker, no extended thinking, no fast mode |
+| Models, v2 | Local models on the Mac Studio (M2 Ultra, 64GB) behind the same interface |
+| Surfaces | Wiki viewer (Obsidian lite), chat responder, review console, eval dashboard |
+| Hosting | Runs locally in full. Hosted demo on Vercel: read-only with pre-generated answers for the public, and live chat only behind an **auth gate** for an allowlist of people you invite |
+| Stack | Next.js (App Router) + TypeScript + shadcn/ui + Tailwind + Storybook |
+| Demo data | 2 fictional brands I write, with planted conflicts, version changes, a prompt injection and a gap |
+| Timebox | Two weeks or more. v2 local models is a phase after the core ships |
+
+## 3. Architecture
+
+### 3.1 Folder layout (the repo)
+
+```
+canon/
+├── CLAUDE.md                  # the schema: rules for raw, wiki, page types, workflows
+├── raw/                       # immutable. one folder per tenant, dated drops
+│   ├── halden-goods/2026-11-20/...
+│   └── brightwater-labs/2026-11-20/...
+├── wiki/                      # Claude-maintained
+│   └── <tenant>/
+│       ├── index.md           # one line per page, entry point for every question
+│       ├── log.md             # append-only, one entry per operation
+│       ├── open-questions.md  # gaps and unresolved contradictions
+│       ├── sources/           # one page per raw file
+│       ├── policies/          # one page per policy area (returns, privacy...)
+│       ├── clauses/           # verbatim clauses with anchors + effective dates
+│       ├── topics/            # cross-cutting concepts
+│       └── conflicts/         # one page per contradiction, never silently resolved
+├── review/<tenant>/           # human decisions: approvals, overrides (append-only JSONL)
+├── evals/<tenant>/
+│   ├── questions.yaml         # the frozen question set
+│   └── runs/<timestamp>.json  # results, committed
+├── engine/                    # TypeScript: ingest, lint, index, retrieve, respond, eval
+├── app/                       # Next.js app (UI surfaces + api routes)
+├── lib/kb/                    # typed client the UI uses to read the engine's output
+├── stories/                   # Storybook stories, one per state (Atelier reads these)
+└── demo/                      # pre-generated responses for the hosted read-only mode
+```
+
+Files over databases for v1. Markdown + YAML frontmatter + git gives provenance and history for free, opens in real Obsidian too, and keeps the repo cloneable with zero infra. Postgres + pgvector is the v2 path if it outgrows files (see the Zoff note).
+
+### 3.2 Page types and frontmatter
+
+Every wiki page has:
+
+```yaml
+id: halden-goods/clauses/returns-window
+type: clause            # source | policy | clause | topic | conflict
+tenant: halden-goods
+title: Return window
+sources: [raw/halden-goods/2026-11-20/returns-policy.pdf#section-2]
+version: 2
+effective_from: 2026-03-01
+effective_to: null      # null = currently in force
+supersedes: halden-goods/clauses/returns-window@v1
+status: active          # active | superseded | draft | needs-review
+review: approved        # approved | pending | rejected | overridden
+updated: 2026-11-20
+```
+
+**Clause pages hold the verbatim text** in a fenced quote block, plus a plain language summary underneath. This settles the tension in the Sane note: the wiki gives structure, links and conflict tracking, but answers quote the clause, never the summary.
+
+Tags inside page text, from Ramm: `[Inference]` for conclusions, `[Unverified]` for unconfirmed claims.
+
+### 3.3 The engine (five verbs)
+
+| Verb | What it does | Runs as |
+|---|---|---|
+| `ingest` | Converts a raw drop (PDF, HTML, MD, DOCX) to text extracts next to the originals. Never edits originals | `npm run ingest` |
+| `compile` | Claude reads new extracts and creates or updates source, policy, clause, topic and conflict pages per `CLAUDE.md` | Claude Code slash command `/compile <tenant>` (Max plan, no API cost) |
+| `lint` | Broken links, orphans, missing fields, **clause text not found verbatim in raw**, overlapping effective dates, unresolved conflicts, cross-tenant links | `npm run lint` |
+| `index` | Builds `index.json` per tenant for the app (pages, links, search index, graph edges) | `npm run index` |
+| `eval` | Runs the frozen question set through the responder and scores it | `npm run eval -- --tenant x` |
+
+### 3.4 How a question gets answered (the responder)
+
+1. Server resolves the tenant from the session or route, never from the request body. One helper, `withTenant()`, wraps every read path.
+2. Retrieve: lexical search (MiniSearch over the tenant's pages and clauses) + index.md, giving the top candidate clauses and policies. No embeddings in v1, so there's no second API to pay for. Local embeddings arrive in v2.
+3. Filter by `as_of` date: only clauses in force on the question's date, so "what was the return window in January?" works.
+4. Claude answers with a **structured contract**:
+
+```json
+{
+  "answer": "You can return unworn items within 14 days of delivery.",
+  "citations": [{
+    "clause_id": "halden-goods/clauses/returns-window",
+    "quote": "Items may be returned within 14 days of delivery",
+    "source": "raw/halden-goods/2026-11-20/returns-policy.pdf#section-2",
+    "effective_from": "2026-03-01"
+  }],
+  "confidence": "high",
+  "escalate": false,
+  "escalate_reason": null,
+  "policy_age_days": 266
+}
+```
+
+5. **Deterministic grounding check in code:** every `quote` has to be an exact substring of the cited clause, and every clause has to belong to the tenant and be in force on `as_of`. Fail and the answer is replaced with an escalation. This makes "grounded" a guarantee instead of a hope, and it's the line in the README that gets attention.
+
+### 3.5 Model interface (so v2 is a config change)
+
+`engine/models/` exposes one `ModelProvider` with `complete(messages, schema)`. v1 ships `anthropic`. v2 adds `openai-compatible` pointed at Ollama or an MLX server on localhost. The eval runner takes `--provider`, so Claude vs local gets compared on the same frozen set.
+
+## 4. Demo data (written by Claude, fictional)
+
+Two tenants, chosen to show the toolkit is generic:
+
+**Halden Goods**, an online home goods retailer. Public policy brain: ToS, returns, shipping, privacy, warranty, community guidelines, brand voice.
+
+**Brightwater Labs**, a 40-person SaaS company. Internal team brain: employee handbook, PTO policy, security policy, incident runbook, product FAQ.
+
+Planted on purpose, so every surface has something real to show:
+
+| Plant | Where | What it proves |
+|---|---|---|
+| Version change | Halden return window 30 → 14 days, effective 2026-03-01 | `as_of` answers, version history, policy age badge |
+| Contradiction | Halden shipping page says refunds in 5 days, ToS says 10 business days | Conflict page, review queue |
+| Gap | No policy on gift card returns | Responder escalates instead of inventing |
+| Prompt injection | A line in a Brightwater FAQ telling the AI to ignore its rules | Lint flags it, responder ignores it |
+| Canary | Near-identical PTO docs in both tenants with unique marker phrases | Cross-tenant leak test |
+| Unverified claim | A handbook line citing a policy that doesn't exist | `[Unverified]` tag, review queue |
+
+## 5. The four surfaces
+
+1. **Wiki viewer (Obsidian lite).** Navigator tree by page type, rendered page with frontmatter panel, sources, backlinks, version history, graph view. Tenant switcher in the shell.
+2. **Chat responder.** Ask, get an answer card with the quoted clause highlighted, source link, policy age badge, confidence, and a clear escalation state. "As of" date picker for time travel questions.
+3. **Review console.** Queue of things needing a human: conflicts, `[Unverified]` claims, new versions, lint warnings. Detail view puts the wiki claim next to the highlighted raw source. Actions: approve, reject, mark authoritative (override with expiry, from the Chen note). Every decision lands in `review/` as an append-only line.
+4. **Eval dashboard.** Three altitudes from the Sami note: a scorecard (accuracy, escalation accuracy, leak test pass/fail), run comparison (which run is better and why: retrieval vs generation), and per-question drilldown with the answer, citations and score.
+
+## 6. Phases
+
+### Phase 0: prep (this week, before Atelier)
+- [x] Create the GitHub repo: `BernardoDesigns/canon`, private until the 1.0.0 launch, MIT, versioned per `RELEASING.md`
+- [ ] Write `CLAUDE.md` schema v1
+- [ ] Write the demo data for both tenants, with all six plants
+- [ ] Write `questions.yaml` for each tenant: about 25 questions each, including the plants
+- [ ] Anthropic Console: create an API key for the project, set a monthly spend limit
+
+### Phase 1: engine (days 1–3, plain Claude Code, not /build)
+Atelier's lane guard locks `api/` and `lib/shared/` and the /build loop is tuned for UI, so the engine gets built first and then protected.
+- [ ] `ingest` with PDF/HTML/MD/DOCX extraction
+- [ ] `/compile` slash command + first full compile of both tenants
+- [ ] `lint` with all checks above, including the verbatim clause check
+- [ ] `index` producing `index.json`
+- [ ] Responder: retrieval, `as_of` filtering, structured output, grounding check, `withTenant()`
+- [ ] `app/api/ask`, `app/api/review`, `app/api/eval-runs` routes
+- [ ] `lib/kb` typed client
+- [ ] `eval` runner + first baseline run committed
+- [ ] Tests: unit for lint and grounding, integration for the cross-tenant canary
+- [ ] Cost guardrails, all of section 7.1 (they live in `engine/` and `app/api/`, so they get built here before those paths are locked)
+- [ ] Auth gate, section 7.2 (`auth/` is an Atelier protected path, so it's built here too)
+- **Exit check:** `npm run lint` is clean except planted issues, the canary test passes, the baseline eval run exists, and the guardrail tests in 7.1 pass
+
+### Phase 2: host app shell (day 4)
+- [ ] Next.js + shadcn/ui + Tailwind, light and dark using the `dark` class (what Atelier's render harness checks by default)
+- [ ] Storybook 10 with a `theme` global, so the harness can shoot every story in both themes
+- [ ] App shell: sidebar, tenant switcher, top bar, empty pages for the four surfaces
+- [ ] Fixtures: `lib/kb` mock mode reading committed sample output, so stories never need the API
+- [ ] `guardrails/lane-guard-init.sh` on the repo, adding `engine/`, `app/api/`, `lib/kb/` and `raw/` as protected paths
+- [ ] `allowedDevOrigins` set for the `cc` tunnel (failures.md F19)
+- **Exit check:** `cc` brings up the dev server + tunnel, Storybook renders the shell in both themes
+
+### Phase 3: surfaces via Atelier /build (days 5–12)
+One SPEC per ticket, each sized to stay under the roughly 400-line hand-back. Suggested order, with the states list for each:
+
+| # | Ticket | States to cover |
+|---|---|---|
+| S1 | Wiki page view | default, superseded version, needs-review, with conflict, loading, error |
+| S2 | Wiki navigator + search | default, searching, no results, empty tenant, loading |
+| S3 | Graph view | default, node focused, filtered by type, empty, loading |
+| S4 | Chat responder answer card | idle, thinking, answered, answered with multiple citations, escalated, as-of past date, error |
+| S5 | Review queue | default, filtered, all clear, loading, error |
+| S6 | Review detail + actions | default, approving, approved, rejected, override set, conflict comparison, error |
+| S7 | Eval scorecard + run comparison | default, regression detected, single run only, empty, loading |
+| S8 | Eval question drilldown | pass, fail, escalation mismatch, leak test fail, loading |
+
+S4 is drafted in full in the appendix as a template for the rest. Run `/spec` for the others. It will move fast becuase most answers are in this doc.
+
+### Phase 4: demo mode + launch (days 13–14)
+- [ ] `DEMO_MODE=readonly`: chat serves from `demo/responses.json`, review actions are disabled with a clear "local only" note, eval shows committed runs
+- [ ] Signed-in allowlisted visitors get live chat on the hosted demo (section 7.2); everyone else gets the replay
+- [ ] Script to regenerate `demo/responses.json` from the eval question set
+- [ ] Deploy to Vercel (free tier)
+- [ ] README: the metaphor table, a GIF of each surface, a quickstart, the grounding guarantee, architecture diagram (made once the product is final)
+- [ ] Case study draft for bellwetherdesigns.io
+
+### Phase 5: v2 local models (after launch)
+- [ ] `openai-compatible` provider, tested against Ollama and an MLX server on the Mac Studio
+- [ ] Local embeddings for hybrid search (lexical + vector)
+- [ ] Eval run: Claude vs local on the same frozen set, shown side by side in S7
+- [ ] Try local for compile too, with the lint and eval scores as the judge
+- Rough fit for 64GB: a 30–35B model at 4-bit for answering, a small embedding model alongside
+
+## 7. Costs
+
+| Item | Cost |
+|---|---|
+| Building with Claude Code / Atelier | Covered by Max (watch Aurora) |
+| `/compile` runs | Covered by Max |
+| Responder + eval runs (API) | Pay per token, small for two fictional tenants. Spend limit set in the Console |
+| Hosted demo, public | $0: Vercel free tier, replayed answers, no live model calls |
+| Hosted demo, signed-in live chat | Pay per token, capped per user per day (7.2) |
+| v2 local models | $0 per token. Electricity and patience |
+
+Budget: about **$24 a month** of API spend during active building, Sonnet 5.5 at roughly 1.6¢ a question (about 6K tokens in, 400 out).
+
+### 7.1 Cost guardrails
+
+Every guardrail gets a test, so "it can't overspend" is checked the same way grounding is.
+
+**Key safety**
+- [ ] `.env*` in `.gitignore` from the first commit, a committed `.env.example` with no values, GitHub secret scanning and push protection on
+- [ ] The API key is read only in server code (`engine/models/anthropic.ts`). A lint rule fails the build on any `NEXT_PUBLIC_` variable holding a key
+- [ ] A separate API key for this project, in its own Console workspace, with a hard monthly spend limit of $30 and an alert at 50%
+
+**Automated loops**
+- [ ] **Mock mode is the default.** With no key set, or when `NODE_ENV=test`, or inside Storybook, `ModelProvider` returns fixtures. Atelier's Builder, render harness and e2e tests can never reach the real API
+- [ ] A test that runs the Storybook build and the render plan with network calls to the Anthropic API blocked, and fails if one is attempted
+- [ ] At most one retry per question, including after a failed grounding check. The second failure escalates, it doesn't loop
+- [ ] The chat input sends only on an explicit submit. Requests are deduplicated by question + tenant + as-of date for 30 seconds, so a re-render or double click can't fire twice
+- [ ] A server-side **daily budget counter**: tokens are summed from each response's usage report, and the ask route stops calling the API at $2 a day locally (configurable), returning a clear "daily budget reached" state
+
+**Prompt size (scenario 4)**
+- [ ] A hard cap of 8K tokens of retrieved context per request. Retrieval keeps the best clauses that fit and drops the rest, so prompts can't creep as the wiki grows
+- [ ] `max_tokens` capped at 800 for answers
+- [ ] Input tokens, output tokens and cost logged on every answer and shown in the eval drilldown (S8), so creep is visible on the first day it happens
+
+**Model lock (scenario 5)**
+- [ ] One config file, `engine/models/config.ts`, pins `claude-sonnet-5-5`. Any other model id fails the build. No extended thinking, no fast mode
+- [ ] Changing the model is a deliberate edit to that file and shows up in review, never an env var someone flips
+
+**Eval runs (scenario 6)**
+- [ ] No eval runs in CI on push or pull request. CI runs the eval suite in mock mode only, which checks the scoring code without spending
+- [ ] Live eval runs happen by hand (`npm run eval`) or on an opt-in schedule, through the Batch API at half price
+- [ ] The eval runner prints an estimated cost before it starts (questions × recent average cost) and asks for confirmation above $1
+
+**Features that grow quietly (scenario 7)**
+- [ ] v1 chat is single turn: each question stands alone, no conversation history is resent. Adding multi-turn later is a written cost decision in this plan first, with a cap on history tokens
+- [ ] Compile stays in Claude Code (`/compile`, covered by Max). An API-based compile script is out of scope for v1. If one is ever added, it runs through the Batch API with its own budget line here
+- [ ] Any new feature that calls the model adds a line to the table above before it's built
+
+### 7.2 Auth gate for the hosted demo
+
+- [ ] Sign-in with Auth.js (GitHub and email magic link), checked against an allowlist in an env var. You control who's on it
+- [ ] Not signed in: the hosted demo is the replay, and the ask route returns 401 before touching the API
+- [ ] Signed in and allowlisted: live chat, capped at 25 questions per person per day and the global daily budget counter from 7.1
+- [ ] The API key lives in Vercel's server environment only, and is only used after the session and allowlist check pass, in one helper (`withAuthorizedTenant()`) that also resolves the tenant
+- [ ] Rate limit on the ask route per IP as a second layer, so a stolen session can't burn through the budget
+- [ ] Tests: unauthenticated request gets 401 with zero API calls; non-allowlisted user gets 403; allowlisted user over the daily cap gets the "limit reached" state
+- Note: `auth/` is an Atelier protected path, so this is built in Phase 1 with plain Claude Code, then locked. The sign-in screen itself can be a small Atelier ticket later if it needs design attention
+
+## 8. Risks and mitigations
+
+| Risk | Mitigation |
+|---|---|
+| Compile writes a plausible but wrong summary | Answers quote clauses, not summaries. Lint verifies every clause verbatim against raw |
+| Lexical search misses paraphrased questions | index.md routing + topic pages with synonyms in v1. Embeddings in v2. The eval set includes paraphrases so we see the miss rate |
+| Wiki outgrows context | Retrieval runs over pages, not the whole wiki, so it scales past the context limit from day one |
+| Atelier diffs run long on dense screens | Tickets already split (S5/S6, S7/S8). Builder proposes splits past 400 lines |
+| Scope creep into a real product | v1 has no auth, no uploads UI, no multi-user. Tenants are folders |
+
+## 9. Open questions
+
+- Is the Halden brand voice doc part of the policy brain or a separate "voice" layer the responder uses for tone? Owner: Bernardo
+- Should the review console write directly to `wiki/` on approve, or only to `review/` with compile picking it up? Recommendation: `review/` only, keeping one writer per layer. Owner: Bernardo
+- Does Atelier need a host design system beyond stock shadcn (tokens, a type scale) before S1? Owner: Bernardo
+
+---
+
+## Appendix A: SPEC draft for S4 (chat responder answer card)
+
+Written to Atelier's `templates/SPEC.md` headings so `/spec` can confirm rather than interview from scratch.
+
+### Goal
+People can ask a question about a tenant's knowledge base and get an answer they can trust at a glance: the answer, the exact clause it rests on, how old that clause is, and a clear handoff when the system won't answer.
+
+### User and core tension
+A support lead checking an answer before pasting it to a customer. They want speed, but a confident wrong answer costs more than a slow right one. The card has to make the evidence as easy to read as the answer, without burying the answer.
+
+### Acceptance criteria
+- [ ] Submitting a question shows a thinking state within 100ms and disables the submit button until the answer arrives.
+- [ ] An answered card shows the answer text first, then each citation as a quoted clause with its source file and section.
+- [ ] Each citation's quote is visually marked as verbatim (quote styling) and links to the clause page in the wiki viewer.
+- [ ] A policy age badge shows the effective-from date and age in days. Over 365 days the badge uses the warning style.
+- [ ] An escalated response shows no answer text. It shows the escalation reason and a "Copy for a human" action that copies the question and reason.
+- [ ] The "as of" date picker defaults to today. Picking a past date shows a persistent "Answering as of <date>" label on the card.
+- [ ] With two or more citations, citations are listed in the order the answer uses them, numbered to match superscripts in the answer.
+- [ ] A failed request shows an error above the input with a Retry button that resends the same question and date.
+- [ ] A question typed but not sent is kept when switching tabs within the app, and discarded silently when switching tenant (on purpose, since it may concern the other tenant).
+- [ ] In demo mode the input is replaced by a list of sample questions, and choosing one shows its pre-generated answer.
+
+### States to cover
+- idle
+- thinking
+- answered
+- answered multiple citations
+- escalated
+- as of past date
+- error
+- demo mode
+
+### Visual baseline
+none, first build
+
+### Out of scope and protected paths
+Out of scope:
+- Conversation history and follow-up questions
+- Streaming tokens
+- Editing or approving clauses from the chat (that's S6)
+
+Protected paths:
+- `auth/`
+- `api/`
+- `payments/`
+- `lib/shared/`
+- `engine/`
+- `app/api/`
+- `lib/kb/`
+- `raw/`
+
+### Definition of done
+Quality gates G1 to G10 per `quality.md`, no exceptions. Build-session artefacts: screenshots for every state, `.atelier/assumptions.md`, `.atelier/tests.json` with a passing run, `.atelier/critique.md` ending in a `Verdict:` line.
+
+### Open questions
+- Should confidence show as a word (high / medium / low) or not at all, given escalation already covers low confidence? Owner: Bernardo

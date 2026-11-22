@@ -1,0 +1,33 @@
+.DS_Store
+
+# Node / Next.js / Storybook
+node_modules/
+.next/
+out/
+build/
+dist/
+storybook-static/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+
+# Logs and local caches
+npm-debug.log*
+.cache/
+
+# Secrets. Nothing secret-shaped should ever land in this repo.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+id_rsa*
+id_ed25519*
+
+# Engine scratch (text extracts are rebuilt from raw/ by npm run ingest)
+.canon-cache/
+
+# Agent worktrees
+.claude/worktrees/

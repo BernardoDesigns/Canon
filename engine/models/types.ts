@@ -16,7 +16,7 @@ export interface ModelRequest {
   context: ContextClause[];
 }
 
-/** What the model returns through the forced `answer` tool. */
+/** What the model returns, shaped by ANSWER_SCHEMA. */
 export interface AnswerDraft {
   answer: string | null;
   citations: { clause_id: string; quote: string }[];
@@ -46,29 +46,30 @@ export interface ModelProvider {
   completeMany(requests: ModelRequest[]): Promise<ModelResult[]>;
 }
 
-/** JSON schema for the forced `answer` tool. */
-export const ANSWER_TOOL = {
-  name: "answer",
-  description: "Return the answer to the question, citing clause quotes verbatim, or escalate.",
-  input_schema: {
-    type: "object" as const,
-    properties: {
-      answer: { type: ["string", "null"], description: "The answer in plain, neutral language. Null when escalating." },
-      citations: {
-        type: "array",
-        items: {
-          type: "object",
-          properties: {
-            clause_id: { type: "string", description: "Id of a clause from the context, exactly as given." },
-            quote: { type: "string", description: "Text copied character for character from that clause's quote." },
-          },
-          required: ["clause_id", "quote"],
+/**
+ * JSON schema for the answer, sent as a structured output (`output_config.format`).
+ * Sonnet 5.5 rejects forced tool use, so the API constrains the reply to this shape instead.
+ */
+export const ANSWER_SCHEMA = {
+  type: "object",
+  properties: {
+    answer: { anyOf: [{ type: "string" }, { type: "null" }], description: "The answer in plain, neutral language. Null when escalating." },
+    citations: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          clause_id: { type: "string", description: "Id of a clause from the context, exactly as given." },
+          quote: { type: "string", description: "Text copied character for character from that clause's quote." },
         },
+        required: ["clause_id", "quote"],
+        additionalProperties: false,
       },
-      confidence: { type: "string", enum: ["high", "medium", "low"] },
-      escalate: { type: "boolean" },
-      escalate_reason: { type: ["string", "null"] },
     },
-    required: ["answer", "citations", "confidence", "escalate", "escalate_reason"],
+    confidence: { type: "string", enum: ["high", "medium", "low"] },
+    escalate: { type: "boolean" },
+    escalate_reason: { anyOf: [{ type: "string" }, { type: "null" }] },
   },
-};
+  required: ["answer", "citations", "confidence", "escalate", "escalate_reason"],
+  additionalProperties: false,
+} as const;

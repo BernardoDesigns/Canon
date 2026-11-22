@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { MAX_OUTPUT_TOKENS, MODEL } from "./config.ts";
-import { ANSWER_TOOL, type AnswerDraft, type ModelProvider, type ModelRequest, type ModelResult, type Usage } from "./types.ts";
+import { ANSWER_SCHEMA, type AnswerDraft, type ModelProvider, type ModelRequest, type ModelResult, type Usage } from "./types.ts";
 
 /** Server-side only. The key is read from the environment here and nowhere else. */
 function client(): Anthropic {
@@ -9,14 +9,16 @@ function client(): Anthropic {
   return new Anthropic({ apiKey });
 }
 
-function params(r: ModelRequest) {
+export function params(r: ModelRequest) {
   return {
     model: MODEL,
     max_tokens: MAX_OUTPUT_TOKENS,
     system: [{ type: "text" as const, text: r.system, cache_control: { type: "ephemeral" as const } }],
     messages: [{ role: "user" as const, content: r.prompt }],
-    tools: [ANSWER_TOOL],
-    tool_choice: { type: "tool" as const, name: ANSWER_TOOL.name, disable_parallel_tool_use: true },
+    // Lowest thinking setting on Sonnet 5.5 (no extended thinking, plan 7.1).
+    thinking: { type: "between_tools" as const },
+    // The API guarantees the reply is JSON matching ANSWER_SCHEMA.
+    output_config: { effort: "low" as const, format: { type: "json_schema" as const, schema: ANSWER_SCHEMA } },
   };
 }
 
@@ -29,10 +31,22 @@ function usageOf(u: Anthropic.Messages.Usage): Usage {
   };
 }
 
-function draftOf(message: Anthropic.Messages.Message): AnswerDraft {
-  const block = message.content.find((b) => b.type === "tool_use" && b.name === ANSWER_TOOL.name);
-  if (!block || block.type !== "tool_use") throw new Error("Model did not call the answer tool");
-  return block.input as AnswerDraft;
+/** Reads the JSON answer. An unreadable reply becomes an escalation instead of crashing the run. */
+export function draftOf(message: Pick<Anthropic.Messages.Message, "content" | "stop_reason">): AnswerDraft {
+  const text = message.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
+  try {
+    const draft = JSON.parse(text) as AnswerDraft;
+    if (typeof draft.escalate === "boolean" && Array.isArray(draft.citations)) return draft;
+  } catch {
+    // fall through
+  }
+  return {
+    answer: null,
+    citations: [],
+    confidence: "low",
+    escalate: true,
+    escalate_reason: `The model's reply couldn't be read as an answer (stop_reason: ${message.stop_reason ?? "unknown"}).`,
+  };
 }
 
 const POLL_MS = 10_000;

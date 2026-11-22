@@ -42,6 +42,10 @@ Phase 0 and Phase 1a/1b: the demo data, the wiki rules and the eval questions; t
 - **Baseline mock runs** for both tenants: Halden 15/26, Brightwater 20/26, leak test pass, 0 grounding failures, $0. The mock always answers from the top-ranked clause, so it can't escalate: the misses measure retrieval, not answer quality.
 - **Tests** (`npm test`, Vitest, 42 tests): text extraction; the tenant boundary; every lint rule against a fixture repo with planted faults; the real repo (eval quotes verified, wiki lints clean, every expected eval quote covered by a compiled clause, no canary reference across tenants, the injection never in a clause quote); the grounding check; the responder (as-of versions, one retry then escalate, never a third call, dedupe inside 30 seconds, the daily budget stopping live calls, unknown tenants refused); and the guardrails (model and limits pinned, no other model id in `engine/`, no `NEXT_PUBLIC_` key, the API key read in exactly one file, mock mode wins even with a key set, every eval context under the cap and inside its tenant, a full eval of both tenants with `fetch` stubbed to throw and never called, scoring catching leaks and forbidden text).
 
+### Fixed
+
+- The first live eval run failed with a 400: Claude Sonnet 5.5 rejects forced tool use (`tool_choice` of type `tool` or `any`). The Anthropic provider now asks for the answer as a structured output (`output_config.format` with a closed JSON schema), with `thinking: between_tools` and `effort: low` as the lowest thinking setting. A reply that can't be read as answer JSON now escalates instead of crashing the run. New tests pin the request shape (no forced tool, structured output, pinned model and caps) without calling the API.
+
 ### Removed
 
 - The Phase 0 Python eval check (`tests/evals/check.py`), replaced by `npm run check:evals`.

@@ -3,7 +3,7 @@
  * Run with `npm run test:storybook`, which builds storybook-static/ first.
  *
  * - Serves storybook-static/ from a throwaway static server on a random local
- *   port, started and stopped by this file.
+ *   port, started and stopped by the fixture in fixtures.ts.
  * - Opens every story in both themes in headless Chromium. Any request to a
  *   non-local host is blocked and recorded; the test fails on any of them,
  *   api.anthropic.com and font servers included.
@@ -11,50 +11,23 @@
  * - Scans the built bundle for the Anthropic host, the key's name, and any
  *   module from engine/, lib/kb/server or the fixture builder.
  */
-import { expect, test } from "@playwright/test";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { createServer, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
+import { expect } from "@playwright/test";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { STATIC, storyUrl, test, THEMES } from "./fixtures.ts";
 
-const STATIC = path.resolve("storybook-static");
-const THEMES = { light: "white", dark: "g100" } as const;
-const TYPES: Record<string, string> = {
-  ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json",
-  ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".woff": "font/woff", ".ico": "image/x-icon",
-};
-
-let server: Server;
-let origin = "";
-
-test.beforeAll(async () => {
-  if (!existsSync(path.join(STATIC, "index.json"))) throw new Error("storybook-static/ is missing. Run `npm run test:storybook`, which builds it first.");
-  server = createServer((req, res) => {
-    const url = new URL(req.url ?? "/", "http://local");
-    const file = path.join(STATIC, decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname));
-    if (!file.startsWith(STATIC) || !existsSync(file) || !statSync(file).isFile()) {
-      res.writeHead(404).end();
-      return;
-    }
-    res.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream" });
-    res.end(readFileSync(file));
-  });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-});
-
-test.afterAll(async () => {
-  await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()));
-});
+const MODES = Object.keys(THEMES) as (keyof typeof THEMES)[];
 
 function storyIds(): string[] {
   const index = JSON.parse(readFileSync(path.join(STATIC, "index.json"), "utf8")) as { entries: Record<string, { type: string }> };
   return Object.entries(index.entries).filter(([, e]) => e.type === "story").map(([id]) => id);
 }
 
-test("every story, in both themes, makes no outside request and carries the requested theme marks", async ({ page }) => {
+test("every story, in both themes, makes no outside request and carries the requested theme marks", async ({ page, origin }) => {
   const ids = storyIds();
   expect(ids.length).toBeGreaterThan(0);
+  // One page load per story and theme, so the time allowed grows with the stories.
+  test.setTimeout(ids.length * MODES.length * 5_000);
   const outside: string[] = [];
   const failures: string[] = [];
   await page.route("**/*", (route) => {
@@ -66,8 +39,9 @@ test("every story, in both themes, makes no outside request and carries the requ
   page.on("pageerror", (e) => failures.push(`page error: ${e.message}`));
 
   for (const id of ids) {
-    for (const [mode, carbon] of Object.entries(THEMES)) {
-      await page.goto(`${origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story&globals=theme:${mode}`, { waitUntil: "networkidle" });
+    for (const mode of MODES) {
+      const carbon = THEMES[mode];
+      await page.goto(storyUrl(origin, id, mode), { waitUntil: "networkidle" });
       await page.waitForFunction(() => document.querySelector("#storybook-root")?.childElementCount, null, { timeout: 15000 });
       const marks = await page.evaluate(() => ({
         attr: document.documentElement.getAttribute("data-carbon-theme"),

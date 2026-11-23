@@ -9,12 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `docs/specs/s4a-answer-card.md`: the SPEC for the answer card, adapted from the plan's Appendix A to Carbon and to what the engine returns. Not built yet.
+- `docs/specs/s4a-answer-card.md`: the SPEC for the answer card, adapted from the plan's Appendix A to Carbon and to what the engine returns.
+- **The answer card (S4a)**, in `components/answer/`. It shows the question, a "Sources disagree" marker when two cited clauses share an open conflict, the answer in Carbon's AI layer, and every quote word for word with its clause, date, age and source path. Escalations get a card with a title for each cause and "Copy for a human". No app page uses it yet: it has one Storybook story for each of the SPEC's 17 states, and tests that check every state on the built Storybook.
 
 ### Changed
 
 - `docs/PLAN.md`: S4 is split into S4a (the answer card, in Storybook) and S4b (the Ask page). The decisions log records that split, no superscripts, clause names as plain text until S1, confidence shown only below high, a visible "Sources disagree" marker, and the as-of label on any date that isn't today. Open questions for S4b and the engine PR before it are listed, and Phase 4 has a pre-1.0 review list (Safari, Firefox, VoiceOver, and the answer card inside the app shell).
 - `.atelier/`, where Atelier keeps a build's screenshots and notes, is ignored by git.
+- The Storybook tests share one throwaway static server (`tests/storybook/fixtures.ts`), and the network test's time limit grows with the number of stories.
 
 ## [0.3.0] - 2026-11-23
 

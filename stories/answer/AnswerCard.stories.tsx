@@ -1,0 +1,162 @@
+/**
+ * The answer card, one story per state in docs/specs/s4a-answer-card.md.
+ *
+ * Answers are recorded ones from the fixtures wherever one exists. An answer no
+ * run has produced is named `handMade...`. Recorded answers are dated
+ * 2026-11-22, so that is "today" in every story.
+ */
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, userEvent, within } from "storybook/test";
+import { AnswerCard } from "../../components/answer/AnswerCard.tsx";
+import type { OpenConflict } from "../../components/answer/answer.ts";
+import { fixtures } from "../../lib/kb/fixtures/index.ts";
+import type { Answer } from "../../lib/kb/types.ts";
+
+const TODAY = "2026-11-22";
+
+function recorded(tenant: string, question: string, asOf = TODAY): Answer {
+  const entry = fixtures(tenant).answers.find((e) => e.question === question && e.as_of === asOf);
+  if (!entry) throw new Error(`No recorded answer for "${question}" on ${asOf}`);
+  return entry.answer;
+}
+
+const freeShipping = recorded("halden-goods", "Is shipping free?");
+const returnDays = recorded("halden-goods", "How many days do I have to return something?");
+const refundTiming = recorded("halden-goods", "How long does it take to get my refund after you receive my return?");
+const priceMatch = recorded("halden-goods", "Do you price match other stores?");
+
+/**
+ * The fixture index holds the conflict's page but not its `between` and
+ * `resolution` fields. The page's only links are the two clauses it is between,
+ * and that the conflict is open is stated here by hand.
+ */
+function handStatedOpenConflict(): OpenConflict {
+  const page = fixtures("halden-goods").index.pages.find((p) => p.id === "halden-goods/conflicts/refund-timing");
+  if (!page) throw new Error("The refund-timing conflict is missing from the fixture index");
+  return { id: page.id, title: page.title, between: page.links };
+}
+
+const NO_USAGE: Answer["usage"] = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, cost_usd: 0, batch: false };
+
+const handMadeMockAnswer: Answer = {
+  ...freeShipping,
+  answer: `Shipping: "${freeShipping.citations[0]?.quote}"`,
+  confidence: "medium",
+  provider: "mock",
+  model: "mock",
+  usage: NO_USAGE,
+};
+
+const handMadeFutureAnswer: Answer = { ...freeShipping, as_of: "2027-03-01" };
+
+const handMadeFailedCheck: Answer = {
+  ...priceMatch,
+  question: returnDays.question,
+  escalate_reason: "The answer could not be grounded in the source clauses, so it was handed to a person.",
+  grounding: { passed: false, attempts: 2, problems: [`Quote from ${returnDays.citations[0]?.clause_id} is not verbatim: "Return it within two weeks."`] },
+  context_ids: returnDays.context_ids,
+};
+
+const handMadeDailyBudget: Answer = {
+  ...priceMatch,
+  question: returnDays.question,
+  escalate_reason: "Daily budget reached: $2.00 of $2.00 spent today. Raise CANON_DAILY_BUDGET_USD or wait until tomorrow (UTC).",
+  grounding: { passed: false, attempts: 0, problems: [] },
+  usage: NO_USAGE,
+};
+
+const handMadeNotInDemo: Answer = {
+  ...priceMatch,
+  question: "Do you deliver on weekends?",
+  escalate_reason: "This demo replays recorded answers only, and this question isn't one of them. Try one of the suggested questions.",
+  grounding: { passed: true, attempts: 0, problems: [] },
+  usage: NO_USAGE,
+  provider: "replay",
+  model: "replay",
+  context_ids: [],
+};
+
+const meta: Meta<typeof AnswerCard> = {
+  title: "Answer/Answer card",
+  component: AnswerCard,
+  parameters: { layout: "fullscreen" },
+  args: { today: TODAY, openConflicts: [] },
+  decorators: [
+    (Story) => (
+      <div style={{ background: "var(--canon-color-page)", padding: "var(--canon-space-page-padding)" }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+export default meta;
+type Story = StoryObj<typeof AnswerCard>;
+
+/** Replaces the clipboard for one story, so what it does doesn't depend on the browser's permission. */
+const withClipboard = (writeText: () => Promise<void>) => () => {
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  return () => Reflect.deleteProperty(navigator, "clipboard");
+};
+
+const pressCopy = async (canvasElement: HTMLElement, message: RegExp) => {
+  const canvas = within(canvasElement);
+  canvas.getByRole("button", { name: "Copy for a human" }).click();
+  await expect(await canvas.findByText(message)).toBeVisible();
+};
+
+export const Answered: Story = { args: { answer: freeShipping } };
+
+export const AnsweredMultipleCitations: Story = { args: { answer: recorded("halden-goods", "What's the warranty on a dining table?") } };
+
+export const AnsweredSourcesDisagree: Story = { args: { answer: refundTiming, openConflicts: [handStatedOpenConflict()] } };
+
+/** Also the longest source path in the fixtures. */
+export const AnsweredMediumConfidence: Story = { args: { answer: recorded("brightwater-labs", "Can I work from Portugal for a few weeks?") } };
+
+export const AnsweredOldPolicy: Story = { args: { answer: returnDays } };
+
+export const AnsweredMock: Story = { args: { answer: handMadeMockAnswer } };
+
+export const ExplainabilityOpen: Story = {
+  args: { answer: returnDays },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "AI How this was made" }));
+    await expect(canvas.getByText("claude-sonnet-5-5")).toBeVisible();
+  },
+};
+
+export const AsOfPastDate: Story = { args: { answer: recorded("halden-goods", returnDays.question, "2026-01-10") } };
+
+export const AsOfFutureDate: Story = { args: { answer: handMadeFutureAnswer } };
+
+export const EscalatedNoClause: Story = { args: { answer: priceMatch } };
+
+export const EscalatedFailedCheck: Story = { args: { answer: handMadeFailedCheck } };
+
+export const EscalatedDailyBudget: Story = { args: { answer: handMadeDailyBudget } };
+
+export const EscalatedNotInDemo: Story = { args: { answer: handMadeNotInDemo } };
+
+export const Copied: Story = {
+  args: { answer: priceMatch },
+  beforeEach: withClipboard(() => Promise.resolve()),
+  play: ({ canvasElement }) => pressCopy(canvasElement, /^Copied/),
+};
+
+export const CopyBlocked: Story = {
+  args: { answer: priceMatch },
+  beforeEach: withClipboard(() => Promise.reject(new DOMException("Not allowed", "NotAllowedError"))),
+  play: ({ canvasElement }) => pressCopy(canvasElement, /^Copying is blocked/),
+};
+
+/** The pointer is put over the AI label by whoever takes the screenshot. */
+export const Hover: Story = { args: { answer: freeShipping } };
+
+export const Focus: Story = {
+  args: { answer: freeShipping },
+  play: async ({ canvasElement }) => {
+    await userEvent.tab();
+    await expect(within(canvasElement).getByRole("button", { name: "AI How this was made" })).toHaveFocus();
+  },
+};

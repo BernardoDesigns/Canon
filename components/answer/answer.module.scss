@@ -1,0 +1,108 @@
+// Answer card styles. Colors, spacing and type come only from Canon tokens
+// (theme/canon-tokens.css). The AI look and the warning look are Carbon's own.
+
+@mixin type($role) {
+  font-size: var(--canon-type-#{$role}-font-size);
+  font-weight: var(--canon-type-#{$role}-font-weight);
+  line-height: var(--canon-type-#{$role}-line-height);
+  letter-spacing: var(--canon-type-#{$role}-letter-spacing);
+}
+
+.card, .head, .facts, .quotes, .source, .handoff {
+  display: flex;
+  flex-direction: column;
+}
+
+.card {
+  gap: var(--canon-space-block);
+  color: var(--canon-color-text);
+  overflow-wrap: anywhere;
+}
+
+.head {
+  gap: var(--canon-space-inline);
+}
+
+.title {
+  @include type(section-title);
+}
+
+.reading {
+  @include type(reading);
+  white-space: pre-wrap;
+}
+
+.label {
+  @include type(label);
+}
+
+.asOf, .source {
+  @include type(ui);
+}
+
+// Carbon caps a notification's width. Here it lines up with the tile and quotes.
+.marker {
+  max-inline-size: 100%;
+}
+
+// A label and its tag, above the answer, a reason or a quote. The end padding
+// leaves room for the AI label, which Carbon's Tile puts in its corner.
+.partHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--canon-space-inline);
+  min-block-size: var(--canon-space-block);
+  padding-inline-end: var(--canon-space-section);
+  margin-block-end: var(--canon-space-inline);
+}
+
+// Carbon's icon and label, set for a label that wraps.
+.status:global(.cds--icon-indicator) {
+  line-height: var(--canon-type-ui-line-height);
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+// Carbon's small AI label, with room around it for a finger.
+.aiLabel :global(.cds--ai-label__button)::after {
+  position: absolute;
+  inset: calc(-1 * var(--canon-space-control-gap));
+  content: '';
+}
+
+.quotes {
+  gap: var(--canon-space-stack);
+}
+
+.quote {
+  padding: var(--canon-space-stack);
+  background: var(--canon-color-quote-surface);
+  border-inline-start: var(--canon-space-hairline) solid var(--canon-color-quote-border);
+}
+
+.quoteText {
+  @include type(clause-quote);
+  white-space: pre-wrap;
+}
+
+.source {
+  gap: var(--canon-space-hairline);
+  margin-block-start: var(--canon-space-control-gap);
+}
+
+.label, .age, .path {
+  color: var(--canon-color-text-muted);
+}
+
+.path {
+  @include type(source-path);
+  font-family: var(--canon-type-source-path-font-family);
+}
+
+.facts, .handoff {
+  align-items: flex-start;
+  gap: var(--canon-space-control-gap);
+}

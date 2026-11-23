@@ -109,6 +109,13 @@ Read `index.md`, pick the relevant policy and clause pages, keep only clause ver
 
 Built in Phase 1 with plain Claude Code, then locked for Atelier `/build` sessions: `engine/`, `app/api/`, `lib/kb/`, `auth/`, `raw/`. Atelier's defaults (`auth/`, `api/`, `payments/`, `lib/shared/`) also apply.
 
+The locks live in two files, and `tests/locks/locks.test.ts` keeps them matching this list:
+
+- `.claude/lane-rules.json`: Canon's list, enforced by Atelier's `lane-guard.sh` hook. It blocks edits to these paths and names the rule.
+- `.claude/settings.json`: Atelier's four defaults, added by `lane-guard-init.sh`. Its `/api/**` rule is anchored at the repo root, so it doesn't cover `app/api/`; `lane-rules.json` does.
+
+Changing a protected path, including regenerating `lib/kb/fixtures/` with `npm run fixtures:build`, needs a plain Claude Code session and the owner's OK.
+
 ## Cost and secrets (plan section 7)
 
 - Never commit a key. `.env*` is ignored; `.env.example` holds names only.

@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The app gives pages the real data client through one provider in the tenant layout. The shell itself never creates one, so Storybook's fixture client is the only one stories can reach.
   - `allowedDevOrigins` covers the `cc` tunnel (failures.md F19).
   - Storybook: 8 shell stories (each section, both companies, phone menu, company dropdown open, theme menu open), all run by the network-block test in both themes.
+- **Protected-path locks (Phase 2, part 4)**: `engine/`, `app/api/`, `lib/kb/`, `auth/` and `raw/` are now locked for Atelier build sessions. `.claude/lane-rules.json` holds Canon's list, which Atelier's hook enforces, and `.claude/settings.json` holds Atelier's four defaults. `CLAUDE.md` points at both, and a test keeps all three in agreement.
 
 ### Changed
 

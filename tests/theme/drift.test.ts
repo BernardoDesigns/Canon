@@ -20,7 +20,7 @@ const snapshot = JSON.parse(readFileSync(root("theme/figma-snapshot.json"), "utf
   colors: Record<string, string>;
 };
 
-type Decision = { decision: "code wins" | "pending"; reason: string };
+type Decision = { decision: "code wins"; reason: string };
 const known = JSON.parse(readFileSync(root("theme/known-differences.json"), "utf8")) as {
   theme: Array<{ theme: string; token: string; figma: string; carbon: string | null } & Decision>;
   colors: Array<{ name: string; figma: string; carbon: string | null } & Decision>;
@@ -117,7 +117,7 @@ describe("Figma snapshot against the Carbon packages", () => {
   it("every listed difference has an owner decision and a one-line reason", () => {
     for (const e of [...known.theme, ...known.colors]) {
       const label = "token" in e ? `${e.theme} ${e.token}` : e.name;
-      expect(["code wins", "pending"], `${label}: decision`).toContain(e.decision);
+      expect(e.decision, `${label}: decision`).toBe("code wins");
       expect(e.reason?.trim().length, `${label}: reason`).toBeGreaterThan(10);
       expect(e.reason, `${label}: one line`).not.toContain("\n");
     }

@@ -1,5 +1,5 @@
 {
-  "_about": "Places where the Figma files and the installed Carbon packages disagree, found by tests/theme/drift.test.ts on 2026-11-23. Each entry has the owner's decision: 'code wins' (the app renders Carbon's code value and the difference is accepted) or 'pending' (waiting on a Figma change). The test fails when a new difference appears, when a listed one is fixed (so the entry gets removed), or when an entry lacks a decision and reason.",
+  "_about": "Places where the Figma files and the installed Carbon packages disagree, found by tests/theme/drift.test.ts on 2026-11-23. Every entry is the owner's decision 'code wins': the app renders Carbon's code value and the difference is accepted. The test fails when a new difference appears, when a listed one is fixed (so the entry gets removed), or when an entry lacks a decision and reason.",
   "decided": "2026-11-23",
   "theme": [
     {
@@ -95,8 +95,8 @@
       "token": "text-helper",
       "figma": "#8d8d8d",
       "carbon": "#a8a8a8",
-      "decision": "pending",
-      "reason": "Owner is changing the Figma web kit to #a8a8a8 (2026-11-23). Re-read Figma, then remove this entry."
+      "decision": "code wins",
+      "reason": "code value #a8a8a8 meets the contrast bar for muted text on dark; Figma kit has #8d8d8d"
     },
     {
       "theme": "g100",

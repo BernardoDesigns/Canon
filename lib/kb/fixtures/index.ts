@@ -2,7 +2,7 @@
  * Fixture data and a fixture client for stories (docs/plans/phase-2.md, section 5).
  *
  * `fixtureClient` has exactly the shape of the real `kbClient`, but never touches
- * the network: it answers from committed JSON built by `npm run fixtures:build`.
+ * the network: it answers from committed data built by `npm run fixtures:build`.
  * Browser-safe: no Node imports, no engine code, no server reader.
  *
  * Each tenant's data comes only from its own file. Asking for one tenant never
@@ -10,8 +10,8 @@
  */
 import type { KbClient, Result } from "../client.ts";
 import type { Answer, ApiError, AskInput, Decision, EvalRun, EvalRunSummary, ReviewInput } from "../types.ts";
-import brightwater from "./brightwater-labs.json" with { type: "json" };
-import halden from "./halden-goods.json" with { type: "json" };
+import brightwater from "./brightwater-labs.ts";
+import halden from "./halden-goods.ts";
 import type { TenantFixture } from "./types.ts";
 
 export type { TenantFixture };
@@ -27,8 +27,8 @@ export type Scenario = "ok" | "loading" | "error" | "empty";
 export const SCENARIOS: readonly Scenario[] = ["ok", "loading", "error", "empty"];
 
 const FIXTURES: Record<string, TenantFixture> = {
-  "halden-goods": halden as TenantFixture,
-  "brightwater-labs": brightwater as TenantFixture,
+  "halden-goods": halden,
+  "brightwater-labs": brightwater,
 };
 
 export const FIXTURE_TENANTS: readonly string[] = Object.keys(FIXTURES);

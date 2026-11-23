@@ -1,0 +1,14 @@
+// Carbon v11, configured for Canon (docs/plans/phase-2.md, sections 1 and 2).
+// - Carbon's font loading is off. IBM Plex is declared in app/fonts.css and
+//   served from the app (the @ibm/plex-sans and @ibm/plex-mono packages),
+//   never from IBM's font server.
+// - Type tokens are emitted as CSS variables, so theme/canon-tokens.css can
+//   point at them.
+// - The zone module emits .cds--white and .cds--g100. theme/apply-theme.ts
+//   puts the matching class on <html> next to data-carbon-theme.
+@use '@carbon/react/scss/config' with (
+  $css--font-face: false,
+  $css--emit-type-custom-props: true
+);
+@use '@carbon/react';
+@use '@carbon/react/scss/zone';

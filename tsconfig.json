@@ -37,7 +37,9 @@
     "lib/**/*.ts",
     "next.config.ts",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    "theme/**/*.ts",
+    "tools/theme/**/*.ts"
   ],
   "exclude": [
     "node_modules"

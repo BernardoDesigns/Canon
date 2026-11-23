@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `docs/plans/phase-2.md`: the Phase 2 build plan for the app shell on IBM Carbon v11. One theme file mapping Canon's tokens to Carbon's, with a test that fails when it drifts from the Figma variables. White and Gray 100 as light and dark, switched by a `data-carbon-theme` attribute that Atelier's render harness checks. Carbon's UI shell, Storybook 10 with a `theme` global, `lib/kb` fixtures, the Storybook network-block test, the protected path locks, and Carbon patterns for the Phase 3 surfaces. Proposed, not built.
 - `docs/PLAN.md`: Phase 6, a native iOS and Android app after 1.0, as a roadmap item only.
+- **IBM Carbon v11 foundation (Phase 2, part 1)**:
+  - `@carbon/react` 1.121.0, `@carbon/styles` 1.120.0, `@carbon/icons-react` 11.92.0, `@carbon/pictograms-react` 11.114.0, IBM Plex Sans 1.1.0 and Mono 2.5.0 (the versions Carbon itself pins), Sass, and the Carbon token packages as dev-only data. All pinned exactly, one copy of each.
+  - IBM's install-time telemetry scripts in every Carbon and Plex package are denied in `package.json` (`allowScripts`), so they never run, whatever the npm setup.
+  - `theme/canon-theme.ts`: the one theme file. Canon's own names mapped to Carbon token names for color, spacing and type, with no raw values. Light is Carbon's White theme, dark is Gray 100.
+  - `theme/canon-tokens.css`, generated from the theme file by `npm run theme:css`: CSS variables that point at Carbon's own.
+  - `theme/figma-snapshot.json`: core theme tokens (White and Gray 100), the spacing scale and all 245 library colors, read from the Figma web kit and color library on 2026-11-23.
+  - `theme/known-differences.json`: the 24 places where Figma and the installed Carbon packages disagree (15 theme values or names, 9 hover colors), listed for an owner decision instead of resolved silently. The app renders Carbon's code values.
+  - Light and dark: `theme/apply-theme.ts` sets `data-carbon-theme` (what Atelier's render harness checks) and the matching Carbon class (what Carbon's CSS reads) together. A script in `<head>` picks the stored choice or the system setting before first paint.
+  - IBM Plex served from the app (`app/fonts.css`), never from IBM's font server.
+  - Tests (25 new): the drift test (theme file names only, every used token in Figma and Carbon with matching values, every snapshot difference listed and every listed one still real, library colors and spacing against the Carbon packages, generated CSS up to date), exact pins and single copies, telemetry denied, no fonts or outside links in the compiled styles, and the light and dark marks always agreeing, including with storage blocked.
 
 ### Changed
 

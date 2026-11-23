@@ -39,6 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `npm run dev` starts the app (mock mode without a key), and the README's run instructions mention it.
+- `npm install` no longer warns about install scripts. esbuild, fsevents and `@parcel/watcher` are now denied explicitly: none needs its script, because each ships a ready-made binary. `config/install-scripts.json` gives a one-line reason for each of the 25 decisions, and a test fails if a package with an install script has no decision or reason. Nothing that reports usage is allowed.
 - `theme/known-differences.json`: every Figma vs Carbon code difference now carries the owner's decision and a one-line reason. All 24 are "code wins": the app keeps Carbon's code values, including dark-mode helper text (`#a8a8a8`, which meets the contrast bar for muted text on dark; the Figma kit has `#8d8d8d`). A new test fails if an entry has no decision or reason; new drift still fails as before.
 - `docs/PLAN.md` decisions log: IBM Carbon is the app's design system (the shadcn and Mantine rows are kept and marked superseded). New rows for keeping a native mobile app possible after 1.0, and for which Claude model builds Canon: Opus 5.5 by default, Fable 5.2 for named review and design jobs, with the answering model still pinned to `claude-sonnet-5-5`. Rows for the theme pair (White light, Gray 100 dark) and the tenant switcher (a header dropdown next to the company name). The stack row and the Phase 2 checklist now match.
 

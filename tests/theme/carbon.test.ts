@@ -43,6 +43,33 @@ describe("Carbon packages", () => {
   });
 });
 
+describe("install scripts (config/install-scripts.json)", () => {
+  const decisions = (JSON.parse(readFileSync(root("config/install-scripts.json"), "utf8")) as {
+    decisions: Record<string, { allow: boolean; reason: string }>;
+  }).decisions;
+  const allow = (pkg.allowScripts ?? {}) as Record<string, boolean>;
+
+  it("every installed package with an install script has an explicit decision, so npm install doesn't warn", () => {
+    const withScripts = [...new Set(Object.entries(lock.packages).filter(([, i]) => i.hasInstallScript).map(([p]) => p.replace(/^.*node_modules\//, "")))];
+    expect(withScripts.length).toBeGreaterThan(0);
+    expect(withScripts.filter((n) => typeof allow[n] !== "boolean")).toEqual([]);
+  });
+
+  it("allowScripts and the reasons file list the same packages with the same decision, each with a one-line reason", () => {
+    expect(Object.keys(decisions).sort()).toEqual(Object.keys(allow).sort());
+    for (const [name, d] of Object.entries(decisions)) {
+      expect(d.allow, name).toBe(allow[name]);
+      expect(d.reason.trim().length, `${name}: reason`).toBeGreaterThan(20);
+      expect(d.reason, `${name}: one line`).not.toContain("\n");
+    }
+  });
+
+  it("nothing that phones home is allowed", () => {
+    const allowed = Object.entries(decisions).filter(([, d]) => d.allow);
+    expect(allowed.filter(([n, d]) => /^@(carbon|ibm)\//.test(n) || /telemetry|phones? home|analytics/i.test(d.reason))).toEqual([]);
+  });
+});
+
 describe("Carbon styles", () => {
   const css = sass.compile(root("app/globals.scss"), { loadPaths: [root("node_modules")], quietDeps: true, silenceDeprecations: ["import", "global-builtin"] }).css;
 

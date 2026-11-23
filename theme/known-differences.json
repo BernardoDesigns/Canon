@@ -1,143 +1,191 @@
 {
-  "_about": "Places where the Figma files and the installed Carbon packages disagree, found by tests/theme/drift.test.ts on 2026-11-23. None is resolved silently: each waits for an owner decision. The test fails when a new difference appears, and when a listed one is fixed (so the entry gets removed). The app renders Carbon's code values.",
-  "status": "awaiting owner decision",
+  "_about": "Places where the Figma files and the installed Carbon packages disagree, found by tests/theme/drift.test.ts on 2026-11-23. Every entry is the owner's decision 'code wins': the app renders Carbon's code value and the difference is accepted. The test fails when a new difference appears, when a listed one is fixed (so the entry gets removed), or when an entry lacks a decision and reason.",
+  "decided": "2026-11-23",
   "theme": [
     {
       "theme": "white",
       "token": "layer-background-01",
       "figma": "#f4f4f4",
-      "carbon": "#ffffff"
+      "carbon": "#ffffff",
+      "decision": "code wins",
+      "reason": "Code follows Carbon's layering model, where layer-background-0N is the surface a layer sits on; the kit has it one layer up."
     },
     {
       "theme": "white",
       "token": "layer-background-02",
       "figma": "#ffffff",
-      "carbon": "#f4f4f4"
+      "carbon": "#f4f4f4",
+      "decision": "code wins",
+      "reason": "Same layering model: code puts it one step below layer-02, the kit one step above."
     },
     {
       "theme": "white",
       "token": "text-placeholder",
       "figma": "#a8a8a8",
-      "carbon": "rgba(22, 22, 22, 0.4)"
+      "carbon": "rgba(22, 22, 22, 0.4)",
+      "decision": "code wins",
+      "reason": "Code's value is translucent, so placeholder text keeps the same contrast on every layer; the kit flattens it to one gray."
     },
     {
       "theme": "white",
       "token": "text--on-color-disabled",
       "figma": "#8d8d8d",
-      "carbon": null
+      "carbon": null,
+      "decision": "code wins",
+      "reason": "Typo in the Figma name (double dash); Carbon's token is text-on-color-disabled."
     },
     {
       "theme": "white",
       "token": "support-undefined",
       "figma": "#8a3ffc",
-      "carbon": null
+      "carbon": null,
+      "decision": "code wins",
+      "reason": "Not a Carbon v11 theme token (the kit carries it for Carbon for IBM Products); Canon doesn't use it."
     },
     {
       "theme": "g100",
       "token": "layer-background-01",
       "figma": "#262626",
-      "carbon": "#161616"
+      "carbon": "#161616",
+      "decision": "code wins",
+      "reason": "Code follows Carbon's layering model, where layer-background-0N is the surface a layer sits on; the kit has it one layer up."
     },
     {
       "theme": "g100",
       "token": "layer-background-02",
       "figma": "#393939",
-      "carbon": "#262626"
+      "carbon": "#262626",
+      "decision": "code wins",
+      "reason": "Same layering model: code puts it one step below layer-02, the kit one step above."
     },
     {
       "theme": "g100",
       "token": "layer-selected-disabled",
       "figma": "#6f6f6f",
-      "carbon": "#a8a8a8"
+      "carbon": "#a8a8a8",
+      "decision": "code wins",
+      "reason": "The installed Carbon value (Gray 40) is lighter, so a disabled selection stays visible on Gray 100; the kit has Gray 60."
     },
     {
       "theme": "g100",
       "token": "layer-accent-active-01",
       "figma": "#525252",
-      "carbon": "#6f6f6f"
+      "carbon": "#6f6f6f",
+      "decision": "code wins",
+      "reason": "The installed Carbon value (Gray 60) is a clear step lighter than its hover (#474747), so pressed reads differently from hover; the kit's Gray 70 sits close to it."
     },
     {
       "theme": "g100",
       "token": "text-placeholder",
       "figma": "#6f6f6f",
-      "carbon": "rgba(244, 244, 244, 0.4)"
+      "carbon": "rgba(244, 244, 244, 0.4)",
+      "decision": "code wins",
+      "reason": "Code's value is translucent, so placeholder text keeps the same contrast on every layer; the kit flattens it to one gray."
     },
     {
       "theme": "g100",
       "token": "text--on-color-disabled",
       "figma": "rgba(255,255,255,0.25)",
-      "carbon": null
+      "carbon": null,
+      "decision": "code wins",
+      "reason": "Typo in the Figma name (double dash); Carbon's token is text-on-color-disabled."
     },
     {
       "theme": "g100",
       "token": "text-helper",
       "figma": "#8d8d8d",
-      "carbon": "#a8a8a8"
+      "carbon": "#a8a8a8",
+      "decision": "code wins",
+      "reason": "code value #a8a8a8 meets the contrast bar for muted text on dark; Figma kit has #8d8d8d"
     },
     {
       "theme": "g100",
       "token": "support-undefined",
       "figma": "#a56eff",
-      "carbon": null
+      "carbon": null,
+      "decision": "code wins",
+      "reason": "Not a Carbon v11 theme token (the kit carries it for Carbon for IBM Products); Canon doesn't use it."
     },
     {
       "theme": "g100",
       "token": "skeleton-element",
       "figma": "#525252",
-      "carbon": "#393939"
+      "carbon": "#393939",
+      "decision": "code wins",
+      "reason": "The installed Carbon value is darker and quieter on Gray 100; the code is what renders."
     },
     {
       "theme": "g100",
       "token": "skeleton-background",
       "figma": "#474747",
-      "carbon": "#292929"
+      "carbon": "#292929",
+      "decision": "code wins",
+      "reason": "The installed Carbon value is darker and quieter on Gray 100; the code is what renders."
     }
   ],
   "colors": [
     {
       "name": "Hover/Neutral/White",
       "figma": "#ffffff",
-      "carbon": "#e8e8e8"
+      "carbon": "#e8e8e8",
+      "decision": "code wins",
+      "reason": "The kit's hover equals White, so hovering shows no change; code's Gray 10 hover is visible."
     },
     {
       "name": "Hover/Cool Gray/100",
       "figma": "#121619",
-      "carbon": "#222a2f"
+      "carbon": "#222a2f",
+      "decision": "code wins",
+      "reason": "The kit repeats the base 100 color, so hovering shows no change; code has a distinct hover shade."
     },
     {
       "name": "Hover/Warm Gray/100",
       "figma": "#171414",
-      "carbon": "#2c2626"
+      "carbon": "#2c2626",
+      "decision": "code wins",
+      "reason": "The kit repeats the base 100 color, so hovering shows no change; code has a distinct hover shade."
     },
     {
       "name": "Hover/Cyan/100",
       "figma": "#061727",
-      "carbon": "#0b2947"
+      "carbon": "#0b2947",
+      "decision": "code wins",
+      "reason": "The kit repeats the base 100 color, so hovering shows no change; code has a distinct hover shade."
     },
     {
       "name": "Hover/Green/100",
       "figma": "#071908",
-      "carbon": "#0d300f"
+      "carbon": "#0d300f",
+      "decision": "code wins",
+      "reason": "The kit repeats the base 100 color, so hovering shows no change; code has a distinct hover shade."
     },
     {
       "name": "Hover/Magenta/100",
       "figma": "#2a0a18",
-      "carbon": "#53142f"
+      "carbon": "#53142f",
+      "decision": "code wins",
+      "reason": "The kit repeats the base 100 color, so hovering shows no change; code has a distinct hover shade."
     },
     {
       "name": "Hover/Purple/100",
       "figma": "#1c0f30",
-      "carbon": "#341c59"
+      "carbon": "#341c59",
+      "decision": "code wins",
+      "reason": "The kit repeats the base 100 color, so hovering shows no change; code has a distinct hover shade."
     },
     {
       "name": "Hover/Red/100",
       "figma": "#2d0709",
-      "carbon": "#540d11"
+      "carbon": "#540d11",
+      "decision": "code wins",
+      "reason": "The kit repeats the base 100 color, so hovering shows no change; code has a distinct hover shade."
     },
     {
       "name": "Hover/Yellow/100",
       "figma": "#1c1500",
-      "carbon": "#332600"
+      "carbon": "#332600",
+      "decision": "code wins",
+      "reason": "The kit repeats the base 100 color, so hovering shows no change; code has a distinct hover shade."
     }
   ]
 }

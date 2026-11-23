@@ -21,9 +21,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Light and dark: `theme/apply-theme.ts` sets `data-carbon-theme` (what Atelier's render harness checks) and the matching Carbon class (what Carbon's CSS reads) together. A script in `<head>` picks the stored choice or the system setting before first paint.
   - IBM Plex served from the app (`app/fonts.css`), never from IBM's font server.
   - Tests (25 new): the drift test (theme file names only, every used token in Figma and Carbon with matching values, every snapshot difference listed and every listed one still real, library colors and spacing against the Carbon packages, generated CSS up to date), exact pins and single copies, telemetry denied, no fonts or outside links in the compiled styles, and the light and dark marks always agreeing, including with storage blocked.
+- **Storybook 10 and fixtures (Phase 2, part 2)**:
+  - Storybook 10.6.8 with the Next.js + Vite framework and the themes addon, plus Vite 8.3.8 and Playwright 1.65.1, all pinned and dev-only. Storybook's own telemetry and crash reports are switched off.
+  - A `theme` global (light is White, dark is Gray 100) with a toolbar switch. The Carbon theme decorator sets both marks on `<html>` through the same `applyTheme` the app uses, and every story carries the setting Atelier's render harness checks.
+  - `lib/kb/fixtures/`: `npm run fixtures:build` writes each tenant's fixture file from real engine output (wiki index, recorded answers, eval runs, the latest live run, three sample decisions) and reads it back. `fixtureClient(tenant, scenario)` has the same shape as the real client, with `ok`, `loading`, `error` and `empty` scenarios.
+  - `KbClientProvider` in `components/providers/`: the one way UI code gets data. Storybook gives it the fixture client, so stories have no path to the network. It has no default, so a missing provider fails loudly.
+  - First stories: the theme's color, type and spacing roles, and a small probe that shows each fixture scenario.
+  - `npm run test:storybook`: builds Storybook, serves it from a throwaway local server, and opens every story in both themes in headless Chromium. It fails on any request to an outside host (Anthropic and font servers included), on wrong theme marks, and on any Anthropic host, key name or engine or server code in the built bundle.
+  - New offline tests: fixtures stay within their tenant and behave as each scenario says, stories never set their own theme or call the API, and mobile rule 1 (nothing in `engine/`, `app/api/` or `lib/kb/` imports React, Carbon or the web app, or uses browser globals).
 
 ### Changed
 
+- `theme/known-differences.json`: every Figma vs Carbon code difference now carries the owner's decision and a one-line reason. All 24 are "code wins": the app keeps Carbon's code values, including dark-mode helper text (`#a8a8a8`, which meets the contrast bar for muted text on dark; the Figma kit has `#8d8d8d`). A new test fails if an entry has no decision or reason; new drift still fails as before.
 - `docs/PLAN.md` decisions log: IBM Carbon is the app's design system (the shadcn and Mantine rows are kept and marked superseded). New rows for keeping a native mobile app possible after 1.0, and for which Claude model builds Canon: Opus 5.5 by default, Fable 5.2 for named review and design jobs, with the answering model still pinned to `claude-sonnet-5-5`. Rows for the theme pair (White light, Gray 100 dark) and the tenant switcher (a header dropdown next to the company name). The stack row and the Phase 2 checklist now match.
 
 ## [0.2.0] - 2026-11-22

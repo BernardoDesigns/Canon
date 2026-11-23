@@ -18,7 +18,11 @@
     "test": "vitest run",
     "build": "next build",
     "demo:build": "tsx engine/cli.ts demo-build",
-    "theme:css": "tsx tools/theme/build-css.ts"
+    "theme:css": "tsx tools/theme/build-css.ts",
+    "fixtures:build": "tsx lib/kb/fixtures/build.ts",
+    "storybook": "storybook dev -p 6006 --no-open",
+    "build-storybook": "storybook build --stats-json storybook-static",
+    "test:storybook": "npm run build-storybook && playwright test"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.12.0",
@@ -44,12 +48,17 @@
     "@carbon/layout": "11.63.0",
     "@carbon/themes": "11.86.0",
     "@carbon/type": "11.71.0",
+    "@playwright/test": "1.65.1",
+    "@storybook/addon-themes": "10.6.8",
+    "@storybook/nextjs-vite": "10.6.8",
     "@types/node": "26.6.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "sass": "1.108.2",
+    "storybook": "10.6.8",
     "tsx": "4.23.15",
     "typescript": "7.0.2",
+    "vite": "8.3.8",
     "vitest": "5.1.1"
   },
   "allowScripts": {

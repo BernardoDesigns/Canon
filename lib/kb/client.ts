@@ -4,6 +4,8 @@
  */
 import type { Answer, ApiError, AskInput, Decision, EvalRun, EvalRunSummary, ReviewInput } from "./types.ts";
 
+export type KbClient = ReturnType<typeof kbClient>;
+
 export type Result<T> = { ok: true; data: T } | ({ ok: false; status: number } & ApiError);
 
 export function kbClient(tenant: string, opts: { fetch?: typeof fetch; base?: string } = {}) {

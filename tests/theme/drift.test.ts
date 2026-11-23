@@ -20,9 +20,10 @@ const snapshot = JSON.parse(readFileSync(root("theme/figma-snapshot.json"), "utf
   colors: Record<string, string>;
 };
 
+type Decision = { decision: "code wins"; reason: string };
 const known = JSON.parse(readFileSync(root("theme/known-differences.json"), "utf8")) as {
-  theme: Array<{ theme: string; token: string; figma: string; carbon: string | null }>;
-  colors: Array<{ name: string; figma: string; carbon: string | null }>;
+  theme: Array<{ theme: string; token: string; figma: string; carbon: string | null } & Decision>;
+  colors: Array<{ name: string; figma: string; carbon: string | null } & Decision>;
 };
 
 const camel = (s: string) => s.replace(/[- ]([a-zA-Z0-9])/g, (_, c: string) => c.toUpperCase());
@@ -111,6 +112,15 @@ describe("Figma snapshot against the Carbon packages", () => {
     const key = (d: { theme: string; token: string; figma: string; carbon: string | null }) =>
       `${d.theme} ${d.token}: Figma ${d.figma}, Carbon ${d.carbon ?? "missing"}`;
     expect(themeDifferences().map(key).sort()).toEqual(known.theme.map(key).sort());
+  });
+
+  it("every listed difference has an owner decision and a one-line reason", () => {
+    for (const e of [...known.theme, ...known.colors]) {
+      const label = "token" in e ? `${e.theme} ${e.token}` : e.name;
+      expect(e.decision, `${label}: decision`).toBe("code wins");
+      expect(e.reason?.trim().length, `${label}: reason`).toBeGreaterThan(10);
+      expect(e.reason, `${label}: one line`).not.toContain("\n");
+    }
   });
 
   it("every library color matches @carbon/colors, apart from the listed differences", () => {

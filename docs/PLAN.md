@@ -223,6 +223,12 @@ One SPEC per ticket, each sized to stay under the roughly 400-line hand-back. Su
 | S7 | Eval scorecard + run comparison | default, regression detected, single run only, empty, loading |
 | S8 | Eval question drilldown | pass, fail, escalation mismatch, leak test fail, loading |
 
+S4b also covers, from the owner's review of the engine PR:
+
+- [ ] The card shows every conflict the answer lists (decisions log, 2026-11-23).
+- [ ] "What to do next" is always a concrete action, such as "Copy for a human", never just "try again".
+- [ ] The "not on the list" message doesn't reveal which companies exist.
+
 Carried into S4b from the S4a review, both in "Copy for a human":
 
 - [ ] **Bug:** a slow "blocked" result can replace a newer "copied", so the person is told the copy failed when it worked. Fix: ignore results from older presses, with a test that presses twice before the first result arrives.
@@ -238,6 +244,9 @@ S4 was drafted in the appendix as a template for the rest. Run `/spec` for the o
 - [ ] Real email sending for magic-link sign-in (Resend). Until then a production build refuses email sign-in
 - [ ] Confirm which IP header Vercel sets and trusts for the per-IP rate limit (the gate reads the first `x-forwarded-for` entry, then `x-real-ip`), and that a client can't spoof it past the platform
 - [ ] Before any hosting, cap failed attempts per person, so one account can't drain the shared daily budget. A failed attempt gives its question back, so today only the per-IP limit and the daily budget stop repeated tries
+- [ ] Canon's own sign-in and "not on the list" pages, in Carbon, replacing Auth.js's default ones. Its own ticket, before 1.0, with the owner's OK to change `auth/`
+- [ ] Before any hosting, decide what people who aren't signed in may see: company names in the header, page text and URLs, and whether a known company's URL looks different from an unknown one
+- [ ] Before hosting anything but fictional data: a gate on every page that shows company content, access per company (the allowlist covers all companies today), and demo mode off for it
 - [ ] Deploy to Vercel (free tier)
 - [ ] README: the metaphor table, a GIF of each surface, a quickstart, the grounding guarantee, architecture diagram (made once the product is final)
 - [ ] Case study draft for bellwetherdesigns.io
@@ -340,6 +349,9 @@ Settled questions, newest first. Open ones stay at the bottom.
 | 2026-11-23 | What happens on a temporary API error? | 429, overloaded and 5xx use the question's one retry, after the wait the API asks for (up to 5 seconds) or one second. If that fails too, only that question fails, never the whole eval run |
 | 2026-11-23 | Can an eval question pass on a reply that never came? | No. An unreadable or lost reply, a temporary API error that outlasts its retry, or the daily budget running out fails its question, even one that expected a handoff. The 11 runs saved before this rule were checked, and none has such a reply, so their scores stand |
 | 2026-11-23 | Does a failed attempt use up a question? | No. The question is counted before the request runs, so parallel requests can't pass the cap, and given back if the request fails. A failure is never cached, so asking again makes a new attempt. A reply lost after the server answered still counts |
+| 2026-11-23 | What does someone who isn't signed in see on the Ask page? | The page, with a "Sign in to ask" panel in place of the question box. Its button goes to Auth.js's own sign-in page, so `auth/` doesn't change. Canon's own sign-in page is a separate ticket before 1.0 |
+| 2026-11-23 | What can be read without sign-in? | Deliberate, for local fictional demo data. No page reads company content: Wiki, Review and Evals are placeholders. Every page does show company names and ids from `config/tenants.yaml` (header dropdown, page text, URLs), and a known company's URL loads while an unknown one is a 404. Every API route that returns content needs sign-in, except in read-only demo mode, where recorded answers and eval runs are public. The `cc` tunnel makes a local app reachable by anyone with the link while it is up. What changes before hosting is listed in Phase 4 |
+| 2026-11-23 | Which conflicts does the answer card show? | Every one the answer lists. "Sources disagree" when the answer cites both sides, softer wording such as "Another source disagrees" when it cites one. Never silent. Built in S4b |
 | 2026-11-23 | When does the card say "Answering as of"? | Whenever the as-of date isn't today, future dates included |
 | 2026-11-23 | How does the card show the sources disagreeing? | When two or more cited clauses share an open conflict, a visible "Sources disagree" marker (with words, never color alone) and a "Conflicting" label on each of those quotes. Neither side is shown as the winner. Open conflicts come in as data, never guessed from the answer's wording |
 | 2026-11-23 | Does the answer card show confidence? | Only below high: a tag for medium and low. The word is always in the AI popover. Escalation already covers most of the rest |

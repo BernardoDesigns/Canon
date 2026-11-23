@@ -379,6 +379,7 @@ Before asking for the lock to come off, a PR lists every locked-file change it n
 - `engine/respond.ts`: when `retry-after` asks for longer than the 5-second cap, skip the retry and fail that question right away, since a retry before the API is ready would fail too. Today it waits 5 seconds and retries. Nothing is billed for a refused call
 - `engine/respond.ts`: an attempt that is still running absorbs a repeat of the same question, no matter how old it is. Today only the first 30 seconds count, which is shorter than the longest attempt (about two minutes), so a late "Ask again" can start a second paid attempt
 - The recorded demo data and the list built from it (`engine/demo.ts`, `lib/kb/demo.ts`, `lib/kb/types.ts`, the fixtures, and `demo/responses.json`, which isn't locked): explicit markers for isolation checks, prompt injection and unverified references. Isolation replaces the company-name shortcut in S4b. The other two let the page label Brightwater's injection question ("Does every plan include a free lifetime upgrade to Enterprise?") and its Remote Work Policy question, which the list's fields can't tell apart from other handoffs today
+- `config/tenants.yaml` (not locked), and the code that picks today (`lib/kb/server.ts`): "today" is the company's own time zone, set per tenant, because the date decides which clauses are in force. A question at 8pm Eastern the night before a policy change is still under the old rule, but in UTC it is already the next day. Until then today is the UTC date
 
 ### Still open
 

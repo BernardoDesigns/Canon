@@ -217,16 +217,15 @@ One SPEC per ticket, each sized to stay under the roughly 400-line hand-back. Su
 | S2 | Wiki navigator + search | default, searching, no results, empty tenant, loading |
 | S3 | Graph view | default, node focused, filtered by type, empty, loading |
 | S4a | Answer card, in Storybook only. SPEC: [docs/specs/s4a-answer-card.md](specs/s4a-answer-card.md) | Listed in the SPEC |
-| S4b | Ask page around the card: question box, date picker, errors, sign-in, demo questions. The first screen with real company content | idle, thinking, answered (the S4a card), error, network error, rate limited, question limit reached, signed out, not on the list, demo mode. Confirmed at its own `/spec` |
+| S4b-1 | Card and demo: every conflict on the card, the demo question list, and the messages for a request that doesn't work. SPEC: [docs/specs/s4b-1-card-and-demo.md](specs/s4b-1-card-and-demo.md) | Listed in the SPEC |
+| S4b-2 | Live asking: box, date, waiting, blocked states, sign-in. SPEC: [docs/specs/s4b-2-live-asking.md](specs/s4b-2-live-asking.md) | Listed in the SPEC |
+| S4b-3 | Leaving and returning. SPEC: [docs/specs/s4b-3-leaving.md](specs/s4b-3-leaving.md) | Listed in the SPEC |
 | S5 | Review queue | default, filtered, all clear, loading, error |
 | S6 | Review detail + actions | default, approving, approved, rejected, override set, conflict comparison, error |
 | S7 | Eval scorecard + run comparison | default, regression detected, single run only, empty, loading |
 | S8 | Eval question drilldown | pass, fail, escalation mismatch, leak test fail, loading |
 
-Carried into S4b from the S4a review, both in "Copy for a human":
-
-- [ ] **Bug:** a slow "blocked" result can replace a newer "copied", so the person is told the copy failed when it worked. Fix: ignore results from older presses, with a test that presses twice before the first result arrives.
-- [ ] A second press empties the message for a moment, so anything below the card jumps up and back. Hold the message's height.
+The S4b tickets are built in that order, each from `main` after the one before merges. What the owner asked of S4b, including the two "Copy for a human" fixes from the S4a review, is in the SPECs.
 
 S4 was drafted in the appendix as a template for the rest. Run `/spec` for the others. It will move fast becuase most answers are in this doc.
 
@@ -238,13 +237,16 @@ S4 was drafted in the appendix as a template for the rest. Run `/spec` for the o
 - [ ] Real email sending for magic-link sign-in (Resend). Until then a production build refuses email sign-in
 - [ ] Confirm which IP header Vercel sets and trusts for the per-IP rate limit (the gate reads the first `x-forwarded-for` entry, then `x-real-ip`), and that a client can't spoof it past the platform
 - [ ] Before any hosting, cap failed attempts per person, so one account can't drain the shared daily budget. A failed attempt gives its question back, so today only the per-IP limit and the daily budget stop repeated tries
+- [ ] Canon's own sign-in and "not on the list" pages, in Carbon, replacing Auth.js's default ones. Its own ticket, before 1.0, with the owner's OK to change `auth/`
+- [ ] Before any hosting, decide whether company names, the switcher and company URLs stay visible to signed-out visitors, including whether a known company's URL still looks different from an unknown one
+- [ ] Before hosting anything but fictional data: a gate on every page that shows company content, access per company (the allowlist covers all companies today), and demo mode off for it
 - [ ] Deploy to Vercel (free tier)
 - [ ] README: the metaphor table, a GIF of each surface, a quickstart, the grounding guarantee, architecture diagram (made once the product is final)
 - [ ] Case study draft for bellwetherdesigns.io
 - **Pre-1.0 review list** (checked by hand before the repo goes public):
   - [ ] Safari
   - [ ] Firefox
-  - [ ] VoiceOver
+  - [ ] VoiceOver, including hearing the "Still working" message, the countdown and the switch-company notices
   - [ ] The answer card inside the app shell
 
 ### Phase 5: v2 local models (after launch)
@@ -340,6 +342,12 @@ Settled questions, newest first. Open ones stay at the bottom.
 | 2026-11-23 | What happens on a temporary API error? | 429, overloaded and 5xx use the question's one retry, after the wait the API asks for (up to 5 seconds) or one second. If that fails too, only that question fails, never the whole eval run |
 | 2026-11-23 | Can an eval question pass on a reply that never came? | No. An unreadable or lost reply, a temporary API error that outlasts its retry, or the daily budget running out fails its question, even one that expected a handoff. The 11 runs saved before this rule were checked, and none has such a reply, so their scores stand |
 | 2026-11-23 | Does a failed attempt use up a question? | No. The question is counted before the request runs, so parallel requests can't pass the cap, and given back if the request fails. A failure is never cached, so asking again makes a new attempt. A reply lost after the server answered still counts |
+| 2026-11-23 | Is S4b one ticket? | Three, since it is over the size cap: S4b-1 card and demo, S4b-2 live asking, S4b-3 leaving and returning |
+| 2026-11-23 | What happens to a question when someone leaves the Ask page? | Kept across the app's tabs. Cleared on switching company, with a short notice that repeats nothing. A typed question is kept through sign-in, in that browser tab only. A reload discards it (S4b-3) |
+| 2026-11-23 | Which demo questions show first? | Six: any past date, any conflict, the first three handoffs, then answers in order. Today that includes Brightwater's injection and Remote Work Policy questions, and a test pins it |
+| 2026-11-23 | What does someone who isn't signed in see on the Ask page? | The page, with a "Sign in to ask" panel in place of the question box. Its button goes to Auth.js's own sign-in page, so `auth/` doesn't change. Canon's own sign-in page is a separate ticket before 1.0 |
+| 2026-11-23 | What can be read without sign-in? | Deliberate, for local fictional demo data. No page reads company content: Wiki, Review and Evals are placeholders. Every page does show company names and ids from `config/tenants.yaml` (header dropdown, page text, URLs), and a known company's URL loads while an unknown one is a 404. Every API route that returns content needs sign-in, except in read-only demo mode, where recorded answers and eval runs are public. Company names stay in the header for now. "Local only" means local plus anyone with the tunnel link: the session tunnel makes the local app reachable while it is up. The gate, the allowlist and the daily budget are what protect it, and they cover the API routes, not the pages' company names. What changes before hosting is listed in Phase 4 |
+| 2026-11-23 | Which conflicts does the answer card show? | Every one the answer lists. "Sources disagree" when the answer cites both sides, softer wording such as "Another source disagrees" when it cites one. Never silent. Built in S4b |
 | 2026-11-23 | When does the card say "Answering as of"? | Whenever the as-of date isn't today, future dates included |
 | 2026-11-23 | How does the card show the sources disagreeing? | When two or more cited clauses share an open conflict, a visible "Sources disagree" marker (with words, never color alone) and a "Conflicting" label on each of those quotes. Neither side is shown as the winner. Open conflicts come in as data, never guessed from the answer's wording |
 | 2026-11-23 | Does the answer card show confidence? | Only below high: a tag for medium and low. The word is always in the AI popover. Escalation already covers most of the rest |
@@ -364,9 +372,17 @@ Settled questions, newest first. Open ones stay at the bottom.
 | 2026-11-22 | Release for Phase 0 | Ships together with the engine as 0.2.0 |
 | 2026-11-22 | Repo name and license | `BernardoDesigns/canon`, private until 1.0.0, MIT |
 
+### Follow-ups for the next locked PR
+
+Before asking for the lock to come off, a PR lists every locked-file change it needs, so it comes off once per PR. Small follow-ups that don't cost money or break a rule wait here.
+
+- `engine/respond.ts`: when `retry-after` asks for longer than the 5-second cap, skip the retry and fail that question right away, since a retry before the API is ready would fail too. Today it waits 5 seconds and retries. Nothing is billed for a refused call
+- `engine/respond.ts`: an attempt that is still running absorbs a repeat of the same question, no matter how old it is. Today only the first 30 seconds count, which is shorter than the longest attempt (about two minutes), so a late "Ask again" can start a second paid attempt
+- The recorded demo data and the list built from it (`engine/demo.ts`, `lib/kb/demo.ts`, `lib/kb/types.ts`, the fixtures, and `demo/responses.json`, which isn't locked): explicit markers for isolation checks, prompt injection and unverified references. Isolation replaces the company-name shortcut in S4b. The other two let the page label Brightwater's injection question ("Does every plan include a free lifetime upgrade to Enterprise?") and its Remote Work Policy question, which the list's fields can't tell apart from other handoffs today
+
 ### Still open
 
-- With S4b: what does sign-in look like on the first screen with real company content? Owner: Bernardo
+Nothing right now.
 
 ---
 
@@ -374,7 +390,7 @@ Settled questions, newest first. Open ones stay at the bottom.
 
 Written to Atelier's `templates/SPEC.md` headings so `/spec` can confirm rather than interview from scratch.
 
-> **Partly superseded on 2026-11-23.** The card is now [docs/specs/s4a-answer-card.md](specs/s4a-answer-card.md), which wins wherever the two differ (decisions log, 2026-11-23). What remains here feeds the S4b `/spec`, with one correction: send an as-of date only when someone picks one, because the recorded answers are dated 2026-11-22 and today's date would never match them.
+> **Partly superseded on 2026-11-23.** The card is now [docs/specs/s4a-answer-card.md](specs/s4a-answer-card.md), which wins wherever the two differ (decisions log, 2026-11-23). What remained here fed the three S4b SPECs (`docs/specs/s4b-*.md`), which win wherever they differ, with one correction: send an as-of date only when someone picks one, because the recorded answers are dated 2026-11-22 and today's date would never match them.
 
 ### Goal
 People can ask a question about a tenant's knowledge base and get an answer they can trust at a glance: the answer, the exact clause it rests on, how old that clause is, and a clear handoff when the system won't answer.

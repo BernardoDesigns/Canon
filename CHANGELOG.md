@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `docs/specs/s4a-answer-card.md`: the SPEC for the answer card, adapted from the plan's Appendix A to Carbon and to what the engine returns. Not built yet.
+
+### Changed
+
+- `docs/PLAN.md`: S4 is split into S4a (the answer card, in Storybook) and S4b (the Ask page). The decisions log records that split, no superscripts, clause names as plain text until S1, confidence shown only below high, a visible "Sources disagree" marker, and the as-of label on any date that isn't today. Open questions for S4b and the engine PR before it are listed, and Phase 4 has a pre-1.0 review list (Safari, Firefox, VoiceOver, and the answer card inside the app shell).
+- `.atelier/`, where Atelier keeps a build's screenshots and notes, is ignored by git.
+
 ## [0.3.0] - 2026-11-23
 
 The app shell on IBM Carbon v11: the theme file with its Figma drift test, Storybook with per-tenant fixtures and the network-block test, Carbon's UI shell with the tenant dropdown in the header, explicit decisions for every install script, and locks on the protected paths.

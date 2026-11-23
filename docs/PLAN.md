@@ -383,6 +383,7 @@ Settled questions, newest first. Open ones stay at the bottom.
 Before asking for the lock to come off, a PR lists every locked-file change it needs, so it comes off once per PR. Small follow-ups that don't cost money or break a rule wait here.
 
 - `engine/respond.ts`: when `retry-after` asks for longer than the 5-second cap, skip the retry and fail that question right away, since a retry before the API is ready would fail too. Today it waits 5 seconds and retries. Nothing is billed for a refused call
+- `engine/respond.ts`: an attempt that is still running absorbs a repeat of the same question, no matter how old it is. Today only the first 30 seconds count, which is shorter than the longest attempt (about two minutes), so a late "Ask again" can start a second paid attempt
 - The demo data (`engine/demo.ts`, `demo/responses.json` and the fixtures): an explicit isolation marker, replacing the company-name shortcut in S4b
 
 ### Still open

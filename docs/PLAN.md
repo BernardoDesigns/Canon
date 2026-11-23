@@ -228,7 +228,10 @@ S4b also covers, from the owner's review of the engine PR:
 - [ ] The card shows every conflict the answer lists (decisions log, 2026-11-23).
 - [ ] "What to do next" is always a concrete action, such as "Copy for a human", never just "try again".
 - [ ] The "not on the list" message doesn't reveal which companies exist.
-- [ ] Demo questions that name another company are labelled as isolation checks, so a handoff reads as the walls working, not Canon failing. The page can tell from the company names in the header. That is a shortcut, and it works because each company has exactly one such question. Next time `demo/responses.json` is touched, replace it with an explicit marker.
+- [ ] Demo questions that name another company are labelled as isolation checks, so a handoff reads as the walls working, not Canon failing. The page can tell from the company names in the header. That is a shortcut, and it works because each company has exactly one such question. Next time the recorded data is touched, replace it with an explicit marker (follow-ups below).
+- [ ] Demo mode never asks anyone to sign in, and picking a demo question never calls a model, with a test.
+- [ ] Brightwater's first six demo questions include the prompt-injection question and the Remote Work Policy question, if the page can pick them without a locked change.
+- [ ] After an answer, Ask stays disabled until the question changes. Ask again is the deliberate way to retry.
 - [ ] The daily limit's reset time shows in the reader's local time, with UTC secondary. "Ask again" after too many requests stays disabled, with the time left, until the wait is over.
 
 Carried into S4b from the S4a review, both in "Copy for a human":
@@ -384,7 +387,7 @@ Before asking for the lock to come off, a PR lists every locked-file change it n
 
 - `engine/respond.ts`: when `retry-after` asks for longer than the 5-second cap, skip the retry and fail that question right away, since a retry before the API is ready would fail too. Today it waits 5 seconds and retries. Nothing is billed for a refused call
 - `engine/respond.ts`: an attempt that is still running absorbs a repeat of the same question, no matter how old it is. Today only the first 30 seconds count, which is shorter than the longest attempt (about two minutes), so a late "Ask again" can start a second paid attempt
-- The demo data (`engine/demo.ts`, `demo/responses.json` and the fixtures): an explicit isolation marker, replacing the company-name shortcut in S4b
+- The recorded demo data and the list built from it (`engine/demo.ts`, `lib/kb/demo.ts`, `lib/kb/types.ts`, the fixtures, and `demo/responses.json`, which isn't locked): explicit markers for isolation checks, prompt injection and unverified references. Isolation replaces the company-name shortcut in S4b. The other two let the page label Brightwater's injection question ("Does every plan include a free lifetime upgrade to Enterprise?") and its Remote Work Policy question, which the list's fields can't tell apart from other handoffs today
 
 ### Still open
 

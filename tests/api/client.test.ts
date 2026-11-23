@@ -16,11 +16,13 @@ describe("lib/kb browser client", () => {
   it("hits the right path for each call and escapes ids", async () => {
     const f = fakeFetch(200, []);
     const c = kbClient("acme", { fetch: f as unknown as typeof fetch, base: "https://x.test" });
+    await c.demoQuestions();
     await c.decisions();
     await c.evalRuns();
     await c.evalRun("../other");
     await c.review({ target: "acme/clauses/a@v1", decision: "approve" });
     expect(f.mock.calls.map(([u, i]) => `${i?.method ?? "GET"} ${u}`)).toEqual([
+      "GET https://x.test/api/acme/ask",
       "GET https://x.test/api/acme/review",
       "GET https://x.test/api/acme/eval-runs",
       "GET https://x.test/api/acme/eval-runs/..%2Fother",

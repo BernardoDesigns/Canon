@@ -2,7 +2,7 @@
  * The typed browser client for the API routes. The tenant goes in the URL only;
  * the server resolves and checks it again on every request.
  */
-import type { Answer, ApiError, AskInput, Decision, EvalRun, EvalRunSummary, ReviewInput } from "./types.ts";
+import type { Answer, ApiError, AskInput, Decision, DemoQuestion, EvalRun, EvalRunSummary, ReviewInput } from "./types.ts";
 
 export type KbClient = ReturnType<typeof kbClient>;
 
@@ -18,6 +18,8 @@ export function kbClient(tenant: string, opts: { fetch?: typeof fetch; base?: st
   }
   return {
     ask: (input: AskInput) => call<Answer>("/ask", { method: "POST", body: JSON.stringify(input) }),
+    /** The questions read-only demo mode can answer. Empty outside demo mode. */
+    demoQuestions: () => call<DemoQuestion[]>("/ask"),
     review: (input: ReviewInput) => call<Decision>("/review", { method: "POST", body: JSON.stringify(input) }),
     decisions: () => call<Decision[]>("/review"),
     evalRuns: () => call<EvalRunSummary[]>("/eval-runs"),

@@ -9,7 +9,7 @@
  * returns another tenant's content.
  */
 import type { KbClient, Result } from "../client.ts";
-import type { Answer, ApiError, AskInput, Decision, EvalRun, EvalRunSummary, ReviewInput } from "../types.ts";
+import type { Answer, ApiError, AskInput, Decision, DemoQuestion, EvalRun, EvalRunSummary, ReviewInput } from "../types.ts";
 import brightwater from "./brightwater-labs.ts";
 import halden from "./halden-goods.ts";
 import type { TenantFixture } from "./types.ts";
@@ -61,6 +61,13 @@ export function fixtureClient(tenant: string, scenario: Scenario = "ok", error: 
           : data.answers.find((e) => key(e.question) === key(input.question) && (!input.as_of || e.as_of === input.as_of));
         return hit ? { ok: true, data: hit.answer } : notFound(`the question "${input.question}"`);
       }),
+    demoQuestions: () =>
+      respond<DemoQuestion[]>(() => ({
+        ok: true,
+        data: empty
+          ? []
+          : data.answers.map(({ question, as_of, recorded_at, answer }) => ({ question, as_of, recorded_at, escalate: answer.escalate, conflicts: answer.conflicts.length })),
+      })),
     review: (input: ReviewInput) =>
       respond<Decision>(() => ({
         ok: true,

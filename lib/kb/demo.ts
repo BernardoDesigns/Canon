@@ -9,7 +9,7 @@ import type { AuthorizedTenant } from "../../auth/gate.ts";
 import { DEMO_FILE, type DemoResponses } from "../../engine/demo.ts";
 import { ROOT } from "../../engine/paths.ts";
 import { normalize } from "../../engine/text.ts";
-import type { Answer, AskInput, ReplayInfo } from "./types.ts";
+import type { Answer, AskInput, DemoQuestion, ReplayInfo } from "./types.ts";
 
 const SUGGESTIONS = 5;
 const key = (q: string) => normalize(q).toLowerCase().replace(/[\s?.!]+$/, "");
@@ -18,6 +18,13 @@ async function load(): Promise<DemoResponses> {
   const file = path.join(ROOT, DEMO_FILE);
   if (!existsSync(file)) throw new Error(`${DEMO_FILE} is missing. Run \`npm run demo:build\` before serving DEMO_MODE=readonly.`);
   return JSON.parse(await readFile(file, "utf8")) as DemoResponses;
+}
+
+/** Every question this tenant has a recorded answer for, in recorded order. */
+export async function demoQuestions(t: AuthorizedTenant): Promise<DemoQuestion[]> {
+  return (await load()).entries
+    .filter((e) => e.tenant === t.id)
+    .map(({ question, as_of, recorded_at, answer }) => ({ question, as_of, recorded_at, escalate: answer.escalate, conflicts: answer.conflicts.length }));
 }
 
 /**

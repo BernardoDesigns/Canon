@@ -12,6 +12,7 @@ vi.mock("../../engine/paths.ts", async (importOriginal) => {
   const answer = (tenant: string, question: string, clause: string | null) => ({
     tenant, question, as_of: "2026-11-22", answer: clause ? "Recorded answer." : null,
     citations: clause ? [{ clause_id: clause, quote: "Returns are accepted within 14 days of delivery.", source: `raw/${tenant}/2026-06-01/policy.md`, sources: [`raw/${tenant}/2026-06-01/policy.md`], effective_from: "2026-06-01" }] : [],
+    conflicts: clause === "acme/clauses/return-window@v2" ? [{ id: "acme/conflicts/k", title: "K", between: [clause, "acme/clauses/other@v1"] }] : [],
     confidence: clause ? "high" : "low", escalate: !clause, escalate_reason: clause ? null : "Nothing covers this.", policy_age_days: clause ? 174 : null,
     grounding: { passed: true, attempts: 1, problems: [] }, usage: { input_tokens: 900, output_tokens: 100, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, cost_usd: 0.004, batch: false },
     provider: "anthropic", model: "claude-sonnet-5-5", context_ids: clause ? [clause] : [],
@@ -82,6 +83,7 @@ beforeEach(() => { delete process.env.VERCEL; delete process.env.DEMO_MODE; clea
 describe("every route sits behind the gate", () => {
   const calls = () => [
     askRoute.POST(post("/api/acme/ask", { question: "returns window" }), params({ tenant: "acme" })),
+    askRoute.GET(get("/api/acme/ask"), params({ tenant: "acme" })),
     reviewRoute.POST(post("/api/acme/review", { target: "acme/clauses/return-window@v2", decision: "approve" }), params({ tenant: "acme" })),
     reviewRoute.GET(get("/api/acme/review"), params({ tenant: "acme" })),
     runsRoute.GET(get("/api/acme/eval-runs"), params({ tenant: "acme" })),
@@ -128,6 +130,25 @@ describe("POST /api/[tenant]/ask", () => {
       expect((await res.json()).state).toBe("bad_request");
     }
     expect(getProvider).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /api/[tenant]/ask, outside demo mode", () => {
+  it("is empty, and never counts toward the daily question cap or reaches a model", async () => {
+    signedInAs("counter@example.com");
+    process.env.AUTH_ALLOWLIST = `${ADA},${BO},counter@example.com`;
+    try {
+      for (let i = 0; i < 30; i++) {
+        const res = await askRoute.GET(get("/api/acme/ask"), params({ tenant: "acme" }));
+        expect([res.status, await res.json()]).toEqual([200, []]);
+      }
+      expect(getProvider).not.toHaveBeenCalled();
+      // All 25 questions are still there after 30 lists.
+      for (let i = 0; i < 25; i++) expect((await askRoute.POST(post("/api/acme/ask", { question: "returns window" }), params({ tenant: "acme" }))).status).toBe(200);
+      expect((await askRoute.POST(post("/api/acme/ask", { question: "returns window" }), params({ tenant: "acme" }))).status).toBe(429);
+    } finally {
+      process.env.AUTH_ALLOWLIST = `${ADA},${BO}`;
+    }
   });
 });
 
@@ -287,6 +308,32 @@ describe("DEMO_MODE=readonly", () => {
     } finally {
       fetchSpy.mockRestore();
     }
+  });
+  it("lists this company's recorded questions to a signed-out visitor, and only this company's", async () => {
+    const before = fingerprint(ROOT);
+    const list = async (tenant: string) => {
+      const res = await askRoute.GET(get(`/api/${tenant}/ask`), params({ tenant }));
+      return [res.status, await res.json()];
+    };
+    const at = { as_of: "2026-11-22", recorded_at: "2026-11-22T22:52:23.362Z" };
+    expect(await list("acme")).toEqual([200, [
+      { question: "How long do I have to return something?", ...at, escalate: false, conflicts: 1 },
+      { question: "Do you price match?", ...at, escalate: true, conflicts: 0 },
+    ]]);
+    expect(await list("other")).toEqual([200, [{ question: "What is the other policy?", ...at, escalate: false, conflicts: 0 }]]);
+    expect((await list("nope"))[0]).toBe(404);
+    expect(getProvider).not.toHaveBeenCalled();
+    expect(fingerprint(ROOT)).toBe(before);
+  });
+  it("every listed question replays its own recorded answer", async () => {
+    for (const q of await (await askRoute.GET(get("/api/acme/ask"), params({ tenant: "acme" }))).json()) {
+      expect(await (await ask("acme", { question: q.question, as_of: q.as_of })).json()).toMatchObject({ question: q.question, as_of: q.as_of, escalate: q.escalate, replay: { replayed: true, recorded_at: q.recorded_at } });
+    }
+  });
+  it("the list is rate limited per address like every other route", async () => {
+    const one = () => askRoute.GET(new Request("http://localhost/api/acme/ask", { headers: { "x-forwarded-for": "203.0.113.9" } }), params({ tenant: "acme" }));
+    for (let i = 0; i < 20; i++) await one();
+    expect((await one()).status).toBe(429);
   });
   it("a question outside the replay set gets a friendly escalation with suggestions", async () => {
     const a = await (await ask("acme", { question: "Can I pay with crypto?" })).json();

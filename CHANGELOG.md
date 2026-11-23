@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-23
+
+The app shell on IBM Carbon v11: the theme file with its Figma drift test, Storybook with per-tenant fixtures and the network-block test, Carbon's UI shell with the tenant dropdown in the header, explicit decisions for every install script, and locks on the protected paths.
+
 ### Added
 
 - `docs/plans/phase-2.md`: the Phase 2 build plan for the app shell on IBM Carbon v11. One theme file mapping Canon's tokens to Carbon's, with a test that fails when it drifts from the Figma variables. White and Gray 100 as light and dark, switched by a `data-carbon-theme` attribute that Atelier's render harness checks. Carbon's UI shell, Storybook 10 with a `theme` global, `lib/kb` fixtures, the Storybook network-block test, the protected path locks, and Carbon patterns for the Phase 3 surfaces. Proposed, not built.
@@ -143,6 +147,7 @@ The groundwork. No runnable code yet: the plan, the repo rules and the folder la
 - `.gitignore` covering Node, Next.js, Storybook output and secrets; `.env.example` with no values.
 - MIT license.
 
-[Unreleased]: https://github.com/BernardoDesigns/canon/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/BernardoDesigns/canon/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/BernardoDesigns/canon/releases/tag/v0.3.0
 [0.2.0]: https://github.com/BernardoDesigns/canon/releases/tag/v0.2.0
 [0.1.0]: https://github.com/BernardoDesigns/canon/releases/tag/v0.1.0

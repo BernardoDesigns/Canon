@@ -12,6 +12,14 @@ Built by [Bernardo Garcia](https://www.bellwetherdesigns.io), a product designer
 
 What each version brought, in plain English. Newest first. The full technical detail is in [CHANGELOG.md](CHANGELOG.md). Every new version gets an entry here; [RELEASING.md](RELEASING.md) has the checklist.
 
+**[0.3.0](https://github.com/BernardoDesigns/canon/releases/tag/v0.3.0), November 23, 2026: the app gets its frame**
+
+Canon now has the frame of an app you can click through. Each company gets its own space with four sections: the Wiki, where you'll browse everything Canon knows; Ask, where you'll ask questions; Review, where people approve or correct what it wrote; and Evals, where you'll see how well it answers. The sections are empty for now, and the next versions fill them in one at a time.
+
+The company you're looking at is always named at the top of the screen, with a menu right next to it for switching to the other one. Switching takes you to a fresh page at the other company's address, so nothing you typed or loaded comes along. It's the same wall between customers the engine already keeps, now visible on screen.
+
+The app is built on IBM's Carbon design system, works on phones as well as desktops, and has a light look and a dark look that can follow your computer's setting. Nothing in it reports usage back to IBM or anyone else. Every screen can also be viewed with sample data, and an automatic check opens each one to make sure it never tries to reach the internet, so design work can't run up costs or send data anywhere. The core of the system is now locked against accidental changes while that design work happens.
+
 **[0.2.0](https://github.com/BernardoDesigns/canon/releases/tag/v0.2.0), November 22, 2026: the engine that answers with quotes**
 
 Canon now works end to end, minus the screens. It reads a company's documents, turns them into a knowledge base where every claim points back to its source, and answers questions by quoting the exact sentence that supports the answer. If it can't find a quote that backs it up, it hands the question to a person instead of guessing, and a check in the code makes sure every quote is copied word for word.

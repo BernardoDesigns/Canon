@@ -114,3 +114,23 @@
   align-items: flex-start;
   gap: var(--canon-space-control-gap);
 }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--canon-space-control-gap);
+}
+
+// The message and the unseen copies of it share one cell, as tall as the
+// tallest, so nothing below moves when a message comes or goes.
+.outcome {
+  display: grid;
+
+  > * {
+    grid-area: 1 / 1;
+  }
+}
+
+.heldSpace {
+  visibility: hidden;
+}

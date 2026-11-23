@@ -8,9 +8,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { AnswerCard } from "../../components/answer/AnswerCard.tsx";
-import type { OpenConflict } from "../../components/answer/answer.ts";
 import { fixtures } from "../../lib/kb/fixtures/index.ts";
-import type { Answer } from "../../lib/kb/types.ts";
+import type { Answer, OpenConflict } from "../../lib/kb/types.ts";
 
 const TODAY = "2026-11-22";
 
@@ -24,17 +23,6 @@ const freeShipping = recorded("halden-goods", "Is shipping free?");
 const returnDays = recorded("halden-goods", "How many days do I have to return something?");
 const refundTiming = recorded("halden-goods", "How long does it take to get my refund after you receive my return?");
 const priceMatch = recorded("halden-goods", "Do you price match other stores?");
-
-/**
- * The fixture index holds the conflict's page but not its `between` and
- * `resolution` fields. The page's only links are the two clauses it is between,
- * and that the conflict is open is stated here by hand.
- */
-function handStatedOpenConflict(): OpenConflict {
-  const page = fixtures("halden-goods").index.pages.find((p) => p.id === "halden-goods/conflicts/refund-timing");
-  if (!page) throw new Error("The refund-timing conflict is missing from the fixture index");
-  return { id: page.id, title: page.title, between: page.links };
-}
 
 const NO_USAGE: Answer["usage"] = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, cost_usd: 0, batch: false };
 
@@ -58,6 +46,23 @@ const handMadeMixedAnswer: Answer = {
   answer: `Items may be returned within 14 days of delivery. ${refundTiming.answer}`,
   citations: [...refundTiming.citations.slice(0, 1), ...returnDays.citations.slice(0, 1), ...refundTiming.citations.slice(1)],
 };
+
+/** No recorded answer cites one side of a conflict. The quote is a recorded one, word for word, and the answer is written by hand. */
+const handMadeOneSideAnswer: Answer = {
+  ...refundTiming,
+  answer: "Refunds are issued within 5 days of receiving your return.",
+  citations: refundTiming.citations.slice(1),
+};
+
+/** Not a conflict in the wiki: made up, between two real clauses, only one of which the answer below cites. */
+const handMadeConflict: OpenConflict = {
+  id: "halden-goods/conflicts/hand-made",
+  title: "Hand-made conflict: the return window in two places",
+  between: ["halden-goods/clauses/returns-window@v2", "halden-goods/clauses/exchanges@v1"],
+};
+
+/** No recorded answer lists more than one conflict. The quotes are recorded ones, word for word. */
+const handMadeSeveralConflictsAnswer: Answer = { ...handMadeMixedAnswer, conflicts: [...refundTiming.conflicts, handMadeConflict] };
 
 const PAST = "2026-01-10";
 
@@ -100,7 +105,7 @@ const meta: Meta<typeof AnswerCard> = {
   title: "Answer/Answer card",
   component: AnswerCard,
   parameters: { layout: "fullscreen" },
-  args: { today: TODAY, openConflicts: [] },
+  args: { today: TODAY },
   decorators: [
     (Story) => (
       <div style={{ background: "var(--canon-color-page)", padding: "var(--canon-space-page-padding)" }}>
@@ -121,19 +126,30 @@ const withClipboard = (writeText: () => Promise<void>) => () => {
 const pressCopy = async (canvasElement: HTMLElement, message: RegExp) => {
   const canvas = within(canvasElement);
   canvas.getByRole("button", { name: "Copy for a human" }).click();
-  await expect(await canvas.findByText(message)).toBeVisible();
+  // Inside the status region: the card also holds unseen copies of both messages, for their height.
+  await expect(await within(canvas.getByRole("status")).findByText(message)).toBeVisible();
 };
 
 export const Answered: Story = { args: { answer: freeShipping } };
 
 export const AnsweredMultipleCitations: Story = { args: { answer: recorded("halden-goods", "What's the warranty on a dining table?") } };
 
-export const AnsweredSourcesDisagree: Story = { args: { answer: refundTiming, openConflicts: [handStatedOpenConflict()] } };
+export const AnsweredSourcesDisagree: Story = { args: { answer: refundTiming } };
+
+export const AnsweredAnotherSourceDisagrees: Story = {
+  name: "Answered Another Source Disagrees (hand-made)",
+  args: { answer: handMadeOneSideAnswer },
+};
+
+export const AnsweredSeveralConflicts: Story = {
+  name: "Answered Several Conflicts (hand-made)",
+  args: { answer: handMadeSeveralConflictsAnswer },
+};
 
 /** Not a state of its own in the SPEC: conflicting quotes next to one that isn't. */
 export const AnsweredMixedQuotes: Story = {
   name: "Answered Mixed Quotes (hand-made)",
-  args: { answer: handMadeMixedAnswer, openConflicts: [handStatedOpenConflict()] },
+  args: { answer: handMadeMixedAnswer },
 };
 
 /** Also the longest source path in the fixtures. */

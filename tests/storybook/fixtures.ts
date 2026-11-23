@@ -3,7 +3,7 @@
  * for storybook-static/, on a random local port, started and stopped per
  * worker. Run through `npm run test:storybook`, which builds it first.
  */
-import { test as base } from "@playwright/test";
+import { expect, test as base } from "@playwright/test";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -17,8 +17,25 @@ const TYPES: Record<string, string> = {
   ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".woff": "font/woff", ".ico": "image/x-icon",
 };
 
-/** `origin` is the server's address. */
-export const test = base.extend<object, { origin: string }>({
+/** `origin` is the server's address. `openStory` shows a story in light and waits for its play function, which must not fail. */
+export const test = base.extend<{ openStory: (id: string) => Promise<void> }, { origin: string }>({
+  openStory: async ({ page, origin }, use) => {
+    await page.addInitScript(() => {
+      type Finished = { status: string };
+      const w = window as unknown as { __status?: string; __STORYBOOK_ADDONS_CHANNEL__?: { on: (e: string, f: (p: Finished) => void) => void } };
+      const timer = setInterval(() => {
+        if (!w.__STORYBOOK_ADDONS_CHANNEL__) return;
+        clearInterval(timer);
+        w.__STORYBOOK_ADDONS_CHANNEL__.on("storyFinished", ({ status }) => (w.__status = status));
+      }, 5);
+    });
+    await use(async (id) => {
+      await page.goto(storyUrl(origin, id, "light"));
+      const status = await page.waitForFunction(() => (window as unknown as { __status?: string }).__status);
+      expect(await status.jsonValue(), `the ${id} story or its play function`).toBe("success");
+    });
+  },
+
   origin: [
     async ({}, use) => {
       if (!existsSync(path.join(STATIC, "index.json"))) throw new Error("storybook-static/ is missing. Run `npm run test:storybook`, which builds it first.");

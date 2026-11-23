@@ -2,10 +2,7 @@
  * The answer card's plain logic (docs/specs/s4a-answer-card.md): what each part
  * of an answer says, worked out from the answer itself. No React, no fetching.
  */
-import type { Answer } from "../../lib/kb/types.ts";
-
-/** A conflict page a human hasn't resolved yet, and the pages it is between. */
-export type OpenConflict = { id: string; title: string; between: readonly string[] };
+import type { Answer, OpenConflict } from "../../lib/kb/types.ts";
 
 const OLD_POLICY_DAYS = 365;
 const MS_PER_DAY = 86_400_000;
@@ -38,10 +35,17 @@ export function policyAge(effectiveFrom: string, asOf: string): { text: string; 
   return { text: `${old ? "Old policy: effective" : "Effective"} from ${date}, ${days} days old`, old };
 }
 
-/** The open conflicts that two or more different cited clauses belong to. */
-export function sharedConflicts(citations: Answer["citations"], open: readonly OpenConflict[]): OpenConflict[] {
+/**
+ * The conflicts an answer lists, by how much of each it cites. A listed conflict
+ * is always in one of the two, so it can never go unmarked.
+ */
+export function conflictMarkers({ conflicts, citations }: Pick<Answer, "conflicts" | "citations">) {
   const cited = new Set(citations.map((c) => c.clause_id));
-  return open.filter((conflict) => new Set(conflict.between.filter((id) => cited.has(id))).size > 1);
+  const bothSidesCited = (conflict: OpenConflict) => new Set(conflict.between.filter((id) => cited.has(id))).size > 1;
+  return {
+    "Sources disagree": conflicts.filter((conflict) => bothSidesCited(conflict)),
+    "Another source disagrees": conflicts.filter((conflict) => !bothSidesCited(conflict)),
+  };
 }
 
 /** The grounding check's result and how many attempts it took. */

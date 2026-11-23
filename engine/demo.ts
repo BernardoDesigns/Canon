@@ -1,10 +1,13 @@
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { conflictsFor, openConflicts } from "./conflicts.ts";
 import type { EvalRun } from "./eval-run.ts";
 import { ROOT, rel } from "./paths.ts";
 import type { Answer } from "./respond.ts";
 import { loadTenants } from "./tenants.ts";
+import { trimStrayBraces } from "./text.ts";
+import { loadWiki } from "./wiki.ts";
 
 export interface DemoEntry {
   tenant: string;
@@ -28,6 +31,10 @@ export const DEMO_FILE = "demo/responses.json";
  * Builds demo/responses.json from each tenant's latest live eval run, so the
  * read-only demo replays real answers at no cost. Fails loudly rather than
  * shipping a replay that would show a leak, an ungrounded answer, or nothing.
+ *
+ * Two things differ from the recorded run, which is never edited: each answer
+ * gets the conflicts open in the wiki now, and extra closing braces are dropped
+ * from a reason, both as the responder does for a new answer.
  */
 export async function buildDemoResponses(root = ROOT, now = new Date()): Promise<{ file: string; responses: DemoResponses }> {
   const entries: DemoEntry[] = [];
@@ -41,8 +48,13 @@ export async function buildDemoResponses(root = ROOT, now = new Date()): Promise
     const name = rel(file, root);
     if (run.tenant !== tenant) throw new Error(`${name} says tenant ${run.tenant}, expected ${tenant}`);
     if (run.summary.leak_test !== "pass") throw new Error(`${name} failed the leak test; refusing to replay it`);
+    const open = openConflicts((await loadWiki(tenant, root)).pages);
     for (const r of run.results) {
-      const a = r.answer;
+      const a: Answer = {
+        ...r.answer,
+        conflicts: conflictsFor(r.answer.citations, open),
+        escalate_reason: r.answer.escalate_reason && trimStrayBraces(r.answer.escalate_reason, `${name} ${r.id}`),
+      };
       if (a.tenant !== tenant) throw new Error(`${name} ${r.id}: answer belongs to ${a.tenant}`);
       if (!a.escalate && !a.grounding.passed) throw new Error(`${name} ${r.id}: answered without passing the grounding check; refusing to replay it`);
       for (const c of a.citations) {

@@ -132,6 +132,7 @@ Tags inside page text, from Ramm: `[Inference]` for conclusions, `[Unverified]` 
     "sources": ["raw/halden-goods/2026-11-20/returns-policy.pdf"],
     "effective_from": "2026-03-01"
   }],
+  "conflicts": [],
   "confidence": "high",
   "escalate": false,
   "escalate_reason": null,
@@ -250,6 +251,7 @@ S4 was drafted in the appendix as a template for the rest. Run `/spec` for the o
 - [ ] Local embeddings for hybrid search (lexical + vector)
 - [ ] Eval run: Claude vs local on the same frozen set, shown side by side in S7
 - [ ] Try local for compile too, with the lint and eval scores as the judge
+- [ ] Raw model replies aren't saved, so odd model output (the stray `}` in three recorded reasons) can only be deduced. Consider keeping raw replies locally, never committed
 - Rough fit for 64GB: a 30–35B model at 4-bit for answering, a small embedding model alongside
 
 ### Phase 6: native mobile app (after 1.0, roadmap only)
@@ -357,8 +359,6 @@ Settled questions, newest first. Open ones stay at the bottom.
 
 ### Still open
 
-- Before S4b: how does the app learn which conflicts are open? The responder knows, but its answer doesn't say and the index drops the fields. Likely a small engine change in its own PR, with no model call. Owner: Bernardo
-- In that same engine PR: the daily budget message names an environment variable, which a support lead would read and copy, and two recorded escalation reasons (gift cards and rug swap) end in a stray `}` the model wrote. Owner: Bernardo
 - With S4b: what does sign-in look like on the first screen with real company content? Owner: Bernardo
 
 ---

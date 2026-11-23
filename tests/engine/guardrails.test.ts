@@ -103,6 +103,7 @@ describe("eval scoring", () => {
   const base: Answer = {
     tenant: "halden-goods", question: "q", as_of: "2026-11-22", answer: "Up to 15 days.", confidence: "high", escalate: false, escalate_reason: null,
     citations: [{ clause_id: "halden-goods/clauses/x@v1", quote: "receive 15 days of paid time off", source: "raw/halden-goods/2026-11-20/staff-time-off.md", sources: ["raw/halden-goods/2026-11-20/staff-time-off.md"], effective_from: "2026-01-01" }],
+    conflicts: [],
     policy_age_days: 1, grounding: { passed: true, attempts: 1, problems: [] }, provider: "mock", model: "mock", context_ids: [],
     usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, cost_usd: 0, batch: false },
   };

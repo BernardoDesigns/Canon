@@ -3,12 +3,13 @@
  * Type-only: importing this file never pulls server code into the browser.
  */
 import type { GateState } from "../../auth/gate.ts";
+import type { OpenConflict } from "../../engine/conflicts.ts";
 import type { DemoEntry, DemoResponses } from "../../engine/demo.ts";
 import type { EvalRun } from "../../engine/eval-run.ts";
 import type { IndexPage, TenantIndex } from "../../engine/indexer.ts";
 import type { Answer } from "../../engine/respond.ts";
 
-export type { Answer, DemoEntry, DemoResponses, EvalRun, IndexPage, TenantIndex };
+export type { Answer, DemoEntry, DemoResponses, EvalRun, IndexPage, OpenConflict, TenantIndex };
 
 export interface AskInput {
   question: string;

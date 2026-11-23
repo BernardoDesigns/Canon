@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { recordSpend } from "../../engine/models/cost.ts";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { assertBudget, DAILY_BUDGET_REASON, recordSpend } from "../../engine/models/cost.ts";
 import type { AnswerDraft, ModelProvider, ModelRequest } from "../../engine/models/types.ts";
-import { checkGrounding, clearDedupe, respond } from "../../engine/respond.ts";
+import { checkGrounding, clearDedupe, prepare, respond } from "../../engine/respond.ts";
 import { citeSources, questionTerms, retrieve } from "../../engine/retrieve.ts";
 import { makeFixture, page } from "./fixture.ts";
 
@@ -97,7 +97,15 @@ describe("responder", () => {
     const a = await respond("acme", "returns window", "2026-11-22", { root, provider: p });
     expect(p.calls()).toBe(0);
     expect(a.escalate).toBe(true);
-    expect(a.escalate_reason).toMatch(/Daily budget reached/);
+    expect(a.escalate_reason).toBe(DAILY_BUDGET_REASON);
+  });
+
+  it("tells the person asking about the budget in plain words, and the operator which setting to change", async () => {
+    expect(DAILY_BUDGET_REASON).toMatch(/daily budget/);
+    expect(DAILY_BUDGET_REASON).not.toMatch(/CANON|[A-Z]+_[A-Z]+|\$/);
+    const root = makeFixture();
+    await recordSpend(5, root);
+    await expect(assertBudget(root)).rejects.toThrow(/CANON_DAILY_BUDGET_USD/);
   });
 
   it("cites the newest drop for a clause unchanged across two drops, and carries both", async () => {
@@ -189,5 +197,73 @@ describe("responder", () => {
     const p = fakeProvider("mock", good);
     await expect(respond("../acme", "q", "2026-11-22", { root: makeFixture(), provider: p })).rejects.toThrow(/Unknown tenant/);
     expect(p.calls()).toBe(0);
+  });
+});
+
+describe("open conflicts on the answer", () => {
+  beforeEach(() => clearDedupe());
+
+  const conflictPage = (resolution: string) =>
+    page({ id: "acme/conflicts/window", type: "conflict", title: "Window: 14 days vs 20 days", sources: ["raw/acme/2026-06-01/policy.md"], between: ["acme/clauses/return-window@v2", "acme/clauses/return-window-faq@v1"], resolution }, "[[acme/clauses/return-window@v2]] and [[acme/clauses/return-window-faq@v1]] disagree.");
+  const root = (resolution: string) => makeFixture({
+    "wiki/acme/conflicts/window.md": conflictPage(resolution),
+    "wiki/acme/clauses/return-window-faq@v1.md": page({ id: "acme/clauses/return-window-faq@v1", type: "clause", title: "Return window (FAQ)", sources: ["raw/acme/2026-06-01/policy.md"], policy: "acme/policies/returns", version: 1, effective_from: "2026-06-01", effective_to: null, supersedes: null }, "> Returns are accepted within 20 days of delivery.\n\nThe FAQ's window."),
+  });
+  const citeAll = (req: ModelRequest) => draft(req.context.map((c) => ({ clause_id: c.id, quote: c.quote })));
+  const open = { id: "acme/conflicts/window", title: "Window: 14 days vs 20 days", between: ["acme/clauses/return-window@v2", "acme/clauses/return-window-faq@v1"] };
+
+  it("lists the open conflict its cited clauses belong to", async () => {
+    const a = await respond("acme", "returns window", "2026-11-22", { root: root("open"), provider: fakeProvider("mock", citeAll) });
+    expect(a.escalate).toBe(false);
+    expect(a.conflicts).toEqual([open]);
+  });
+
+  it("leaves out a resolved conflict", async () => {
+    const a = await respond("acme", "returns window", "2026-11-22", { root: root("return-window@v2 stands"), provider: fakeProvider("mock", citeAll) });
+    expect(a.citations.length).toBeGreaterThan(0);
+    expect(a.conflicts).toEqual([]);
+  });
+
+  it("leaves out an open conflict no cited clause is part of", async () => {
+    // In January only version 1 is in force, and the conflict is about version 2.
+    const a = await respond("acme", "returns window", "2026-03-01", { root: root("open"), provider: fakeProvider("mock", citeAll) });
+    expect(a.citations.map((c) => c.clause_id)).toEqual(["acme/clauses/return-window@v1"]);
+    expect(a.conflicts).toEqual([]);
+  });
+
+  it("is empty on an escalation, and never reaches the prompt", async () => {
+    const r = root("open");
+    const a = await respond("acme", "returns window", "2026-11-22", { root: r, provider: fakeProvider("mock", () => draft([], { answer: null, escalate: true, escalate_reason: "No." })) });
+    expect(a.conflicts).toEqual([]);
+    const { openConflicts, request } = await prepare("acme", "returns window", "2026-11-22", r);
+    expect(openConflicts).toEqual([open]);
+    expect(request.system + request.prompt).not.toContain(open.title);
+  });
+});
+
+describe("stray closing braces in a model's reason", () => {
+  beforeEach(() => clearDedupe());
+  afterEach(() => vi.restoreAllMocks());
+  const escalating = (reason: string) => fakeProvider("mock", () => draft([], { answer: null, escalate: true, escalate_reason: reason }));
+
+  it("are trimmed, with one log line that leaves out the question and the reason", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const a = await respond("acme", "returns window", "2026-11-22", { root: makeFixture(), provider: escalating("Gift cards aren't covered.}") });
+    expect(a.escalate_reason).toBe("Gift cards aren't covered.");
+    expect(warn.mock.calls).toEqual([[`Trimmed "}" from the end of a model's escalation reason (acme, mock)`]]);
+  });
+
+  it("log nothing when there are none", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const a = await respond("acme", "returns window", "2026-11-22", { root: makeFixture(), provider: escalating("No clause covers {gift cards}") });
+    expect(a.escalate_reason).toBe("No clause covers {gift cards}");
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("are left alone in an answer and its quotes", async () => {
+    const quote = "Returns are accepted within 14 days of delivery.}";
+    const root = makeFixture({ "wiki/acme/clauses/return-window@v2.md": page({ id: "acme/clauses/return-window@v2", type: "clause", title: "Return window", sources: ["raw/acme/2026-06-01/policy.md"], policy: "acme/policies/returns", version: 2, effective_from: "2026-06-01", effective_to: null, supersedes: "acme/clauses/return-window@v1" }, `> ${quote}\n\nWindow.`) });
+    const a = await respond("acme", "returns window", "2026-11-22", { root, provider: fakeProvider("mock", (req) => draft([{ clause_id: req.context[0]!.id, quote: req.context[0]!.quote }], { answer: "14 days.}" })) });
+    expect([a.answer, a.citations[0]!.quote]).toEqual(["14 days.}", quote]);
   });
 });

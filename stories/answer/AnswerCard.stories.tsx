@@ -80,7 +80,7 @@ const handMadeFailedCheck: Answer = {
 const handMadeDailyBudget: Answer = {
   ...priceMatch,
   question: returnDays.question,
-  escalate_reason: "Daily budget reached: $2.00 of $2.00 spent today. Raise CANON_DAILY_BUDGET_USD or wait until tomorrow (UTC).",
+  escalate_reason: "Canon has used its daily budget for live answers. It resets at midnight UTC. Until then, a person needs to answer this.",
   grounding: { passed: false, attempts: 0, problems: [] },
   usage: NO_USAGE,
 };
@@ -131,7 +131,10 @@ export const AnsweredMultipleCitations: Story = { args: { answer: recorded("hald
 export const AnsweredSourcesDisagree: Story = { args: { answer: refundTiming, openConflicts: [handStatedOpenConflict()] } };
 
 /** Not a state of its own in the SPEC: conflicting quotes next to one that isn't. */
-export const AnsweredMixedQuotes: Story = { args: { answer: handMadeMixedAnswer, openConflicts: [handStatedOpenConflict()] } };
+export const AnsweredMixedQuotes: Story = {
+  name: "Answered Mixed Quotes (hand-made)",
+  args: { answer: handMadeMixedAnswer, openConflicts: [handStatedOpenConflict()] },
+};
 
 /** Also the longest source path in the fixtures. */
 export const AnsweredMediumConfidence: Story = { args: { answer: recorded("brightwater-labs", "Can I work from Portugal for a few weeks?") } };

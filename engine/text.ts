@@ -26,6 +26,20 @@ export function normalize(text: string): string {
     .trim();
 }
 
+/**
+ * A model sometimes ends its escalation reason with an extra closing brace, inside
+ * the JSON string, so strict parsing keeps it. Drops those braces and logs each time
+ * (`where` says which answer; the reason itself isn't logged). Text whose braces
+ * balance is unchanged. Never use this on a quote.
+ */
+export function trimStrayBraces(reason: string, where: string, log: (line: string) => void = console.warn): string {
+  const count = (s: string, brace: string) => s.split(brace).length - 1;
+  let out = reason;
+  while (out.trimEnd().endsWith("}") && count(out, "}") > count(out, "{")) out = out.trimEnd().slice(0, -1).trimEnd();
+  if (out !== reason) log(`Trimmed "${reason.slice(out.length).trim()}" from the end of a model's escalation reason (${where})`);
+  return out;
+}
+
 /** Markdown to plain words: drops emphasis markers, list bullets and heading hashes, keeps the words in order. */
 export function markdownToText(md: string): string {
   return md

@@ -54,6 +54,15 @@ describe("fixtures (plan section 5)", () => {
         expect(f.latestRun.results.length).toBeGreaterThan(0);
       });
 
+      it("recorded answers carry their open conflicts, and no reason ends in a stray brace", () => {
+        const refund = "How long does it take to get my refund after you receive my return?";
+        for (const { question, answer } of f.answers) {
+          const expected = tenant === "halden-goods" && question === refund ? ["halden-goods/conflicts/refund-timing"] : [];
+          expect(answer.conflicts.map((c) => c.id), question).toEqual(expected);
+          expect(answer.escalate_reason ?? "", question).not.toMatch(/\}\s*$/);
+        }
+      });
+
       it("every scenario behaves as documented", async () => {
         const ok = fixtureClient(tenant, "ok");
         const q = f.answers[0]!;

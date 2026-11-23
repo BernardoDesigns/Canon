@@ -212,16 +212,17 @@ One SPEC per ticket, each sized to stay under the roughly 400-line hand-back. Su
 
 | # | Ticket | States to cover |
 |---|---|---|
-| S1 | Wiki page view | default, superseded version, needs-review, with conflict, loading, error |
+| S1 | Wiki page view. Also turns the clause names on the answer card into links to their pages | default, superseded version, needs-review, with conflict, loading, error |
 | S2 | Wiki navigator + search | default, searching, no results, empty tenant, loading |
 | S3 | Graph view | default, node focused, filtered by type, empty, loading |
-| S4 | Chat responder answer card | idle, thinking, answered, answered with multiple citations, escalated, as-of past date, error |
+| S4a | Answer card, in Storybook only. SPEC: [docs/specs/s4a-answer-card.md](specs/s4a-answer-card.md) | Listed in the SPEC |
+| S4b | Ask page around the card: question box, date picker, errors, sign-in, demo questions. The first screen with real company content | idle, thinking, answered (the S4a card), error, network error, rate limited, question limit reached, signed out, not on the list, demo mode. Confirmed at its own `/spec` |
 | S5 | Review queue | default, filtered, all clear, loading, error |
 | S6 | Review detail + actions | default, approving, approved, rejected, override set, conflict comparison, error |
 | S7 | Eval scorecard + run comparison | default, regression detected, single run only, empty, loading |
 | S8 | Eval question drilldown | pass, fail, escalation mismatch, leak test fail, loading |
 
-S4 is drafted in full in the appendix as a template for the rest. Run `/spec` for the others. It will move fast becuase most answers are in this doc.
+S4 was drafted in the appendix as a template for the rest. Run `/spec` for the others. It will move fast becuase most answers are in this doc.
 
 ### Phase 4: demo mode + launch (days 13–14)
 - [ ] `DEMO_MODE=readonly`: chat serves from `demo/responses.json`, review actions are disabled with a clear "local only" note, eval shows committed runs. API side done in 1c (replay, review writes refused, eval runs public); the UI notes come with the surfaces
@@ -320,6 +321,12 @@ Settled questions, newest first. Open ones stay at the bottom.
 
 | Date | Question | Decision |
 |---|---|---|
+| 2026-11-23 | When does the card say "Answering as of"? | Whenever the as-of date isn't today, future dates included |
+| 2026-11-23 | How does the card show the sources disagreeing? | When two or more cited clauses share an open conflict, a visible "Sources disagree" marker (with words, never color alone) and a "Conflicting" label on each of those quotes. Neither side is shown as the winner. Open conflicts come in as data, never guessed from the answer's wording |
+| 2026-11-23 | Does the answer card show confidence? | Only below high: a tag for medium and low. The word is always in the AI popover. Escalation already covers most of the rest |
+| 2026-11-23 | Do quotes link to their clause pages in S4? | Not yet. They show the clause name and version as plain text, and S1 turns them into links |
+| 2026-11-23 | Superscripts matching answer sentences to quotes? | No. The engine's answer doesn't say which sentence a quote supports, so quotes are numbered in the engine's order and the answer has no markers. Adding them would be an engine change with a paid eval re-run |
+| 2026-11-23 | Is S4 one ticket? | Two: S4a, the answer card in Storybook only, then S4b, the Ask page, branched from `main` after S4a merges. Sign-in is decided with S4b |
 | 2026-11-23 | Where does the tenant switcher live? | A dropdown in the header, next to the current company's name. Tenant isolation is Canon's headline feature, so switching should be visible in the demo, and in Carbon the right panel is more of a product switcher |
 | 2026-11-23 | Which Carbon themes are light and dark? | White for light, Gray 100 for dark |
 | 2026-11-23 | Can Canon get a native mobile app later? | Yes, after 1.0, designed from the Carbon Native Mobile kit. v1 is a responsive web app and nothing mobile is built now. Two rules keep it possible: (1) the engine, API routes and `lib/kb` client stay independent of the web app, with nothing that assumes a browser; (2) the theme maps to Carbon's shared foundation tokens (color, type, spacing from the IBM Design Language), not web-only values |
@@ -340,13 +347,16 @@ Settled questions, newest first. Open ones stay at the bottom.
 
 ### Still open
 
-- None right now.
+- Before S4b: how does the app learn which conflicts are open? The responder knows, but its answer doesn't say and the index drops the fields. Likely a small engine change in its own PR, with no model call. Owner: Bernardo
+- With S4b: what does sign-in look like on the first screen with real company content? Owner: Bernardo
 
 ---
 
 ## Appendix A: SPEC draft for S4 (chat responder answer card)
 
 Written to Atelier's `templates/SPEC.md` headings so `/spec` can confirm rather than interview from scratch.
+
+> **Partly superseded on 2026-11-23.** The card is now [docs/specs/s4a-answer-card.md](specs/s4a-answer-card.md), which wins wherever the two differ (decisions log, 2026-11-23). What remains here feeds the S4b `/spec`, with one correction: send an as-of date only when someone picks one, because the recorded answers are dated 2026-11-22 and today's date would never match them.
 
 ### Goal
 People can ask a question about a tenant's knowledge base and get an answer they can trust at a glance: the answer, the exact clause it rests on, how old that clause is, and a clear handoff when the system won't answer.

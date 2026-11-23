@@ -31,5 +31,8 @@ id_ed25519*
 # Engine scratch (text extracts are rebuilt from raw/ by npm run ingest)
 .canon-cache/
 
+# Atelier build sessions (screenshots, notes, test record)
+.atelier/
+
 # Agent worktrees
 .claude/worktrees/

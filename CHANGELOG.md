@@ -9,11 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `docs/plans/phase-2.md`: the Phase 2 build plan for the app shell, with Mantine themed from the Figma kit, light and dark checked by Atelier's render harness through Mantine's color scheme attribute, Storybook 10 with a `theme` global and Mantine decorator, `lib/kb` fixtures, the Storybook network-block test, and the protected path locks. Proposed, not built.
+- `docs/plans/phase-2.md`: the Phase 2 build plan for the app shell on IBM Carbon v11. One theme file mapping Canon's tokens to Carbon's, with a test that fails when it drifts from the Figma variables. White and Gray 100 as light and dark, switched by a `data-carbon-theme` attribute that Atelier's render harness checks. Carbon's UI shell, Storybook 10 with a `theme` global, `lib/kb` fixtures, the Storybook network-block test, the protected path locks, and Carbon patterns for the Phase 3 surfaces. Proposed, not built.
+- `docs/PLAN.md`: Phase 6, a native iOS and Android app after 1.0, as a roadmap item only.
 
 ### Changed
 
-- `docs/PLAN.md` decisions log: Mantine replaces shadcn/ui as the app's design system, because the Figma design system is built on Mantine (the shadcn row is kept and marked superseded). New row on which Claude model builds Canon: Opus 5.5 by default, Fable 5.2 for named review and design jobs, with the answering model still pinned to `claude-sonnet-5-5`. The stack row and the Phase 2 checklist now match.
+- `docs/PLAN.md` decisions log: IBM Carbon is the app's design system (the shadcn and Mantine rows are kept and marked superseded). New rows for keeping a native mobile app possible after 1.0, and for which Claude model builds Canon: Opus 5.5 by default, Fable 5.2 for named review and design jobs, with the answering model still pinned to `claude-sonnet-5-5`. Rows for the theme pair (White light, Gray 100 dark) and the tenant switcher (a header dropdown next to the company name). The stack row and the Phase 2 checklist now match.
 
 ## [0.2.0] - 2026-11-22
 

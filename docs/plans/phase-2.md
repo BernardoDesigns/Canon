@@ -1,140 +1,206 @@
 ---
 title: Phase 2 plan, the host app shell
-status: proposed, waiting for owner approval
+status: approved 2026-11-23
 updated: 2026-11-23
 release: 0.3.0
+design_system: IBM Carbon v11
 ---
 
 # Phase 2: the host app shell
 
-This turns the Phase 2 checklist in [PLAN.md](../PLAN.md#phase-2-host-app-shell-day-4) into a build plan. Nothing here is built yet. Once it's approved, it ships as one PR on its own branch and is released as 0.3.0, following `RELEASING.md`.
+This turns the Phase 2 checklist in [PLAN.md](../PLAN.md#phase-2-host-app-shell-day-4) into a build plan. Nothing here is built yet. Approved on 2026-11-23. It ships as one PR per piece of work, in the order of the sections below, each branched from `main` after the previous one merges, and is released as 0.3.0, following `RELEASING.md`.
 
 ## What Phase 2 delivers, in plain English
 
-A real, empty app. You can open it, pick a company (tenant) and move between the four sections: Wiki, Ask, Review, Evals. Each section is a placeholder with a clear "coming in Phase 3" empty state. It looks like your Figma kit in light and dark. Every screen also exists in Storybook, where Atelier's screenshot tool can capture it in both themes without the app ever calling the paid API. Last, the engine, the API, the data reader, sign-in and the raw documents are locked, so Atelier's `/build` loop in Phase 3 can't edit them.
+A real, empty app. You can open it, pick a company (tenant) and move between the four sections: Wiki, Ask, Review, Evals. Each section is a placeholder with a clear "coming in Phase 3" empty state. It is built from IBM Carbon, in a light and a dark theme. Every screen also exists in Storybook, where Atelier's screenshot tool can capture it in both themes without the app ever calling the paid API. Last, the engine, the API, the data reader, sign-in and the raw documents are locked, so Atelier's `/build` loop in Phase 3 can't edit them.
 
-## 1. Design system: Mantine, mirrored from Figma
+## 1. Design system: IBM Carbon v11
 
-**Source of truth:** the Figma file "Canon UI Design System" (`QtbRtshObbovURFdM6a5No`), read with the Figma MCP on 2026-11-23.
+**Why Carbon:** a real test of Atelier against a mature, governed system that isn't shadcn. Carbon's Figma kit and React library come from the same team, the kit uses real Figma variables with themes as modes, and both are free and open source.
 
-**What's in the file (this changes how the theme file is built):**
+### Figma files (Bernardo's copies)
 
-- **There are no Figma variables.** The tokens are styles: 143 paint styles, 92 text styles and 5 effect styles. So "the theme file mirrors the Figma variables" in practice means it mirrors these styles. If you add Figma variables later, the theme file follows them.
-- **The kit is built on Mantine 5.10** (the label on every BASE page says "based on v5.10"). We'd install the current Mantine, 9.8.2. Most of the kit's values match Mantine 9's defaults exactly. Two don't:
+| File | Used for | Link |
+|---|---|---|
+| Carbon web kit | Components. The main reference for v1 | https://www.figma.com/design/BntIRANvX2c2Ii5lPvEhj0/IBM%C2%AE-Carbon-Design-System---Canon?node-id=58-2763 |
+| Type sets | Type styles | https://www.figma.com/design/PauR83PneBzWF199Fddu0C/IBM%C2%AE-Carbon-Type-Sets---Carbon-Design-System---Canon?node-id=129-2 |
+| Color | The IBM color palette | https://www.figma.com/design/dEY4ULhhgCzptJP5D09Cze/IBM%C2%AE-Color-Library---Canon?node-id=129-2 |
+| UI icons | Checking icon names and use | https://www.figma.com/design/OtF8NNU1eQoFwMJc1heTC9/IBM%C2%AE-UI-Icon-Library---Canon?node-id=63603-252 |
+| Pictograms | Checking pictogram names and use | https://www.figma.com/design/8U5pbTo6JM2sjxtSYLpahL/IBM%C2%AE-Pictogram-Library---Canon?node-id=20555-238 |
+| Carbon Native Mobile | A future native iOS and Android app. Not used to build v1 | https://www.figma.com/design/CRo3InJsjBUeMZWhp2cD1l/IBM%C2%AE-Carbon-Native-Mobile---Carbon-Design-System---Canon?node-id=58-2763 |
 
-| Token | Figma kit | Mantine 9 default | Theme file |
-|---|---|---|---|
-| `dark` palette, 10 shades | `#c1c2c5` `#a6a7ab` `#909296` `#5c5f66` `#373a40` `#2c2e33` `#25262b` `#1a1b1e` `#141517` `#101113` | Mantine 7+ moved to neutral grays (`#c9c9c9` ... `#141414`) | **Override** with the kit's values |
-| `spacing.xl` | 24px | 32px | **Override** to 24px |
-| The other 12 color palettes (gray, red, pink, grape, violet, indigo, blue, cyan, teal, green, lime, yellow, orange), each 0 to 9 | open-color values | same | Written out anyway, so the file is a full mirror and survives a Mantine default change |
-| Spacing xs, sm, md, lg | 10, 12, 16, 20 | same | Written out |
-| Font sizes xs to xl | 12, 14, 16, 18, 20, line height 1.55 | same | Written out |
-| Headings h1 to h6 | Bold, 34/1.3, 26/1.35, 22/1.4, 18/1.45, 16/1.5, 14/1.5 | same | Written out |
-| Shadows xs to xl | 5 layered shadows | same | Written out |
-| `other/black`, `other/white` | `#000000`, `#ffffff` | same | Written out |
-| `gradients/blue-teal` | blue 5 (`#339af0`) to teal 5 (`#20c997`) | none | Added as `theme.defaultGradient` |
+### What's in the files (read with the Figma MCP on 2026-11-23)
 
-- **Typeface:** the kit uses SF Pro (SF Pro Display Bold for headings). Apple's license doesn't let us serve SF Pro as a web font. Mantine's default font list starts with the system font (`-apple-system, BlinkMacSystemFont, ...`), which *is* SF Pro on Macs and iPhones and falls back to Segoe UI or Roboto elsewhere. So the theme keeps that list. **This replaces the Geist answer from before the switch.** The Zinc base color answer is dropped too: the kit's grays are the palette.
-- **Primary color:** blue, Mantine's default and the start of the kit's one gradient. Assumption A3.
+- **Web kit:** 21 variable collections. The one that matters most is **Theme: 548 variables with four modes**, White, Gray 10, Gray 90 and Gray 100. Its groups match Carbon's code tokens by name (Background, Layer, Layer accent, Field, Border, Text, Link, Icon, Button, Support, Focus, Notification, Tag, AI and more). There is also a Spacing collection (`spacing-01` to `spacing-13`), Breakpoint (SM 320, MD 672, LG 1056, XL 1312, Max 1584) and several AI collections.
+- **Color library:** one collection, Colors, 245 variables (Blue 10 to 100, Gray 10 to 100 and so on).
+- **The theme variables point at the color library.** For example `background` is White in the White theme and Gray 100 in the Gray 100 theme. A spot check of seven tokens across all four modes matched Carbon's published values exactly.
 
-**Files:**
+### Code
 
-- `theme/canon-theme.ts`: the one theme file (`createTheme`), every value above, each group with a comment naming the Figma style it mirrors.
-- `theme/figma-snapshot.json`: the style values exactly as read from Figma (name and value pairs). A test checks that the theme file matches it, so a silent drift between Figma and code fails `npm test`. When you retune a token, you change it in Figma, re-run the read (one script, `npm run theme:pull`, which only prints a diff and never writes on its own), then edit the theme file.
-- Packages, pinned exactly: `@mantine/core` 9.8.2, `@mantine/hooks` 9.8.2, `@tabler/icons-react` 3.52.0, and dev-only `postcss-preset-mantine` 1.18.0 and `postcss-simple-vars` 7.0.1.
-- **No Tailwind.** Mantine styles with its own CSS and CSS modules, and Mantine's docs advise against mixing in Tailwind's reset. The plan's stack row is updated to match.
+Pinned exactly (current versions on 2026-11-23):
 
-**Expected drift:** the tokens will match the kit, but component shapes come from Mantine 9, not 5. Inputs, Select and Button changed a little between versions. The kit stays the source of truth for tokens. When a Phase 3 component looks off next to the kit, that's a per-component call for you, logged in the SPEC, never a silent patch. Assumption A4.
+| Package | Version | For |
+|---|---|---|
+| `@carbon/react` | 1.121.0 | Components (this is Carbon v11) |
+| `@carbon/styles` | 1.120.0 | Sass styles and themes |
+| `@carbon/icons-react` | 11.92.0 | Icons, from npm, never exported from Figma |
+| `@carbon/pictograms-react` | 11.114.0 | Pictograms for empty states, from npm |
+| `@ibm/plex-sans`, `@ibm/plex-mono` | 2.0.0, 2.5.0 | IBM Plex, served from the app itself |
+| `sass` (dev) | 1.108.2 | Compiles Carbon's styles |
+| `@carbon/themes`, `@carbon/colors`, `@carbon/layout`, `@carbon/type` (dev) | 11.86.0, 11.62.0, 11.63.0, 11.71.0 | The token values as plain data, for the drift test |
 
-## 2. Light and dark with Atelier's render harness
+Notes:
 
-Mantine marks the theme with an attribute, `data-mantine-color-scheme="light|dark"` on `<html>`, never a `dark` class. Atelier's harness (`render/README.md`) already supports this, so no shim and no fake `dark` class:
+- `@carbon/react` asks for its sibling packages with a loose version range. We pin them at the top level and commit the lockfile, and a guardrail test fails if two copies of a Carbon package end up installed.
+- **Fonts:** Carbon's styles can load Plex from an IBM server by default. We turn that off and serve Plex from the npm packages, so the app makes no outside request for fonts. The network-block test in section 5 fails if this ever regresses.
+- Carbon's components need the browser, so each one we use is wrapped in a small client component in `components/`. Pages stay server-rendered where they can.
+- No Tailwind and no other component library.
 
-- **Storybook frames.** The harness loads each story with `globals=theme:light` or `theme:dark` and, by default, checks for a `dark` class. In `.storybook/preview.tsx` we set this once, for every story:
+### The theme file and the drift test
+
+- **`theme/canon-theme.ts`** is the one theme file. It maps Canon's own names to Carbon's token names, and it names the two themes. For example: `quoteSurface -> layer-01`, `quoteBorder -> border-strong-01`, `supersededText -> text-secondary`, `pagePadding -> spacing-05`, `clauseQuoteType -> body-02`, `sourcePathType -> code-01`. It holds **token names only: no hex colors, no pixel values, nothing that only exists on the web.** (Rule 2 in section 8.)
+- A small script turns that file into CSS variables (`--canon-quote-surface: var(--cds-layer-01)`) that components use. A test fails if the generated file is stale.
+- **`theme/figma-snapshot.json`** holds the values read from Figma: the web kit's Theme collection (White and Gray 100 modes) and Spacing collection, and the color library's Colors collection.
+- **The drift test** (`npm test`, offline) fails, naming the token, when:
+  1. the theme file names a token that isn't in the Figma snapshot, or isn't in the installed Carbon packages;
+  2. a token the theme file uses has a different value in Figma than in the installed Carbon package, in either theme;
+  3. a color in the color library differs from `@carbon/colors`;
+  4. the theme file contains a raw color or pixel value.
+- **Refreshing the snapshot** needs the Figma MCP, so it is a Claude Code step, not an npm script: you ask, I re-read the two files, show you the diff, and commit the new snapshot. The test then tells us what the theme file has to follow. So an edit in Figma, or a Carbon upgrade, can't slip through silently.
+- The Type sets, UI icons and Pictograms files are references for names and use. They aren't part of the drift test.
+
+## 2. Themes: which two, and how the switch works with Atelier's harness
+
+### Decided: White is light, Gray 100 is dark
+
+| | Light | Dark |
+|---|---|---|
+| **Chosen** | **White** | **Gray 100** |
+| Alternative | Gray 10 | Gray 90 |
+
+Why this pair:
+
+- **White.** Canon is a reading product: wiki pages, quoted clauses, answers. On White the page is white and anything on a layer (a quote block, an answer card, a table) sits on a light gray layer. The verbatim quote, the one thing the responder may cite, becomes a visible surface with no extra styling. On Gray 10 it's the reverse (gray page, white cards), which suits dashboards more than long reading.
+- **Gray 100.** The darkest theme, with the strongest text contrast. It is Carbon's own pairing with White. Gray 90 is a softer dark that Carbon mostly uses for a dark zone inside a light page.
+- Because the theme file holds token names and not colors, changing the pair later is a two-word edit. The drift test already carries all four modes in the Figma file.
+- The header follows the page theme in Phase 2. Carbon also allows a dark header on a light page. That's a look decision for you, noted as A3.
+
+### How the switch works
+
+Carbon doesn't use a `dark` class. Its themes are sets of CSS variables that you apply to a selector. We apply them through one attribute on `<html>`: `data-carbon-theme="white"` or `data-carbon-theme="g100"`.
+
+- **Storybook frames.** The harness loads each story with `globals=theme:light` or `theme:dark`. A decorator in `.storybook/preview.tsx` (`withThemeByDataAttribute` from `@storybook/addon-themes`) turns that global into `data-carbon-theme` on `<html>`. Then one setting, for every story, tells the harness what to check, using the option its README documents for systems that use other words:
   ```ts
-  parameters: { harness: { theme: { attribute: 'data-mantine-color-scheme' } } }
+  parameters: {
+    harness: { theme: { attribute: 'data-carbon-theme', values: { light: 'white', dark: 'g100' } } },
+  }
   ```
-  The harness then checks that the attribute equals `light` or `dark` and marks the shot `error` on a mismatch. No story may set its own `harness.theme` or its own `theme` global. Storybook merges those settings, so a story-level override breaks the check (README: "Do not use story-level overrides"). A test enforces this (see section 5).
-- **Plain app pages.** The harness emulates the browser's light or dark preference and adds a `dark` class, which Mantine ignores. The app uses `defaultColorScheme="auto"`, so Mantine follows the emulated preference and both themes render. Each harness context is a fresh browser, so no remembered choice from the toggle gets in the way. `ColorSchemeScript` goes in `<head>` with `mantineHtmlProps` on `<html>`, so the right theme is set before first paint (no flash, F20).
-- **Theme toggle** in the top bar (Tabler sun and moon icons): light, dark, or follow the system. Mantine stores the choice in the browser.
-- **Contrast:** the kit's dark text on dark surfaces gets checked against conventions.md (muted text at least `#959590` on dark, structural borders at least 3:1). Kit shade `dark/2` `#909296` is a little darker than that line, so any muted text in dark mode uses `dark/1` or lighter, or you retune it. Flagged as A5.
+  The harness then asserts the attribute before each shot and marks the shot `error` on a mismatch. We don't use `data-theme` (the harness writes that itself and refuses to check it), and we don't fake a `dark` class. No story may set its own `harness.theme` or `theme` global, because Storybook merges those and breaks the check. A test enforces that (section 5).
+- **Plain app pages.** The harness emulates the browser's light or dark preference. A tiny script in `<head>` sets `data-carbon-theme` before first paint, from the stored choice or else from that preference, so both themes render and there's no flash (F20). The harness also adds a `dark` class to `<html>`, which Carbon ignores. Each harness context is a fresh browser, so no stored choice interferes.
+- **Theme switch** in the header: light, dark, or follow the system.
+- **Breakpoints.** The harness shoots at 375, 768 and 1280. Those land in Carbon's sm (320+), md (672+) and lg (1056+) ranges, so every Carbon breakpoint we design for gets a shot.
+- **Contrast.** In Gray 100, Carbon's `text-secondary` (`#c6c6c6`) and `text-helper` clear the conventions.md line for muted text on dark. Dividers that carry structure use `border-strong`, not `border-subtle`, to meet the 3:1 rule. `text-placeholder` is below the line and is never used for real information. The build checks each of these by measurement, not by eye.
 
 ## 3. Storybook 10
 
-- `storybook` 10.6.8 with `@storybook/nextjs-vite` 10.6.8 and `@storybook/addon-themes` 10.6.8, pinned exactly. (10.6.8 is the version Atelier's harness was checked against.)
-- **A `theme` global** with `light` and `dark`, shown as a toolbar switch.
-- **A Mantine provider decorator** in `.storybook/preview.tsx`. Every story renders inside `<MantineProvider theme={canonTheme} forceColorScheme={globals.theme}>`, plus the fixture data provider below. `forceColorScheme` makes Mantine write `data-mantine-color-scheme` on `<html>` to match the global, which is exactly what the harness checks.
-- Stories live in `stories/`, one per state, as plan 3.1 says.
-- `core.allowedHosts: ['.trycloudflare.com']` in `.storybook/main.ts`. Your `devup` already presents Storybook to itself as localhost, so this only matters if you ever run with `DEV_TUNNEL_HOST=public` (failures.md F31). Cheap insurance, A6.
-- Scripts: `npm run storybook` (yours to start, I never start it) and `npm run build-storybook`.
+- `storybook`, `@storybook/nextjs-vite` and `@storybook/addon-themes`, all 10.6.8, pinned (the version Atelier's harness was checked against).
+- A `theme` global with `light` and `dark`, shown as a toolbar switch, plus the decorator above. Carbon needs no provider component, so the decorators are just two: the theme attribute, and the fixture data provider from section 5.
+- Stories live in `stories/`, one per state.
+- `core.allowedHosts: ['.trycloudflare.com']` in `.storybook/main.ts` (failures.md F31). Your `devup` already presents Storybook to itself as localhost, so this only matters with `DEV_TUNNEL_HOST=public`.
+- Scripts: `npm run storybook` (yours to start) and `npm run build-storybook`.
 
-## 4. The shell
+## 4. The shell: Carbon's UI shell
 
-- `app/layout.tsx`: `MantineProvider`, `ColorSchemeScript`, the theme.
-- `app/[tenant]/layout.tsx`: Mantine `AppShell` with a header (product name, tenant switcher, theme toggle) and a navbar (Wiki, Ask, Review, Evals, each with a Tabler icon). On small screens the navbar collapses behind a burger button.
-- `app/[tenant]/{wiki,ask,review,evals}/page.tsx`: empty pages, each with an empty state that names the surface and what it will do.
+- `app/layout.tsx`: Carbon styles, Plex, the theme script.
+- `app/[tenant]/layout.tsx`: Carbon's **UI shell**.
+  - **Header:** product name, then the **tenant switcher as a dropdown right next to the current company's name**, a skip-to-content link and the theme switch. Tenant isolation is Canon's headline feature, so switching is in plain view, where a demo audience sees it. At phone width the dropdown stays in the header and shortens to the company name.
+  - **Left panel (side nav):** Wiki, Ask, Review, Evals, each with a Carbon icon. At phone width it collapses behind the header's menu button.
+  - **Right panel:** not used in Phase 2. In Carbon it is mostly a product switcher, which Canon doesn't have. It can hold the account menu once sign-in reaches the pages.
+- `app/[tenant]/{wiki,ask,review,evals}/page.tsx`: empty pages, each with an empty state (a Carbon pictogram, the section's name and what it will do).
 - `app/page.tsx` redirects to the first tenant in `config/tenants.yaml`.
-- **The tenant comes from the URL only**, the same rule as the API. Switching tenant is a navigation to the other tenant's URL. Nothing typed or loaded carries across, which matches S4's "discard silently when switching tenant" rule. An unknown tenant in the URL gets a 404 page, via the engine's existing `assertTenant()`.
-- The tenant switcher lists names from `config/tenants.yaml` only (names, never content), so it needs no sign-in. Page-level sign-in arrives with the first surface that shows tenant content. See question Q1.
-- Shell components live in `components/shell/`, which stays open for Atelier to edit.
+- **The tenant comes from the URL only**, same rule as the API. Switching tenant is a navigation to the other tenant's URL, so nothing typed or loaded carries across. An unknown tenant gets a 404 page.
+- **Sign-in waits** for the first section with real company content (your answer to Q1). The shell shows only tenant names from config.
 - `allowedDevOrigins: ['*.trycloudflare.com']` in `next.config.ts`, so the app hydrates through the `cc` tunnel (F19).
+- Shell components live in `components/shell/`, open for Atelier to edit.
+
+### Carbon patterns for Phase 3 (recorded now so each SPEC starts from them)
+
+| Surface | Carbon pattern |
+|---|---|
+| App frame | UI shell: header (with the tenant dropdown) and left panel |
+| S4 answer card | **AI label** and **AI layer** on the model-written answer, with the **AI explainability popover** showing the model (`claude-sonnet-5-5`), the grounding check result, the clauses it was given, the as-of date, and tokens and cost |
+| S4 citations | Outside the AI layer on purpose. A quote is copied from the source, not written by the model, and the card should show that difference |
+| S1 wiki page | Clause summaries are written by Claude at compile time, so they carry the AI label. The verbatim quote block does not |
+| S2 wiki navigator | **Tree view**, with Carbon search above it |
+| S5, S6 review | **Data table** for the queue, **Structured list** for the claim next to its source, **Tag** for status and type, **Notification** for results, errors and the "Review is local-only" note |
+| S7, S8 evals | **Data table** for runs and questions, **Structured list** for the scorecard, **Tag** for pass, fail and escalated, **Notification** for a regression or a failed leak test |
+
+### S3 graph view: proposal (Carbon has no graph component)
+
+- **Draw it ourselves as SVG, laid out with `d3-force`** (a small layout-only library, added in S3, not now). The layout is computed once and then held still, so it is steady for screenshots and for people who turn motion off.
+- **Every visual value is a Carbon token:** node fill and border by page type using the same Tag color tokens the rest of the app uses for that type (so a clause is the same color in the graph, the tree and the tables), labels in Carbon's type styles, lines in `border-subtle`, the selected node in `border-interactive`, focus in Carbon's focus token, hover and selection timing from Carbon's motion tokens.
+- **Keyboard and screen reader path:** nodes are focusable and announce their title, type and link count, and a content switcher offers the same links as a Carbon data table.
+- **Considered and not chosen:** `@carbon/charts-react` has diagram building blocks (cards and edges), but no layout engine, and it brings in a large charting bundle for a card-style diagram that suits a ten-step process more than a 58-page link graph.
+- The final call is made in the S3 SPEC.
 
 ## 5. Fixtures, and proving stories never call the API
 
 **Fixtures** (`lib/kb/fixtures/`, built now, then locked):
 
-- `npm run fixtures:build` writes committed JSON from real engine output: both tenants' indexes, a handful of real pages (a superseded clause, a conflict, a flagged source), the replay answers already in `demo/responses.json` (answered, multiple citations, escalated, as-of past date), the latest eval run per tenant, and a few sample review decisions. Like `demo:build`, it reads every file back and fails loudly if a write didn't land.
-- `fixtureClient(tenant, scenario)` has exactly the same shape as the real `kbClient`. `scenario` is `ok`, `loading` (a promise that never resolves), `error` or `empty`, so Phase 3 stories can show every state from the S1 to S8 table.
-- **One seam:** UI code never imports `kbClient` directly. It reads a client from `KbClientProvider` (React context). The app provides the real one, Storybook provides the fixture one. Stories therefore have no path to `fetch`.
+- `npm run fixtures:build` writes committed JSON from real engine output: both tenants' indexes, a handful of real pages (a superseded clause, a conflict, a flagged source), the replay answers already in `demo/responses.json`, the latest eval run per tenant, and a few sample review decisions. Like `demo:build`, it reads every file back and fails loudly if a write didn't land.
+- `fixtureClient(tenant, scenario)` has exactly the same shape as the real `kbClient`. `scenario` is `ok`, `loading`, `error` or `empty`, so Phase 3 stories can show every state in the S1 to S8 table.
+- **One seam:** UI code never imports `kbClient` directly. It reads a client from `KbClientProvider`, a React context in `components/providers/`. The app provides the real client and Storybook the fixture one, so stories have no path to the network. The provider lives outside `lib/kb/` on purpose: `lib/kb/` stays free of React (rule 1 in section 8).
 - Fixtures are per tenant and never mixed. A test checks that no fixture file contains another tenant's canary text.
 
-**The Storybook network-block test** (plan 7.1), `npm run test:storybook`:
+**The Storybook network-block test** (plan 7.1), `npm run test:storybook`, with `@playwright/test` 1.65.1 and Chromium as dev-only dependencies (your answer to Q3):
 
 1. Builds Storybook to `storybook-static/`.
-2. Serves that folder from a small static server the test itself starts on a random local port and stops at the end. It's not a dev server and it isn't left running (A7).
-3. Opens every story in the built index, in both themes, in headless Chromium with Playwright. Any request to a non-local host is blocked and recorded. **The test fails if anything tries `api.anthropic.com`**, or any other outside host.
-4. Also fails if the built bundle contains `api.anthropic.com`, `ANTHROPIC_API_KEY`, or any import from `engine/` or `lib/kb/server`.
-5. Also checks that every story's `<html>` carries the requested `data-mantine-color-scheme`, and that no story sets its own `theme` global or `harness.theme`. This is the same theme check the harness makes, run before Atelier ever sees the stories.
-
-New dev packages, pinned: `@playwright/test` and Chromium. This is the heaviest addition. A lighter option (static bundle scan only, no browser) catches less: it can't see a request made at runtime. I recommend the browser version.
+2. Serves that folder from a small static server the test itself starts on a random local port and stops at the end.
+3. Opens every story, in both themes, in headless Chromium. Any request to a non-local host is blocked and recorded. **The test fails if anything tries `api.anthropic.com`** or any other outside host. That includes a font server.
+4. Fails if the built bundle contains `api.anthropic.com`, `ANTHROPIC_API_KEY`, or any import from `engine/` or `lib/kb/server`.
+5. Checks that every story's `<html>` carries the requested `data-carbon-theme`, and that no story sets its own `theme` global or `harness.theme`. This is the same check the harness makes, run before Atelier sees the stories.
 
 ## 6. Locking the protected paths
 
 Atelier has two layers, and Canon needs both:
 
-- `~/.claude/atelier/guardrails/lane-guard-init.sh <repo>` adds Atelier's four defaults (`/auth/**`, `/api/**`, `/payments/**`, `/lib/shared/**`) to `.claude/settings.json` as deny rules. Its `/api/**` rule is anchored at the repo root, so **it does not cover `app/api/`**.
+- `~/.claude/atelier/guardrails/lane-guard-init.sh <repo>` adds Atelier's four defaults (`/auth/**`, `/api/**`, `/payments/**`, `/lib/shared/**`) to `.claude/settings.json`. Its `/api/**` rule is anchored at the repo root, so **it does not cover `app/api/`**.
 - `.claude/lane-rules.json` holds Canon's own list, enforced by Atelier's `lane-guard.sh` hook:
   ```json
   { "protected": ["engine/", "app/api/", "lib/kb/", "auth/", "raw/"] }
   ```
 
-Order matters, because `lib/kb/fixtures/` gets built in this PR: fixtures first, locks last, in the final commit. `.claude/settings.json` is committed (it holds no secrets). `settings.local.json` stays local and untouched. `CLAUDE.md`'s protected paths section gets a pointer to `lane-rules.json`.
+Order matters, because `lib/kb/fixtures/` gets built in this PR: fixtures first, locks last, in the final commit. `.claude/settings.json` is committed (no secrets). `CLAUDE.md`'s protected paths section gets a pointer to `lane-rules.json`. After the lock, regenerating fixtures means a plain Claude Code session with your OK, same as any engine change.
 
-After the lock, regenerating fixtures (`npm run fixtures:build`) means a plain Claude Code session with your OK, same as any engine change.
+## 7. Checks, exit check and release
 
-## 7. Checks before the PR
+- Before the PR: `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run check:evals`, `bash tests/release-notes/check.sh`, `npm run build`, plus `npm run build-storybook` and `npm run test:storybook`.
+- Phase 2 adds no model calls, so the cost table doesn't change and nothing live runs.
+- **The exit check needs you:** run `cc` and confirm the app loads and responds to clicks through the tunnel, then run Storybook and look at the shell in both themes. I don't start servers or tunnels.
+- Changelog entries go under `[Unreleased]` as the work lands. On your go it becomes 0.3.0, "the app shell", with a README note for someone who has never opened a terminal.
 
-Everything from the handoff: `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run check:evals`, `bash tests/release-notes/check.sh`, `npm run build`. Plus `npm run build-storybook` and `npm run test:storybook`. Phase 2 adds no model calls, so the cost table doesn't change and no live run happens.
+## 8. Mobile: on the roadmap, not in v1
 
-**The exit check needs you:** run `cc` and confirm the app loads and responds to clicks through the tunnel, then run Storybook and look at the shell in both themes. I don't start servers or tunnels.
-
-## 8. Release
-
-Changelog entries go under `[Unreleased]` as the work lands. When you say go, it becomes 0.3.0 ("the app shell"), with a README note for someone who's never opened a terminal.
+- v1 is a responsive web app. Atelier's harness already shoots every screen at phone width (375).
+- A native iOS and Android app goes on the roadmap after 1.0, designed from the Carbon Native Mobile kit. **Nothing mobile is built now.**
+- Two rules keep it possible, each with a test in Phase 2:
+  1. **The engine, the API routes and the `lib/kb` client stay independent of the web app, with nothing that assumes a browser.** Test: no file in `engine/`, `app/api/` or `lib/kb/` imports React, Carbon, or anything from `components/` or the app's pages, and none uses `window`, `document` or browser storage. The `lib/kb` client already takes its server address and its `fetch` as inputs, so a phone app could use it as is.
+  2. **The theme maps to Carbon's shared foundation tokens** (color, type and spacing from the IBM Design Language), **not web-only values.** Test: check 4 of the drift test (token names only in the theme file).
+- One gap to know about, not solved now: sign-in today keeps the session in a browser cookie. A native app will need its own sign-in path to the same API. Nothing in Phase 2 makes that harder.
 
 ## Assumptions
 
-- **A1** One PR for all of Phase 2, with fixtures and the lock as separate commits inside it. It should stay readable (mostly config, a theme file, a few small components). If the diff passes about 800 lines excluding the lockfile and fixture JSON, I'll split it into "theme + shell + Storybook" and "fixtures + network test + lock".
-- **A2** Mantine 9.8.2 (current) rather than the kit's 5.10. Version 5 is years out of support and doesn't support React 19.
-- **A3** Primary color is blue.
-- **A4** Component shapes follow Mantine 9. Per-component drift from the v5 kit is decided in each Phase 3 SPEC.
-- **A5** Muted text in dark mode uses `dark/1` or lighter to pass conventions.md, unless you retune `dark/2`.
-- **A6** Storybook allows `.trycloudflare.com` hosts even though `devup` doesn't need it today.
-- **A7** The network test starts and stops its own throwaway static server inside the test. That's different from the dev server and tunnel rule in your global instructions, which I read as covering `next dev`, Storybook dev and tunnels.
-- **A8** The tenant switcher shows tenant names without sign-in, since names come from config and aren't tenant content.
+- **A1** Superseded: one PR per piece of work, in section order (owner, 2026-11-23).
+- **A3** The header follows the page theme. No dark header on the light theme.
+- **A5** The drift test covers the two themes we ship (White, Gray 100), Spacing and the color palette. The Tag, Charts and other groups are in the snapshot but are only checked once the theme file uses them.
+- **A6** `d3-force` for the graph is a proposal for the S3 SPEC. No graph code or package lands in Phase 2.
+- **A7** The network test runs its own throwaway static server inside the test. I read your "never start servers" rule as covering dev servers and tunnels.
+- **A8** Plex Sans and Plex Mono only. Plex Serif is left out until a design needs it.
 
-## Questions for you
+## Settled since the first draft
 
-- **Q1** Page-level sign-in: should the shell already require sign-in in non-demo mode, or wait for the first surface (S1, wiki page) that shows tenant content? I lean toward waiting, since the shell shows no content yet.
-- **Q2** Any components or patterns from the kit's EXAMPLES / Navbar page you want the shell to follow? I'd match its navbar if you say so. Otherwise I'll use Mantine's stock AppShell with the kit's tokens.
-- **Q3** OK to add Playwright and Chromium for the network-block test (section 5)?
+- Q1: sign-in waits for the first section with real company content.
+- Q2: navigation is Carbon's UI shell.
+- Q3: yes to Playwright and Chromium, dev-only, for the network-block test.
+- Q4: White for light, Gray 100 for dark.
+- Q5: the tenant switcher is a dropdown in the header, next to the current company's name.

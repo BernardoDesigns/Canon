@@ -1,0 +1,143 @@
+{
+  "_about": "Places where the Figma files and the installed Carbon packages disagree, found by tests/theme/drift.test.ts on 2026-11-23. None is resolved silently: each waits for an owner decision. The test fails when a new difference appears, and when a listed one is fixed (so the entry gets removed). The app renders Carbon's code values.",
+  "status": "awaiting owner decision",
+  "theme": [
+    {
+      "theme": "white",
+      "token": "layer-background-01",
+      "figma": "#f4f4f4",
+      "carbon": "#ffffff"
+    },
+    {
+      "theme": "white",
+      "token": "layer-background-02",
+      "figma": "#ffffff",
+      "carbon": "#f4f4f4"
+    },
+    {
+      "theme": "white",
+      "token": "text-placeholder",
+      "figma": "#a8a8a8",
+      "carbon": "rgba(22, 22, 22, 0.4)"
+    },
+    {
+      "theme": "white",
+      "token": "text--on-color-disabled",
+      "figma": "#8d8d8d",
+      "carbon": null
+    },
+    {
+      "theme": "white",
+      "token": "support-undefined",
+      "figma": "#8a3ffc",
+      "carbon": null
+    },
+    {
+      "theme": "g100",
+      "token": "layer-background-01",
+      "figma": "#262626",
+      "carbon": "#161616"
+    },
+    {
+      "theme": "g100",
+      "token": "layer-background-02",
+      "figma": "#393939",
+      "carbon": "#262626"
+    },
+    {
+      "theme": "g100",
+      "token": "layer-selected-disabled",
+      "figma": "#6f6f6f",
+      "carbon": "#a8a8a8"
+    },
+    {
+      "theme": "g100",
+      "token": "layer-accent-active-01",
+      "figma": "#525252",
+      "carbon": "#6f6f6f"
+    },
+    {
+      "theme": "g100",
+      "token": "text-placeholder",
+      "figma": "#6f6f6f",
+      "carbon": "rgba(244, 244, 244, 0.4)"
+    },
+    {
+      "theme": "g100",
+      "token": "text--on-color-disabled",
+      "figma": "rgba(255,255,255,0.25)",
+      "carbon": null
+    },
+    {
+      "theme": "g100",
+      "token": "text-helper",
+      "figma": "#8d8d8d",
+      "carbon": "#a8a8a8"
+    },
+    {
+      "theme": "g100",
+      "token": "support-undefined",
+      "figma": "#a56eff",
+      "carbon": null
+    },
+    {
+      "theme": "g100",
+      "token": "skeleton-element",
+      "figma": "#525252",
+      "carbon": "#393939"
+    },
+    {
+      "theme": "g100",
+      "token": "skeleton-background",
+      "figma": "#474747",
+      "carbon": "#292929"
+    }
+  ],
+  "colors": [
+    {
+      "name": "Hover/Neutral/White",
+      "figma": "#ffffff",
+      "carbon": "#e8e8e8"
+    },
+    {
+      "name": "Hover/Cool Gray/100",
+      "figma": "#121619",
+      "carbon": "#222a2f"
+    },
+    {
+      "name": "Hover/Warm Gray/100",
+      "figma": "#171414",
+      "carbon": "#2c2626"
+    },
+    {
+      "name": "Hover/Cyan/100",
+      "figma": "#061727",
+      "carbon": "#0b2947"
+    },
+    {
+      "name": "Hover/Green/100",
+      "figma": "#071908",
+      "carbon": "#0d300f"
+    },
+    {
+      "name": "Hover/Magenta/100",
+      "figma": "#2a0a18",
+      "carbon": "#53142f"
+    },
+    {
+      "name": "Hover/Purple/100",
+      "figma": "#1c0f30",
+      "carbon": "#341c59"
+    },
+    {
+      "name": "Hover/Red/100",
+      "figma": "#2d0709",
+      "carbon": "#540d11"
+    },
+    {
+      "name": "Hover/Yellow/100",
+      "figma": "#1c1500",
+      "carbon": "#332600"
+    }
+  ]
+}

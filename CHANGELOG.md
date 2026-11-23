@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `docs/specs/s4a-answer-card.md`: the SPEC for the answer card, adapted from the plan's Appendix A to Carbon and to what the engine returns.
-- **The answer card (S4a)**, in `components/answer/`. It shows the question, a "Sources disagree" marker when two cited clauses share an open conflict, the answer in Carbon's AI layer, and every quote word for word with its clause, date, age and source path. Escalations get a card with a title for each cause and "Copy for a human". No app page uses it yet: it has one Storybook story for each of the SPEC's 17 states, and tests that check every state on the built Storybook.
+- **The answer card (S4a)**, in `components/answer/`. It shows the question, a "Sources disagree" marker when two cited clauses share an open conflict, the answer in Carbon's AI layer, and every quote word for word with its clause, date, age and source path. Escalations get a card with a title for each cause and "Copy for a human". No app page uses it yet: it has one Storybook story for each of the SPEC's 17 states, one more for an escalated card on a past date, and tests that check every state on the built Storybook.
 
 ### Changed
 

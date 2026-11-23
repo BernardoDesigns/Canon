@@ -200,7 +200,7 @@ Atelier's lane guard locks `api/` and `lib/shared/` and the /build loop is tuned
 Build plan: [docs/plans/phase-2.md](plans/phase-2.md).
 - [ ] Next.js + IBM Carbon v11 (`@carbon/react`, `@carbon/styles`, icons and pictograms from npm, IBM Plex), with one theme file mapping Canon's tokens to Carbon's and a test that fails when it drifts from the Figma variables. Light is White and dark is Gray 100, switched by a `data-carbon-theme` attribute that the render harness checks via `parameters.harness.theme`
 - [ ] Storybook 10 with a `theme` global and a decorator that sets the Carbon theme, so the harness can shoot every story in both themes
-- [ ] App shell on Carbon's UI shell (header, left panel, right panel): tenant switcher, theme switch, empty pages for the four surfaces
+- [ ] App shell on Carbon's UI shell (header and left panel): tenant switcher as a header dropdown next to the company name, theme switch, empty pages for the four surfaces
 - [ ] Fixtures: `lib/kb` mock mode reading committed sample output, so stories never need the API, plus the Storybook network-block test from 7.1
 - [ ] Atelier's `lane-guard-init.sh` for its defaults, plus `.claude/lane-rules.json` protecting `engine/`, `app/api/`, `lib/kb/`, `auth/` and `raw/`
 - [ ] `allowedDevOrigins` set for the `cc` tunnel (failures.md F19)
@@ -320,6 +320,8 @@ Settled questions, newest first. Open ones stay at the bottom.
 
 | Date | Question | Decision |
 |---|---|---|
+| 2026-11-23 | Where does the tenant switcher live? | A dropdown in the header, next to the current company's name. Tenant isolation is Canon's headline feature, so switching should be visible in the demo, and in Carbon the right panel is more of a product switcher |
+| 2026-11-23 | Which Carbon themes are light and dark? | White for light, Gray 100 for dark |
 | 2026-11-23 | Can Canon get a native mobile app later? | Yes, after 1.0, designed from the Carbon Native Mobile kit. v1 is a responsive web app and nothing mobile is built now. Two rules keep it possible: (1) the engine, API routes and `lib/kb` client stay independent of the web app, with nothing that assumes a browser; (2) the theme maps to Carbon's shared foundation tokens (color, type, spacing from the IBM Design Language), not web-only values |
 | 2026-11-23 | Design system for the app | **IBM Carbon v11**, replacing Mantine the same day. Reason: a real test of Atelier against a mature, governed system that isn't shadcn. Carbon's Figma kit and React library come from the same team, the kit uses real Figma variables with themes as modes, and both are free and open source. Light is White, dark is Gray 100 |
 | 2026-11-23 | Which Claude model builds Canon in Claude Code? | Opus 5.5 by default. Switch to Fable 5.2 for four jobs: plan reviews, a bug Opus has failed to fix twice, the full review before 1.0 goes public, and v2 design (embeddings and local models). Canon's own answering model stays pinned to `claude-sonnet-5-5` in `engine/models/config.ts` |

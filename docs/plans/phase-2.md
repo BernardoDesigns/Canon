@@ -1,6 +1,6 @@
 ---
 title: Phase 2 plan, the host app shell
-status: proposed, waiting for owner approval
+status: approved 2026-11-23
 updated: 2026-11-23
 release: 0.3.0
 design_system: IBM Carbon v11
@@ -8,7 +8,7 @@ design_system: IBM Carbon v11
 
 # Phase 2: the host app shell
 
-This turns the Phase 2 checklist in [PLAN.md](../PLAN.md#phase-2-host-app-shell-day-4) into a build plan. Nothing here is built yet. Once it's approved, it ships as one PR on its own branch and is released as 0.3.0, following `RELEASING.md`.
+This turns the Phase 2 checklist in [PLAN.md](../PLAN.md#phase-2-host-app-shell-day-4) into a build plan. Nothing here is built yet. Approved on 2026-11-23. It ships as one PR per piece of work, in the order of the sections below, each branched from `main` after the previous one merges, and is released as 0.3.0, following `RELEASING.md`.
 
 ## What Phase 2 delivers, in plain English
 
@@ -71,11 +71,11 @@ Notes:
 
 ## 2. Themes: which two, and how the switch works with Atelier's harness
 
-### Proposal: White is light, Gray 100 is dark
+### Decided: White is light, Gray 100 is dark
 
 | | Light | Dark |
 |---|---|---|
-| **Proposed** | **White** | **Gray 100** |
+| **Chosen** | **White** | **Gray 100** |
 | Alternative | Gray 10 | Gray 90 |
 
 Why this pair:
@@ -113,9 +113,9 @@ Carbon doesn't use a `dark` class. Its themes are sets of CSS variables that you
 
 - `app/layout.tsx`: Carbon styles, Plex, the theme script.
 - `app/[tenant]/layout.tsx`: Carbon's **UI shell**.
-  - **Header:** product name with the current tenant's name always visible beside it, a skip-to-content link, the theme switch, and a button that opens the right panel.
+  - **Header:** product name, then the **tenant switcher as a dropdown right next to the current company's name**, a skip-to-content link and the theme switch. Tenant isolation is Canon's headline feature, so switching is in plain view, where a demo audience sees it. At phone width the dropdown stays in the header and shortens to the company name.
   - **Left panel (side nav):** Wiki, Ask, Review, Evals, each with a Carbon icon. At phone width it collapses behind the header's menu button.
-  - **Right panel:** the tenant switcher, using Carbon's switcher pattern. Later it can hold the account menu.
+  - **Right panel:** not used in Phase 2. In Carbon it is mostly a product switcher, which Canon doesn't have. It can hold the account menu once sign-in reaches the pages.
 - `app/[tenant]/{wiki,ask,review,evals}/page.tsx`: empty pages, each with an empty state (a Carbon pictogram, the section's name and what it will do).
 - `app/page.tsx` redirects to the first tenant in `config/tenants.yaml`.
 - **The tenant comes from the URL only**, same rule as the API. Switching tenant is a navigation to the other tenant's URL, so nothing typed or loaded carries across. An unknown tenant gets a 404 page.
@@ -127,7 +127,7 @@ Carbon doesn't use a `dark` class. Its themes are sets of CSS variables that you
 
 | Surface | Carbon pattern |
 |---|---|
-| App frame | UI shell: header, left panel, right panel |
+| App frame | UI shell: header (with the tenant dropdown) and left panel |
 | S4 answer card | **AI label** and **AI layer** on the model-written answer, with the **AI explainability popover** showing the model (`claude-sonnet-5-5`), the grounding check result, the clauses it was given, the as-of date, and tokens and cost |
 | S4 citations | Outside the AI layer on purpose. A quote is copied from the source, not written by the model, and the card should show that difference |
 | S1 wiki page | Clause summaries are written by Claude at compile time, so they carry the AI label. The verbatim quote block does not |
@@ -190,10 +190,8 @@ Order matters, because `lib/kb/fixtures/` gets built in this PR: fixtures first,
 
 ## Assumptions
 
-- **A1** One PR for all of Phase 2, with fixtures and the lock as separate commits. If the diff passes about 800 lines (not counting the lockfile, fixture JSON and the Figma snapshot), I split it into "theme, shell and Storybook" and "fixtures, network test and lock".
-- **A2** Light is White and dark is Gray 100, as proposed in section 2.
+- **A1** Superseded: one PR per piece of work, in section order (owner, 2026-11-23).
 - **A3** The header follows the page theme. No dark header on the light theme.
-- **A4** The tenant switcher sits in the UI shell's right panel, and the current tenant's name is always visible in the header.
 - **A5** The drift test covers the two themes we ship (White, Gray 100), Spacing and the color palette. The Tag, Charts and other groups are in the snapshot but are only checked once the theme file uses them.
 - **A6** `d3-force` for the graph is a proposal for the S3 SPEC. No graph code or package lands in Phase 2.
 - **A7** The network test runs its own throwaway static server inside the test. I read your "never start servers" rule as covering dev servers and tunnels.
@@ -204,8 +202,5 @@ Order matters, because `lib/kb/fixtures/` gets built in this PR: fixtures first,
 - Q1: sign-in waits for the first section with real company content.
 - Q2: navigation is Carbon's UI shell.
 - Q3: yes to Playwright and Chromium, dev-only, for the network-block test.
-
-## Open questions
-
-- **Q4** Is White and Gray 100 the pair you want (A2)?
-- **Q5** Tenant switcher in the right panel (A4), or a dropdown in the header itself? The right panel is Carbon's own pattern for switching context. A header dropdown is one click shorter.
+- Q4: White for light, Gray 100 for dark.
+- Q5: the tenant switcher is a dropdown in the header, next to the current company's name.

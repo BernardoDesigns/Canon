@@ -8,7 +8,7 @@ import type { Answer } from "../../lib/kb/types.ts";
 import { storyUrl, test as base } from "./fixtures.ts";
 
 const STATES = [
-  "answered", "answered-multiple-citations", "answered-sources-disagree", "answered-medium-confidence", "answered-old-policy", "answered-mock",
+  "answered", "answered-multiple-citations", "answered-sources-disagree", "answered-mixed-quotes", "answered-medium-confidence", "answered-old-policy", "answered-mock",
   "explainability-open", "as-of-past-date", "as-of-future-date", "escalated-no-clause", "escalated-failed-check", "escalated-daily-budget",
   "escalated-not-in-demo", "escalated-as-of-past-date", "copied", "copy-blocked", "hover", "focus",
 ] as const;
@@ -126,6 +126,18 @@ test("answered sources disagree: question, marker, answer, quotes, with both quo
     );
   }
   expect(new Set(looks).size).toBe(1);
+});
+
+test("answered mixed quotes: only the quotes in the conflict say so", async ({ open }) => {
+  const card = await open("answered-mixed-quotes");
+  await expect(card.locator(".cds--inline-notification")).toContainText("Sources disagree");
+  const refund = recorded("halden-goods", "How long does it take to get my refund after you receive my return?");
+  const [terms, shipping] = refund.citations;
+  const [other] = recorded("halden-goods", "How many days do I have to return something?").citations;
+  await expectQuotes(card, { ...refund, citations: [terms!, other!, shipping!] });
+  for (const [i, conflicting] of [true, false, true].entries()) {
+    await expect(quotes(card).nth(i).getByText("Conflicting", { exact: true }), `quote ${i + 1}`).toHaveCount(conflicting ? 1 : 0);
+  }
 });
 
 test("answered medium confidence: a tag with the word", async ({ open }) => {

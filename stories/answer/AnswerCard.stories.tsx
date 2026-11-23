@@ -49,7 +49,25 @@ const handMadeMockAnswer: Answer = {
 
 const handMadeFutureAnswer: Answer = { ...freeShipping, as_of: "2027-03-01" };
 
-const handMadePastEscalation: Answer = { ...priceMatch, as_of: "2026-01-10" };
+/**
+ * No recorded answer cites both sides of a conflict and a third clause. The
+ * quotes are recorded ones, word for word. The answer's first sentence is added.
+ */
+const handMadeMixedAnswer: Answer = {
+  ...refundTiming,
+  answer: `Items may be returned within 14 days of delivery. ${refundTiming.answer}`,
+  citations: [...refundTiming.citations.slice(0, 1), ...returnDays.citations.slice(0, 1), ...refundTiming.citations.slice(1)],
+};
+
+const PAST = "2026-01-10";
+
+/** The recorded answer's clauses, less the ones that weren't in force yet. */
+const inForceThen = new Set(
+  fixtures("halden-goods")
+    .index.pages.filter((p) => p.effective_from && p.effective_from <= PAST && (!p.effective_to || p.effective_to >= PAST))
+    .map((p) => p.id),
+);
+const handMadePastEscalation: Answer = { ...priceMatch, as_of: PAST, context_ids: priceMatch.context_ids.filter((id) => inForceThen.has(id)) };
 
 const handMadeFailedCheck: Answer = {
   ...priceMatch,
@@ -112,6 +130,9 @@ export const AnsweredMultipleCitations: Story = { args: { answer: recorded("hald
 
 export const AnsweredSourcesDisagree: Story = { args: { answer: refundTiming, openConflicts: [handStatedOpenConflict()] } };
 
+/** Not a state of its own in the SPEC: conflicting quotes next to one that isn't. */
+export const AnsweredMixedQuotes: Story = { args: { answer: handMadeMixedAnswer, openConflicts: [handStatedOpenConflict()] } };
+
 /** Also the longest source path in the fixtures. */
 export const AnsweredMediumConfidence: Story = { args: { answer: recorded("brightwater-labs", "Can I work from Portugal for a few weeks?") } };
 
@@ -128,7 +149,7 @@ export const ExplainabilityOpen: Story = {
   },
 };
 
-export const AsOfPastDate: Story = { args: { answer: recorded("halden-goods", returnDays.question, "2026-01-10") } };
+export const AsOfPastDate: Story = { args: { answer: recorded("halden-goods", returnDays.question, PAST) } };
 
 export const AsOfFutureDate: Story = { args: { answer: handMadeFutureAnswer } };
 

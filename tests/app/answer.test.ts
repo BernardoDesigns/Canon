@@ -24,6 +24,7 @@ import { mockDraft } from "../../engine/models/mock.ts";
 import type { AnswerDraft } from "../../engine/models/types.ts";
 import { FIXTURE_TENANTS, fixtures } from "../../lib/kb/fixtures/index.ts";
 import type { Answer } from "../../lib/kb/types.ts";
+import * as stories from "../../stories/answer/AnswerCard.stories.tsx";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 
@@ -157,6 +158,23 @@ describe("escalation", () => {
     expect(handoffText(noClause)).toBe("Question: Why?\nAs of: November 22, 2026\nReason: No clause covers it.");
     expect(escalationReason({ escalate_reason: null })).toMatch(/^No reason was given/);
     expect(escalationReason({ escalate_reason: "" })).toMatch(/^No reason was given/);
+  });
+});
+
+describe("answer card stories", () => {
+  const answers = Object.entries(stories).flatMap(([name, story]) => ("args" in story && "answer" in story.args! ? [[name, story.args.answer as Answer] as const] : []));
+
+  it.each(answers)("%s cites and lists only clauses in force on its as-of date", (_, answer) => {
+    const clauses = new Map(fixtures(answer.tenant).index.pages.map((p) => [p.id, p]));
+    const notInForce = [...answer.citations.map((c) => c.clause_id), ...answer.context_ids].filter((id) => {
+      const { effective_from, effective_to } = clauses.get(id) ?? {};
+      return !effective_from || effective_from > answer.as_of || (effective_to && effective_to < answer.as_of);
+    });
+    expect(notInForce).toEqual([]);
+  });
+
+  it("finds every story's answer", () => {
+    expect(answers.map(([name]) => name)).toEqual(Object.keys(stories).filter((name) => name !== "default"));
   });
 });
 

@@ -36,9 +36,20 @@ export interface Usage {
 }
 
 export interface ModelResult {
-  draft: AnswerDraft;
+  /** Null when the reply couldn't be read as an answer. It was still paid for. */
+  draft: AnswerDraft | null;
+  /** Why, when `draft` is null. */
+  unreadable?: string;
   usage: Usage;
   batch: boolean;
+}
+
+/** A model call that ran out of time. It may still be billed, and reports no usage. */
+export class ModelTimeoutError extends Error {
+  constructor(ms: number) {
+    super(`The model didn't reply within ${ms / 1000} seconds.`);
+    this.name = "ModelTimeoutError";
+  }
 }
 
 export interface ModelProvider {

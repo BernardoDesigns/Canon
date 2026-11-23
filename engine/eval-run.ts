@@ -2,11 +2,11 @@ import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { loadQuestionSet, type Question } from "./evals.ts";
-import { BATCH_DISCOUNT, EVAL_CONFIRM_ABOVE_USD, MAX_OUTPUT_TOKENS, PRICE_PER_MTOK } from "./models/config.ts";
+import { BATCH_DISCOUNT, EVAL_CONFIRM_ABOVE_USD, MAX_OUTPUT_TOKENS, PRICE_PER_MTOK, SCHEMA_TOKENS } from "./models/config.ts";
 import { assertBudget, costUsd, recordSpend } from "./models/cost.ts";
 import type { ModelProvider } from "./models/types.ts";
 import { ROOT } from "./paths.ts";
-import { checkGrounding, finalize, prepare, respond, clearDedupe, type Answer, type RecordedAnswer } from "./respond.ts";
+import { checkGrounding, FailedAttemptError, finalize, prepare, respond, clearDedupe, type Answer, type RecordedAnswer } from "./respond.ts";
 import { estimateTokens } from "./retrieve.ts";
 import { normalize } from "./text.ts";
 
@@ -118,7 +118,7 @@ export async function estimateRun(tenant: string, batch: boolean, root = ROOT): 
   let usd = 0;
   for (const q of set.questions) {
     const { request } = await prepare(tenant, q.question, q.as_of ?? set.default_as_of, root);
-    const input = estimateTokens(request.system + request.prompt) + 600; // + tool schema
+    const input = estimateTokens(request.system + request.prompt) + SCHEMA_TOKENS;
     usd += (input * PRICE_PER_MTOK.input + MAX_OUTPUT_TOKENS * PRICE_PER_MTOK.output) / 1e6;
   }
   return { questions: set.questions.length, usd: usd * (batch ? BATCH_DISCOUNT : 1), basis: "prompt size, worst-case output" };
@@ -133,21 +133,35 @@ export async function runEval(tenant: string, provider: ModelProvider, opts: { b
   if (live) await assertBudget(root);
   clearDedupe();
   const answers: Answer[] = [];
+  // Questions whose reply couldn't be read or never came. Each fails, whatever it expected,
+  // so an unreadable reply never passes as the escalation a question was hoping for.
+  const noReply = new Map<number, string>();
   if (batch) {
     const prepared = await Promise.all(set.questions.map((q) => prepare(tenant, q.question, q.as_of ?? set.default_as_of, root)));
     const results = await provider.completeMany(prepared.map((p) => p.request));
     for (const [i, q] of set.questions.entries()) {
       const { context, openConflicts } = prepared[i]!;
       const r = results[i]!;
+      if (!r.draft) noReply.set(i, r.unreadable ?? "The model's reply couldn't be read.");
       // Batch mode has no retry: a failed grounding check escalates straight away.
-      answers.push(finalize({ tenant, question: q.question, asOf: q.as_of ?? set.default_as_of, context, openConflicts, draft: r.draft, problems: checkGrounding(r.draft, context), attempts: 1, usage: r.usage, batch: true, provider: provider.name }));
+      answers.push(finalize({ tenant, question: q.question, asOf: q.as_of ?? set.default_as_of, context, openConflicts, draft: r.draft, problems: r.draft ? checkGrounding(r.draft, context) : [noReply.get(i)!], attempts: 1, usage: r.usage, batch: true, provider: provider.name, escalateReason: noReply.get(i) }));
     }
     await recordSpend(answers.reduce((n, a) => n + costUsd(a.usage, true), 0), root);
   } else {
-    for (const q of set.questions) answers.push(await respond(tenant, q.question, q.as_of ?? set.default_as_of, { root, provider }));
+    for (const [i, q] of set.questions.entries()) {
+      const asOf = q.as_of ?? set.default_as_of;
+      try {
+        answers.push(await respond(tenant, q.question, asOf, { root, provider }));
+      } catch (e) {
+        if (!(e instanceof FailedAttemptError)) throw e;
+        noReply.set(i, e.message);
+        const { context, openConflicts } = await prepare(tenant, q.question, asOf, root);
+        answers.push(finalize({ tenant, question: q.question, asOf, context, openConflicts, draft: null, problems: [e.message], attempts: e.attempts, usage: e.usage, batch: false, provider: provider.name, escalateReason: e.message }));
+      }
+    }
   }
   const results: QuestionResult[] = set.questions.map((q, i) => {
-    const failures = score(q, answers[i]!, tenant);
+    const failures = [...(noReply.has(i) ? [`no answer: ${noReply.get(i)}`] : []), ...score(q, answers[i]!, tenant)];
     return { id: q.id, question: q.question, as_of: q.as_of ?? set.default_as_of, tags: q.tags ?? [], pass: failures.length === 0, failures, answer: answers[i]! };
   });
   const run: EvalRun = {

@@ -17,6 +17,12 @@ export const MAX_RETRIES = 1;
 /** Identical questions within this window reuse the first answer instead of calling again. */
 export const DEDUPE_WINDOW_MS = 30_000;
 
+/** How long one model call may take before it is given up, in milliseconds. */
+export const REQUEST_TIMEOUT_MS = 60_000;
+
+/** The answer schema's share of a prompt, in tokens, for cost estimates. */
+export const SCHEMA_TOKENS = 600;
+
 /** Default daily spend ceiling in USD, overridden by CANON_DAILY_BUDGET_USD. */
 export const DEFAULT_DAILY_BUDGET_USD = 2;
 

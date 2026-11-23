@@ -284,7 +284,8 @@ Every guardrail gets a test, so "it can't overspend" is checked the same way gro
 **Automated loops**
 - [ ] **Mock mode is the default.** With no key set, or when `NODE_ENV=test`, or inside Storybook, `ModelProvider` returns fixtures. Atelier's Builder, render harness and e2e tests can never reach the real API
 - [ ] A test that runs the Storybook build and the render plan with network calls to the Anthropic API blocked, and fails if one is attempted
-- [ ] At most one retry per question, including after a failed grounding check. The second failure escalates, it doesn't loop
+- [ ] At most one retry per question, including after a failed grounding check. The second failure escalates, it doesn't loop. The SDK's own retries are off, so one question is at most two model calls
+- [ ] A model call is given up after 60 seconds and charged a worst-case estimate to the daily budget. An unreadable reply is an error, and its cost still reaches the budget. Neither is retried automatically or cached
 - [ ] The chat input sends only on an explicit submit. Requests are deduplicated by question + tenant + as-of date for 30 seconds, so a re-render or double click can't fire twice
 - [ ] A server-side **daily budget counter**: tokens are summed from each response's usage report, and the ask route stops calling the API at $2 a day locally (configurable), returning a clear "daily budget reached" state
 
@@ -311,7 +312,7 @@ Every guardrail gets a test, so "it can't overspend" is checked the same way gro
 
 - [x] Sign-in with Auth.js (GitHub and email magic link), checked against an allowlist in an env var. You control who's on it. Email links are logged locally until Phase 4 wires real sending
 - [x] Not signed in: the hosted demo is the replay, and the ask route returns 401 before touching the API
-- [x] Signed in and allowlisted: live chat, capped at 25 questions per person per day and the global daily budget counter from 7.1
+- [x] Signed in and allowlisted: live chat, capped at 25 questions per person per day and the global daily budget counter from 7.1. A request that fails gives its question back
 - [ ] The API key lives in Vercel's server environment only, and is only used after the session and allowlist check pass, in one helper (`withAuthorizedTenant()`) that also resolves the tenant
 - [x] Rate limit on the ask route per IP as a second layer, so a stolen session can't burn through the budget
 - [x] Tests: unauthenticated request gets 401 with zero API calls; non-allowlisted user gets 403; allowlisted user over the daily cap gets the "limit reached" state
@@ -333,6 +334,9 @@ Settled questions, newest first. Open ones stay at the bottom.
 
 | Date | Question | Decision |
 |---|---|---|
+| 2026-11-23 | Did the one-retry rule hold? | Not fully. Section 7.1 said at most one retry per question, but the Anthropic SDK also retries a failed call twice by default, with a 10-minute timeout, so one question could send up to six requests. The earlier tests counted calls to our own provider and missed it. SDK retries are now off for asking a question and for submitting a batch, and on only for checking a batch's status. A test with the real SDK proves at most two requests per question |
+| 2026-11-23 | What does a timed-out call cost? | A worst-case estimate (the prompt plus the 800-token output cap) goes on the daily budget, because the call may still be billed and reports no usage |
+| 2026-11-23 | Does a failed attempt use up a question? | No. The question is counted before the request runs, so parallel requests can't pass the cap, and given back if the request fails. A failure is never cached, so asking again makes a new attempt. A reply lost after the server answered still counts |
 | 2026-11-23 | When does the card say "Answering as of"? | Whenever the as-of date isn't today, future dates included |
 | 2026-11-23 | How does the card show the sources disagreeing? | When two or more cited clauses share an open conflict, a visible "Sources disagree" marker (with words, never color alone) and a "Conflicting" label on each of those quotes. Neither side is shown as the winner. Open conflicts come in as data, never guessed from the answer's wording |
 | 2026-11-23 | Does the answer card show confidence? | Only below high: a tag for medium and low. The word is always in the AI popover. Escalation already covers most of the rest |

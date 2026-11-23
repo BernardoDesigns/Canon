@@ -13,8 +13,10 @@ export function kbClient(tenant: string, opts: { fetch?: typeof fetch; base?: st
   const base = `${opts.base ?? ""}/api/${encodeURIComponent(tenant)}`;
   async function call<T>(path: string, init?: RequestInit): Promise<Result<T>> {
     const res = await f(`${base}${path}`, { ...init, headers: { "content-type": "application/json", ...init?.headers } });
-    const body = await res.json().catch(() => ({ state: "bad_request", error: `Unexpected response (${res.status})` }));
-    return res.ok ? { ok: true, data: body as T } : { ok: false, status: res.status, ...(body as ApiError) };
+    const body = await res.json().catch(() => ({ state: res.status >= 500 ? "server_error" : "bad_request", error: `Unexpected response (${res.status})` }));
+    if (res.ok) return { ok: true, data: body as T };
+    const wait = Number(res.headers.get("retry-after"));
+    return { ok: false, status: res.status, ...(body as ApiError), ...(wait > 0 ? { retry_after_seconds: wait } : {}) };
   }
   return {
     ask: (input: AskInput) => call<Answer>("/ask", { method: "POST", body: JSON.stringify(input) }),

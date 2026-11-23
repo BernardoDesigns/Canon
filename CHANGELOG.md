@@ -14,8 +14,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every answer carries `conflicts`: the open conflicts its cited clauses are part of, each with its page id, title and the pages it is between. Resolved conflicts are left out, and the prompt sent to the model is the same as before. The recorded demo answers and the fixtures are rebuilt with it, offline.
 - In read-only demo mode, `GET /api/<company>/ask` lists that company's recorded questions, each with its date and whether its answer hands off or lists an open conflict. It goes through the gate, calls no model and doesn't count toward the daily question limit. Outside demo mode the list is empty. No page uses it yet.
 
+- A 60-second limit on each model call. A call that runs out of time is charged a worst-case estimate to the daily budget.
+- Error replies from the API client carry `retry_after_seconds` when the server sends a wait in seconds, and `server_error` is a new error state.
+
 ### Changed
 
+- The Anthropic SDK's own retries are off for asking a question and for submitting a batch, and stay on only for checking a batch's status. One question is at most two model calls, proven by a test that runs the real SDK against a stubbed network.
+- A failed request no longer uses up one of the 25 daily questions.
+- A model reply that can't be read, or that never comes, is now an error ("Canon couldn't answer this question") instead of a handoff saved for 30 seconds. Its cost still reaches the daily budget, and asking again makes a new attempt. In an eval run it fails its own question, whatever that question expected.
+- `docs/PLAN.md`: the decisions log records the SDK retry gap, what a timed-out call costs, and that a failed attempt gives its question back.
 - The daily budget message is written for the person asking. It no longer names an environment variable, which stays in the operator's message.
 - `docs/PLAN.md`: S4 is split into S4a (the answer card, in Storybook) and S4b (the Ask page). The decisions log records that split, no superscripts, clause names as plain text until S1, confidence shown only below high, a visible "Sources disagree" marker, and the as-of label on any date that isn't today. Open questions for S4b and the engine PR before it are listed, and Phase 4 has a pre-1.0 review list (Safari, Firefox, VoiceOver, and the answer card inside the app shell). Two "Copy for a human" fixes from the S4a review are carried into S4b, one of them a bug: a slow "blocked" result can replace a newer "copied".
 - `.atelier/`, where Atelier keeps a build's screenshots and notes, is ignored by git.
@@ -26,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A slow failure could remove a newer attempt at the same question from the 30-second cache, allowing an extra paid call.
+- The API client no longer calls a 5xx reply that isn't JSON a bad request.
 - A model sometimes ends an escalation reason with a stray `}` inside the text. It is trimmed and logged each time, for new answers and in the demo rebuild. The log line leaves out the question and the reason. Answers, quotes and recorded eval runs are not changed.
 
 ## [0.3.0] - 2026-11-23

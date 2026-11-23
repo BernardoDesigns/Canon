@@ -33,4 +33,15 @@ describe("lib/kb browser client", () => {
     const r = await kbClient("acme", { fetch: fakeFetch(429, { state: "limit_reached", error: "Daily limit." }) as unknown as typeof fetch }).ask({ question: "q" });
     expect(r).toEqual({ ok: false, status: 429, state: "limit_reached", error: "Daily limit." });
   });
+  it("keeps the wait the server asks for, and adds none when it doesn't", async () => {
+    const reply = (wait: string) => (async () => new Response(JSON.stringify({ state: "rate_limited", error: "Wait." }), { status: 429, headers: { "retry-after": wait } })) as unknown as typeof fetch;
+    const ask = (wait: string) => kbClient("acme", { fetch: reply(wait) }).ask({ question: "q" });
+    expect(await ask("42")).toEqual({ ok: false, status: 429, state: "rate_limited", error: "Wait.", retry_after_seconds: 42 });
+    for (const odd of ["0", "-5", "soon"]) expect(await ask(odd), odd).not.toHaveProperty("retry_after_seconds");
+  });
+  it("calls a broken reply from the server a server error, not a bad request", async () => {
+    const broken = (status: number) => (async () => new Response("<html>", { status })) as unknown as typeof fetch;
+    expect(await kbClient("acme", { fetch: broken(500) }).ask({ question: "q" })).toMatchObject({ status: 500, state: "server_error" });
+    expect(await kbClient("acme", { fetch: broken(413) }).ask({ question: "q" })).toMatchObject({ status: 413, state: "bad_request" });
+  });
 });

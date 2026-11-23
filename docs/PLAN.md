@@ -202,7 +202,7 @@ Build plan: [docs/plans/phase-2.md](plans/phase-2.md).
 - [x] Storybook 10 with a `theme` global and a decorator that sets the Carbon theme, so the harness can shoot every story in both themes
 - [x] App shell on Carbon's UI shell (header and left panel): tenant switcher as a header dropdown next to the company name, theme switch, empty pages for the four surfaces
 - [x] Fixtures: `lib/kb` mock mode reading committed sample output, so stories never need the API, plus the Storybook network-block test from 7.1
-- [ ] Atelier's `lane-guard-init.sh` for its defaults, plus `.claude/lane-rules.json` protecting `engine/`, `app/api/`, `lib/kb/`, `auth/` and `raw/`
+- [x] Atelier's `lane-guard-init.sh` for its defaults, plus `.claude/lane-rules.json` protecting `engine/`, `app/api/`, `lib/kb/`, `auth/` and `raw/`
 - [x] `allowedDevOrigins` set for the `cc` tunnel (failures.md F19)
 - [x] Two rules that keep a native mobile app possible, each with a test: the engine, API routes and `lib/kb` client assume no browser, and the theme file holds Carbon foundation token names only
 - **Exit check:** `cc` brings up the dev server + tunnel, Storybook renders the shell in both themes

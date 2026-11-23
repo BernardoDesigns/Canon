@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `docs/PLAN.md`: S4 is split into S4a (the answer card, in Storybook) and S4b (the Ask page). The decisions log records that split, no superscripts, clause names as plain text until S1, confidence shown only below high, a visible "Sources disagree" marker, and the as-of label on any date that isn't today. Open questions for S4b and the engine PR before it are listed, and Phase 4 has a pre-1.0 review list (Safari, Firefox, VoiceOver, and the answer card inside the app shell).
+- `docs/PLAN.md`: S4 is split into S4a (the answer card, in Storybook) and S4b (the Ask page). The decisions log records that split, no superscripts, clause names as plain text until S1, confidence shown only below high, a visible "Sources disagree" marker, and the as-of label on any date that isn't today. Open questions for S4b and the engine PR before it are listed, and Phase 4 has a pre-1.0 review list (Safari, Firefox, VoiceOver, and the answer card inside the app shell). Two "Copy for a human" fixes from the S4a review are carried into S4b, one of them a bug: a slow "blocked" result can replace a newer "copied".
 - `.atelier/`, where Atelier keeps a build's screenshots and notes, is ignored by git.
 - The Storybook tests share one throwaway static server (`tests/storybook/fixtures.ts`), and the network test's time limit grows with the number of stories.
 

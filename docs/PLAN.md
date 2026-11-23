@@ -222,6 +222,11 @@ One SPEC per ticket, each sized to stay under the roughly 400-line hand-back. Su
 | S7 | Eval scorecard + run comparison | default, regression detected, single run only, empty, loading |
 | S8 | Eval question drilldown | pass, fail, escalation mismatch, leak test fail, loading |
 
+Carried into S4b from the S4a review, both in "Copy for a human":
+
+- [ ] **Bug:** a slow "blocked" result can replace a newer "copied", so the person is told the copy failed when it worked. Fix: ignore results from older presses, with a test that presses twice before the first result arrives.
+- [ ] A second press empties the message for a moment, so anything below the card jumps up and back. Hold the message's height.
+
 S4 was drafted in the appendix as a template for the rest. Run `/spec` for the others. It will move fast becuase most answers are in this doc.
 
 ### Phase 4: demo mode + launch (days 13–14)

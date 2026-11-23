@@ -9,6 +9,7 @@
     "node": ">=22"
   },
   "scripts": {
+    "dev": "next dev",
     "ingest": "tsx engine/cli.ts ingest",
     "lint": "tsx engine/cli.ts lint",
     "index": "tsx engine/cli.ts index",
@@ -83,6 +84,9 @@
     "@ibm/plex-sans-hebrew": false,
     "@ibm/plex-sans-thai": false,
     "@ibm/plex-sans-thai-looped": false,
-    "@ibm/plex-serif": false
+    "@ibm/plex-serif": false,
+    "esbuild": false,
+    "fsevents": false,
+    "@parcel/watcher": false
   }
 }

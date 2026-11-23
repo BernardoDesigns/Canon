@@ -72,6 +72,7 @@ Needs Node 22 or later.
 
 ```
 npm install
+npm run dev           # start the app at http://localhost:3000 (mock mode without a key)
 npm run ingest        # extract text from every raw source
 npm run index         # rebuild each wiki's index
 npm run lint          # check the wiki against the schema

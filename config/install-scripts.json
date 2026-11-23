@@ -1,0 +1,105 @@
+{
+  "_about": "Why each package with an install script is allowed or denied (package.json allowScripts). Rule: allow only when a tool we use needs the script to work; never allow anything that phones home. tests/theme/carbon.test.ts keeps this file and allowScripts in sync.",
+  "decisions": {
+    "@carbon/colors": {
+      "allow": false,
+      "reason": "Its install script is IBM telemetry (ibmtelemetry), which reports usage to IBM."
+    },
+    "@carbon/feature-flags": {
+      "allow": false,
+      "reason": "Its install script is IBM telemetry (ibmtelemetry), which reports usage to IBM."
+    },
+    "@carbon/grid": {
+      "allow": false,
+      "reason": "Its install script is IBM telemetry (ibmtelemetry), which reports usage to IBM."
+    },
+    "@carbon/icon-helpers": {
+      "allow": false,
+      "reason": "Its install script is IBM telemetry (ibmtelemetry), which reports usage to IBM."
+    },
+    "@carbon/icons-react": {
+      "allow": false,
+      "reason": "Its install script is IBM telemetry (ibmtelemetry), which reports usage to IBM."
+    },
+    "@carbon/layout": {
+      "allow": false,
+      "reason": "Its install script is IBM telemetry (ibmtelemetry), which reports usage to IBM."
+    },
+    "@carbon/motion": {
+      "allow": false,
+      "reason": "Its install script is IBM telemetry (ibmtelemetry), which reports usage to IBM."
+    },
+    "@carbon/pictograms-react": {
+      "allow": false,
+      "reason": "Its install script is IBM telemetry (ibmtelemetry), which reports usage to IBM."
+    },
+    "@carbon/react": {
+      "allow": false,
+      "reason": "Its install script is IBM telemetry (ibmtelemetry), which reports usage to IBM."
+    },
+    "@carbon/styles": {
+      "allow": false,
+      "reason": "Its install script is IBM telemetry (ibmtelemetry), which reports usage to IBM."
+    },
+    "@carbon/themes": {
+      "allow": false,
+      "reason": "Its install script is IBM telemetry (ibmtelemetry), which reports usage to IBM."
+    },
+    "@carbon/type": {
+      "allow": false,
+      "reason": "Its install script is IBM telemetry (ibmtelemetry), which reports usage to IBM."
+    },
+    "@carbon/utilities": {
+      "allow": false,
+      "reason": "Its install script is IBM telemetry (ibmtelemetry), which reports usage to IBM."
+    },
+    "@ibm/plex": {
+      "allow": false,
+      "reason": "Its install script is IBM telemetry (ibmtelemetry), which reports usage to IBM."
+    },
+    "@ibm/plex-mono": {
+      "allow": false,
+      "reason": "Its install script is IBM telemetry (ibmtelemetry), which reports usage to IBM."
+    },
+    "@ibm/plex-sans": {
+      "allow": false,
+      "reason": "Its install script is IBM telemetry (ibmtelemetry), which reports usage to IBM."
+    },
+    "@ibm/plex-sans-arabic": {
+      "allow": false,
+      "reason": "Its install script is IBM telemetry (ibmtelemetry), which reports usage to IBM."
+    },
+    "@ibm/plex-sans-devanagari": {
+      "allow": false,
+      "reason": "Its install script is IBM telemetry (ibmtelemetry), which reports usage to IBM."
+    },
+    "@ibm/plex-sans-hebrew": {
+      "allow": false,
+      "reason": "Its install script is IBM telemetry (ibmtelemetry), which reports usage to IBM."
+    },
+    "@ibm/plex-sans-thai": {
+      "allow": false,
+      "reason": "Its install script is IBM telemetry (ibmtelemetry), which reports usage to IBM."
+    },
+    "@ibm/plex-sans-thai-looped": {
+      "allow": false,
+      "reason": "Its install script is IBM telemetry (ibmtelemetry), which reports usage to IBM."
+    },
+    "@ibm/plex-serif": {
+      "allow": false,
+      "reason": "Its install script is IBM telemetry (ibmtelemetry), which reports usage to IBM."
+    },
+    "esbuild": {
+      "allow": false,
+      "reason": "Postinstall only checks the native binary, downloading it if missing; @esbuild/<platform> is already installed, and tsx, Vite and Storybook work without it."
+    },
+    "fsevents": {
+      "allow": false,
+      "reason": "Flagged only for its node-gyp build files; the prebuilt fsevents.node ships in the package, and file watching works without a rebuild."
+    },
+    "@parcel/watcher": {
+      "allow": false,
+      "reason": "Script compiles from source only when no prebuilt binary exists; @parcel/watcher-<platform> is installed, and Sass only uses it for --watch, which we never run."
+    }
+  }
+}

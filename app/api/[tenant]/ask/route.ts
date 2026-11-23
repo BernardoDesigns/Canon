@@ -1,5 +1,5 @@
 import { withAuthorizedTenant } from "../../../../auth/index.ts";
-import { replay } from "../../../../lib/kb/demo.ts";
+import { demoQuestions, replay } from "../../../../lib/kb/demo.ts";
 import { apiError, readJson } from "../../../../lib/kb/http.ts";
 import { ask } from "../../../../lib/kb/server.ts";
 import type { AskInput } from "../../../../lib/kb/types.ts";
@@ -11,6 +11,15 @@ async function input(req: Request): Promise<AskInput | Response> {
   const parsed = parseAskInput(body.value);
   return parsed.ok ? parsed.value : apiError(400, "bad_request", parsed.error);
 }
+
+/**
+ * GET → the questions read-only demo mode has recorded answers for, open to everyone
+ * there. Outside demo mode nothing is replayed, so the list is empty. Never calls a
+ * model and never counts toward the daily question cap.
+ */
+export const GET = withAuthorizedTenant(async () => Response.json([]), {
+  demo: async (_req, { tenant }) => Response.json(await demoQuestions(tenant)),
+});
 
 /**
  * POST { question, as_of? } → the answer contract (plan 3.4). Counts toward the daily

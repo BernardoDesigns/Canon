@@ -2,11 +2,17 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { kbClient } from "../../lib/kb/client.ts";
 import { FIXTURE_TENANTS, fixtureClient, fixtures, SCENARIOS } from "../../lib/kb/fixtures/index.ts";
+import type { DemoResponses } from "../../engine/demo.ts";
 import { loadTenants } from "../../engine/tenants.ts";
 
 // Same canaries as tests/engine/repo.test.ts.
 const CANARIES: Record<string, string> = { "halden-goods": "HG-PTO-7Q2", "brightwater-labs": "BWL-PTO-4K9" };
 const raw = (t: string) => readFileSync(new URL(`../../lib/kb/fixtures/${t}.ts`, import.meta.url), "utf8");
+/** What the demo route lists for a tenant, from the file it reads. */
+const recordedQuestions = (tenant: string) =>
+  (JSON.parse(readFileSync(new URL("../../demo/responses.json", import.meta.url), "utf8")) as DemoResponses).entries
+    .filter((e) => e.tenant === tenant)
+    .map((e) => ({ question: e.question, as_of: e.as_of, recorded_at: e.recorded_at, escalate: e.answer.escalate, conflicts: e.answer.conflicts.length }));
 const pending = Symbol("pending");
 const settle = <T>(p: Promise<T>) => Promise.race([p, new Promise<typeof pending>((r) => setTimeout(() => r(pending), 50))]);
 
@@ -74,7 +80,11 @@ describe("fixtures (plan section 5)", () => {
         const run = await ok.evalRun(latestId);
         expect(run.ok && run.data.results.length).toBe(f.latestRun.results.length);
 
+        const listed = await ok.demoQuestions();
+        expect(listed.ok && listed.data).toEqual(recordedQuestions(tenant));
+
         const empty = fixtureClient(tenant, "empty");
+        expect(await empty.demoQuestions()).toEqual({ ok: true, data: [] });
         expect(await empty.decisions()).toEqual({ ok: true, data: [] });
         expect(await empty.evalRuns()).toEqual({ ok: true, data: [] });
 
@@ -92,6 +102,13 @@ describe("fixtures (plan section 5)", () => {
     expect(pages.some((p) => p.type === "clause" && p.status === "superseded"), "superseded clause").toBe(true);
     expect(pages.some((p) => p.type === "conflict"), "conflict").toBe(true);
     expect(pages.some((p) => p.type === "source" && (p.flags?.length ?? 0) > 0), "flagged source").toBe(true);
+  });
+
+  it("the demo's questions include a past date, an open conflict and a handoff to list first", () => {
+    const halden = recordedQuestions("halden-goods");
+    expect(halden.some((q) => q.as_of < q.recorded_at.slice(0, 10)), "past date").toBe(true);
+    expect(halden.some((q) => q.conflicts > 0), "open conflict").toBe(true);
+    for (const t of FIXTURE_TENANTS) expect(recordedQuestions(t).some((q) => q.escalate), `${t}: handoff`).toBe(true);
   });
 
   it("the fixture client is browser-safe: no Node, engine or server imports", () => {

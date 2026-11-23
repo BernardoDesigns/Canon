@@ -47,6 +47,19 @@ export interface ApiError {
   error: string;
 }
 
+/** A question the read-only demo has a recorded answer for, and what that answer shows. */
+export interface DemoQuestion {
+  question: string;
+  /** Send this date with the question: a recorded answer exists for this date only. */
+  as_of: string;
+  /** When the answer was produced. An `as_of` before that day asks about the past. */
+  recorded_at: string;
+  /** True when the recorded answer hands the question to a person. */
+  escalate: boolean;
+  /** How many open conflicts the recorded answer lists. */
+  conflicts: number;
+}
+
 /** Added to ask answers in read-only demo mode. */
 export interface ReplayInfo {
   /** True when this is a recorded answer; false when the question isn't in the replay set. */

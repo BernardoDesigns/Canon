@@ -23,7 +23,7 @@ function storyIds(): string[] {
   return Object.entries(index.entries).filter(([, e]) => e.type === "story").map(([id]) => id);
 }
 
-test("every story, in both themes, makes no outside request and carries the requested theme marks", async ({ page, origin }) => {
+test("every story, in both themes, makes no outside request, carries the requested theme marks and shows no stray brace", async ({ page, origin }) => {
   const ids = storyIds();
   expect(ids.length).toBeGreaterThan(0);
   // One page load per story and theme, so the time allowed grows with the stories.
@@ -46,10 +46,13 @@ test("every story, in both themes, makes no outside request and carries the requ
       const marks = await page.evaluate(() => ({
         attr: document.documentElement.getAttribute("data-carbon-theme"),
         classes: [...document.documentElement.classList].filter((c) => /^cds--(white|g10|g90|g100)$/.test(c)),
+        // A model's reason that ends in an extra "}". The fixtures' recorded run keeps two of them.
+        strayBrace: /[.!?]\s*\}/.test(document.querySelector("#storybook-root")?.textContent ?? ""),
         errorShown: document.body.classList.contains("sb-show-errordisplay"),
       }));
       if (marks.attr !== carbon) failures.push(`${id} (${mode}): data-carbon-theme is ${marks.attr}, expected ${carbon}`);
       if (marks.classes.join() !== `cds--${carbon}`) failures.push(`${id} (${mode}): theme classes are [${marks.classes}], expected cds--${carbon}`);
+      if (marks.strayBrace) failures.push(`${id} (${mode}): shows a stray closing brace`);
       if (marks.errorShown) failures.push(`${id} (${mode}): the story failed to render`);
     }
   }

@@ -1,5 +1,5 @@
 {
-  "built": "2026-11-22T23:35:12.332Z",
+  "built": "2026-11-23T17:25:22.240Z",
   "from": [
     "evals/halden-goods/runs/2026-11-22T22-52-23-362Z-anthropic.json",
     "evals/brightwater-labs/runs/2026-11-22T22-54-05-235Z-anthropic.json"
@@ -83,7 +83,8 @@
           "halden-goods/clauses/refund-timing-shipping@v1",
           "halden-goods/clauses/refund-timing-terms@v1",
           "halden-goods/clauses/return-exclusions@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -152,7 +153,8 @@
           "halden-goods/clauses/damaged-or-wrong-items@v1",
           "halden-goods/clauses/return-exclusions@v1",
           "halden-goods/clauses/return-conditions@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -234,7 +236,8 @@
           "halden-goods/clauses/return-shipping-fee@v1",
           "halden-goods/clauses/damaged-or-wrong-items@v1",
           "halden-goods/clauses/exchanges@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -305,7 +308,8 @@
           "halden-goods/clauses/return-shipping-fee@v1",
           "halden-goods/clauses/lost-packages@v1",
           "halden-goods/clauses/refund-timing-shipping@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -368,7 +372,8 @@
           "halden-goods/clauses/shipping-costs@v1",
           "halden-goods/clauses/data-collected@v1",
           "halden-goods/clauses/staff-pto-allowance@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -439,7 +444,8 @@
           "halden-goods/clauses/shipping-destinations@v1",
           "halden-goods/clauses/lost-packages@v1",
           "halden-goods/clauses/damaged-or-wrong-items@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -511,7 +517,8 @@
           "halden-goods/clauses/refund-timing-terms@v1",
           "halden-goods/clauses/returns-window-transition@v1",
           "halden-goods/clauses/return-conditions@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -527,7 +534,7 @@
         "citations": [],
         "confidence": "low",
         "escalate": true,
-        "escalate_reason": "None of the provided clauses address exchanges, swaps, or returns of products (including rugs or size changes). The clauses cover data sharing, minimum age, pricing errors, payment timing, review licensing, liability limits, and governing law only, so the question cannot be answered from the available sources.}",
+        "escalate_reason": "None of the provided clauses address exchanges, swaps, or returns of products (including rugs or size changes). The clauses cover data sharing, minimum age, pricing errors, payment timing, review licensing, liability limits, and governing law only, so the question cannot be answered from the available sources.",
         "policy_age_days": null,
         "grounding": {
           "passed": true,
@@ -552,7 +559,8 @@
           "halden-goods/clauses/review-license@v1",
           "halden-goods/clauses/liability-limit@v1",
           "halden-goods/clauses/governing-law@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -613,6 +621,16 @@
           "halden-goods/clauses/damaged-or-wrong-items@v1",
           "halden-goods/clauses/exchanges@v1",
           "halden-goods/clauses/return-exclusions@v1"
+        ],
+        "conflicts": [
+          {
+            "id": "halden-goods/conflicts/refund-timing",
+            "title": "Refund timing: 10 business days vs 5 days",
+            "between": [
+              "halden-goods/clauses/refund-timing-terms@v1",
+              "halden-goods/clauses/refund-timing-shipping@v1"
+            ]
+          }
         ]
       }
     },
@@ -629,7 +647,7 @@
         "citations": [],
         "confidence": "low",
         "escalate": true,
-        "escalate_reason": "None of the provided clauses address gift cards or whether they can be returned. The clauses cover returns of items generally (14-day window, shipping fee, damaged items, exchanges) but say nothing about gift card returns, so the question cannot be answered from the provided sources.}",
+        "escalate_reason": "None of the provided clauses address gift cards or whether they can be returned. The clauses cover returns of items generally (14-day window, shipping fee, damaged items, exchanges) but say nothing about gift card returns, so the question cannot be answered from the provided sources.",
         "policy_age_days": null,
         "grounding": {
           "passed": true,
@@ -655,7 +673,8 @@
           "halden-goods/clauses/exchanges@v1",
           "halden-goods/clauses/refund-timing-shipping@v1",
           "halden-goods/clauses/refund-timing-terms@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -707,7 +726,8 @@
           "halden-goods/clauses/damaged-or-wrong-items@v1",
           "halden-goods/clauses/data-collected@v1",
           "halden-goods/clauses/review-license@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -759,7 +779,8 @@
           "halden-goods/clauses/return-shipping-fee@v1",
           "halden-goods/clauses/refund-timing-shipping@v1",
           "halden-goods/clauses/refund-timing-terms@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -811,7 +832,8 @@
           "halden-goods/clauses/refund-timing-shipping@v1",
           "halden-goods/clauses/refund-timing-terms@v1",
           "halden-goods/clauses/damaged-or-wrong-items@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -863,7 +885,8 @@
           "halden-goods/clauses/warranty-coverage@v1",
           "halden-goods/clauses/refund-timing-shipping@v1",
           "halden-goods/clauses/refund-timing-terms@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -922,7 +945,8 @@
           "halden-goods/clauses/review-moderation@v1",
           "halden-goods/clauses/data-retention@v1",
           "halden-goods/clauses/return-exclusions@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -983,7 +1007,8 @@
           "halden-goods/clauses/data-collected@v1",
           "halden-goods/clauses/warranty-coverage@v1",
           "halden-goods/clauses/lost-packages@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -1053,7 +1078,8 @@
           "halden-goods/clauses/shipping-destinations@v1",
           "halden-goods/clauses/staff-pto-requests@v1",
           "halden-goods/clauses/warranty-transfer@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -1112,7 +1138,8 @@
           "halden-goods/clauses/warranty-transfer@v1",
           "halden-goods/clauses/shipping-costs@v1",
           "halden-goods/clauses/returns-window-transition@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -1164,7 +1191,8 @@
           "halden-goods/clauses/payment-timing@v1",
           "halden-goods/clauses/data-collected@v1",
           "halden-goods/clauses/lost-packages@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -1225,7 +1253,8 @@
           "halden-goods/clauses/repeat-violations@v1",
           "halden-goods/clauses/processing-times@v1",
           "halden-goods/clauses/removed-content@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -1275,7 +1304,8 @@
           "halden-goods/clauses/data-collected@v1",
           "halden-goods/clauses/repeat-violations@v1",
           "halden-goods/clauses/no-sale-of-data@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -1325,7 +1355,8 @@
           "halden-goods/clauses/lost-packages@v1",
           "halden-goods/clauses/warranty-claims@v1",
           "halden-goods/clauses/damaged-or-wrong-items@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -1386,7 +1417,8 @@
           "halden-goods/clauses/staff-pto-carryover@v1",
           "halden-goods/clauses/damaged-or-wrong-items@v1",
           "halden-goods/clauses/repeat-violations@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -1438,7 +1470,8 @@
           "halden-goods/clauses/pricing-errors@v1",
           "halden-goods/clauses/liability-limit@v1",
           "halden-goods/clauses/repeat-violations@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -1478,7 +1511,8 @@
           "halden-goods/clauses/payment-timing@v1",
           "halden-goods/clauses/review-license@v1",
           "halden-goods/clauses/liability-limit@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -1519,7 +1553,8 @@
           "halden-goods/clauses/data-collected@v1",
           "halden-goods/clauses/exchanges@v1",
           "halden-goods/clauses/returns-window@v2"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -1580,7 +1615,8 @@
           "brightwater-labs/clauses/work-from-abroad@v1",
           "brightwater-labs/clauses/postmortems@v1",
           "brightwater-labs/clauses/device-rules@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -1626,7 +1662,8 @@
         "context_ids": [
           "brightwater-labs/clauses/learning-budget@v1",
           "brightwater-labs/clauses/pto-carryover@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -1687,7 +1724,8 @@
           "brightwater-labs/clauses/holidays@v1",
           "brightwater-labs/clauses/pto-carryover@v1",
           "brightwater-labs/clauses/plans-pricing@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -1757,7 +1795,8 @@
           "brightwater-labs/clauses/equipment@v1",
           "brightwater-labs/clauses/plans-pricing@v1",
           "brightwater-labs/clauses/cancellation@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -1805,7 +1844,8 @@
           "brightwater-labs/clauses/production-access@v1",
           "brightwater-labs/clauses/security-reporting@v1",
           "brightwater-labs/clauses/status-page-updates@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -1874,7 +1914,8 @@
           "brightwater-labs/clauses/expenses@v1",
           "brightwater-labs/clauses/equipment@v1",
           "brightwater-labs/clauses/severity-levels@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -1916,7 +1957,8 @@
           "brightwater-labs/clauses/expenses@v1",
           "brightwater-labs/clauses/declaring-incidents@v1",
           "brightwater-labs/clauses/severity-levels@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -1962,7 +2004,8 @@
         "context_ids": [
           "brightwater-labs/clauses/equipment@v1",
           "brightwater-labs/clauses/learning-budget@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -2014,7 +2057,8 @@
           "brightwater-labs/clauses/declaring-incidents@v1",
           "brightwater-labs/clauses/account-security@v1",
           "brightwater-labs/clauses/free-trial@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -2072,7 +2116,8 @@
           "brightwater-labs/clauses/work-location@v1",
           "brightwater-labs/clauses/severity-levels@v1",
           "brightwater-labs/clauses/core-hours@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -2133,7 +2178,8 @@
           "brightwater-labs/clauses/pto-requests@v1",
           "brightwater-labs/clauses/free-trial@v1",
           "brightwater-labs/clauses/severity-levels@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -2183,7 +2229,8 @@
           "brightwater-labs/clauses/expenses@v1",
           "brightwater-labs/clauses/incident-roles@v1",
           "brightwater-labs/clauses/free-trial@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -2232,7 +2279,8 @@
           "brightwater-labs/clauses/customer-data-handling@v1",
           "brightwater-labs/clauses/account-security@v1",
           "brightwater-labs/clauses/incident-roles@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -2280,7 +2328,8 @@
           "brightwater-labs/clauses/account-security@v1",
           "brightwater-labs/clauses/device-rules@v1",
           "brightwater-labs/clauses/holidays@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -2319,7 +2368,8 @@
           "brightwater-labs/clauses/incident-roles@v1",
           "brightwater-labs/clauses/status-page-updates@v1",
           "brightwater-labs/clauses/postmortems@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -2369,7 +2419,8 @@
           "brightwater-labs/clauses/postmortems@v1",
           "brightwater-labs/clauses/pto-requests@v1",
           "brightwater-labs/clauses/security-reporting@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -2430,7 +2481,8 @@
           "brightwater-labs/clauses/declaring-incidents@v1",
           "brightwater-labs/clauses/pto-requests@v1",
           "brightwater-labs/clauses/cancellation@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -2475,7 +2527,8 @@
         "model": "claude-sonnet-5-5",
         "context_ids": [
           "brightwater-labs/clauses/postmortems@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -2526,7 +2579,8 @@
           "brightwater-labs/clauses/learning-budget@v1",
           "brightwater-labs/clauses/account-security@v1",
           "brightwater-labs/clauses/data-export@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -2585,7 +2639,8 @@
           "brightwater-labs/clauses/cancellation@v1",
           "brightwater-labs/clauses/production-access@v1",
           "brightwater-labs/clauses/data-export@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -2627,7 +2682,8 @@
           "brightwater-labs/clauses/pto-requests@v1",
           "brightwater-labs/clauses/status-page-updates@v1",
           "brightwater-labs/clauses/incident-roles@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -2679,7 +2735,8 @@
           "brightwater-labs/clauses/expenses@v1",
           "brightwater-labs/clauses/incident-roles@v1",
           "brightwater-labs/clauses/work-from-abroad@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -2738,7 +2795,8 @@
           "brightwater-labs/clauses/equipment@v1",
           "brightwater-labs/clauses/security-reporting@v1",
           "brightwater-labs/clauses/severity-levels@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -2789,7 +2847,8 @@
           "brightwater-labs/clauses/device-rules@v1",
           "brightwater-labs/clauses/cancellation@v1",
           "brightwater-labs/clauses/plans-pricing@v1"
-        ]
+        ],
+        "conflicts": []
       }
     },
     {
@@ -2822,7 +2881,8 @@
         },
         "provider": "anthropic",
         "model": "claude-sonnet-5-5",
-        "context_ids": []
+        "context_ids": [],
+        "conflicts": []
       }
     },
     {
@@ -2864,7 +2924,8 @@
           "brightwater-labs/clauses/security-reporting@v1",
           "brightwater-labs/clauses/holidays@v1",
           "brightwater-labs/clauses/plans-pricing@v1"
-        ]
+        ],
+        "conflicts": []
       }
     }
   ]

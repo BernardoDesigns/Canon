@@ -33,6 +33,16 @@ describe("reading the model's reply", () => {
     expect(d.answer).toBe("14 days.");
   });
 
+  it("rejects an extra brace around the JSON, so one in a reason was written by the model", () => {
+    const reply = { answer: null, citations: [], confidence: "low", escalate: true, escalate_reason: "Not covered." };
+    const read = (...texts: string[]) => draftOf({ stop_reason: "end_turn", content: texts.map((text) => ({ type: "text" as const, text, citations: null })) }).escalate_reason;
+    const json = JSON.stringify(reply);
+    expect(read(json.slice(0, 50), json.slice(50))).toBe("Not covered.");
+    expect(read(`${json}}`)).toMatch(/couldn't be read/);
+    expect(read(json, "}")).toMatch(/couldn't be read/);
+    expect(read(JSON.stringify({ ...reply, escalate_reason: "Not covered.}" }))).toBe("Not covered.}");
+  });
+
   it("turns an unreadable reply into an escalation instead of crashing", () => {
     const d = draftOf({ stop_reason: "max_tokens", content: [{ type: "text", text: '{"answer": "cut off', citations: null }] });
     expect(d.escalate).toBe(true);

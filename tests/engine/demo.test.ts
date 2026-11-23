@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildDemoResponses } from "../../engine/demo.ts";
-import { makeFixture } from "./fixture.ts";
+import { makeFixture, page } from "./fixture.ts";
 
 const result = (tenant: string, id: string, over: Record<string, unknown> = {}) => ({
   id, question: `Question ${id}?`, as_of: "2026-11-22", tags: [], pass: true, failures: [],
@@ -19,6 +19,27 @@ const repo = (overrides: Record<string, string | null> = {}) => makeFixture({
 });
 
 describe("npm run demo:build", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("adds the conflicts open in the wiki now, for answers that cite them", async () => {
+    const between = ["acme/clauses/c@v1", "acme/clauses/return-window@v2"];
+    const conflict = (resolution: string) => ({ "wiki/acme/conflicts/k.md": page({ id: "acme/conflicts/k", type: "conflict", title: "K", sources: [], between, resolution }, "K.") });
+    const built = async (resolution: string) => (await buildDemoResponses(repo(conflict(resolution)))).responses.entries.map((e) => e.answer.conflicts);
+    expect(await built("open")).toEqual([[{ id: "acme/conflicts/k", title: "K", between }], [], []]);
+    expect(await built("c@v1 stands")).toEqual([[], [], []]);
+  });
+
+  it("trims and logs a stray brace in a reason, and leaves the recorded run alone", async () => {
+    const file = "evals/acme/runs/2026-11-20T00-00-00-000Z-anthropic.json";
+    const recorded = run("acme", "2026-11-20T00:00:00.000Z", [result("acme", "a2", { escalate: true, answer: null, citations: [], escalate_reason: "Not covered.}" })]);
+    const root = repo({ [file]: recorded });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { responses } = await buildDemoResponses(root);
+    expect(responses.entries[0]!.answer.escalate_reason).toBe("Not covered.");
+    expect(warn.mock.calls).toEqual([[`Trimmed "}" from the end of a model's escalation reason (${file} a2)`]]);
+    expect(readFileSync(path.join(root, file), "utf8")).toBe(recorded);
+  });
+
   it("copies each tenant's latest live run, ignoring older and mock runs", async () => {
     const root = repo();
     const { responses } = await buildDemoResponses(root, new Date("2026-11-22T23:00:00Z"));

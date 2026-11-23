@@ -19,6 +19,7 @@ import {
   policyAge,
   sharedConflicts,
 } from "../../components/answer/answer.ts";
+import { DAILY_BUDGET_REASON } from "../../engine/models/cost.ts";
 import { finalize } from "../../engine/respond.ts";
 import { mockDraft } from "../../engine/models/mock.ts";
 import type { AnswerDraft } from "../../engine/models/types.ts";
@@ -115,13 +116,13 @@ describe("shared conflicts", () => {
 
 describe("escalation", () => {
   const usage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
-  const base = { tenant: "t", question: "Why?", asOf: "2026-11-22", context: [], usage, batch: false };
+  const base = { tenant: "t", question: "Why?", asOf: "2026-11-22", context: [], openConflicts: [], usage, batch: false };
   const modelEscalates: AnswerDraft = { answer: null, citations: [], confidence: "low", escalate: true, escalate_reason: "No clause covers it." };
   // Built by the engine's own finalize(), so a change there shows up here.
   const noClause = finalize({ ...base, draft: modelEscalates, problems: [], attempts: 1, provider: "anthropic" });
   const failedCheck = finalize({ ...base, draft: { ...modelEscalates, escalate: false, answer: "Yes." }, problems: ["Not verbatim."], attempts: 2, provider: "anthropic" });
-  const budget = finalize({ ...base, draft: null, problems: [], attempts: 0, provider: "anthropic", escalateReason: "Daily budget reached." });
-  const budgetOnRetry = finalize({ ...base, draft: null, problems: [], attempts: 1, provider: "anthropic", escalateReason: "Daily budget reached." });
+  const budget = finalize({ ...base, draft: null, problems: [], attempts: 0, provider: "anthropic", escalateReason: DAILY_BUDGET_REASON });
+  const budgetOnRetry = finalize({ ...base, draft: null, problems: [], attempts: 1, provider: "anthropic", escalateReason: DAILY_BUDGET_REASON });
   const mock = finalize({ ...base, draft: mockDraft({ system: "", prompt: "", context: [] }), problems: [], attempts: 1, provider: "mock" });
   const notInDemo = { ...noClause, provider: "replay", grounding: { passed: true, attempts: 0, problems: [] } };
 
@@ -171,6 +172,14 @@ describe("answer card stories", () => {
       return !effective_from || effective_from > answer.as_of || (effective_to && effective_to < answer.as_of);
     });
     expect(notInForce).toEqual([]);
+  });
+
+  it("says in its visible name when the mixed-quotes card is hand-made", () => {
+    expect(stories.AnsweredMixedQuotes.name).toBe("Answered Mixed Quotes (hand-made)");
+  });
+
+  it("shows the engine's own daily budget wording", () => {
+    expect(stories.EscalatedDailyBudget.args?.answer?.escalate_reason).toBe(DAILY_BUDGET_REASON);
   });
 
   it("finds every story's answer", () => {

@@ -34,6 +34,7 @@ export async function replay(t: AuthorizedTenant, input: AskInput): Promise<Answ
     as_of: input.as_of ?? mine[0]?.as_of ?? new Date().toISOString().slice(0, 10),
     answer: null,
     citations: [],
+    conflicts: [],
     confidence: "low",
     escalate: true,
     escalate_reason: "This demo replays recorded answers only, and this question isn't one of them. Try one of the suggested questions.",

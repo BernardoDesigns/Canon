@@ -43,6 +43,10 @@ export async function recordSpend(usd: number, root = ROOT, day = today()): Prom
   return total;
 }
 
+/** What an answer says when the budget is spent. Written for the person asking, who can't change a setting. */
+export const DAILY_BUDGET_REASON = "Canon has used its daily budget for live answers. It resets at midnight UTC. Until then, a person needs to answer this.";
+
+/** The operator's message (logs and the eval CLI). Answers show DAILY_BUDGET_REASON instead. */
 export class BudgetExceededError extends Error {
   constructor(spent: number, budget: number) {
     super(`Daily budget reached: $${spent.toFixed(2)} of $${budget.toFixed(2)} spent today. Raise CANON_DAILY_BUDGET_USD or wait until tomorrow (UTC).`);

@@ -6,7 +6,7 @@ import { BATCH_DISCOUNT, EVAL_CONFIRM_ABOVE_USD, MAX_OUTPUT_TOKENS, PRICE_PER_MT
 import { assertBudget, costUsd, recordSpend } from "./models/cost.ts";
 import type { ModelProvider } from "./models/types.ts";
 import { ROOT } from "./paths.ts";
-import { checkGrounding, finalize, prepare, respond, clearDedupe, type Answer } from "./respond.ts";
+import { checkGrounding, finalize, prepare, respond, clearDedupe, type Answer, type RecordedAnswer } from "./respond.ts";
 import { estimateTokens } from "./retrieve.ts";
 import { normalize } from "./text.ts";
 
@@ -17,7 +17,7 @@ export interface QuestionResult {
   tags: string[];
   pass: boolean;
   failures: string[];
-  answer: Answer;
+  answer: RecordedAnswer;
 }
 
 export interface EvalRun {
@@ -137,10 +137,10 @@ export async function runEval(tenant: string, provider: ModelProvider, opts: { b
     const prepared = await Promise.all(set.questions.map((q) => prepare(tenant, q.question, q.as_of ?? set.default_as_of, root)));
     const results = await provider.completeMany(prepared.map((p) => p.request));
     for (const [i, q] of set.questions.entries()) {
-      const { context } = prepared[i]!;
+      const { context, openConflicts } = prepared[i]!;
       const r = results[i]!;
       // Batch mode has no retry: a failed grounding check escalates straight away.
-      answers.push(finalize({ tenant, question: q.question, asOf: q.as_of ?? set.default_as_of, context, draft: r.draft, problems: checkGrounding(r.draft, context), attempts: 1, usage: r.usage, batch: true, provider: provider.name }));
+      answers.push(finalize({ tenant, question: q.question, asOf: q.as_of ?? set.default_as_of, context, openConflicts, draft: r.draft, problems: checkGrounding(r.draft, context), attempts: 1, usage: r.usage, batch: true, provider: provider.name }));
     }
     await recordSpend(answers.reduce((n, a) => n + costUsd(a.usage, true), 0), root);
   } else {

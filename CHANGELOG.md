@@ -11,12 +11,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `docs/specs/s4a-answer-card.md`: the SPEC for the answer card, adapted from the plan's Appendix A to Carbon and to what the engine returns.
 - **The answer card (S4a)**, in `components/answer/`. It shows the question, a "Sources disagree" marker when two cited clauses share an open conflict, the answer in Carbon's AI layer, and every quote word for word with its clause, date, age and source path. Escalations get a card with a title for each cause and "Copy for a human". No app page uses it yet: it has one Storybook story for each of the SPEC's 17 states, two more (an escalated card on a past date, and a card with conflicting quotes next to one that isn't), and tests that check every state on the built Storybook.
+- Every answer carries `conflicts`: the open conflicts its cited clauses are part of, each with its page id, title and the pages it is between. Resolved conflicts are left out, and the prompt sent to the model is the same as before. The recorded demo answers and the fixtures are rebuilt with it, offline.
 
 ### Changed
 
+- The daily budget message is written for the person asking. It no longer names an environment variable, which stays in the operator's message.
 - `docs/PLAN.md`: S4 is split into S4a (the answer card, in Storybook) and S4b (the Ask page). The decisions log records that split, no superscripts, clause names as plain text until S1, confidence shown only below high, a visible "Sources disagree" marker, and the as-of label on any date that isn't today. Open questions for S4b and the engine PR before it are listed, and Phase 4 has a pre-1.0 review list (Safari, Firefox, VoiceOver, and the answer card inside the app shell). Two "Copy for a human" fixes from the S4a review are carried into S4b, one of them a bug: a slow "blocked" result can replace a newer "copied".
 - `.atelier/`, where Atelier keeps a build's screenshots and notes, is ignored by git.
 - The Storybook tests share one throwaway static server (`tests/storybook/fixtures.ts`), and the network test's time limit grows with the number of stories.
+- The mixed-quotes story's visible name says it is hand-made.
+- The Storybook network test also checks that no story shows a stray closing brace.
+- `docs/PLAN.md`: the open questions this settles are removed, the answer contract lists `conflicts`, and v2 has a note about keeping raw model replies locally.
+
+### Fixed
+
+- A model sometimes ends an escalation reason with a stray `}` inside the text. It is trimmed and logged each time, for new answers and in the demo rebuild. The log line leaves out the question and the reason. Answers, quotes and recorded eval runs are not changed.
 
 ## [0.3.0] - 2026-11-23
 

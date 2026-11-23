@@ -1,11 +1,12 @@
-import { assertBudget, costUsd, recordSpend, BudgetExceededError } from "./models/cost.ts";
+import { conflictsFor, type OpenConflict } from "./conflicts.ts";
+import { assertBudget, BudgetExceededError, costUsd, DAILY_BUDGET_REASON, recordSpend } from "./models/cost.ts";
 import { DEDUPE_WINDOW_MS, MAX_RETRIES, MODEL } from "./models/config.ts";
 import { getProvider } from "./models/index.ts";
 import type { AnswerDraft, ContextClause, ModelProvider, ModelRequest, Usage } from "./models/types.ts";
 import { ROOT } from "./paths.ts";
 import { retrieve } from "./retrieve.ts";
 import { assertTenant } from "./tenants.ts";
-import { normalize } from "./text.ts";
+import { normalize, trimStrayBraces } from "./text.ts";
 
 /** The structured answer contract (plan section 3.4). */
 export interface Answer {
@@ -15,6 +16,8 @@ export interface Answer {
   answer: string | null;
   /** `source` is the newest drop in force on `as_of`; `sources` lists every file the clause appears in. */
   citations: { clause_id: string; quote: string; source: string; sources: string[]; effective_from: string }[];
+  /** Open conflicts that at least one cited clause is part of. Empty on an escalation, which cites nothing. */
+  conflicts: OpenConflict[];
   confidence: "high" | "medium" | "low";
   escalate: boolean;
   escalate_reason: string | null;
@@ -25,6 +28,9 @@ export interface Answer {
   model: string;
   context_ids: string[];
 }
+
+/** An answer as saved in an eval run. Runs recorded before answers carried conflicts don't have them. */
+export type RecordedAnswer = Omit<Answer, "conflicts"> & { conflicts?: OpenConflict[] };
 
 export const SYSTEM_PROMPT = `You answer questions using only the clauses provided. Each clause is quoted verbatim from a source document.
 
@@ -97,7 +103,7 @@ const addUsage = (a: Usage, b: Usage): Usage => ({
 
 /** Turns a grounded (or failed) draft into the public answer contract. */
 export function finalize(args: {
-  tenant: string; question: string; asOf: string; context: ContextClause[]; draft: AnswerDraft | null;
+  tenant: string; question: string; asOf: string; context: ContextClause[]; openConflicts: OpenConflict[]; draft: AnswerDraft | null;
   problems: string[]; attempts: number; usage: Usage; batch: boolean; provider: string; escalateReason?: string;
 }): Answer {
   const { draft, problems, context } = args;
@@ -109,16 +115,18 @@ export function finalize(args: {
     return { clause_id: c.clause_id, quote: c.quote, source: clause.source, sources: clause.sources, effective_from: clause.effective_from };
   });
   const oldest = citations.map((c) => c.effective_from).sort()[0];
+  const modelReason = () => draft!.escalate_reason && trimStrayBraces(draft!.escalate_reason, `${args.tenant}, ${args.provider}`);
   return {
     tenant: args.tenant,
     question: args.question,
     as_of: args.asOf,
     answer: escalate ? null : draft!.answer,
     citations,
+    conflicts: conflictsFor(citations, args.openConflicts),
     confidence: escalate ? "low" : draft!.confidence,
     escalate,
     escalate_reason: escalate
-      ? (args.escalateReason ?? (grounded ? draft!.escalate_reason : "The answer could not be grounded in the source clauses, so it was handed to a person."))
+      ? (args.escalateReason ?? (grounded ? modelReason() : "The answer could not be grounded in the source clauses, so it was handed to a person."))
       : null,
     policy_age_days: oldest ? daysBetween(oldest, args.asOf) : null,
     grounding: { passed: grounded, attempts: args.attempts, problems },
@@ -130,9 +138,9 @@ export function finalize(args: {
 }
 
 export async function prepare(tenant: string, question: string, asOf: string, root = ROOT) {
-  const { context } = await retrieve(tenant, question, asOf, root);
+  const { context, openConflicts } = await retrieve(tenant, question, asOf, root);
   const request: ModelRequest = { system: SYSTEM_PROMPT, prompt: renderPrompt(question, asOf, context), context };
-  return { context, request };
+  return { context, openConflicts, request };
 }
 
 const recent = new Map<string, { at: number; answer: Promise<Answer> }>();
@@ -162,7 +170,7 @@ export async function respond(
 async function run(tenant: string, question: string, asOf: string, root: string, given?: ModelProvider): Promise<Answer> {
   const provider = given ?? (await getProvider());
   const live = provider.name !== "mock";
-  const { context, request } = await prepare(tenant, question, asOf, root);
+  const { context, openConflicts, request } = await prepare(tenant, question, asOf, root);
   let usage = ZERO;
   let draft: AnswerDraft | null = null;
   let problems: string[] = [];
@@ -173,7 +181,7 @@ async function run(tenant: string, question: string, asOf: string, root: string,
         await assertBudget(root);
       } catch (e) {
         if (e instanceof BudgetExceededError) {
-          return finalize({ tenant, question, asOf, context, draft: null, problems: [], attempts, usage, batch: false, provider: provider.name, escalateReason: e.message });
+          return finalize({ tenant, question, asOf, context, openConflicts, draft: null, problems: [], attempts, usage, batch: false, provider: provider.name, escalateReason: DAILY_BUDGET_REASON });
         }
         throw e;
       }
@@ -187,7 +195,7 @@ async function run(tenant: string, question: string, asOf: string, root: string,
     problems = checkGrounding(draft, context);
     if (!problems.length) break;
   }
-  return finalize({ tenant, question, asOf, context, draft, problems, attempts, usage, batch: false, provider: provider.name });
+  return finalize({ tenant, question, asOf, context, openConflicts, draft, problems, attempts, usage, batch: false, provider: provider.name });
 }
 
 /** Test hook: forget deduplicated answers. */

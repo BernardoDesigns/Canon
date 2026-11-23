@@ -1,4 +1,5 @@
 import MiniSearch from "minisearch";
+import { openConflicts, type OpenConflict } from "./conflicts.ts";
 import { MAX_CONTEXT_TOKENS } from "./models/config.ts";
 import type { ContextClause } from "./models/types.ts";
 import { ROOT } from "./paths.ts";
@@ -62,6 +63,8 @@ export interface Retrieved {
   topMatchShare: number;
   /** The policy whose clauses were pulled in because the search was weak, or null. */
   expandedPolicy: string | null;
+  /** Every open conflict in this tenant's wiki. Not added to the prompt. */
+  openConflicts: OpenConflict[];
 }
 
 /**
@@ -79,10 +82,8 @@ export async function retrieve(tenant: string, question: string, asOf: string, r
   if (!DATE.test(asOf)) throw new Error(`as_of must be YYYY-MM-DD, got ${asOf}`);
   const { pages } = await loadWiki(tenant, root);
   const titles = new Map(pages.map((p) => [p.id, String(p.data.title)]));
-  const conflictOf = new Map<string, string>();
-  for (const p of pages.filter((p) => p.data.type === "conflict" && p.data.resolution === "open")) {
-    for (const id of (p.data.between as string[]) ?? []) conflictOf.set(id, p.id);
-  }
+  const open = openConflicts(pages);
+  const conflictOf = new Map(open.flatMap((c) => c.between.map((id) => [id, c.id] as const)));
   const live = pages.filter((p) => p.data.type === "clause" && p.quote && inForce(p, asOf));
   const toContext = (p: Page): ContextClause => ({
     id: p.id,
@@ -136,7 +137,7 @@ export async function retrieve(tenant: string, question: string, asOf: string, r
     }
   }
   for (const hit of hits) if (!addWithConflict(byId.get(hit.id as string)!)) break;
-  return { context: picked, contextTokens: tokens, considered: live.length, topMatchShare, expandedPolicy };
+  return { context: picked, contextTokens: tokens, considered: live.length, topMatchShare, expandedPolicy, openConflicts: open };
 }
 
 /**

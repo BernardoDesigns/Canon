@@ -378,6 +378,13 @@ Settled questions, newest first. Open ones stay at the bottom.
 | 2026-11-22 | Release for Phase 0 | Ships together with the engine as 0.2.0 |
 | 2026-11-22 | Repo name and license | `BernardoDesigns/canon`, private until 1.0.0, MIT |
 
+### Follow-ups for the next locked PR
+
+Before asking for the lock to come off, a PR lists every locked-file change it needs, so it comes off once per PR. Small follow-ups that don't cost money or break a rule wait here.
+
+- `engine/respond.ts`: when `retry-after` asks for longer than the 5-second cap, skip the retry and fail that question right away, since a retry before the API is ready would fail too. Today it waits 5 seconds and retries. Nothing is billed for a refused call
+- The demo data (`engine/demo.ts`, `demo/responses.json` and the fixtures): an explicit isolation marker, replacing the company-name shortcut in S4b
+
 ### Still open
 
 - With S4b: what does sign-in look like on the first screen with real company content? Owner: Bernardo

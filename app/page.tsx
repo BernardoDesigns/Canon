@@ -1,25 +1,10 @@
-/** Placeholder until the app shell lands later in Phase 2. Styled only with Canon tokens. */
+import { redirect } from "next/navigation.js";
+import { DEFAULT_SECTION, sectionHref } from "../components/shell/sections.ts";
+import { loadTenants } from "../engine/tenants.ts";
+
+/** The root opens the first tenant in config/tenants.yaml. */
 export default function Home() {
-  return (
-    <main
-      style={{
-        padding: "var(--canon-space-page-padding)",
-        color: "var(--canon-color-text)",
-        background: "var(--canon-color-page)",
-        minHeight: "100vh",
-      }}
-    >
-      <h1
-        style={{
-          fontSize: "var(--canon-type-page-title-font-size)",
-          fontWeight: "var(--canon-type-page-title-font-weight)",
-          lineHeight: "var(--canon-type-page-title-line-height)",
-          marginBlockEnd: "var(--canon-space-stack)",
-        }}
-      >
-        Canon
-      </h1>
-      <p style={{ color: "var(--canon-color-text-muted)" }}>The API is up. The app shell arrives later in Phase 2.</p>
-    </main>
-  );
+  const first = loadTenants()[0];
+  if (!first) throw new Error("config/tenants.yaml lists no tenants");
+  redirect(sectionHref(first.id, DEFAULT_SECTION));
 }

@@ -66,6 +66,26 @@ describe("Carbon styles", () => {
     for (const name of Object.values(themes)) expect(css).toContain(`.cds--${name} {`);
     expect(css).toContain("--cds-body-02-font-size");
   });
+
+  it("define every --cds-* variable theme/canon-tokens.css points at, on :root or in both theme zones", () => {
+    // Collect custom properties declared directly in rules whose selector is
+    // :root (type, spacing) or a theme zone (color). Component-scoped ones
+    // don't count: they are invisible to the page.
+    const declared = (selector: RegExp) => {
+      const names = new Set<string>();
+      for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        if (!m[1]!.split(";").pop()!.split(",").some((sel) => selector.test(sel.trim()))) continue;
+        for (const d of m[2]!.matchAll(/(--cds-[a-z0-9-]+)\s*:/g)) names.add(d[1]!);
+      }
+      return names;
+    };
+    const atRoot = declared(/^(:root|html)$/);
+    const zones = Object.values(themes).map((t) => declared(new RegExp(`^\\.cds--${t}$`)));
+    const used = [...readFileSync(root("theme/canon-tokens.css"), "utf8").matchAll(/var\((--cds-[a-z0-9-]+)\)/g)].map((m) => m[1]!);
+    expect(used.length).toBeGreaterThan(50);
+    const missing = [...new Set(used)].filter((v) => !atRoot.has(v) && !zones.every((z) => z.has(v)));
+    expect(missing, "variables the page can't see").toEqual([]);
+  });
 });
 
 /** A tiny stand-in for <html>, enough for the theme code. */

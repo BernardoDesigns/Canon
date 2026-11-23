@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `docs/plans/phase-2.md`: the Phase 2 build plan for the app shell, with Mantine themed from the Figma kit, light and dark checked by Atelier's render harness through Mantine's color scheme attribute, Storybook 10 with a `theme` global and Mantine decorator, `lib/kb` fixtures, the Storybook network-block test, and the protected path locks. Proposed, not built.
+
+### Changed
+
+- `docs/PLAN.md` decisions log: Mantine replaces shadcn/ui as the app's design system, because the Figma design system is built on Mantine (the shadcn row is kept and marked superseded). New row on which Claude model builds Canon: Opus 5.5 by default, Fable 5.2 for named review and design jobs, with the answering model still pinned to `claude-sonnet-5-5`. The stack row and the Phase 2 checklist now match.
+
 ## [0.2.0] - 2026-11-22
 
 The engine and its guardrails: demo data and eval questions, the compile, lint and index tools, the first full compile of both demo tenants, the responder with its verbatim grounding check, cost guardrails, the eval runner and live baselines, and the API with its sign-in gate and read-only demo.

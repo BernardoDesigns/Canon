@@ -2,7 +2,7 @@ import { conflictsFor, type OpenConflict } from "./conflicts.ts";
 import { assertBudget, BudgetExceededError, costUsd, DAILY_BUDGET_REASON, recordSpend } from "./models/cost.ts";
 import { DEDUPE_WINDOW_MS, MAX_OUTPUT_TOKENS, MAX_RETRIES, MODEL, SCHEMA_TOKENS } from "./models/config.ts";
 import { getProvider } from "./models/index.ts";
-import { ModelTimeoutError, type AnswerDraft, type ContextClause, type ModelProvider, type ModelRequest, type ModelResult, type Usage } from "./models/types.ts";
+import { ModelCallError, type AnswerDraft, type ContextClause, type ModelProvider, type ModelRequest, type ModelResult, type Usage } from "./models/types.ts";
 import { ROOT } from "./paths.ts";
 import { estimateTokens, retrieve } from "./retrieve.ts";
 import { assertTenant } from "./tenants.ts";
@@ -154,7 +154,12 @@ export class FailedAttemptError extends Error {
   }
 }
 
-/** What a timed-out call is charged: the whole prompt at its dearest rate plus a full-length answer. */
+/** How long to wait before retrying a call the API refused for now, unless it asks for its own wait. */
+const RETRY_WAIT_MS = 1_000;
+/** The longest wait the API can ask for. Someone is waiting for the answer. */
+const MAX_RETRY_WAIT_MS = 5_000;
+
+/** What a timed-out or dropped call is charged: the whole prompt at its dearest rate plus a full-length answer. */
 export function worstCaseUsage(r: ModelRequest): Usage {
   return { ...ZERO, cache_creation_input_tokens: estimateTokens(r.system + r.prompt) + SCHEMA_TOKENS, output_tokens: MAX_OUTPUT_TOKENS };
 }
@@ -162,11 +167,10 @@ export function worstCaseUsage(r: ModelRequest): Usage {
 const recent = new Map<string, { at: number; answer: Promise<Answer> }>();
 
 /**
- * Answers one question for one tenant. Retrieval, at most one retry after a
- * failed grounding check, then escalation. Live calls check and record the
- * daily budget. Identical questions within 30 seconds share one call. A reply that
- * can't be read, or doesn't come in time, throws FailedAttemptError after its cost
- * is recorded.
+ * Answers one question for one tenant. Retrieval, at most one retry (after a failed
+ * grounding check or a temporary API error), then escalation. Live calls check and
+ * record the daily budget. Identical questions within 30 seconds share one call. With
+ * no readable reply to check, it throws FailedAttemptError after the cost is recorded.
  */
 export async function respond(
   tenant: string, question: string, asOf: string,
@@ -208,7 +212,7 @@ async function run(tenant: string, question: string, asOf: string, root: string,
       }
     }
     attempts++;
-    const req = attempts === 1 ? request : { ...request, prompt: renderPrompt(question, asOf, context, problems.join("\n")) };
+    const req = !problems.length ? request : { ...request, prompt: renderPrompt(question, asOf, context, problems.join("\n")) };
     const charge = async (u: Usage) => {
       usage = addUsage(usage, u);
       if (live) await recordSpend(costUsd(u), root);
@@ -217,8 +221,13 @@ async function run(tenant: string, question: string, asOf: string, root: string,
     try {
       result = await provider.complete(req);
     } catch (e) {
-      if (!(e instanceof ModelTimeoutError)) throw e;
-      await charge(worstCaseUsage(req));
+      if (!(e instanceof ModelCallError)) throw e;
+      if (e.kind === "lost") await charge(worstCaseUsage(req));
+      if (e.kind === "temporary" && attempts <= MAX_RETRIES) {
+        const wait = Math.min(e.retryAfterMs ?? RETRY_WAIT_MS, MAX_RETRY_WAIT_MS);
+        await new Promise((r) => setTimeout(r, wait));
+        continue;
+      }
       throw new FailedAttemptError(e.message, usage, attempts);
     }
     await charge(result.usage);

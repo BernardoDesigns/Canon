@@ -44,11 +44,19 @@ export interface ModelResult {
   batch: boolean;
 }
 
-/** A model call that ran out of time. It may still be billed, and reports no usage. */
-export class ModelTimeoutError extends Error {
-  constructor(ms: number) {
-    super(`The model didn't reply within ${ms / 1000} seconds.`);
-    this.name = "ModelTimeoutError";
+/**
+ * A model call that ended with no reply.
+ * - `lost`: it ran out of time or the connection dropped. It may still be billed and
+ *   reports no usage, so it is charged a worst-case estimate and never retried.
+ * - `temporary`: the API refused it for now (overloaded, rate limited, 5xx). Not billed,
+ *   so it may use the question's one retry, after the wait the API asks for, if any.
+ */
+export class ModelCallError extends Error {
+  readonly retryAfterMs: number | undefined;
+  constructor(readonly kind: "lost" | "temporary", message: string, options: ErrorOptions & { retryAfterMs?: number } = {}) {
+    super(message, options);
+    this.name = "ModelCallError";
+    this.retryAfterMs = options.retryAfterMs;
   }
 }
 
@@ -57,6 +65,7 @@ export interface ModelProvider {
   readonly name: string;
   complete(request: ModelRequest): Promise<ModelResult>;
   /** Many requests at once. The Anthropic provider uses the Batch API at half price. */
+  /** Throws a `lost` ModelCallError once the batch may have been submitted, since all of it may be billed. */
   completeMany(requests: ModelRequest[]): Promise<ModelResult[]>;
 }
 

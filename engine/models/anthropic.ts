@@ -1,11 +1,12 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { MAX_OUTPUT_TOKENS, MODEL, REQUEST_TIMEOUT_MS } from "./config.ts";
-import { ANSWER_SCHEMA, ModelTimeoutError, type AnswerDraft, type ModelProvider, type ModelRequest, type ModelResult, type Usage } from "./types.ts";
+import { ANSWER_SCHEMA, ModelCallError, type AnswerDraft, type ModelProvider, type ModelRequest, type ModelResult, type Usage } from "./types.ts";
 
 /**
  * Server-side only. The key is read from the environment here and nowhere else.
  * The SDK retries failed calls twice by default, which would break the one-retry
- * rule (plan 7.1), so its retries are off. Only the batch status check turns them on.
+ * rule (plan 7.1), so its retries are off. The rule: never retry anything that bills,
+ * retry freely what only reads.
  */
 function client(): Anthropic {
   const apiKey = process.env.ANTHROPIC_API_KEY;
@@ -48,51 +49,96 @@ export function draftOf(message: Pick<Anthropic.Messages.Message, "content" | "s
 }
 
 const POLL_MS = 10_000;
-/** Checking a batch's status isn't a model call, and a blip there would lose a paid run. */
-const POLL_RETRIES = 2;
+/** For reading a batch's status and results. Neither bills, and a blip would lose a paid run. */
+const READ_RETRIES = 2;
 const BATCH_TIMEOUT_MS = 2 * 60 * 60 * 1000;
+
+/** The wait an error reply asks for, in milliseconds. Undefined when it asks for none. */
+function retryAfterMs(headers: Headers | undefined): number | undefined {
+  const ms = headers?.get("retry-after-ms");
+  const after = headers?.get("retry-after");
+  const wait = ms ? Number(ms) : !after ? NaN : Number.isNaN(Number(after)) ? Date.parse(after) - Date.now() : Number(after) * 1000;
+  return Number.isFinite(wait) ? Math.max(0, wait) : undefined;
+}
+
+/** Sorts a failed call. Without a status from the API, there's no knowing whether it was billed. */
+function callError(e: unknown): unknown {
+  const api = e instanceof Anthropic.APIError ? e : undefined;
+  const status: number | undefined = api?.status;
+  if (status === undefined) return new ModelCallError("lost", "The connection to the model dropped before its reply arrived.", { cause: e });
+  if (status === 429 || status >= 500) return new ModelCallError("temporary", `The model is temporarily unavailable (${status}).`, { cause: e, retryAfterMs: retryAfterMs(api?.headers) });
+  return e;
+}
+
+/** One download of a finished batch's results. A download that ends early is an error, not missing answers. */
+async function download(c: Anthropic, batchId: string, count: number): Promise<ModelResult[]> {
+  const out = new Map<number, ModelResult>();
+  for await (const item of await c.messages.batches.results(batchId, {}, { maxRetries: READ_RETRIES })) {
+    const i = Number(item.custom_id.slice(1));
+    if (item.result.type === "succeeded") {
+      out.set(i, { ...draftOf(item.result.message), usage: usageOf(item.result.message.usage), batch: true });
+    } else {
+      out.set(i, {
+        draft: null,
+        unreadable: `Batch request ${item.result.type}`,
+        usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
+        batch: true,
+      });
+    }
+  }
+  return Array.from({ length: count }, (_, i) => {
+    const r = out.get(i);
+    if (!r) throw new Error(`Batch ${batchId} has no result for request ${i}`);
+    return r;
+  });
+}
+
+/** Waits for a submitted batch to end, then downloads its results. */
+async function collect(c: Anthropic, batch: Anthropic.Messages.MessageBatch, count: number): Promise<ModelResult[]> {
+  const started = Date.now();
+  let status = batch;
+  while (status.processing_status !== "ended") {
+    if (Date.now() - started > BATCH_TIMEOUT_MS) throw new Error("still running after 2 hours");
+    await new Promise((r) => setTimeout(r, POLL_MS));
+    status = await c.messages.batches.retrieve(batch.id, {}, { maxRetries: READ_RETRIES });
+  }
+  // The SDK doesn't retry a download that breaks off partway, so the whole download is retried too.
+  for (let retries = 0; ; retries++) {
+    try {
+      return await download(c, batch.id, count);
+    } catch (e) {
+      if (retries >= READ_RETRIES) throw e;
+    }
+  }
+}
 
 export const anthropicProvider: ModelProvider = {
   name: "anthropic",
   async complete(request: ModelRequest): Promise<ModelResult> {
+    const c = client();
     // The SDK's own timeout stops once the reply starts, so this one covers the whole call.
     const giveUp = new AbortController();
     const timer = setTimeout(() => giveUp.abort(), REQUEST_TIMEOUT_MS);
     try {
-      const message = await client().messages.create(params(request), { signal: giveUp.signal });
+      const message = await c.messages.create(params(request), { signal: giveUp.signal });
       return { ...draftOf(message), usage: usageOf(message.usage), batch: false };
     } catch (e) {
-      throw giveUp.signal.aborted ? new ModelTimeoutError(REQUEST_TIMEOUT_MS) : e;
+      if (giveUp.signal.aborted) throw new ModelCallError("lost", `The model didn't reply within ${REQUEST_TIMEOUT_MS / 1000} seconds.`, { cause: e });
+      throw callError(e);
     } finally {
       clearTimeout(timer);
     }
   },
   async completeMany(requests: ModelRequest[]): Promise<ModelResult[]> {
     const c = client();
-    const batch = await c.messages.batches.create({
-      requests: requests.map((r, i) => ({ custom_id: `q${i}`, params: params(r) })),
-    });
-    const started = Date.now();
-    let status = batch;
-    while (status.processing_status !== "ended") {
-      if (Date.now() - started > BATCH_TIMEOUT_MS) throw new Error(`Batch ${batch.id} still running after 2 hours`);
-      await new Promise((r) => setTimeout(r, POLL_MS));
-      status = await c.messages.batches.retrieve(batch.id, {}, { maxRetries: POLL_RETRIES });
+    const batch = await c.messages.batches
+      .create({ requests: requests.map((r, i) => ({ custom_id: `q${i}`, params: params(r) })) })
+      .catch((e: unknown) => { throw callError(e); });
+    // From here the batch may be billed, whatever goes wrong.
+    try {
+      return await collect(c, batch, requests.length);
+    } catch (e) {
+      throw new ModelCallError("lost", `Batch ${batch.id} was submitted, but its results couldn't be read: ${e instanceof Error ? e.message : "unknown error"}`, { cause: e });
     }
-    const out: ModelResult[] = new Array(requests.length);
-    for await (const item of await c.messages.batches.results(batch.id)) {
-      const i = Number(item.custom_id.slice(1));
-      if (item.result.type === "succeeded") {
-        out[i] = { ...draftOf(item.result.message), usage: usageOf(item.result.message.usage), batch: true };
-      } else {
-        out[i] = {
-          draft: null,
-          unreadable: `Batch request ${item.result.type}`,
-          usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
-          batch: true,
-        };
-      }
-    }
-    return out;
   },
 };

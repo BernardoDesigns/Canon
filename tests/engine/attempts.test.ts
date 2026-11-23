@@ -1,7 +1,8 @@
 /**
  * What one question may cost (plan 7.1): at most two model calls, counting the SDK's
- * own retries, inside a time limit, with every cost on the daily budget. The real
- * SDK runs here against a stubbed fetch. Nothing reaches the network.
+ * own retries, inside a time limit, with every cost on the daily budget. The rule:
+ * never retry anything that bills, retry freely what only reads. The real SDK runs
+ * here against a stubbed fetch. Nothing reaches the network.
  */
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +11,7 @@ import { runEval } from "../../engine/eval-run.ts";
 import { anthropicProvider } from "../../engine/models/anthropic.ts";
 import { MAX_OUTPUT_TOKENS, REQUEST_TIMEOUT_MS } from "../../engine/models/config.ts";
 import { costUsd, recordSpend, spentToday } from "../../engine/models/cost.ts";
-import { ModelTimeoutError, type AnswerDraft, type ModelProvider, type ModelRequest } from "../../engine/models/types.ts";
+import { ModelCallError, type AnswerDraft, type ModelProvider, type ModelRequest } from "../../engine/models/types.ts";
 import { clearDedupe, FailedAttemptError, prepare, respond, worstCaseUsage } from "../../engine/respond.ts";
 import { makeFixture } from "./fixture.ts";
 
@@ -34,34 +35,97 @@ const hangs: Reply = (signal) => new Promise((_, reject) => signal?.addEventList
 const stalls: Reply = (signal) =>
   new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('{"id":')); signal?.addEventListener("abort", () => c.error(aborted())); } }), { headers: { "content-type": "application/json" } });
 
+/** Starts replying, then the connection breaks. */
+const breaks: Reply = () =>
+  new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('{"id":')); setTimeout(() => c.error(new TypeError("terminated")), 1); } }), { headers: { "content-type": "application/json" } });
+const garbled: Reply = () => new Response('{"id":', { headers: { "content-type": "application/json" } });
+
 let sent: string[];
+let bodies: string[];
 /** Replies in order, then repeats the last one, recording every HTTP request the SDK makes. */
 function network(...replies: Reply[]) {
   vi.stubGlobal("fetch", vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
     sent.push(`${init?.method?.toUpperCase() ?? "GET"} ${new URL(url instanceof Request ? url.url : url).pathname}`);
+    bodies.push(String(init?.body ?? ""));
     return replies[Math.min(sent.length, replies.length) - 1]!(init?.signal);
   }));
 }
 const live = (root: string) => respond(...ASK, { root, provider: anthropicProvider });
 
-beforeEach(() => { sent = []; clearDedupe(); vi.stubEnv("ANTHROPIC_API_KEY", "test"); });
+beforeEach(() => { sent = []; bodies = []; clearDedupe(); vi.stubEnv("ANTHROPIC_API_KEY", "test"); });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
+/** Lets pending work finish under fake timers without any time passing. */
+async function idle() {
+  for (let i = 0; i < 50; i++) await new Promise((r) => setImmediate(r));
+}
+async function firstRequest() {
+  for (let i = 0; !sent.length && i < 50; i++) await idle();
+  await idle();
+  expect(sent).toHaveLength(1);
+}
+
+/** Runs a promise to its end under fake timers. */
+async function settle<T>(p: Promise<T>): Promise<T | Error> {
+  let out: T | Error | undefined;
+  let done = false;
+  const end = p.then((v) => { out = v; done = true; }, (e: Error) => { out = e; done = true; });
+  for (let i = 0; !done && i < 5_000; i++) await vi.advanceTimersByTimeAsync(5_000);
+  if (!done) throw new Error("never settled");
+  await end;
+  return out!;
+}
+
 describe("one question makes at most two model calls, counting the SDK's own retries", () => {
-  const errors: [string, Reply][] = [
-    ["408", fails(408)], ["409", fails(409)], ["429", fails(429)], ["500", fails(500)], ["529 overloaded", fails(529)],
-    ["an error that asks to be retried", fails(400, { "x-should-retry": "true" })], ["a dropped connection", drops],
-  ];
-  it.each(errors)("%s: one call, then an error", async (_, reply) => {
+  const temporary: [string, Reply][] = [["429", fails(429)], ["500", fails(500)], ["503", fails(503)], ["529 overloaded", fails(529)]];
+  const refused: [string, Reply][] = [["400 that asks to be retried", fails(400, { "x-should-retry": "true" })], ["401", fails(401)], ["408", fails(408)], ["409", fails(409)]];
+  const lost: [string, Reply][] = [["a dropped connection", drops], ["a reply that breaks off", breaks], ["a garbled reply", garbled]];
+
+  it.each(temporary)("%s: retried once, then only an error for this question, and nothing is charged", async (_, reply) => {
+    const root = makeFixture();
     network(reply);
-    await expect(live(makeFixture())).rejects.toThrow();
-    expect(sent).toEqual(["POST /v1/messages"]);
+    await expect(live(root)).rejects.toThrow(FailedAttemptError);
+    expect(sent).toEqual(["POST /v1/messages", "POST /v1/messages"]);
+    expect(bodies[1]).toBe(bodies[0]);
+    expect(await spentToday(root)).toBe(0);
   });
 
-  it.each(errors)("a failed check, then %s: two calls, never a third", async (_, reply) => {
-    network(says(UNGROUNDED), reply);
-    await expect(live(makeFixture())).rejects.toThrow();
+  it.each(temporary)("%s, then an answer: two calls and the answer", async (_, reply) => {
+    network(reply, says(answering()));
+    const a = await live(makeFixture());
+    expect([a.answer, a.grounding.attempts, sent.length]).toEqual(["14 days.", 2, 2]);
+  });
+
+  it.each(temporary)("%s, then a failed check: two calls, then a handoff, never a third", async (_, reply) => {
+    network(reply, says(UNGROUNDED));
+    expect((await live(makeFixture())).escalate).toBe(true);
     expect(sent).toHaveLength(2);
+  });
+
+  it.each(refused)("%s: one call, then an error, and nothing is charged", async (_, reply) => {
+    const root = makeFixture();
+    network(reply);
+    await expect(live(root)).rejects.toThrow();
+    expect(sent).toHaveLength(1);
+    expect(await spentToday(root)).toBe(0);
+  });
+
+  it.each(lost)("%s: one call, never retried, charged the worst case, and not cached", async (_, reply) => {
+    const root = makeFixture();
+    network(reply, says(answering()));
+    await expect(live(root)).rejects.toThrow(/connection to the model dropped/);
+    expect(sent).toHaveLength(1);
+    const { request } = await prepare(...ASK, root);
+    expect(await spentToday(root)).toBeCloseTo(costUsd(worstCaseUsage(request)), 6);
+    expect((await live(root)).answer).toBe("14 days.");
+  });
+
+  it.each([...temporary, ...refused, ...lost])("a failed check, then %s: two calls, never a third", async (_, reply) => {
+    const root = makeFixture();
+    network(says(UNGROUNDED), reply);
+    await expect(live(root)).rejects.toThrow();
+    expect(sent).toHaveLength(2);
+    expect(await spentToday(root)).toBeGreaterThanOrEqual(costUsd(USAGE));
   });
 
   it("two failed checks: two calls, then a handoff", async () => {
@@ -81,29 +145,110 @@ describe("one question makes at most two model calls, counting the SDK's own ret
     await expect(live(makeFixture())).rejects.toThrow(FailedAttemptError);
     expect(sent).toHaveLength(2);
   });
+
+  it("a missing key charges nothing", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    const root = makeFixture();
+    network(says(answering()));
+    await expect(live(root)).rejects.toThrow();
+    expect([sent.length, await spentToday(root)]).toEqual([0, 0]);
+  });
+});
+
+describe("the wait before a retry", () => {
+  const NOW = Date.parse("2026-11-22T12:00:00Z");
+  const cases: [string, Record<string, string>, number][] = [
+    ["none asked for", {}, 1_000], ["3 seconds", { "retry-after": "3" }, 3_000], ["0 seconds", { "retry-after": "0" }, 0],
+    ["a minute, capped", { "retry-after": "60" }, 5_000], ["200 milliseconds", { "retry-after-ms": "200" }, 200],
+    ["a date", { "retry-after": new Date(NOW + 2_000).toUTCString() }, 2_000], ["nonsense", { "retry-after": "soon" }, 1_000],
+  ];
+  it.each(cases)("%s", async (_, headers, wait) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"], now: NOW });
+    const plain: Reply = () => new Response(JSON.stringify({ type: "error", error: { type: "e", message: "e" } }), { status: 529, headers: { "content-type": "application/json", ...headers } });
+    network(plain, says(answering()));
+    const asked = live(makeFixture());
+    await firstRequest();
+    if (wait) {
+      await vi.advanceTimersByTimeAsync(wait - 1);
+      expect(sent).toHaveLength(1);
+    }
+    await vi.advanceTimersByTimeAsync(wait ? 1 : 0);
+    await idle();
+    expect(sent).toHaveLength(2);
+    expect((await asked).answer).toBe("14 days.");
+  });
 });
 
 describe("a batch", () => {
   const request: ModelRequest = { system: "s", prompt: "p", context: [] };
-  const batch = (processing_status: string) => () => json({ id: "b1", type: "message_batch", processing_status, results_url: "https://api.anthropic.com/v1/messages/batches/b1/results" });
+  const status = (processing_status: string): Reply => () => json({ id: "b1", type: "message_batch", processing_status, results_url: "https://api.anthropic.com/v1/messages/batches/b1/results" });
+  const line = (i: number) => `${JSON.stringify({ custom_id: `q${i}`, result: { type: "expired" } })}\n`;
+  const results = (...lines: string[]): Reply => () => new Response(lines.join(""), { headers: { "content-type": "application/binary" } });
+  const breaksOff: Reply = () =>
+    new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(line(0))); setTimeout(() => c.error(new TypeError("terminated")), 1); } }), { headers: { "content-type": "application/binary" } });
 
-  it("is never submitted twice by the SDK", async () => {
-    network(fails(529));
-    await expect(anthropicProvider.completeMany([request])).rejects.toThrow();
-    expect(sent).toEqual(["POST /v1/messages/batches"]);
+  /** One reply queue per endpoint; each repeats its last reply. */
+  function batchNetwork(q: { create?: Reply[]; status?: Reply[]; results?: Reply[] }) {
+    const queues = { create: q.create ?? [status("in_progress")], status: q.status ?? [status("ended")], results: q.results ?? [results(line(0), line(1))] };
+    const used = { create: 0, status: 0, results: 0 };
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    vi.stubGlobal("fetch", vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      const path = new URL(url instanceof Request ? url.url : url).pathname;
+      const key = init?.method?.toUpperCase() === "POST" ? "create" : path.endsWith("/results") ? "results" : "status";
+      sent.push(key);
+      return queues[key][Math.min(used[key]++, queues[key].length - 1)]!(init?.signal);
+    }));
+    return used;
+  }
+  const submit = () => settle(anthropicProvider.completeMany([request, request]));
+
+  it.each([["overloaded", fails(529)], ["a dropped connection", drops]] as [string, Reply][])("is never submitted twice (%s)", async (_, reply) => {
+    const used = batchNetwork({ create: [reply] });
+    expect(await submit()).toBeInstanceOf(Error);
+    expect(used).toEqual({ create: 1, status: 0, results: 0 });
   });
 
-  it("has its status check retried, so a blip doesn't lose a paid run", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const line = JSON.stringify({ custom_id: "q0", result: { type: "expired" } });
-    const results: Reply = () => new Response(`${line}\n`, { headers: { "content-type": "application/binary" } });
-    network(batch("in_progress"), fails(529), fails(529), batch("ended"), batch("ended"), results);
-    const done = anthropicProvider.completeMany([request]);
-    await vi.advanceTimersByTimeAsync(60_000);
-    const [r] = await done;
-    expect(r).toMatchObject({ draft: null, unreadable: "Batch request expired" });
-    expect(sent.filter((s) => s.startsWith("POST"))).toEqual(["POST /v1/messages/batches"]);
-    expect(sent.filter((s) => s === "GET /v1/messages/batches/b1").length).toBeGreaterThanOrEqual(3);
+  it.each([
+    ["its status check fails", { status: [fails(529), fails(529), status("ended")] }],
+    ["its download is refused", { results: [fails(529), fails(529), results(line(0), line(1))] }],
+    ["its download is refused five times", { results: [...Array(5).fill(fails(529)), results(line(0), line(1))] }],
+    ["the status check inside the download fails", { status: [status("ended"), drops, drops, status("ended")] }],
+    ["its download breaks off", { results: [breaksOff, results(line(0), line(1))] }],
+    ["its download ends early", { results: [results(line(0)), results(line(0), line(1))] }],
+  ] as [string, Parameters<typeof batchNetwork>[0]][])("is read again when %s, and submitted once", async (_, q) => {
+    const used = batchNetwork(q);
+    expect(await submit()).toMatchObject([{ draft: null, unreadable: "Batch request expired" }, { draft: null }]);
+    expect(used.create).toBe(1);
+  });
+
+  describe("in an eval run, when its results never come", () => {
+    const root = () => makeFixture({ "evals/acme/questions.yaml": "tenant: acme\ndefault_as_of: 2026-11-22\nquestions:\n  - {id: a, question: returns window, expect: {outcome: answer}}\n  - {id: b, question: gift cards, expect: {outcome: escalate}}\n" });
+    async function worst(dir: string) {
+      let n = 0;
+      for (const q of ["returns window", "gift cards"]) n += costUsd(worstCaseUsage((await prepare("acme", q, "2026-11-22", dir)).request), true);
+      return n;
+    }
+    it.each([
+      ["the status check keeps failing", { status: [fails(500)] }, /Batch b1 was submitted/],
+      ["it runs past two hours", { status: [status("in_progress")] }, /Batch b1 .* 2 hours/],
+      ["the download keeps breaking off", { results: [breaksOff] }, /Batch b1 /],
+      ["the results are incomplete", { results: [results(line(0))] }, /Batch b1 .* no result for request 1/],
+      ["the connection drops while submitting", { create: [drops] }, /connection/],
+    ] as [string, Parameters<typeof batchNetwork>[0], RegExp][])("%s: charges the worst case at the batch price, and stops", async (_, q, error) => {
+      const dir = root();
+      const expected = await worst(dir);
+      batchNetwork(q);
+      const out = await settle(runEval("acme", anthropicProvider, { batch: true, root: dir, write: false }));
+      expect((out as Error).message).toMatch(error);
+      expect(await spentToday(dir)).toBeCloseTo(expected, 5);
+      expect(sent.filter((x) => x === "create")).toHaveLength(1);
+    });
+    it.each([["refused", fails(400)], ["overloaded", fails(529)]] as [string, Reply][])("a submission that is %s charges nothing", async (_, reply) => {
+      const dir = root();
+      batchNetwork({ create: [reply] });
+      expect(await settle(runEval("acme", anthropicProvider, { batch: true, root: dir, write: false }))).toBeInstanceOf(Error);
+      expect(await spentToday(dir)).toBe(0);
+    });
   });
 });
 
@@ -127,7 +272,7 @@ describe("a call that takes too long", () => {
     network(reply, says(answering()));
     let outcome = "waiting";
     const first = live(root).then(() => (outcome = "answered"), (e: Error) => (outcome = e.message));
-    while (!sent.length) await vi.advanceTimersByTimeAsync(0);
+    await firstRequest();
     await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS - 1);
     expect(outcome).toBe("waiting");
     await vi.advanceTimersByTimeAsync(1);
@@ -156,7 +301,7 @@ describe("a call that takes too long", () => {
   it("counts toward the budget that stops the next call", async () => {
     const root = makeFixture();
     await recordSpend(1.999, root);
-    const p: ModelProvider = { name: "anthropic", async complete() { throw new ModelTimeoutError(REQUEST_TIMEOUT_MS); }, async completeMany() { return []; } };
+    const p: ModelProvider = { name: "anthropic", async complete() { throw new ModelCallError("lost", "Timed out."); }, async completeMany() { return []; } };
     await expect(respond(...ASK, { root, provider: p })).rejects.toThrow(FailedAttemptError);
     const next = await respond(...ASK, { root, provider: p });
     expect([next.escalate, next.grounding.attempts]).toEqual([true, 0]);
@@ -186,21 +331,29 @@ describe("evals", () => {
     "evals/acme/questions.yaml": `tenant: acme\ndefault_as_of: 2026-11-22\nquestions:\n  - {id: a, question: returns window, expect: {outcome: answer}}\n  - {id: b, question: gift cards, expect: {outcome: escalate}}\n  - {id: c, question: returns window please, expect: {outcome: answer}}\n`,
   });
   const result = (r: ModelRequest) => (r.prompt.includes("gift cards") ? { draft: null, unreadable: "Unreadable.", usage: USAGE, batch: true } : { draft: answering(), usage: USAGE, batch: true });
-  const provider = (name: string, gift: "unreadable" | "timeout" = "unreadable"): ModelProvider => ({
+  const provider = (name: string, gift: "unreadable" | "lost" | "temporary" = "unreadable"): ModelProvider => ({
     name,
     async complete(r) {
-      if (gift === "timeout" && r.prompt.includes("gift cards")) throw new ModelTimeoutError(REQUEST_TIMEOUT_MS);
+      if (gift !== "unreadable" && r.prompt.includes("gift cards")) throw new ModelCallError(gift, "No reply.", { retryAfterMs: 0 });
       return { ...result(r), batch: false };
     },
     async completeMany(rs) { return rs.map(result); },
   });
 
-  it.each([["one at a time", false, "unreadable"], ["one at a time, timed out", false, "timeout"], ["as a batch", true, "unreadable"]] as const)("%s: a reply that never came fails its own question, even one that hoped for a handoff", async (_, batch, gift) => {
+  it.each([["one at a time", false, "unreadable"], ["one at a time, lost", false, "lost"], ["one at a time, overloaded twice", false, "temporary"], ["as a batch", true, "unreadable"]] as const)("%s: a reply that never came fails its own question, even one that hoped for a handoff", async (_, batch, gift) => {
     const dir = root();
     const { run } = await runEval("acme", provider("anthropic", gift), { batch, root: dir, write: false });
     expect(run.results.map((r) => [r.id, r.pass])).toEqual([["a", true], ["b", false], ["c", true]]);
     expect(run.results[1]!.failures[0]).toMatch(/^no answer: /);
-    expect(run.results[1]!.answer.usage.cost_usd).toBeGreaterThan(0);
+    if (gift !== "temporary") expect(run.results[1]!.answer.usage.cost_usd).toBeGreaterThan(0);
     expect(await spentToday(dir)).toBeGreaterThanOrEqual(run.summary.cost_usd - 1e-6);
+  });
+
+  it("a question the daily budget stops fails, even one that hoped for a handoff", async () => {
+    const dir = root();
+    await recordSpend(1.999, dir);
+    const { run } = await runEval("acme", provider("anthropic"), { root: dir, write: false });
+    expect(run.results.map((r) => r.pass)).toEqual([true, false, false]);
+    expect(run.results[1]!.failures).toEqual(["no answer: the daily budget ran out"]);
   });
 });

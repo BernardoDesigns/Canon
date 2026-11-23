@@ -3,10 +3,10 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { loadQuestionSet, type Question } from "./evals.ts";
 import { BATCH_DISCOUNT, EVAL_CONFIRM_ABOVE_USD, MAX_OUTPUT_TOKENS, PRICE_PER_MTOK, SCHEMA_TOKENS } from "./models/config.ts";
-import { assertBudget, costUsd, recordSpend } from "./models/cost.ts";
-import type { ModelProvider } from "./models/types.ts";
+import { assertBudget, costUsd, DAILY_BUDGET_REASON, recordSpend } from "./models/cost.ts";
+import { ModelCallError, type ModelProvider } from "./models/types.ts";
 import { ROOT } from "./paths.ts";
-import { checkGrounding, FailedAttemptError, finalize, prepare, respond, clearDedupe, type Answer, type RecordedAnswer } from "./respond.ts";
+import { checkGrounding, FailedAttemptError, finalize, prepare, respond, clearDedupe, worstCaseUsage, type Answer, type RecordedAnswer } from "./respond.ts";
 import { estimateTokens } from "./retrieve.ts";
 import { normalize } from "./text.ts";
 
@@ -133,12 +133,17 @@ export async function runEval(tenant: string, provider: ModelProvider, opts: { b
   if (live) await assertBudget(root);
   clearDedupe();
   const answers: Answer[] = [];
-  // Questions whose reply couldn't be read or never came. Each fails, whatever it expected,
-  // so an unreadable reply never passes as the escalation a question was hoping for.
+  // Questions whose reply couldn't be read or never came, or that the daily budget stopped.
+  // Each fails, whatever it expected, so none passes as the escalation it was hoping for.
   const noReply = new Map<number, string>();
   if (batch) {
     const prepared = await Promise.all(set.questions.map((q) => prepare(tenant, q.question, q.as_of ?? set.default_as_of, root)));
-    const results = await provider.completeMany(prepared.map((p) => p.request));
+    const requests = prepared.map((p) => p.request);
+    const results = await provider.completeMany(requests).catch(async (e: unknown) => {
+      // The batch may be billed though no usage came back.
+      if (e instanceof ModelCallError && e.kind === "lost") await recordSpend(requests.reduce((n, r) => n + costUsd(worstCaseUsage(r), true), 0), root);
+      throw e;
+    });
     for (const [i, q] of set.questions.entries()) {
       const { context, openConflicts } = prepared[i]!;
       const r = results[i]!;
@@ -151,7 +156,9 @@ export async function runEval(tenant: string, provider: ModelProvider, opts: { b
     for (const [i, q] of set.questions.entries()) {
       const asOf = q.as_of ?? set.default_as_of;
       try {
-        answers.push(await respond(tenant, q.question, asOf, { root, provider }));
+        const answer = await respond(tenant, q.question, asOf, { root, provider });
+        if (answer.escalate_reason === DAILY_BUDGET_REASON) noReply.set(i, "the daily budget ran out");
+        answers.push(answer);
       } catch (e) {
         if (!(e instanceof FailedAttemptError)) throw e;
         noReply.set(i, e.message);

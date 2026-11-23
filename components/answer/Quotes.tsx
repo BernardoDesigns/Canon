@@ -27,7 +27,11 @@ export function Quotes({ citations, asOf, conflicting }: Props) {
               <blockquote className={styles.quoteText}>{quote}</blockquote>
               <figcaption className={styles.source}>
                 <span>{clauseName(clause_id)}</span>
-                {age.old ? <IconIndicator className={styles.status} kind="caution-minor" label={age.text} /> : <span className={styles.age}>{age.text}</span>}
+                {age.old ? (
+                  <IconIndicator className={`${styles.status} ${styles.oldAge}`} kind="caution-minor" label={age.text} />
+                ) : (
+                  <span className={styles.age}>{age.text}</span>
+                )}
                 <span className={styles.path}>{source}</span>
               </figcaption>
             </figure>

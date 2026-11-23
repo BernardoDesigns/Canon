@@ -10,7 +10,7 @@ import { storyUrl, test as base } from "./fixtures.ts";
 const STATES = [
   "answered", "answered-multiple-citations", "answered-sources-disagree", "answered-medium-confidence", "answered-old-policy", "answered-mock",
   "explainability-open", "as-of-past-date", "as-of-future-date", "escalated-no-clause", "escalated-failed-check", "escalated-daily-budget",
-  "escalated-not-in-demo", "copied", "copy-blocked", "hover", "focus",
+  "escalated-not-in-demo", "escalated-as-of-past-date", "copied", "copy-blocked", "hover", "focus",
 ] as const;
 type State = (typeof STATES)[number];
 
@@ -56,8 +56,10 @@ async function expectQuotes(card: Locator, answer: Answer) {
   }
 }
 
-async function expectEscalated(card: Locator, title: string, { modelWrote }: { modelWrote: boolean }) {
+/** Anything an escalated card must and must not show. `asOf` is the as-of label's text, or null on a "today" card. */
+async function expectEscalated(card: Locator, title: string, { modelWrote, asOf = null }: { modelWrote: boolean; asOf?: string | null }) {
   await expect(card.getByRole("heading")).toHaveText(title);
+  await expect(card.getByText(/^Answering as of/)).toHaveText(asOf === null ? [] : [asOf]);
   await expect(card.getByText("Reason", { exact: true })).toBeVisible();
   await expect(card.getByRole("button", { name: "Copy for a human" })).toBeVisible();
   await expect(card.locator("blockquote")).toHaveCount(0);
@@ -140,6 +142,32 @@ test("answered old policy: old quotes get an icon and the word, newer ones don't
   await expect(card.getByText("Effective from March 1, 2026, 266 days old")).toHaveCount(2);
 });
 
+test("answered old policy: an old age reads in the quote's own color, an ordinary one stays muted", async ({ open }) => {
+  const card = await open("answered-old-policy");
+  const color = (part: Locator) => part.evaluate((el) => getComputedStyle(el).color);
+  const quoteColor = await color(card.locator("blockquote").first());
+  for (const old of await card.locator(".cds--icon-indicator").all()) expect(await color(old)).toBe(quoteColor);
+  for (const ordinary of await card.getByText("266 days old").all()) expect(await color(ordinary)).not.toBe(quoteColor);
+});
+
+for (const state of ["answered-old-policy", "copied", "copy-blocked"] as const) {
+  test(`${state}: where the status label wraps on a phone, its icon sits with the first line`, async ({ page, open }) => {
+    await page.setViewportSize(PHONE);
+    const card = await open(state);
+    for (const status of await card.locator(".cds--icon-indicator").all()) {
+      const at = await status.evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el.lastChild!);
+        const lines = [...range.getClientRects()];
+        const icon = el.querySelector("svg")!.getBoundingClientRect();
+        return { lines: lines.length, off: Math.abs((icon.top + icon.bottom) / 2 - (lines[0]!.top + lines[0]!.bottom) / 2) };
+      });
+      expect(at.lines, "the label should wrap here, or this checks nothing").toBeGreaterThan(1);
+      expect(at.off, "pixels between the icon's middle and the first line's").toBeLessThanOrEqual(1);
+    }
+  });
+}
+
 test("answered mock: the popover says no model was called", async ({ open }) => {
   const card = await open("answered-mock");
   await aiLabel(card).click();
@@ -211,6 +239,12 @@ test("escalated no clause: the model's reason, with the AI label", async ({ open
   await expect(card.getByText(answer.escalate_reason!)).toBeVisible();
 });
 
+test("escalated as of past date: says which date, like an answered card", async ({ open }) => {
+  const card = await open("escalated-as-of-past-date");
+  await expectEscalated(card, "No clause settles this question", { modelWrote: true, asOf: "Answering as of January 10, 2026" });
+  await expect(card.getByText(/^Answering as of/)).toBeVisible();
+});
+
 test("escalated failed check: Canon's reason, with no AI label", async ({ open }) => {
   await expectEscalated(await open("escalated-failed-check"), "The answer failed its grounding check", { modelWrote: false });
 });
@@ -255,6 +289,36 @@ test("copy blocked: so does a page with no clipboard at all", async ({ page, ope
   await card.getByRole("button", { name: "Copy for a human" }).click();
   await expect(card.getByRole("status").getByText(/^Copying is blocked here/)).toBeVisible();
 });
+
+for (const [outcome, message] of [["copied", /^Copied/], ["blocked", /^Copying is blocked here/]] as const) {
+  test(`${outcome}: a second press empties the live region before saying it again`, async ({ page, open }) => {
+    await page.addInitScript((writes) => {
+      const writeText = () => (writes ? Promise.resolve() : Promise.reject(new Error("blocked")));
+      Object.defineProperty(navigator, "clipboard", { value: { writeText } });
+    }, outcome === "copied");
+    const card = await open("escalated-no-clause");
+    const status = card.getByRole("status");
+    const button = card.getByRole("button", { name: "Copy for a human" });
+
+    // What this one region holds, frame by frame, each time it differs from the
+    // frame before. A region that gets replaced would stop changing here.
+    const seen = await status.evaluateHandle((el) => {
+      const texts = [el.textContent ?? ""];
+      const look = () => {
+        if (el.textContent !== texts.at(-1)) texts.push(el.textContent ?? "");
+        requestAnimationFrame(look);
+      };
+      look();
+      return texts;
+    });
+    const frames = () => seen.evaluate((texts) => [...texts]);
+
+    await button.click();
+    await expect.poll(async () => (await frames()).length).toBe(2);
+    await button.click();
+    await expect.poll(frames).toEqual(["", expect.stringMatching(message), "", expect.stringMatching(message)]);
+  });
+}
 
 test("hover: the AI label changes under the pointer", async ({ open }) => {
   const card = await open("hover");

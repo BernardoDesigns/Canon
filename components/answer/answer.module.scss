@@ -57,13 +57,21 @@
   margin-block-end: var(--canon-space-inline);
 }
 
-// Carbon's icon and label, set for a label that wraps.
+// Carbon's icon and label, set for a label that wraps: the icon is one line
+// tall and stays on the first line.
 .status:global(.cds--icon-indicator) {
   line-height: var(--canon-type-ui-line-height);
 
   svg {
     flex-shrink: 0;
+    align-self: flex-start;
+    block-size: 1lh;
   }
+}
+
+// An old policy is the one age worth noticing, so it isn't muted.
+.oldAge:global(.cds--icon-indicator) {
+  color: var(--canon-color-text);
 }
 
 // Carbon's small AI label, with room around it for a finger.

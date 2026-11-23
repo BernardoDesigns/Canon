@@ -41,7 +41,14 @@ function Answered({ answer, openConflicts }: Omit<Props, "today">) {
   return (
     <>
       {conflicts.length > 0 && (
-        <InlineNotification className={styles.marker} kind="warning" lowContrast hideCloseButton title="Sources disagree" subtitle={disagreement} />
+        <InlineNotification
+          className={styles.marker}
+          kind="warning"
+          lowContrast
+          hideCloseButton
+          title="Sources disagree"
+          subtitle={disagreement}
+        />
       )}
       <Tile decorator={<AnswerExplanation answer={answer} />}>
         <Part label="Answer" tag={confidence && <Tag type="gray">{confidence}</Tag>} text={answer.answer} />

@@ -49,6 +49,8 @@ const handMadeMockAnswer: Answer = {
 
 const handMadeFutureAnswer: Answer = { ...freeShipping, as_of: "2027-03-01" };
 
+const handMadePastEscalation: Answer = { ...priceMatch, as_of: "2026-01-10" };
+
 const handMadeFailedCheck: Answer = {
   ...priceMatch,
   question: returnDays.question,
@@ -131,6 +133,9 @@ export const AsOfPastDate: Story = { args: { answer: recorded("halden-goods", re
 export const AsOfFutureDate: Story = { args: { answer: handMadeFutureAnswer } };
 
 export const EscalatedNoClause: Story = { args: { answer: priceMatch } };
+
+/** Not a state of its own in the SPEC: the as-of label, on an escalated card. */
+export const EscalatedAsOfPastDate: Story = { args: { answer: handMadePastEscalation } };
 
 export const EscalatedFailedCheck: Story = { args: { answer: handMadeFailedCheck } };
 

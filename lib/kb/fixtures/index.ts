@@ -1,0 +1,86 @@
+/**
+ * Fixture data and a fixture client for stories (docs/plans/phase-2.md, section 5).
+ *
+ * `fixtureClient` has exactly the shape of the real `kbClient`, but never touches
+ * the network: it answers from committed JSON built by `npm run fixtures:build`.
+ * Browser-safe: no Node imports, no engine code, no server reader.
+ *
+ * Each tenant's data comes only from its own file. Asking for one tenant never
+ * returns another tenant's content.
+ */
+import type { KbClient, Result } from "../client.ts";
+import type { Answer, ApiError, AskInput, Decision, EvalRun, EvalRunSummary, ReviewInput } from "../types.ts";
+import brightwater from "./brightwater-labs.json" with { type: "json" };
+import halden from "./halden-goods.json" with { type: "json" };
+import type { TenantFixture } from "./types.ts";
+
+export type { TenantFixture };
+export type { KbClient };
+
+/**
+ * - `ok`: answers from the fixtures.
+ * - `loading`: every call stays pending forever, for loading states.
+ * - `error`: every call fails with `error` (default: rate limited, 429).
+ * - `empty`: no decisions, no eval runs, no answers.
+ */
+export type Scenario = "ok" | "loading" | "error" | "empty";
+export const SCENARIOS: readonly Scenario[] = ["ok", "loading", "error", "empty"];
+
+const FIXTURES: Record<string, TenantFixture> = {
+  "halden-goods": halden as TenantFixture,
+  "brightwater-labs": brightwater as TenantFixture,
+};
+
+export const FIXTURE_TENANTS: readonly string[] = Object.keys(FIXTURES);
+
+/** This tenant's fixture data. Throws for an unknown tenant instead of falling back to another one. */
+export function fixtures(tenant: string): TenantFixture {
+  const f = FIXTURES[tenant];
+  if (!f) throw new Error(`No fixtures for tenant "${tenant}"`);
+  return f;
+}
+
+const DEFAULT_ERROR: { status: number } & ApiError = { status: 429, state: "rate_limited", error: "Too many requests. Try again in a minute." };
+const key = (q: string) => q.trim().toLowerCase().replace(/[\s?.!]+$/, "");
+
+export function fixtureClient(tenant: string, scenario: Scenario = "ok", error: { status: number } & ApiError = DEFAULT_ERROR): KbClient {
+  const data = fixtures(tenant);
+  function respond<T>(make: () => Result<T>): Promise<Result<T>> {
+    if (scenario === "loading") return new Promise<Result<T>>(() => {});
+    if (scenario === "error") return Promise.resolve({ ok: false, ...error });
+    return Promise.resolve(make());
+  }
+  const notFound = (what: string): Result<never> => ({ ok: false, status: 404, state: "not_found", error: `No fixture for ${what}` });
+  const empty = scenario === "empty";
+
+  return {
+    ask: (input: AskInput) =>
+      respond<Answer>(() => {
+        const hit = empty
+          ? undefined
+          : data.answers.find((e) => key(e.question) === key(input.question) && (!input.as_of || e.as_of === input.as_of));
+        return hit ? { ok: true, data: hit.answer } : notFound(`the question "${input.question}"`);
+      }),
+    review: (input: ReviewInput) =>
+      respond<Decision>(() => ({
+        ok: true,
+        data: {
+          at: "2026-11-23T12:00:00.000Z",
+          reviewer: "owner@example.com",
+          target: input.target,
+          decision: input.decision,
+          note: input.note ?? null,
+          override: input.override ?? null,
+        },
+      })),
+    decisions: () => respond<Decision[]>(() => ({ ok: true, data: empty ? [] : data.decisions })),
+    evalRuns: () => respond<EvalRunSummary[]>(() => ({ ok: true, data: empty ? [] : data.evalRuns })),
+    evalRun: (id: string) =>
+      respond<EvalRun>(() => {
+        const summary = data.evalRuns.find((r) => r.id === id);
+        if (empty || !summary) return notFound(`the eval run "${id}"`);
+        if (summary.started === data.latestRun.started) return { ok: true, data: data.latestRun };
+        return { ok: true, data: { ...summary, results: [] } };
+      }),
+  };
+}

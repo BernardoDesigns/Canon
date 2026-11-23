@@ -133,6 +133,30 @@ describe("POST /api/[tenant]/ask", () => {
   });
 });
 
+describe("POST /api/[tenant]/ask, when the model's reply can't be read", () => {
+  it("is a clear error that isn't cached, doesn't use a question, and logs no question", async () => {
+    signedInAs("retry@example.com");
+    process.env.AUTH_ALLOWLIST = `${ADA},${BO},retry@example.com`;
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const ask = () => askRoute.POST(post("/api/acme/ask", { question: "returns window", as_of: "2026-11-22" }), params({ tenant: "acme" }));
+      const unreadable = { name: "mock", complete: async () => ({ draft: null, unreadable: "Unreadable.", usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }, batch: false }), completeMany: async () => [] };
+      for (let i = 0; i < 30; i++) {
+        vi.mocked(getProvider).mockResolvedValueOnce(unreadable);
+        const res = await ask();
+        expect([res.status, await res.json()]).toEqual([502, { state: "server_error", error: "Canon couldn't answer this question." }]);
+      }
+      expect(log.mock.calls[0]).toEqual(["Ask failed (acme): FailedAttemptError: Unreadable."]);
+      expect(getProvider).toHaveBeenCalledTimes(30); // a new attempt every time
+      for (let i = 0; i < 25; i++) expect((await ask()).status).toBe(200);
+      expect((await ask()).status).toBe(429);
+    } finally {
+      log.mockRestore();
+      process.env.AUTH_ALLOWLIST = `${ADA},${BO}`;
+    }
+  });
+});
+
 describe("GET /api/[tenant]/ask, outside demo mode", () => {
   it("is empty, and never counts toward the daily question cap or reaches a model", async () => {
     signedInAs("counter@example.com");

@@ -98,6 +98,43 @@ describe("the gate, further", () => {
     expect((await ask(req("192.0.2.2"), route())).status).toBe(200);
   });
 
+  it("a failed request gives its question back, whether it returns an error or throws", async () => {
+    const { ask, handler } = setup({ email: ALLOWED });
+    const replies = [() => Response.json({}, { status: 400 }), () => Response.json({}, { status: 502 }), () => { throw new Error("boom"); }];
+    for (let i = 0; i < 40; i++) {
+      handler.mockImplementationOnce(async () => replies[i % 3]!());
+      const outcome = await ask(req(`198.51.100.${i}`), route()).then((r) => r.status, (e: Error) => e.message);
+      expect(outcome).toBe([400, 502, "boom"][i % 3]);
+    }
+    for (let i = 0; i < QUESTIONS_PER_USER_PER_DAY; i++) expect((await ask(req(`192.0.2.${i}`), route())).status).toBe(200);
+    expect((await ask(req("192.0.2.200"), route())).status).toBe(429);
+  });
+
+  it("parallel requests can't slip past the cap, and being refused doesn't use a question", async () => {
+    const { ask, handler } = setup({ email: ALLOWED });
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    handler.mockImplementation(async () => { await held; return Response.json({}, { status: 502 }); });
+    const all = Array.from({ length: QUESTIONS_PER_USER_PER_DAY + 5 }, (_, i) => ask(req(`198.51.100.${i}`), route()));
+    await vi.waitFor(() => expect(handler).toHaveBeenCalledTimes(QUESTIONS_PER_USER_PER_DAY));
+    release();
+    const statuses = (await Promise.all(all)).map((r) => r.status);
+    expect(statuses.filter((s) => s === 429)).toHaveLength(5);
+    // All 25 failed and 5 were refused, so nothing was used.
+    handler.mockImplementation(async () => Response.json({ tenant: "", user: "" }));
+    for (let i = 0; i < QUESTIONS_PER_USER_PER_DAY; i++) expect((await ask(req(`192.0.2.${i}`), route())).status).toBe(200);
+    expect((await ask(req("192.0.2.200"), route())).status).toBe(429);
+  });
+
+  it("a request that fails after midnight gives back yesterday's question, not today's", async () => {
+    const { ask, handler } = setup({ email: ALLOWED });
+    clock = Date.parse("2026-11-22T23:59:59Z");
+    handler.mockImplementationOnce(async () => { clock = Date.parse("2026-11-23T00:00:30Z"); await ask(req("192.0.2.250"), route()); return Response.json({}, { status: 502 }); });
+    await ask(req("192.0.2.251"), route());
+    for (let i = 1; i < QUESTIONS_PER_USER_PER_DAY; i++) expect((await ask(req(`192.0.2.${i}`), route())).status).toBe(200);
+    expect((await ask(req("192.0.2.200"), route())).status).toBe(429);
+  });
+
   it("read-only routes don't count toward the daily cap", async () => {
     const { read } = setup({ email: ALLOWED });
     for (let i = 0; i < QUESTIONS_PER_USER_PER_DAY + 5; i++) expect((await read(req(`198.51.100.${i}`), route())).status).toBe(200);

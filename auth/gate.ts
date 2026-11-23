@@ -78,6 +78,8 @@ const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
  *    a. On a hosted deployment                403 review_local_only (even for reviewers)
  *    b. On AUTH_REVIEWERS                     403 not_reviewer
  * 6. Daily question cap (question routes)    429 limit_reached
+ *    The question is counted before the handler runs, so parallel requests can't
+ *    slip past the cap, and given back if the request fails.
  *
  * The handler, and with it anything that can create a model provider, runs only
  * after all of these pass.
@@ -123,14 +125,25 @@ export function makeGate(deps: GateDeps) {
         if (!isAllowed(user.email, deps.reviewers())) return deny(403, "not_reviewer", "Only the knowledge base owner can record review decisions.");
       }
 
+      const run = () => handler(req, { tenant: tenant as AuthorizedTenant, user, params });
       if (opts.question) {
-        const asked = await deps.store.incr(`questions:${user.email.toLowerCase()}:${utcDay(t)}`, 26 * 3_600_000);
+        const counter = `questions:${user.email.toLowerCase()}:${utcDay(t)}`;
+        const asked = await deps.store.incr(counter, 26 * 3_600_000);
         if (asked > QUESTIONS_PER_USER_PER_DAY) {
+          await deps.store.decr(counter);
           return deny(429, "limit_reached", `You've asked ${QUESTIONS_PER_USER_PER_DAY} questions today, the daily limit. It resets at midnight UTC.`);
+        }
+        try {
+          const res = await run();
+          if (!res.ok) await deps.store.decr(counter);
+          return res;
+        } catch (e) {
+          await deps.store.decr(counter);
+          throw e;
         }
       }
 
-      return handler(req, { tenant: tenant as AuthorizedTenant, user, params });
+      return run();
     };
   };
 }

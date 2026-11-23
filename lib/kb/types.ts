@@ -43,8 +43,10 @@ export type EvalRunSummary = Omit<EvalRun, "results"> & { id: string };
 
 /** Every non-2xx response body. `state` is stable for the app to switch on. */
 export interface ApiError {
-  state: GateState | "bad_request" | "not_found";
+  state: GateState | "bad_request" | "not_found" | "server_error";
   error: string;
+  /** Seconds to wait before asking again, when the server says so (`rate_limited`). */
+  retry_after_seconds?: number;
 }
 
 /** A question the read-only demo has a recorded answer for, and what that answer shows. */

@@ -23,13 +23,20 @@ export const GET = withAuthorizedTenant(async () => Response.json([]), {
 
 /**
  * POST { question, as_of? } → the answer contract (plan 3.4). Counts toward the daily
- * question cap. In read-only demo mode, everyone gets a recorded answer instead and no
+ * question cap, unless the request fails. In read-only demo mode, everyone gets a recorded answer instead and no
  * model is ever called.
  */
 export const POST = withAuthorizedTenant(
   async (req, { tenant }) => {
     const i = await input(req);
-    return i instanceof Response ? i : Response.json(await ask(tenant, i));
+    if (i instanceof Response) return i;
+    try {
+      return Response.json(await ask(tenant, i));
+    } catch (e) {
+      // The question isn't logged, only what went wrong.
+      console.error(`Ask failed (${tenant.id}): ${e instanceof Error ? `${e.name}: ${e.message}` : "unknown error"}`);
+      return apiError(502, "server_error", "Canon couldn't answer this question.");
+    }
   },
   {
     question: true,

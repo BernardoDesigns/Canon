@@ -36,9 +36,28 @@ export interface Usage {
 }
 
 export interface ModelResult {
-  draft: AnswerDraft;
+  /** Null when the reply couldn't be read as an answer. It was still paid for. */
+  draft: AnswerDraft | null;
+  /** Why, when `draft` is null. */
+  unreadable?: string;
   usage: Usage;
   batch: boolean;
+}
+
+/**
+ * A model call that ended with no reply.
+ * - `lost`: it ran out of time or the connection dropped. It may still be billed and
+ *   reports no usage, so it is charged a worst-case estimate and never retried.
+ * - `temporary`: the API refused it for now (overloaded, rate limited, 5xx). Not billed,
+ *   so it may use the question's one retry, after the wait the API asks for, if any.
+ */
+export class ModelCallError extends Error {
+  readonly retryAfterMs: number | undefined;
+  constructor(readonly kind: "lost" | "temporary", message: string, options: ErrorOptions & { retryAfterMs?: number } = {}) {
+    super(message, options);
+    this.name = "ModelCallError";
+    this.retryAfterMs = options.retryAfterMs;
+  }
 }
 
 export interface ModelProvider {
@@ -46,6 +65,7 @@ export interface ModelProvider {
   readonly name: string;
   complete(request: ModelRequest): Promise<ModelResult>;
   /** Many requests at once. The Anthropic provider uses the Batch API at half price. */
+  /** Throws a `lost` ModelCallError once the batch may have been submitted, since all of it may be billed. */
   completeMany(requests: ModelRequest[]): Promise<ModelResult[]>;
 }
 

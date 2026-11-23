@@ -19,6 +19,8 @@ export interface Store {
   del(key: string): Promise<void>;
   /** Adds one and returns the new count. The TTL starts when the key is created. */
   incr(key: string, ttlMs: number): Promise<number>;
+  /** Takes one back, never below zero, keeping the TTL. A missing or expired key stays missing. */
+  decr(key: string): Promise<void>;
 }
 
 interface Entry<T> { value: T; expiresAt: number | null }
@@ -42,6 +44,10 @@ export function memoryStore(now: () => number = Date.now): Store {
       const next = live(e, now()) ? { value: (e.value as number) + 1, expiresAt: e.expiresAt } : { value: 1, expiresAt: now() + ttlMs };
       data.set(key, next);
       return next.value;
+    },
+    async decr(key) {
+      const e = data.get(key);
+      if (live(e, now())) data.set(key, { value: Math.max(0, (e.value as number) - 1), expiresAt: e.expiresAt });
     },
   };
 }
@@ -79,6 +85,10 @@ export function fileStore(root = ROOT, now: () => number = Date.now): Store {
       const next = e ? { value: e.value + 1, expiresAt: e.expiresAt } : { value: 1, expiresAt: now() + ttlMs };
       await write(key, next);
       return next.value;
+    },
+    async decr(key) {
+      const e = await read<number>(key);
+      if (e) await write(key, { value: Math.max(0, e.value - 1), expiresAt: e.expiresAt });
     },
   };
 }

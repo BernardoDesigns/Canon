@@ -237,6 +237,7 @@ S4 was drafted in the appendix as a template for the rest. Run `/spec` for the o
 - [ ] Hosted `Store` for the auth gate (counters, sign-in tokens) and for review decisions, since Vercel can't keep files between requests (decisions log, 2026-11-22)
 - [ ] Real email sending for magic-link sign-in (Resend). Until then a production build refuses email sign-in
 - [ ] Confirm which IP header Vercel sets and trusts for the per-IP rate limit (the gate reads the first `x-forwarded-for` entry, then `x-real-ip`), and that a client can't spoof it past the platform
+- [ ] Before any hosting, cap failed attempts per person, so one account can't drain the shared daily budget. A failed attempt gives its question back, so today only the per-IP limit and the daily budget stop repeated tries
 - [ ] Deploy to Vercel (free tier)
 - [ ] README: the metaphor table, a GIF of each surface, a quickstart, the grounding guarantee, architecture diagram (made once the product is final)
 - [ ] Case study draft for bellwetherdesigns.io
@@ -284,7 +285,8 @@ Every guardrail gets a test, so "it can't overspend" is checked the same way gro
 **Automated loops**
 - [ ] **Mock mode is the default.** With no key set, or when `NODE_ENV=test`, or inside Storybook, `ModelProvider` returns fixtures. Atelier's Builder, render harness and e2e tests can never reach the real API
 - [ ] A test that runs the Storybook build and the render plan with network calls to the Anthropic API blocked, and fails if one is attempted
-- [ ] At most one retry per question, including after a failed grounding check. The second failure escalates, it doesn't loop
+- [ ] Never retry anything that bills, retry freely what only reads. At most one retry per question, after a failed grounding check (the second failure escalates, it doesn't loop) or a temporary API error (429, overloaded, 5xx, which don't bill). The SDK's own retries are off, so one question is at most two model calls
+- [ ] A model call is given up after 60 seconds. A timed-out or dropped call, or a batch lost after it was submitted, is charged a worst-case estimate to the daily budget. An unreadable reply is an error, and its cost still reaches the budget. None of these is retried automatically or cached
 - [ ] The chat input sends only on an explicit submit. Requests are deduplicated by question + tenant + as-of date for 30 seconds, so a re-render or double click can't fire twice
 - [ ] A server-side **daily budget counter**: tokens are summed from each response's usage report, and the ask route stops calling the API at $2 a day locally (configurable), returning a clear "daily budget reached" state
 
@@ -311,7 +313,7 @@ Every guardrail gets a test, so "it can't overspend" is checked the same way gro
 
 - [x] Sign-in with Auth.js (GitHub and email magic link), checked against an allowlist in an env var. You control who's on it. Email links are logged locally until Phase 4 wires real sending
 - [x] Not signed in: the hosted demo is the replay, and the ask route returns 401 before touching the API
-- [x] Signed in and allowlisted: live chat, capped at 25 questions per person per day and the global daily budget counter from 7.1
+- [x] Signed in and allowlisted: live chat, capped at 25 questions per person per day and the global daily budget counter from 7.1. A request that fails gives its question back
 - [ ] The API key lives in Vercel's server environment only, and is only used after the session and allowlist check pass, in one helper (`withAuthorizedTenant()`) that also resolves the tenant
 - [x] Rate limit on the ask route per IP as a second layer, so a stolen session can't burn through the budget
 - [x] Tests: unauthenticated request gets 401 with zero API calls; non-allowlisted user gets 403; allowlisted user over the daily cap gets the "limit reached" state
@@ -333,6 +335,11 @@ Settled questions, newest first. Open ones stay at the bottom.
 
 | Date | Question | Decision |
 |---|---|---|
+| 2026-11-23 | Did the one-retry rule hold? | Not fully. Section 7.1 said at most one retry per question, but the Anthropic SDK also retries a failed call twice by default, with a 10-minute timeout, so one question could send up to six requests. The earlier tests counted calls to our own provider and missed it. SDK retries are now off for anything that bills (asking a question, submitting a batch) and on for what only reads (checking a batch's status, downloading its results). A test with the real SDK proves at most two requests per question |
+| 2026-11-23 | What does a call or batch that never came back cost? | A worst-case estimate (the prompt plus the 800-token output cap) goes on the daily budget, because it may still be billed and reports no usage. That covers a timeout, a dropped connection (even when simply offline, since Canon can't tell whether the request was sent) and a batch lost after it was submitted, at the batch price |
+| 2026-11-23 | What happens on a temporary API error? | 429, overloaded and 5xx use the question's one retry, after the wait the API asks for (up to 5 seconds) or one second. If that fails too, only that question fails, never the whole eval run |
+| 2026-11-23 | Can an eval question pass on a reply that never came? | No. An unreadable or lost reply, a temporary API error that outlasts its retry, or the daily budget running out fails its question, even one that expected a handoff. The 11 runs saved before this rule were checked, and none has such a reply, so their scores stand |
+| 2026-11-23 | Does a failed attempt use up a question? | No. The question is counted before the request runs, so parallel requests can't pass the cap, and given back if the request fails. A failure is never cached, so asking again makes a new attempt. A reply lost after the server answered still counts |
 | 2026-11-23 | When does the card say "Answering as of"? | Whenever the as-of date isn't today, future dates included |
 | 2026-11-23 | How does the card show the sources disagreeing? | When two or more cited clauses share an open conflict, a visible "Sources disagree" marker (with words, never color alone) and a "Conflicting" label on each of those quotes. Neither side is shown as the winner. Open conflicts come in as data, never guessed from the answer's wording |
 | 2026-11-23 | Does the answer card show confidence? | Only below high: a tag for medium and low. The word is always in the AI popover. Escalation already covers most of the rest |

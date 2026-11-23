@@ -30,22 +30,22 @@ describe("reading the model's reply", () => {
       stop_reason: "end_turn",
       content: [{ type: "text", text: '{"answer":"14 days.","citations":[{"clause_id":"x","quote":"y"}],"confidence":"high","escalate":false,"escalate_reason":null}', citations: null }],
     });
-    expect(d.answer).toBe("14 days.");
+    expect(d.draft?.answer).toBe("14 days.");
   });
 
   it("rejects an extra brace around the JSON, so one in a reason was written by the model", () => {
     const reply = { answer: null, citations: [], confidence: "low", escalate: true, escalate_reason: "Not covered." };
-    const read = (...texts: string[]) => draftOf({ stop_reason: "end_turn", content: texts.map((text) => ({ type: "text" as const, text, citations: null })) }).escalate_reason;
+    const read = (...texts: string[]) => draftOf({ stop_reason: "end_turn", content: texts.map((text) => ({ type: "text" as const, text, citations: null })) });
     const json = JSON.stringify(reply);
-    expect(read(json.slice(0, 50), json.slice(50))).toBe("Not covered.");
-    expect(read(`${json}}`)).toMatch(/couldn't be read/);
-    expect(read(json, "}")).toMatch(/couldn't be read/);
-    expect(read(JSON.stringify({ ...reply, escalate_reason: "Not covered.}" }))).toBe("Not covered.}");
+    expect(read(json.slice(0, 50), json.slice(50)).draft?.escalate_reason).toBe("Not covered.");
+    expect(read(`${json}}`)).toMatchObject({ draft: null, unreadable: expect.stringMatching(/couldn't be read/) });
+    expect(read(json, "}").draft).toBeNull();
+    expect(read(JSON.stringify({ ...reply, escalate_reason: "Not covered.}" })).draft?.escalate_reason).toBe("Not covered.}");
   });
 
-  it("turns an unreadable reply into an escalation instead of crashing", () => {
+  it("says why a reply is unreadable, and never turns it into an escalation", () => {
     const d = draftOf({ stop_reason: "max_tokens", content: [{ type: "text", text: '{"answer": "cut off', citations: null }] });
-    expect(d.escalate).toBe(true);
-    expect(d.escalate_reason).toMatch(/max_tokens/);
+    expect(d.draft).toBeNull();
+    expect(d.unreadable).toMatch(/max_tokens/);
   });
 });

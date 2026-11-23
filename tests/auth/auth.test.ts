@@ -50,6 +50,22 @@ for (const [name, make] of [
       t = 1001;
       expect(await s.incr("n", 1000)).toBe(1);
     });
+    it("gives one back, never below zero, and keeps the TTL", async () => {
+      let t = 0;
+      const s: Store = make(() => t);
+      await s.decr("n");
+      expect(await s.get("n")).toBeNull();
+      await s.incr("n", 1000);
+      await s.incr("n", 1000);
+      t = 900;
+      await s.decr("n");
+      expect(await s.get("n")).toBe(1);
+      await s.decr("n");
+      await s.decr("n");
+      expect(await s.get("n")).toBe(0);
+      t = 1001;
+      expect(await s.get("n")).toBeNull();
+    });
   });
 }
 

@@ -1,10 +1,10 @@
 import { conflictsFor, type OpenConflict } from "./conflicts.ts";
 import { assertBudget, BudgetExceededError, costUsd, DAILY_BUDGET_REASON, recordSpend } from "./models/cost.ts";
-import { DEDUPE_WINDOW_MS, MAX_RETRIES, MODEL } from "./models/config.ts";
+import { DEDUPE_WINDOW_MS, MAX_OUTPUT_TOKENS, MAX_RETRIES, MODEL, SCHEMA_TOKENS } from "./models/config.ts";
 import { getProvider } from "./models/index.ts";
-import type { AnswerDraft, ContextClause, ModelProvider, ModelRequest, Usage } from "./models/types.ts";
+import { ModelCallError, type AnswerDraft, type ContextClause, type ModelProvider, type ModelRequest, type ModelResult, type Usage } from "./models/types.ts";
 import { ROOT } from "./paths.ts";
-import { retrieve } from "./retrieve.ts";
+import { estimateTokens, retrieve } from "./retrieve.ts";
 import { assertTenant } from "./tenants.ts";
 import { normalize, trimStrayBraces } from "./text.ts";
 
@@ -143,12 +143,34 @@ export async function prepare(tenant: string, question: string, asOf: string, ro
   return { context, openConflicts, request };
 }
 
+/**
+ * A question that got no answer because a model reply couldn't be read or never came.
+ * Thrown, never returned, so it isn't cached and asking again makes a new attempt.
+ */
+export class FailedAttemptError extends Error {
+  constructor(message: string, readonly usage: Usage, readonly attempts: number) {
+    super(message);
+    this.name = "FailedAttemptError";
+  }
+}
+
+/** How long to wait before retrying a call the API refused for now, unless it asks for its own wait. */
+const RETRY_WAIT_MS = 1_000;
+/** The longest wait the API can ask for. Someone is waiting for the answer. */
+const MAX_RETRY_WAIT_MS = 5_000;
+
+/** What a timed-out or dropped call is charged: the whole prompt at its dearest rate plus a full-length answer. */
+export function worstCaseUsage(r: ModelRequest): Usage {
+  return { ...ZERO, cache_creation_input_tokens: estimateTokens(r.system + r.prompt) + SCHEMA_TOKENS, output_tokens: MAX_OUTPUT_TOKENS };
+}
+
 const recent = new Map<string, { at: number; answer: Promise<Answer> }>();
 
 /**
- * Answers one question for one tenant. Retrieval, at most one retry after a
- * failed grounding check, then escalation. Live calls check and record the
- * daily budget. Identical questions within 30 seconds share one call.
+ * Answers one question for one tenant. Retrieval, at most one retry (after a failed
+ * grounding check or a temporary API error), then escalation. Live calls check and
+ * record the daily budget. Identical questions within 30 seconds share one call. With
+ * no readable reply to check, it throws FailedAttemptError after the cost is recorded.
  */
 export async function respond(
   tenant: string, question: string, asOf: string,
@@ -163,7 +185,10 @@ export async function respond(
   if (hit) return hit.answer;
   const answer = run(tenant, question, asOf, root, opts.provider);
   recent.set(key, { at: now, answer });
-  answer.catch(() => recent.delete(key));
+  answer.catch(() => {
+    // A slow failure must not drop a newer attempt at the same question.
+    if (recent.get(key)?.answer === answer) recent.delete(key);
+  });
   return answer;
 }
 
@@ -187,10 +212,26 @@ async function run(tenant: string, question: string, asOf: string, root: string,
       }
     }
     attempts++;
-    const req = attempts === 1 ? request : { ...request, prompt: renderPrompt(question, asOf, context, problems.join("\n")) };
-    const result = await provider.complete(req);
-    usage = addUsage(usage, result.usage);
-    if (live) await recordSpend(costUsd(result.usage), root);
+    const req = !problems.length ? request : { ...request, prompt: renderPrompt(question, asOf, context, problems.join("\n")) };
+    const charge = async (u: Usage) => {
+      usage = addUsage(usage, u);
+      if (live) await recordSpend(costUsd(u), root);
+    };
+    let result: ModelResult;
+    try {
+      result = await provider.complete(req);
+    } catch (e) {
+      if (!(e instanceof ModelCallError)) throw e;
+      if (e.kind === "lost") await charge(worstCaseUsage(req));
+      if (e.kind === "temporary" && attempts <= MAX_RETRIES) {
+        const wait = Math.min(e.retryAfterMs ?? RETRY_WAIT_MS, MAX_RETRY_WAIT_MS);
+        await new Promise((r) => setTimeout(r, wait));
+        continue;
+      }
+      throw new FailedAttemptError(e.message, usage, attempts);
+    }
+    await charge(result.usage);
+    if (!result.draft) throw new FailedAttemptError(result.unreadable ?? "The model's reply couldn't be read.", usage, attempts);
     draft = result.draft;
     problems = checkGrounding(draft, context);
     if (!problems.length) break;

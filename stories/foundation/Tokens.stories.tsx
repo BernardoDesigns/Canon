@@ -9,7 +9,6 @@ import { color, spacing, type } from "../../theme/canon-theme.ts";
 const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
 const label = {
-  fontFamily: "var(--canon-type-label-font-family)",
   fontSize: "var(--canon-type-label-font-size)",
   lineHeight: "var(--canon-type-label-line-height)",
   letterSpacing: "var(--canon-type-label-letter-spacing)",
@@ -48,7 +47,8 @@ function Type() {
             </span>
             <span
               style={{
-                fontFamily: v("font-family"),
+                // Only code styles carry a family; the rest inherit Plex Sans from Carbon.
+                fontFamily: role === "sourcePath" ? v("font-family") : undefined,
                 fontSize: v("font-size"),
                 fontWeight: v("font-weight"),
                 lineHeight: v("line-height"),

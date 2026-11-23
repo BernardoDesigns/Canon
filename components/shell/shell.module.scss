@@ -1,0 +1,97 @@
+// Shell styles. Colors, spacing and type come only from Canon tokens
+// (theme/canon-tokens.css). Sizes that belong to Carbon's UI shell (header
+// height, side nav width) and breakpoints come from Carbon's own Sass, so
+// nothing here is a hand-typed layout number.
+@use '@carbon/react/scss/breakpoint' as bp;
+@use '@carbon/styles/scss/components/ui-shell/functions' as shell;
+
+.productName {
+  padding-inline-end: var(--canon-space-stack);
+}
+
+.tenant {
+  display: flex;
+  align-items: center;
+  block-size: 100%;
+  padding-inline-start: var(--canon-space-stack);
+  border-inline-start: 1px solid var(--canon-color-structural-border);
+  min-inline-size: 0;
+
+  // Inline dropdown: label and value on one line inside the 48px header.
+  :global(.cds--dropdown__wrapper--inline) {
+    gap: var(--canon-space-control-gap);
+  }
+}
+
+.tenantLabel {
+  color: var(--canon-color-text-muted);
+}
+
+// At phone width the dropdown shortens to the company name. The "Company"
+// label (Carbon's wrapper, margin and all) stays for screen readers only.
+.tenant :global(.cds--label) {
+  @include bp.breakpoint-down(md) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.content {
+  min-block-size: calc(100dvh - #{shell.mini-units(6)});
+  background: var(--canon-color-page);
+  color: var(--canon-color-text);
+  padding: var(--canon-space-page-padding);
+
+  &:focus {
+    outline: none;
+  }
+
+  // The side nav stays open from lg up, beside the content rather than over it.
+  // Carbon only offsets content for a sibling side nav; ours lives in the header.
+  @include bp.breakpoint(lg) {
+    margin-inline-start: shell.mini-units(32);
+  }
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--canon-space-stack);
+  max-inline-size: 40rem;
+  padding-block: var(--canon-space-section);
+}
+
+.pictogram {
+  inline-size: 5rem;
+  block-size: 5rem;
+  fill: var(--canon-color-icon);
+}
+
+.emptyTitle {
+  font-size: var(--canon-type-page-title-font-size);
+  font-weight: var(--canon-type-page-title-font-weight);
+  line-height: var(--canon-type-page-title-line-height);
+  letter-spacing: var(--canon-type-page-title-letter-spacing);
+  color: var(--canon-color-text);
+}
+
+.emptyText {
+  font-size: var(--canon-type-reading-font-size);
+  font-weight: var(--canon-type-reading-font-weight);
+  line-height: var(--canon-type-reading-line-height);
+  letter-spacing: var(--canon-type-reading-letter-spacing);
+  color: var(--canon-color-text);
+}
+
+.emptyNote {
+  font-size: var(--canon-type-helper-font-size);
+  line-height: var(--canon-type-helper-line-height);
+  letter-spacing: var(--canon-type-helper-letter-spacing);
+  color: var(--canon-color-text-muted);
+}

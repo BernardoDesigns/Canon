@@ -1,0 +1,80 @@
+"use client";
+/**
+ * Carbon's UI shell for one tenant (docs/plans/phase-2.md, section 4).
+ *
+ * Header: menu button (below lg), product name, the tenant dropdown, a skip
+ * link and the theme switch. Left panel: Wiki, Ask, Review, Evals. No right
+ * panel in Phase 2.
+ *
+ * Takes no data client: the app wraps it in the real KbClientProvider and
+ * Storybook in the fixture one, so the shell itself never reaches the API.
+ */
+import {
+  Content,
+  Header,
+  HeaderContainer,
+  HeaderGlobalBar,
+  HeaderMenuButton,
+  HeaderName,
+  SideNav,
+  SideNavItems,
+  SideNavLink,
+  SkipToContent,
+} from "@carbon/react";
+import { usePathname } from "next/navigation.js";
+import type { ReactNode } from "react";
+import { Link } from "./link.ts";
+import { sectionFromPath, sectionHref, SECTIONS } from "./sections.ts";
+import styles from "./shell.module.scss";
+import { TenantSwitcher, type TenantOption } from "./TenantSwitcher.tsx";
+import { ThemeSwitch } from "./ThemeSwitch.tsx";
+
+export const MAIN_ID = "main-content";
+
+export function AppShell({ tenants, tenant, children }: { tenants: TenantOption[]; tenant: string; children: ReactNode }) {
+  const pathname = usePathname();
+  const active = sectionFromPath(pathname, tenant);
+  return (
+    <HeaderContainer
+      render={({ isSideNavExpanded, onClickSideNavExpand }) => (
+        <>
+          <Header aria-label="Canon">
+            <SkipToContent href={`#${MAIN_ID}`} />
+            <HeaderMenuButton
+              aria-label={isSideNavExpanded ? "Close menu" : "Open menu"}
+              onClick={onClickSideNavExpand}
+              isActive={isSideNavExpanded}
+              aria-expanded={isSideNavExpanded}
+            />
+            <HeaderName href={sectionHref(tenant, "wiki")} prefix="" element={Link} className={styles.productName}>
+              Canon
+            </HeaderName>
+            <TenantSwitcher tenants={tenants} current={tenant} />
+            <HeaderGlobalBar>
+              <ThemeSwitch />
+            </HeaderGlobalBar>
+            <SideNav aria-label="Sections" expanded={isSideNavExpanded} onSideNavBlur={onClickSideNavExpand} href="#" isPersistent>
+              <SideNavItems>
+                {SECTIONS.map((s) => (
+                  <SideNavLink
+                    key={s.id}
+                    as={Link}
+                    href={sectionHref(tenant, s.id)}
+                    renderIcon={s.icon}
+                    isActive={active === s.id}
+                    aria-current={active === s.id ? "page" : undefined}
+                  >
+                    {s.label}
+                  </SideNavLink>
+                ))}
+              </SideNavItems>
+            </SideNav>
+          </Header>
+          <Content id={MAIN_ID} tabIndex={-1} className={styles.content}>
+            {children}
+          </Content>
+        </>
+      )}
+    />
+  );
+}

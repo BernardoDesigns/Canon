@@ -29,6 +29,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - First stories: the theme's color, type and spacing roles, and a small probe that shows each fixture scenario.
   - `npm run test:storybook`: builds Storybook, serves it from a throwaway local server, and opens every story in both themes in headless Chromium. It fails on any request to an outside host (Anthropic and font servers included), on wrong theme marks, and on any Anthropic host, key name or engine or server code in the built bundle.
   - New offline tests: fixtures stay within their tenant and behave as each scenario says, stories never set their own theme or call the API, and mobile rule 1 (nothing in `engine/`, `app/api/` or `lib/kb/` imports React, Carbon or the web app, or uses browser globals).
+- **Carbon UI shell (Phase 2, part 3)**:
+  - Every tenant's pages sit in Carbon's UI shell: a header with the product name, the **company dropdown right next to it**, a skip link and a theme switch (light, dark, or follow the system), plus a left panel with Wiki, Ask, Review and Evals. Below Carbon's large breakpoint the panel folds behind the menu button, and at phone width the dropdown shows just the company name.
+  - Four empty pages (`/<tenant>/wiki`, `ask`, `review`, `evals`), each with a Carbon pictogram, the section's name and what it will do. `/` opens the first company in `config/tenants.yaml`, `/<tenant>` opens its Wiki, and an unknown company is a 404.
+  - The company comes from the URL only, checked by the same function the API uses. Switching company navigates to the same section under the other company's address, so nothing carries across. The browser only ever receives company ids and names.
+  - The app gives pages the real data client through one provider in the tenant layout. The shell itself never creates one, so Storybook's fixture client is the only one stories can reach.
+  - `allowedDevOrigins` covers the `cc` tunnel (failures.md F19).
+  - Storybook: 8 shell stories (each section, both companies, phone menu, company dropdown open, theme menu open), all run by the network-block test in both themes.
 
 ### Changed
 
@@ -37,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Spacing tokens now work. Carbon keeps its spacing scale in Sass only, so every `--canon-space-*` variable resolved to nothing (the token story's spacing bars were empty). `app/globals.scss` now emits Carbon's own scale as `--cds-spacing-*` on the page root. A new test fails if any Carbon variable the theme points at is missing from the page.
 - Storybook's dev server (`npm run storybook`) now loads stories. It showed only a spinner, because its dev transform rewrote the fixture JSON imports to an old syntax that current Chromium rejects. `npm run fixtures:build` now writes each fixture as a TypeScript module (`lib/kb/fixtures/<tenant>.ts`), so no special import syntax is needed. A new test fails if anything Storybook loads uses import attributes again. The built Storybook was never affected.
 
 ## [0.2.0] - 2026-11-22

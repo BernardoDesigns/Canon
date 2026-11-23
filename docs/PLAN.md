@@ -198,13 +198,13 @@ Atelier's lane guard locks `api/` and `lib/shared/` and the /build loop is tuned
 
 ### Phase 2: host app shell (day 4)
 Build plan: [docs/plans/phase-2.md](plans/phase-2.md).
-- [ ] Next.js + IBM Carbon v11 (`@carbon/react`, `@carbon/styles`, icons and pictograms from npm, IBM Plex), with one theme file mapping Canon's tokens to Carbon's and a test that fails when it drifts from the Figma variables. Light is White and dark is Gray 100, switched by a `data-carbon-theme` attribute that the render harness checks via `parameters.harness.theme`
-- [ ] Storybook 10 with a `theme` global and a decorator that sets the Carbon theme, so the harness can shoot every story in both themes
-- [ ] App shell on Carbon's UI shell (header and left panel): tenant switcher as a header dropdown next to the company name, theme switch, empty pages for the four surfaces
-- [ ] Fixtures: `lib/kb` mock mode reading committed sample output, so stories never need the API, plus the Storybook network-block test from 7.1
+- [x] Next.js + IBM Carbon v11 (`@carbon/react`, `@carbon/styles`, icons and pictograms from npm, IBM Plex), with one theme file mapping Canon's tokens to Carbon's and a test that fails when it drifts from the Figma variables. Light is White and dark is Gray 100, switched by a `data-carbon-theme` attribute that the render harness checks via `parameters.harness.theme`
+- [x] Storybook 10 with a `theme` global and a decorator that sets the Carbon theme, so the harness can shoot every story in both themes
+- [x] App shell on Carbon's UI shell (header and left panel): tenant switcher as a header dropdown next to the company name, theme switch, empty pages for the four surfaces
+- [x] Fixtures: `lib/kb` mock mode reading committed sample output, so stories never need the API, plus the Storybook network-block test from 7.1
 - [ ] Atelier's `lane-guard-init.sh` for its defaults, plus `.claude/lane-rules.json` protecting `engine/`, `app/api/`, `lib/kb/`, `auth/` and `raw/`
-- [ ] `allowedDevOrigins` set for the `cc` tunnel (failures.md F19)
-- [ ] Two rules that keep a native mobile app possible, each with a test: the engine, API routes and `lib/kb` client assume no browser, and the theme file holds Carbon foundation token names only
+- [x] `allowedDevOrigins` set for the `cc` tunnel (failures.md F19)
+- [x] Two rules that keep a native mobile app possible, each with a test: the engine, API routes and `lib/kb` client assume no browser, and the theme file holds Carbon foundation token names only
 - **Exit check:** `cc` brings up the dev server + tunnel, Storybook renders the shell in both themes
 
 ### Phase 3: surfaces via Atelier /build (days 5–12)

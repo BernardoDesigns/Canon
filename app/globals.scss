@@ -12,3 +12,13 @@
 );
 @use '@carbon/react';
 @use '@carbon/react/scss/zone';
+@use '@carbon/react/scss/spacing';
+
+// Carbon keeps its spacing scale in Sass only, so --cds-spacing-* would be
+// undefined outside a few components. Emit it on :root from Carbon's own map,
+// so theme/canon-tokens.css's --canon-space-* resolve. No values typed here.
+:root {
+  @each $name, $value in spacing.$spacing {
+    --cds-#{$name}: #{$value};
+  }
+}

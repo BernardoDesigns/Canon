@@ -228,7 +228,7 @@ S4b also covers, from the owner's review of the engine PR:
 - [ ] The card shows every conflict the answer lists (decisions log, 2026-11-23).
 - [ ] "What to do next" is always a concrete action, such as "Copy for a human", never just "try again".
 - [ ] The "not on the list" message doesn't reveal which companies exist.
-- [ ] Demo questions that name another company are labelled as isolation checks, so a handoff reads as the walls working, not Canon failing. The page can tell from the company names in the header.
+- [ ] Demo questions that name another company are labelled as isolation checks, so a handoff reads as the walls working, not Canon failing. The page can tell from the company names in the header. That is a shortcut, and it works because each company has exactly one such question. Next time `demo/responses.json` is touched, replace it with an explicit marker.
 - [ ] The daily limit's reset time shows in the reader's local time, with UTC secondary. "Ask again" after too many requests stays disabled, with the time left, until the wait is over.
 
 Carried into S4b from the S4a review, both in "Copy for a human":

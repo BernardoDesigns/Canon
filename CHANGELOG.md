@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `theme/known-differences.json`: every Figma vs Carbon code difference now carries the owner's decision and a one-line reason. 23 are "code wins" (the app keeps Carbon's code values). Dark-mode helper text stays pending until the Figma web kit is changed to `#a8a8a8`. A new test fails if an entry has no decision or reason; new drift still fails as before.
 - `docs/PLAN.md` decisions log: IBM Carbon is the app's design system (the shadcn and Mantine rows are kept and marked superseded). New rows for keeping a native mobile app possible after 1.0, and for which Claude model builds Canon: Opus 5.5 by default, Fable 5.2 for named review and design jobs, with the answering model still pinned to `claude-sonnet-5-5`. Rows for the theme pair (White light, Gray 100 dark) and the tenant switcher (a header dropdown next to the company name). The stack row and the Phase 2 checklist now match.
 
 ## [0.2.0] - 2026-11-22

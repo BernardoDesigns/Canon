@@ -1,7 +1,7 @@
 ---
 title: Knowledge Base prototype, execution plan
 status: draft v1
-updated: 2026-11-22
+updated: 2026-11-23
 build_tool: Atelier (/build loop) + plain Claude Code for the engine
 ---
 
@@ -44,7 +44,7 @@ The metaphor carries through the whole product:
 | Models, v2 | Local models on the Mac Studio (M2 Ultra, 64GB) behind the same interface |
 | Surfaces | Wiki viewer (Obsidian lite), chat responder, review console, eval dashboard |
 | Hosting | Runs locally in full. Hosted demo on Vercel: read-only with pre-generated answers for the public, and live chat only behind an **auth gate** for an allowlist of people you invite |
-| Stack | Next.js (App Router) + TypeScript + shadcn/ui + Tailwind + Storybook |
+| Stack | Next.js (App Router) + TypeScript + Mantine + Tabler Icons + Storybook (Mantine replaced shadcn/ui and Tailwind on 2026-11-23, see section 9) |
 | Demo data | 2 fictional brands I write, with planted conflicts, version changes, a prompt injection and a gap |
 | Timebox | Two weeks or more. v2 local models is a phase after the core ships |
 
@@ -196,11 +196,12 @@ Atelier's lane guard locks `api/` and `lib/shared/` and the /build loop is tuned
 - **Exit check:** `npm run lint` is clean except planted issues, the canary test passes, the baseline eval run exists, and the guardrail tests in 7.1 pass
 
 ### Phase 2: host app shell (day 4)
-- [ ] Next.js + shadcn/ui + Tailwind, light and dark using the `dark` class (what Atelier's render harness checks by default)
-- [ ] Storybook 10 with a `theme` global, so the harness can shoot every story in both themes
+Build plan: [docs/plans/phase-2.md](plans/phase-2.md).
+- [ ] Next.js + Mantine + Tabler Icons, with one theme file mirroring the Figma kit's styles. Light and dark through Mantine's `data-mantine-color-scheme` attribute, which the render harness checks via `parameters.harness.theme`
+- [ ] Storybook 10 with a `theme` global and a Mantine provider decorator, so the harness can shoot every story in both themes
 - [ ] App shell: sidebar, tenant switcher, top bar, empty pages for the four surfaces
-- [ ] Fixtures: `lib/kb` mock mode reading committed sample output, so stories never need the API
-- [ ] `guardrails/lane-guard-init.sh` on the repo, adding `engine/`, `app/api/`, `lib/kb/` and `raw/` as protected paths
+- [ ] Fixtures: `lib/kb` mock mode reading committed sample output, so stories never need the API, plus the Storybook network-block test from 7.1
+- [ ] Atelier's `lane-guard-init.sh` for its defaults, plus `.claude/lane-rules.json` protecting `engine/`, `app/api/`, `lib/kb/`, `auth/` and `raw/`
 - [ ] `allowedDevOrigins` set for the `cc` tunnel (failures.md F19)
 - **Exit check:** `cc` brings up the dev server + tunnel, Storybook renders the shell in both themes
 
@@ -312,6 +313,8 @@ Settled questions, newest first. Open ones stay at the bottom.
 
 | Date | Question | Decision |
 |---|---|---|
+| 2026-11-23 | Which Claude model builds Canon in Claude Code? | Opus 5.5 by default. Switch to Fable 5.2 for four jobs: reviewing the Phase 2 plan, a bug Opus has failed to fix twice, the full review before 1.0 goes public, and designing embeddings and local models for v2. Canon's own answering model stays pinned to `claude-sonnet-5-5` in `engine/models/config.ts` |
+| 2026-11-23 | Design system for the app | **Mantine** (with Tabler Icons), replacing the 2026-11-22 shadcn decision, because the Figma design system ("Canon UI Design System") is built on Mantine. One theme file mirrors the Figma kit's styles. No Tailwind |
 | 2026-11-22 | Who can write review decisions? | Owner only: emails in `AUTH_REVIEWERS` (empty means nobody), even if others are on `AUTH_ALLOWLIST`. Any hosted deployment refuses review writes with "Review is local-only in v1". Reading decisions stays open to allowlisted users |
 | 2026-11-22 | What does the read-only demo replay? | Real answers copied from each tenant's latest live eval run (`npm run demo:build`), so the public demo costs nothing and shows what the model actually said |
 | 2026-11-22 | Email sign-in in Phase 1c? | Built and tested now. Locally the magic link is printed in the server log; a production build refuses to fall back to the log. Real sending (Resend) is wired in Phase 4 |
@@ -320,7 +323,7 @@ Settled questions, newest first. Open ones stay at the bottom.
 | 2026-11-22 | Improve retrieval now, or wait for local embeddings in v2? | Now, in a small way: when search is weak, pull in the rest of the best-matching policy, inside the existing caps. Questions that share no words with their clause wait for v2 embeddings |
 | 2026-11-22 | Does the responder use the Halden brand voice doc for tone? | No. v1 answers stay plain and neutral. Brand voice is a source in `raw/` only. Tone is a v2 idea |
 | 2026-11-22 | Does Approve in the review console write to `wiki/` or only to `review/`? | Only to `review/<tenant>/decisions.jsonl`. Compile and the app read decisions from there, one writer per layer. Writing straight into the wiki is parked for v2 |
-| 2026-11-22 | Design system for the app | shadcn/ui, as a project-specific copy Bernardo can tune tokens in without touching his design system pipeline |
+| 2026-11-22 | Design system for the app | ~~shadcn/ui, as a project-specific copy Bernardo can tune tokens in without touching his design system pipeline~~ **Superseded 2026-11-23 by Mantine** (row above) |
 | 2026-11-22 | Release for Phase 0 | Ships together with the engine as 0.2.0 |
 | 2026-11-22 | Repo name and license | `BernardoDesigns/canon`, private until 1.0.0, MIT |
 

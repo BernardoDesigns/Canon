@@ -1,4 +1,4 @@
-/** Shape of lib/kb/fixtures/<tenant>.json. Type-only. */
+/** Shape of the data in lib/kb/fixtures/<tenant>.ts. Type-only. */
 import type { Decision, DemoEntry, EvalRun, EvalRunSummary, TenantIndex } from "../types.ts";
 
 export interface TenantFixture {

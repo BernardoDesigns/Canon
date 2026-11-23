@@ -35,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `theme/known-differences.json`: every Figma vs Carbon code difference now carries the owner's decision and a one-line reason. All 24 are "code wins": the app keeps Carbon's code values, including dark-mode helper text (`#a8a8a8`, which meets the contrast bar for muted text on dark; the Figma kit has `#8d8d8d`). A new test fails if an entry has no decision or reason; new drift still fails as before.
 - `docs/PLAN.md` decisions log: IBM Carbon is the app's design system (the shadcn and Mantine rows are kept and marked superseded). New rows for keeping a native mobile app possible after 1.0, and for which Claude model builds Canon: Opus 5.5 by default, Fable 5.2 for named review and design jobs, with the answering model still pinned to `claude-sonnet-5-5`. Rows for the theme pair (White light, Gray 100 dark) and the tenant switcher (a header dropdown next to the company name). The stack row and the Phase 2 checklist now match.
 
+### Fixed
+
+- Storybook's dev server (`npm run storybook`) now loads stories. It showed only a spinner, because its dev transform rewrote the fixture JSON imports to an old syntax that current Chromium rejects. `npm run fixtures:build` now writes each fixture as a TypeScript module (`lib/kb/fixtures/<tenant>.ts`), so no special import syntax is needed. A new test fails if anything Storybook loads uses import attributes again. The built Storybook was never affected.
+
 ## [0.2.0] - 2026-11-22
 
 The engine and its guardrails: demo data and eval questions, the compile, lint and index tools, the first full compile of both demo tenants, the responder with its verbatim grounding check, cost guardrails, the eval runner and live baselines, and the API with its sign-in gate and read-only demo.

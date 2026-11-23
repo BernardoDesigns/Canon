@@ -6,7 +6,7 @@ import { loadTenants } from "../../engine/tenants.ts";
 
 // Same canaries as tests/engine/repo.test.ts.
 const CANARIES: Record<string, string> = { "halden-goods": "HG-PTO-7Q2", "brightwater-labs": "BWL-PTO-4K9" };
-const raw = (t: string) => readFileSync(new URL(`../../lib/kb/fixtures/${t}.json`, import.meta.url), "utf8");
+const raw = (t: string) => readFileSync(new URL(`../../lib/kb/fixtures/${t}.ts`, import.meta.url), "utf8");
 const pending = Symbol("pending");
 const settle = <T>(p: Promise<T>) => Promise.race([p, new Promise<typeof pending>((r) => setTimeout(() => r(pending), 50))]);
 

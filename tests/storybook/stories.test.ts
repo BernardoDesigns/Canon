@@ -44,6 +44,15 @@ describe("Storybook setup", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("nothing Storybook loads uses import attributes (its dev transform rewrites them to `assert`, which Chromium rejects)", () => {
+    const loaded = (dir: string): string[] =>
+      readdirSync(root(dir), { withFileTypes: true }).flatMap((d) =>
+        d.isDirectory() ? loaded(path.join(dir, d.name)) : /\.(ts|tsx)$/.test(d.name) ? [path.join(dir, d.name)] : [],
+      );
+    const files = ["stories", ".storybook", "components", "theme", "lib/kb/fixtures"].flatMap(loaded).filter((f) => !f.endsWith("build.ts"));
+    expect(files.filter((f) => /\bfrom\s+["'][^"']+["']\s+(with|assert)\s*\{/.test(read(f)))).toEqual([]);
+  });
+
   it("stories never reach the real client, the API or server code", () => {
     const offenders = storyFiles().filter((f) => {
       const s = read(f);

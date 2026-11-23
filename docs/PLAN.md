@@ -212,7 +212,7 @@ One SPEC per ticket, each sized to stay under the roughly 400-line hand-back. Su
 
 | # | Ticket | States to cover |
 |---|---|---|
-| S1 | Wiki page view. Also turns the clause names on the answer card into links to their pages | default, superseded version, needs-review, with conflict, loading, error |
+| S1 | Wiki page view. Also turns the clause names on the answer card into links to their pages, and shows each clause's title from the wiki instead of a name worked out from its id | default, superseded version, needs-review, with conflict, loading, error |
 | S2 | Wiki navigator + search | default, searching, no results, empty tenant, loading |
 | S3 | Graph view | default, node focused, filtered by type, empty, loading |
 | S4a | Answer card, in Storybook only. SPEC: [docs/specs/s4a-answer-card.md](specs/s4a-answer-card.md) | Listed in the SPEC |
@@ -234,6 +234,11 @@ S4 was drafted in the appendix as a template for the rest. Run `/spec` for the o
 - [ ] Deploy to Vercel (free tier)
 - [ ] README: the metaphor table, a GIF of each surface, a quickstart, the grounding guarantee, architecture diagram (made once the product is final)
 - [ ] Case study draft for bellwetherdesigns.io
+- **Pre-1.0 review list** (checked by hand before the repo goes public):
+  - [ ] Safari
+  - [ ] Firefox
+  - [ ] VoiceOver
+  - [ ] The answer card inside the app shell
 
 ### Phase 5: v2 local models (after launch)
 - [ ] `openai-compatible` provider, tested against Ollama and an MLX server on the Mac Studio
@@ -348,6 +353,7 @@ Settled questions, newest first. Open ones stay at the bottom.
 ### Still open
 
 - Before S4b: how does the app learn which conflicts are open? The responder knows, but its answer doesn't say and the index drops the fields. Likely a small engine change in its own PR, with no model call. Owner: Bernardo
+- In that same engine PR: the daily budget message names an environment variable, which a support lead would read and copy, and two recorded escalation reasons (gift cards and rug swap) end in a stray `}` the model wrote. Owner: Bernardo
 - With S4b: what does sign-in look like on the first screen with real company content? Owner: Bernardo
 
 ---

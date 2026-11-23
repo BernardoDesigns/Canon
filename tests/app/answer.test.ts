@@ -1,0 +1,196 @@
+/**
+ * The answer card's plain logic and its import boundaries
+ * (docs/specs/s4a-answer-card.md). The rendered card is checked by
+ * tests/storybook/answer-card.spec.ts.
+ */
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  asOfLabel,
+  clauseName,
+  ESCALATION_TITLES,
+  escalationCause,
+  escalationReason,
+  groundingText,
+  handoffText,
+  longDate,
+  modelWroteReason,
+  policyAge,
+  sharedConflicts,
+} from "../../components/answer/answer.ts";
+import { finalize } from "../../engine/respond.ts";
+import { mockDraft } from "../../engine/models/mock.ts";
+import type { AnswerDraft } from "../../engine/models/types.ts";
+import { FIXTURE_TENANTS, fixtures } from "../../lib/kb/fixtures/index.ts";
+import type { Answer } from "../../lib/kb/types.ts";
+import * as stories from "../../stories/answer/AnswerCard.stories.tsx";
+
+const ROOT = path.resolve(import.meta.dirname, "../..");
+
+describe("dates", () => {
+  it("are written out, in UTC whatever the machine's time zone", () => {
+    expect(longDate("2026-01-10")).toBe("January 10, 2026");
+    expect(longDate("2026-12-31")).toBe("December 31, 2026");
+  });
+
+  it("the as-of label shows for any day but today, past or future", () => {
+    expect(asOfLabel("2026-01-10", "2026-11-22")).toBe("Answering as of January 10, 2026");
+    expect(asOfLabel("2027-03-01", "2026-11-22")).toBe("Answering as of March 1, 2027");
+    expect(asOfLabel("2026-11-22", "2026-11-22")).toBeNull();
+  });
+});
+
+describe("clause names", () => {
+  it("come from the clause id", () => {
+    expect(clauseName("halden-goods/clauses/returns-window@v2")).toBe("Returns window, version 2");
+    expect(clauseName("brightwater-labs/clauses/equipment@v1")).toBe("Equipment, version 1");
+    expect(clauseName("halden-goods/clauses/returns-window")).toBe("Returns window");
+  });
+
+  it("name every clause in the fixtures, with the version the index records", () => {
+    for (const tenant of FIXTURE_TENANTS)
+      for (const p of fixtures(tenant).index.pages.filter((x) => x.type === "clause")) expect(clauseName(p.id), p.id).toMatch(new RegExp(`^[A-Z].+, version ${p.version}$`));
+  });
+});
+
+describe("policy age", () => {
+  it("has its own wording for many days, one day and zero days", () => {
+    expect(policyAge("2026-04-10", "2026-11-22")).toEqual({ text: "Effective from April 10, 2026, 226 days old", old: false });
+    expect(policyAge("2026-11-21", "2026-11-22")).toEqual({ text: "Effective from November 21, 2026, 1 day old", old: false });
+    expect(policyAge("2026-11-22", "2026-11-22")).toEqual({ text: "First effective on November 22, 2026, the day this answer is for", old: false });
+  });
+
+  it("is old over 365 days, not at 365", () => {
+    expect(policyAge("2025-11-22", "2026-11-22")).toMatchObject({ text: expect.stringContaining("365 days old"), old: false });
+    expect(policyAge("2025-11-21", "2026-11-22")).toEqual({ text: "Old policy: effective from November 21, 2025, 366 days old", old: true });
+  });
+
+  it("agrees with the engine's own age on every recorded answer", () => {
+    for (const { answer } of FIXTURE_TENANTS.flatMap((t) => fixtures(t).answers)) {
+      if (answer.policy_age_days === null) continue;
+      const oldest = answer.citations.map((c) => c.effective_from).sort()[0]!;
+      expect(policyAge(oldest, answer.as_of).text).toContain(`${answer.policy_age_days} days old`);
+    }
+  });
+});
+
+describe("grounding text", () => {
+  it("has its own wording for many, one and no attempts", () => {
+    expect(groundingText({ passed: true, attempts: 1 })).toBe("Passed, 1 attempt");
+    expect(groundingText({ passed: true, attempts: 2 })).toBe("Passed, 2 attempts");
+    expect(groundingText({ passed: false, attempts: 2 })).toBe("Failed, 2 attempts");
+    expect(groundingText({ passed: true, attempts: 0 })).toBe("Not checked");
+  });
+});
+
+describe("shared conflicts", () => {
+  const cite = (...ids: string[]): Answer["citations"] => ids.map((clause_id) => ({ clause_id, quote: "q", source: "s", sources: ["s"], effective_from: "2026-01-01" }));
+  const open = { id: "t/conflicts/x", title: "X", between: ["t/clauses/a@v1", "t/clauses/b@v1"] };
+
+  it("needs two or more different cited clauses from one conflict", () => {
+    expect(sharedConflicts(cite("t/clauses/a@v1", "t/clauses/b@v1"), [open])).toEqual([open]);
+    expect(sharedConflicts(cite("t/clauses/c@v1", "t/clauses/b@v1", "t/clauses/a@v1"), [open])).toEqual([open]);
+  });
+
+  it("is empty with one side cited, two quotes from one clause, or no open conflicts", () => {
+    expect(sharedConflicts(cite("t/clauses/a@v1", "t/clauses/c@v1"), [open])).toEqual([]);
+    expect(sharedConflicts(cite("t/clauses/a@v1", "t/clauses/a@v1"), [open])).toEqual([]);
+    expect(sharedConflicts(cite("t/clauses/a@v1", "t/clauses/b@v1"), [])).toEqual([]);
+  });
+
+  it("never adds up sides from two different conflicts, or counts a side listed twice", () => {
+    const one = { ...open, between: ["t/clauses/a@v1", "t/clauses/c@v1"] };
+    const two = { ...open, between: ["t/clauses/b@v1", "t/clauses/d@v1"] };
+    const twice = { ...open, between: ["t/clauses/a@v1", "t/clauses/a@v1"] };
+    expect(sharedConflicts(cite("t/clauses/a@v1", "t/clauses/b@v1"), [one, two, twice])).toEqual([]);
+  });
+
+  it("ignores the answer's wording and confidence", () => {
+    const refund = fixtures("halden-goods").answers.find((e) => e.question.startsWith("How long does it take to get my refund"))!.answer;
+    expect(refund.answer).toContain("The sources disagree");
+    expect(sharedConflicts(refund.citations, [])).toEqual([]);
+  });
+});
+
+describe("escalation", () => {
+  const usage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
+  const base = { tenant: "t", question: "Why?", asOf: "2026-11-22", context: [], usage, batch: false };
+  const modelEscalates: AnswerDraft = { answer: null, citations: [], confidence: "low", escalate: true, escalate_reason: "No clause covers it." };
+  // Built by the engine's own finalize(), so a change there shows up here.
+  const noClause = finalize({ ...base, draft: modelEscalates, problems: [], attempts: 1, provider: "anthropic" });
+  const failedCheck = finalize({ ...base, draft: { ...modelEscalates, escalate: false, answer: "Yes." }, problems: ["Not verbatim."], attempts: 2, provider: "anthropic" });
+  const budget = finalize({ ...base, draft: null, problems: [], attempts: 0, provider: "anthropic", escalateReason: "Daily budget reached." });
+  const budgetOnRetry = finalize({ ...base, draft: null, problems: [], attempts: 1, provider: "anthropic", escalateReason: "Daily budget reached." });
+  const mock = finalize({ ...base, draft: mockDraft({ system: "", prompt: "", context: [] }), problems: [], attempts: 1, provider: "mock" });
+  const notInDemo = { ...noClause, provider: "replay", grounding: { passed: true, attempts: 0, problems: [] } };
+
+  it("reads the cause from how the engine leaves each case", () => {
+    expect(escalationCause(noClause)).toBe("noClause");
+    expect(escalationCause(failedCheck)).toBe("failedCheck");
+    expect(escalationCause(budget)).toBe("dailyBudget");
+    expect(escalationCause(budgetOnRetry)).toBe("dailyBudget");
+    expect(escalationCause(mock)).toBe("noClause");
+    expect(escalationCause(notInDemo)).toBe("notInDemo");
+  });
+
+  it("lib/kb/demo.ts still marks a miss with the replay provider", () => {
+    expect(readFileSync(path.join(ROOT, "lib/kb/demo.ts"), "utf8")).toMatch(/replay: \{ replayed: false[\s\S]*\}/);
+    expect(readFileSync(path.join(ROOT, "lib/kb/demo.ts"), "utf8")).toContain('provider: "replay"');
+  });
+
+  it("every cause has its own title", () => {
+    expect(new Set(Object.values(ESCALATION_TITLES)).size).toBe(4);
+  });
+
+  it("only a model's own reason counts as model-written", () => {
+    expect(modelWroteReason(noClause)).toBe(true);
+    for (const a of [failedCheck, budget, budgetOnRetry, mock, notInDemo, { ...noClause, escalate_reason: null }]) expect(modelWroteReason(a)).toBe(false);
+  });
+
+  it("every recorded escalation is a model's 'no clause'", () => {
+    const recorded = FIXTURE_TENANTS.flatMap((t) => fixtures(t).answers).map((e) => e.answer).filter((a) => a.escalate);
+    expect(recorded.length).toBeGreaterThan(0);
+    for (const a of recorded) expect([escalationCause(a), modelWroteReason(a)]).toEqual(["noClause", true]);
+  });
+
+  it("hands off the question, the as-of date and the reason", () => {
+    expect(handoffText(noClause)).toBe("Question: Why?\nAs of: November 22, 2026\nReason: No clause covers it.");
+    expect(escalationReason({ escalate_reason: null })).toMatch(/^No reason was given/);
+    expect(escalationReason({ escalate_reason: "" })).toMatch(/^No reason was given/);
+  });
+});
+
+describe("answer card stories", () => {
+  const answers = Object.entries(stories).flatMap(([name, story]) => ("args" in story && "answer" in story.args! ? [[name, story.args.answer as Answer] as const] : []));
+
+  it.each(answers)("%s cites and lists only clauses in force on its as-of date", (_, answer) => {
+    const clauses = new Map(fixtures(answer.tenant).index.pages.map((p) => [p.id, p]));
+    const notInForce = [...answer.citations.map((c) => c.clause_id), ...answer.context_ids].filter((id) => {
+      const { effective_from, effective_to } = clauses.get(id) ?? {};
+      return !effective_from || effective_from > answer.as_of || (effective_to && effective_to < answer.as_of);
+    });
+    expect(notInForce).toEqual([]);
+  });
+
+  it("finds every story's answer", () => {
+    expect(answers.map(([name]) => name)).toEqual(Object.keys(stories).filter((name) => name !== "default"));
+  });
+});
+
+describe("answer card boundaries", () => {
+  const dir = path.join(ROOT, "components/answer");
+  const files = readdirSync(dir).map((f) => ({ f, src: readFileSync(path.join(dir, f), "utf8") }));
+
+  it("runs nothing from the engine, auth or lib/kb, and fetches nothing", () => {
+    const hits = files.filter(({ src }) => /\bfetch\s*\(|\bkbClient\b|useKbClient/.test(src) || /import\s+(?!type\b)[^;]*from\s+"[^"]*(engine|auth|lib\/kb)\//.test(src));
+    expect(hits.map((h) => h.f)).toEqual([]);
+  });
+
+  it("styles hold no raw colors or sizes, and nothing is styled inline", () => {
+    for (const { f, src } of files) {
+      if (f.endsWith(".scss")) expect(src.replace(/\/\/.*$/gm, ""), f).not.toMatch(/#[0-9a-f]{3,8}\b|\brgba?\(|\d(px|rem|em)\b/i);
+      else expect(src, f).not.toMatch(/style=\{/);
+    }
+  });
+});

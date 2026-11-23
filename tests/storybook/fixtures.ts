@@ -1,0 +1,46 @@
+/**
+ * The Playwright fixture the Storybook specs share: a throwaway static server
+ * for storybook-static/, on a random local port, started and stopped per
+ * worker. Run through `npm run test:storybook`, which builds it first.
+ */
+import { test as base } from "@playwright/test";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import path from "node:path";
+
+export const STATIC = path.resolve("storybook-static");
+export const THEMES = { light: "white", dark: "g100" } as const;
+
+const TYPES: Record<string, string> = {
+  ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json",
+  ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".woff": "font/woff", ".ico": "image/x-icon",
+};
+
+/** `origin` is the server's address. */
+export const test = base.extend<object, { origin: string }>({
+  origin: [
+    async ({}, use) => {
+      if (!existsSync(path.join(STATIC, "index.json"))) throw new Error("storybook-static/ is missing. Run `npm run test:storybook`, which builds it first.");
+      const server = createServer((req, res) => {
+        const url = new URL(req.url ?? "/", "http://local");
+        const file = path.join(STATIC, decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname));
+        if (!file.startsWith(STATIC) || !existsSync(file) || !statSync(file).isFile()) {
+          res.writeHead(404).end();
+          return;
+        }
+        res.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream" });
+        res.end(readFileSync(file));
+      });
+      await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+      await use(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    },
+    { scope: "worker" },
+  ],
+});
+
+/** One story on its own, in one theme. */
+export function storyUrl(origin: string, id: string, mode: keyof typeof THEMES): string {
+  return `${origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story&globals=theme:${mode}`;
+}

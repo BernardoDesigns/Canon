@@ -128,7 +128,7 @@ test("answered another source disagrees: the softer marker, and the one cited si
   await expect(quotes(card).getByText("Conflicting", { exact: true })).toBeVisible();
 });
 
-test("answered several conflicts: both markers, each with its own conflict, and every quote in either says Conflicting", async ({ open }) => {
+test("answered several conflicts: both markers with their own conflicts, and every quote says Conflicting", async ({ open }) => {
   const card = await open("answered-several-conflicts");
   const markers = card.locator(".cds--inline-notification");
   await expect(markers).toHaveCount(2);
@@ -352,13 +352,19 @@ for (const [slowPress, newest, message] of [
     await page.addInitScript(() => {
       const w = window as unknown as { __writes: Record<"copied" | "blocked", () => void>[] };
       w.__writes = [];
-      const writeText = () => new Promise<void>((copied, blocked) => w.__writes.push({ copied, blocked: () => blocked(new Error("blocked")) }));
+      const writeText = () =>
+        new Promise<void>((copied, blocked) => {
+          w.__writes.push({ copied, blocked: () => blocked(new Error("blocked")) });
+        });
       Object.defineProperty(navigator, "clipboard", { value: { writeText } });
     });
     const card = await open("escalated-no-clause");
     const button = card.getByRole("button", { name: "Copy for a human" });
     const settle = (press: number, as: "copied" | "blocked") =>
-      page.evaluate(([i, how]) => (window as unknown as { __writes: Record<string, () => void>[] }).__writes[i]![how]!(), [press, as] as const);
+      page.evaluate(
+        ([i, how]) => (window as unknown as { __writes: Record<string, () => void>[] }).__writes[i]![how]!(),
+        [press, as] as const,
+      );
     await button.click();
     await button.click();
     expect(await page.evaluate(() => (window as unknown as { __writes: unknown[] }).__writes.length)).toBe(2);

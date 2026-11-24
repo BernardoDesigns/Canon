@@ -96,7 +96,8 @@ describe("conflict markers", () => {
 
   it("say the sources disagree when two or more different clauses of one conflict are cited", () => {
     expect(conflictMarkers({ citations: cite("t/clauses/a@v1", "t/clauses/b@v1"), conflicts: [open] })).toEqual(both(open));
-    expect(conflictMarkers({ citations: cite("t/clauses/c@v1", "t/clauses/b@v1", "t/clauses/a@v1"), conflicts: [open] })).toEqual(both(open));
+    const three = cite("t/clauses/c@v1", "t/clauses/b@v1", "t/clauses/a@v1");
+    expect(conflictMarkers({ citations: three, conflicts: [open] })).toEqual(both(open));
   });
 
   it("say another source disagrees when one side is cited, once or twice", () => {
@@ -112,7 +113,8 @@ describe("conflict markers", () => {
     const one = { ...open, between: ["t/clauses/a@v1", "t/clauses/c@v1"] };
     const two = { ...open, between: ["t/clauses/b@v1", "t/clauses/d@v1"] };
     const twice = { ...open, between: ["t/clauses/a@v1", "t/clauses/a@v1"] };
-    expect(conflictMarkers({ citations: cite("t/clauses/a@v1", "t/clauses/b@v1"), conflicts: [one, two, twice] })).toEqual(oneSide(one, two, twice));
+    const citations = cite("t/clauses/a@v1", "t/clauses/b@v1");
+    expect(conflictMarkers({ citations, conflicts: [one, two, twice] })).toEqual(oneSide(one, two, twice));
   });
 
   it("keep both kinds when an answer lists both", () => {

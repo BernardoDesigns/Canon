@@ -21,8 +21,8 @@ const TYPES: Record<string, string> = {
 export const test = base.extend<{ openStory: (id: string) => Promise<void> }, { origin: string }>({
   openStory: async ({ page, origin }, use) => {
     await page.addInitScript(() => {
-      type Finished = { status: string };
-      const w = window as unknown as { __status?: string; __STORYBOOK_ADDONS_CHANNEL__?: { on: (e: string, f: (p: Finished) => void) => void } };
+      type Channel = { on: (event: string, listener: (finished: { status: string }) => void) => void };
+      const w = window as unknown as { __status?: string; __STORYBOOK_ADDONS_CHANNEL__?: Channel };
       const timer = setInterval(() => {
         if (!w.__STORYBOOK_ADDONS_CHANNEL__) return;
         clearInterval(timer);

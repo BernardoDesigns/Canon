@@ -1,6 +1,11 @@
 // Demo list styles. Colors, spacing and type come only from Canon tokens
 // (theme/canon-tokens.css). The list and its rows are Carbon's own.
 
+// In line with the list's own text, so nothing jumps sideways when it arrives.
+.loading, .empty {
+  padding-inline: var(--canon-space-stack);
+}
+
 .empty {
   color: var(--canon-color-text);
   font-size: var(--canon-type-reading-font-size);

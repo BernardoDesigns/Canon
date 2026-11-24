@@ -39,10 +39,10 @@ export async function loadDemoQuestions(kb: KbClient): Promise<DemoQuestions | n
   }
   const first = pickFirst(passed);
   const rest = passed.filter((question) => !first.includes(question));
-  const asked = (questions: Checked[]) => questions.map((question) => question.asked);
+  const questionsOf = (checked: Checked[]) => checked.map(({ asked }) => asked);
   // With six or fewer in all, there is nothing for "Show all" to add.
-  if (passed.length <= SHOWN_FIRST) return { first: asked([...first, ...rest]), rest: [] };
-  return { first: asked(first), rest: asked(rest) };
+  if (passed.length <= SHOWN_FIRST) return { first: questionsOf([...first, ...rest]), rest: [] };
+  return { first: questionsOf(first), rest: questionsOf(rest) };
 }
 
 /** A recorded question that passed its eval, with that result's tags. */
@@ -79,6 +79,8 @@ function pickFirst(questions: readonly Checked[]): Checked[] {
     if (PROOF_POINTS.some((point) => question.tags.includes(point) && showing(point, first) === 0)) pick(question);
   }
   questions.filter(({ asked }) => !asked.escalate).forEach(pick);
+  // Only places still empty are left, such as when there are few answers or none.
+  questions.forEach(pick);
   return first;
 }
 

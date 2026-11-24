@@ -203,6 +203,19 @@ describe("the picking rule", () => {
     expect([...list!.first, ...list!.rest].map((q) => q.question)).toEqual(["a", "b", "c", "d", "e", "f", "g"]);
   });
 
+  it("empty places go to the rest in recorded order, such as handoffs that show nothing", async () => {
+    const list = await loadDemoQuestions(client(["a", "b", "c", "d", "e", "f", "g", "h"].map((question) => handoff(question))));
+    expect(list!.first.map((q) => q.question)).toEqual(["a", "b", "c", "d", "e", "f"]);
+    expect(list!.rest.map((q) => q.question)).toEqual(["g", "h"]);
+  });
+
+  it("empty places go to handoffs only once the answers have run out, and never past two of a proof point", async () => {
+    const gaps = ["gap 1", "gap 2", "gap 3"].map((question) => handoff(question, "gap"));
+    const list = await loadDemoQuestions(client([...gaps, handoff("plain 1"), ...answers("a", "b"), handoff("plain 2")]));
+    expect(list!.first.map((q) => q.question)).toEqual(["gap 1", "a", "b", "gap 2", "plain 1", "plain 2"]);
+    expect(list!.rest.map((q) => q.question)).toEqual(["gap 3"]);
+  });
+
   it("with six or fewer, all of them show, and there is nothing more to", async () => {
     const recordings = [handoff("gap 1", "gap"), ...answers("a", "b", "c"), handoff("gap 2", "gap"), handoff("gap 3", "gap")];
     const list = await loadDemoQuestions(client(recordings));

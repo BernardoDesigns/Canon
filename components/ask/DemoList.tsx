@@ -23,7 +23,7 @@ type Props = {
 
 export function DemoList({ company, companies, disabled = false, onPick }: Props) {
   const questions = useDemoQuestions();
-  if (questions === "loading") return <InlineLoading description="Loading recorded questions" />;
+  if (questions === "loading") return <InlineLoading className={styles.loading} description="Loading recorded questions" />;
   if (!questions) return null;
   if (questions.first.length === 0 && questions.rest.length === 0) {
     return <p className={styles.empty}>There are no recorded questions to show for {company.name}.</p>;
@@ -59,13 +59,17 @@ function QuestionList({ first, rest, otherCompanies, disabled, onPick }: Questio
   useEffect(() => {
     if (!showAll) return;
     const added = group.current?.querySelectorAll("button")[first.length];
-    (added?.disabled ? group.current : added)?.focus();
+    // The list can be taller than the screen, so giving it the focus must not scroll to its edge.
+    if (added?.disabled) group.current?.focus({ preventScroll: true });
+    else added?.focus();
   }, [showAll]);
 
   // A disabled button can't keep the focus, which would fall to the top of the page.
   useLayoutEffect(() => {
     const focused = document.activeElement;
-    if (disabled && focused?.matches(":disabled") && group.current?.contains(focused)) group.current.focus();
+    if (disabled && focused?.matches(":disabled") && group.current?.contains(focused)) {
+      group.current.focus({ preventScroll: true });
+    }
   }, [disabled]);
 
   return (

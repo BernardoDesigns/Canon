@@ -14,7 +14,7 @@ The demo list
 
 - [ ] Six questions show first, then "Show all". With six or fewer, there is no "Show all".
 - [ ] The six prefer variety: one proof point takes at most two of them. The proof points are these tags in the eval run: `as-of`, `conflict`, `gap`, `isolation`, `canary`, `injection`, `unverified`. A question can count for more than one.
-- [ ] The six are picked in this order: any past date (an `as_of` before the day it was recorded), then any conflict, then each handoff that shows a proof point not shown yet, then answers in recorded order. Any question that would take a proof point past two is skipped, and is still under "Show all". No question appears twice on the same date.
+- [ ] The six are picked in this order: any past date (an `as_of` before the day it was recorded), then any conflict, then each handoff that shows a proof point not shown yet, then answers in recorded order. If that leaves fewer than six, the rest follow in recorded order. Any question that would take a proof point past two is skipped, and is still under "Show all". No question appears twice on the same date.
 - [ ] A question whose eval failed is never in the first six. The page knows which failed, and each question's tags, from the eval run the recordings came from, the one that started when they were recorded. Today that is one question per company, both search misses handed off as if no clause existed. Its place goes to the next question by the rule above.
 - [ ] Until it can be labelled as a search miss, a question whose eval failed is left out of "Show all" too.
 - [ ] If that eval run can't be read, no list shows, so a failed question is never shown as correct.

@@ -143,6 +143,9 @@ export const DisabledWhileFocused: Story = {
   },
 };
 
+/** Not a state of its own in the SPEC: the list is disabled by a pick, which the tests make on a late question after "Show all". */
+export const DisabledByALateQuestion: Story = { render: (args) => <DisabledOnPick {...args} /> };
+
 /** Not a state of its own in the SPEC: the list itself fails to load. What shows then is S4b-1c, so nothing does. */
 export const ListUnavailable: Story = { parameters: { kb: { tenant: HALDEN, scenario: "error" } } };
 

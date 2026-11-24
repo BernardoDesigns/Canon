@@ -3,12 +3,12 @@
  * (docs/specs/s4b-1b-demo-list.md), on the built Storybook. Run with
  * `npm run test:storybook`.
  */
-import { expect, type Locator } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { test as base } from "./fixtures.ts";
 
 const STATES = [
   "loading", "first-six", "show-all", "isolation-check", "empty", "hover", "focus", "disabled",
-  "show-all-brightwater", "picked", "disabled-while-focused", "list-unavailable", "eval-run-unreadable", "six-or-fewer",
+  "show-all-brightwater", "picked", "disabled-while-focused", "disabled-by-a-late-question", "list-unavailable", "eval-run-unreadable", "six-or-fewer",
   "a-late-reply-for-another-company",
 ] as const;
 type State = (typeof STATES)[number];
@@ -199,6 +199,49 @@ test("disabled while a question has the focus: the list takes it, with a ring, a
   expect(await ring(group)).toBe("solid");
   await page.keyboard.press("Tab");
   await expect(showAll(root)).toBeFocused();
+});
+
+const scrolledTo = (page: Page) => page.evaluate(() => window.scrollY);
+
+test("disabled by a late question after Show all: the list takes the focus without scrolling away from it", async ({ page, open }) => {
+  await page.setViewportSize(PHONE);
+  const root = await open("disabled-by-a-late-question");
+  await showAll(root).click();
+  const late = questions(root).nth(22);
+  await late.focus();
+  const before = await scrolledTo(page);
+  expect(before).toBeGreaterThan(0);
+  await page.keyboard.press("Enter");
+  await expect(root.getByRole("group", { name: "Recorded questions" })).toBeFocused();
+  expect(await scrolledTo(page)).toBe(before);
+  await expect(late).toBeInViewport({ ratio: 1 });
+});
+
+test("disabled: Show all gives the list the focus without scrolling", async ({ page, open }) => {
+  // The short list fits on the screen, and the whole one doesn't.
+  await page.setViewportSize(PHONE);
+  const root = await open("disabled");
+  await showAll(root).focus();
+  const before = await scrolledTo(page);
+  await page.keyboard.press("Enter");
+  await expect(root.getByRole("group", { name: "Recorded questions" })).toBeFocused();
+  expect(await scrolledTo(page)).toBe(before);
+});
+
+const textStart = (part: Locator) =>
+  part.evaluate((el) => {
+    const text = document.createRange();
+    text.selectNodeContents(el);
+    return text.getBoundingClientRect().left;
+  });
+
+test("loading and empty start where the list's text does, so nothing jumps sideways when it arrives", async ({ page, open }) => {
+  for (const width of [PHONE.width, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const list = await textStart((await open("first-six")).getByText("Pick a recorded question"));
+    expect(await textStart((await open("loading")).locator(".cds--inline-loading")), `${width}`).toBe(list);
+    expect(await textStart((await open("empty")).getByText(/^There are no/)), `${width}`).toBe(list);
+  }
 });
 
 test("a late reply for a company no longer shown changes nothing (F32)", async ({ open }) => {

@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The answer card reads open conflicts from the answer itself and marks every one it lists: "Sources disagree" when both sides are cited, "Another source disagrees" when one is, and both when an answer has both kinds. Every quote from a clause in a listed conflict says "Conflicting". The `openConflicts` prop is gone.
+
 - The Anthropic SDK's own retries are off for anything that bills (asking a question, submitting a batch) and on for what only reads (a batch's status and results). One question is at most two model calls, proven by a test that runs the real SDK against a stubbed network.
 - A temporary API error (429, overloaded or 5xx) uses the question's one retry, after the wait the API asks for (up to 5 seconds) or one second. If that fails too, only that question fails, not the whole eval run.
 - A batch's results are downloaded again if the download breaks off or is incomplete.
@@ -37,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- "Copy for a human": a slow result from an older press no longer replaces a newer one, and the space for its message is held, so the card doesn't change height when a message comes or goes.
 - A slow failure could remove a newer attempt at the same question from the 30-second cache, allowing an extra paid call.
 - The API client no longer calls a 5xx reply that isn't JSON a bad request.
 - A model sometimes ends an escalation reason with a stray `}` inside the text. It is trimmed and logged each time, for new answers and in the demo rebuild. The log line leaves out the question and the reason. Answers, quotes and recorded eval runs are not changed.

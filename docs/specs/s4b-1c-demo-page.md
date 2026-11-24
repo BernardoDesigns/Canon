@@ -17,6 +17,8 @@ The demo page
 - [ ] Picking a demo question never calls a model. A test proves it.
 - [ ] A question with no recording shows the S4a "not in the demo" card.
 - [ ] Picking a question moves the focus to the answer, and brings it into view unless the reader has moved on.
+- [ ] How loading the list ends is announced to a screen reader, not only that it started: the questions are here, there are none, or they didn't load. Each is announced once, and none moves the focus.
+- [ ] A question reached by keyboard, forwards or backwards, is never hidden behind the app's fixed header.
 
 A request that doesn't work (the messages are S4b-1a's)
 
@@ -62,7 +64,7 @@ Component reference only: the Carbon web kit, https://www.figma.com/design/BntIR
 
 Out of scope:
 
-- Changes to the list (S4b-1b) and the card (S4b-1a), beyond using them. The shared messages and "Ask again" may change only so the list can use the same words and countdown, and look and behave as before on a question
+- Changes to the card (S4b-1a), beyond using it. The list (S4b-1b) may change only to say why it failed and to announce how loading ended. Which questions show, their order and their labels stay as they are. The shared messages and "Ask again" may change only so the list can use the same words and countdown, and look and behave as before on a question
 - Stacking the failure buttons full-width on phones (logged as a later)
 - The question box, date picker, waiting state and sign-in (S4b-2)
 - Keeping answers when someone leaves, and the company-switch notices (S4b-3)
@@ -98,7 +100,7 @@ Quality gates, by ID and name (see `quality.md`):
 - G6 Visual. Every state in both themes, at 375, 768 and 1280.
 - G7 Lane. The protected list is the longer one above.
 - G8 Readability
-- G9 PR hygiene. About 400 source lines. If over, stop and ask for a split or a stated exception (F33). Estimated at about 265 from finished pieces. Demo mode is the feature flag: with it off, the Ask page is exactly as before.
+- G9 PR hygiene. About 400 source lines. If over, stop and ask for a split or a stated exception (F33). Estimated at about 335 from finished pieces. The list that fails to load is built first, in Storybook. If the ticket would pass 400, that part becomes its own PR, merged before the page. Demo mode is the feature flag: with it off, the Ask page is exactly as before.
 - G10 Taste
 
 Build-session artefacts the PR gate checks:

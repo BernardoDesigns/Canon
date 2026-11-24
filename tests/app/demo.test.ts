@@ -18,6 +18,8 @@ const BRIGHTWATER = "brightwater-labs";
 const RECORDED_AT = "2026-11-22T22:52:23.362Z";
 const TODAY = "2026-11-22";
 const JANUARY = "2026-01-10";
+const PROOF_POINTS = ["as-of", "conflict", "gap", "isolation", "canary", "injection", "unverified"];
+const FIELDS = ["question", "as_of", "recorded_at", "escalate", "conflicts"] as const;
 
 type Recording = Partial<DemoQuestion> & { question: string; tags?: string[]; pass?: boolean };
 
@@ -136,7 +138,7 @@ describe("the picking rule", () => {
     expect(await firstOf([handoff("pdf", "pdf"), ...basics])).toEqual(["a", "b", "c", "d", "e", "f"]);
   });
 
-  it.each(["as-of", "conflict", "gap", "isolation", "canary", "injection", "unverified"])("%s takes at most two, at every step", async (tag) => {
+  it.each(PROOF_POINTS)("%s takes at most two, at every step", async (tag) => {
     const others = answers("a", "b", "c", "d", "e", "f");
     const tagged = (make: (i: number) => Partial<Recording>) =>
       [1, 2, 3].map((i): Recording => ({ question: `tagged ${i}`, tags: [tag], ...make(i) }));
@@ -274,7 +276,7 @@ describe("a list that can't be checked shows nothing", () => {
       expect(await loadDemoQuestions(client(recordings, { [call]: data })), JSON.stringify(data)).toBeNull();
   });
 
-  it.each(["question", "as_of", "recorded_at", "escalate", "conflicts"] as const)("a recording's %s isn't what it should be", async (field) => {
+  it.each(FIELDS)("a recording's %s isn't what it should be", async (field) => {
     for (const value of [undefined, null, [], {}, ""]) {
       if (value === "" && field === "question") continue;
       const demoQuestions = [{ ...asked(recordings[0]!), [field]: value }, asked(recordings[1]!)];
@@ -384,6 +386,7 @@ describe("demo mode", () => {
     const dir = path.join(ROOT, "components/ask");
     const files = readdirSync(dir).filter((f) => /^demo/i.test(f));
     expect(files.length).toBeGreaterThan(0);
-    for (const f of files) expect(readFileSync(path.join(dir, f), "utf8"), f).not.toMatch(/sign(ed)?[ -](in|out)|\b(used|counted|limit)\b/i);
+    const said = /sign(ed)?[ -](in|out)|\b(used|counted|limit)\b/i;
+    for (const f of files) expect(readFileSync(path.join(dir, f), "utf8"), f).not.toMatch(said);
   });
 });

@@ -1,10 +1,12 @@
 /**
  * The demo's recorded questions: which can be shown, which come first, and what
- * is said about each (docs/specs/s4b-1b-demo-list.md). No React.
+ * is said about each (docs/specs/s4b-1b-demo-list.md), or why none can be
+ * (docs/specs/s4b-1c-demo-page.md). No React.
  */
 import type { KbClient, Result } from "../../lib/kb/client.ts";
-import type { DemoQuestion, EvalRun, EvalRunSummary } from "../../lib/kb/types.ts";
+import type { ApiError, DemoQuestion, EvalRun, EvalRunSummary } from "../../lib/kb/types.ts";
 import { longDate } from "../answer/answer.ts";
+import { failureOf, type Failure } from "./outcome.ts";
 
 const SHOWN_FIRST = 6;
 const MOST_PER_PROOF_POINT = 2;
@@ -14,26 +16,42 @@ export type DemoQuestions = {
   first: DemoQuestion[];
   /** What "Show all" adds, as recorded. */
   rest: DemoQuestion[];
+  failure?: undefined;
 };
 
-/**
- * Null when the questions can't be checked against the eval run they came from,
- * because one that failed must never be shown as correct.
- */
-export async function loadDemoQuestions(kb: KbClient): Promise<DemoQuestions | null> {
-  const [recorded, runs] = await Promise.all([dataOf(kb.demoQuestions()), dataOf(kb.evalRuns())]);
-  if (!isListOf(recorded, isDemoQuestion)) return null;
-  const started = recorded[0]?.recorded_at;
-  if (!started) return recorded.length === 0 ? { first: [], rest: [] } : null;
+/** `ended` when the demo is over, so loading again would only fail again. */
+export type DemoFailure = Failure & { ended?: true };
 
-  const summary = isListOf(runs, isSummary) ? runs.find((run) => run.started === started) : undefined;
-  const run = summary && (await dataOf(kb.evalRun(summary.id)));
-  if (!isRun(run) || run.started !== started) return null;
+/** The questions, or why they can't be shown. */
+export type LoadedQuestions = DemoQuestions | { failure: DemoFailure };
+
+/** What the API only says outside demo mode, and the demo never passes on. */
+const ENDED_STATES: readonly ApiError["state"][] = ["signed_out", "not_allowed", "limit_reached"];
+
+/**
+ * A failure when the questions can't be checked against the eval run they came
+ * from, because one that failed must never be shown as correct.
+ */
+export async function loadDemoQuestions(kb: KbClient): Promise<LoadedQuestions> {
+  const [recorded, runs] = await Promise.all([
+    read(kb.demoQuestions(), (data) => isListOf(data, isDemoQuestion)),
+    read(kb.evalRuns(), (data) => isListOf(data, isSummary)),
+  ]);
+  if (recorded.failure) return recorded;
+  const started = recorded.data[0]?.recorded_at;
+  if (started === undefined) return { first: [], rest: [] };
+
+  if (runs.failure) return runs;
+  const summary = runs.data.find((run) => run.started === started);
+  if (!summary) return notChecked();
+  const run = await read(kb.evalRun(summary.id), isRun);
+  if (run.failure) return run;
+  if (run.data.started !== started) return notChecked();
 
   const passed: Checked[] = [];
-  for (const asked of recorded) {
-    const results = run.results.filter((result) => isSame(result, asked));
-    if (results.length === 0 || asked.recorded_at !== started) return null;
+  for (const asked of recorded.data) {
+    const results = run.data.results.filter((result) => isSame(result, asked));
+    if (results.length === 0 || asked.recorded_at !== started) return notChecked();
     if (passed.some((other) => isSame(other.asked, asked))) continue;
     if (results.every((result) => result.pass)) passed.push({ asked, tags: results.flatMap((result) => result.tags) });
   }
@@ -101,9 +119,30 @@ export function questionNotes(asked: DemoQuestion, all: readonly DemoQuestion[],
 /** Whole words only, so that a company named "Art" isn't found in "start". */
 const words = (text: string) => ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
 
-/** Null for a call that fails or rejects. Anything else is unknown until it is looked at. */
-const dataOf = (call: Promise<Result<unknown>>): Promise<unknown> =>
-  call.then((reply) => (reply.ok ? reply.data : null), () => null);
+/** Why a reply is no use, as the demo says it. */
+function demoFailureOf(reply: Result<unknown> | null, at: number): DemoFailure {
+  const failure = failureOf(reply, at);
+  if (!reply || reply.ok || !ENDED_STATES.includes(reply.state)) return failure;
+  return { ...failure, why: "The demo has ended. Reload the page.", canAskAgain: false, waitSeconds: 0, ended: true };
+}
+
+const notChecked = (): { failure: Failure } => ({
+  failure: {
+    why: "Canon couldn't confirm which recorded answers passed their checks, so it isn't showing any.",
+    canAskAgain: true,
+    at: Date.now(),
+    waitSeconds: 0,
+  },
+});
+
+type Read<T> = { data: T; failure?: undefined } | { failure: DemoFailure };
+
+/** What came back is unknown until it is looked at. */
+async function read<T>(call: Promise<Result<unknown>>, isData: (data: unknown) => data is T): Promise<Read<T>> {
+  // A lost connection rejects. Every other failure is a result.
+  const reply = await call.catch(() => null);
+  return reply?.ok && isData(reply.data) ? { data: reply.data } : { failure: demoFailureOf(reply, Date.now()) };
+}
 
 const isListOf = <T>(data: unknown, isItem: (item: unknown) => item is T): data is T[] => Array.isArray(data) && data.every(isItem);
 

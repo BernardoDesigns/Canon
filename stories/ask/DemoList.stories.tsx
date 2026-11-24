@@ -1,12 +1,13 @@
 /**
  * The demo's list of recorded questions, one story per state in
  * docs/specs/s4b-1b-demo-list.md. The questions and the eval run they are checked
- * against come from the fixtures, through the KbClient provider.
+ * against come from the fixtures, through the KbClient provider. A list that fails to
+ * load is in DemoListError.stories.tsx.
  */
 import { Button } from "@carbon/react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 import { DemoList } from "../../components/ask/DemoList.tsx";
 import { KbClientProvider } from "../../components/providers/KbClientProvider.tsx";
 import type { KbClient, Result } from "../../lib/kb/client.ts";
@@ -145,24 +146,6 @@ export const DisabledWhileFocused: Story = {
 
 /** Not a state of its own in the SPEC: the list is disabled by a pick, which the tests make on a late question after "Show all". */
 export const DisabledByALateQuestion: Story = { render: (args) => <DisabledOnPick {...args} /> };
-
-/** Not a state of its own in the SPEC: the list itself fails to load. What shows then is S4b-1c, so nothing does. */
-export const ListUnavailable: Story = { parameters: { kb: { tenant: HALDEN, scenario: "error" } } };
-
-/** Not a state of its own in the SPEC: the questions load, and the eval run they came from doesn't. */
-export const EvalRunUnreadable: Story = {
-  render: (args) => {
-    const evalRun: KbClient["evalRun"] = async () => {
-      args.onRequest("evalRun");
-      return { ok: false, status: 502, state: "server_error", error: "Something went wrong." };
-    };
-    return <WithClient client={{ evalRun }} args={args} />;
-  },
-  play: async ({ canvasElement, args }) => {
-    await waitFor(() => expect(args.onRequest).toHaveBeenCalledWith("evalRun"));
-    await waitFor(() => expect(within(canvasElement).queryByText("Loading recorded questions")).toBeNull());
-  },
-};
 
 /** Not a state of its own in the SPEC: seven recorded questions, so six once the one that failed is out, and no "Show all". */
 export const SixOrFewer: Story = {

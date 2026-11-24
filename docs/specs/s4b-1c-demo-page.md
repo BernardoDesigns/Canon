@@ -30,7 +30,7 @@ Demo mode (shared with S4b-1b)
 
 - [ ] Demo mode never asks anyone to sign in, in any state.
 - [ ] In demo mode no message says whether a question was used, since none is counted.
-- [ ] If the API says signed out, not on the list or limit reached in demo mode, the message says the demo has ended and to reload the page, instead of passing that on.
+- [ ] If the API says signed out, not on the list or limit reached in demo mode, the message says the demo has ended and to reload the page, instead of passing that on. On the list, "Reload page" takes the place of "Load questions again".
 
 Everywhere
 

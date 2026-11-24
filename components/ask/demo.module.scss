@@ -14,10 +14,18 @@
   letter-spacing: var(--canon-type-reading-letter-spacing);
 }
 
+.failed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--canon-space-stack);
+}
+
 .group {
   overflow-wrap: anywhere;
 
-  // Has the focus when what had it can't: the question pressed is disabled.
+  // Has the focus when what had it can't: the question pressed is disabled, or
+  // "Load questions again" went when the questions loaded.
   &:focus-visible {
     outline: var(--canon-space-hairline) solid var(--canon-color-focus);
   }

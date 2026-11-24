@@ -37,14 +37,14 @@ export type Outcome = { answer: Answer; failure?: undefined } | { failure: Failu
 
 /** `reply` is null when the connection was lost. */
 export function outcomeOf(reply: Result<Answer> | null, at: number): Outcome {
-  const failed = (why: string, rest: Partial<Failure> = {}): Outcome => ({
-    failure: { why, canAskAgain: true, at, waitSeconds: 0, ...rest },
-  });
+  return reply?.ok && isAnswer(reply.data) ? { answer: reply.data } : { failure: failureOf(reply, at) };
+}
+
+/** Why a reply is no use: there was none (null), it failed, or it isn't what was asked for. */
+export function failureOf(reply: Result<unknown> | null, at: number): Failure {
+  const failed = (why: string, rest: Partial<Failure> = {}): Failure => ({ why, canAskAgain: true, at, waitSeconds: 0, ...rest });
   if (!reply) return failed("The connection to Canon was lost.");
-  if (reply.ok) {
-    if (isAnswer(reply.data)) return { answer: reply.data };
-    return failed(NOT_UNDERSTOOD, { canAskAgain: false });
-  }
+  if (reply.ok) return failed(NOT_UNDERSTOOD, { canAskAgain: false });
   const fromCanon = isCanonError(reply);
   // Canon's own 429s say which limit it was. A host's don't.
   if (reply.state === "rate_limited" || (reply.status === 429 && !fromCanon)) {

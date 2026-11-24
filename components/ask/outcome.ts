@@ -3,10 +3,26 @@
  * person who asked. No React, no fetching.
  */
 import type { Result } from "../../lib/kb/client.ts";
-import type { Answer } from "../../lib/kb/types.ts";
+import type { Answer, ApiError } from "../../lib/kb/types.ts";
 import { longDate } from "../answer/answer.ts";
 
 const DEFAULT_WAIT_SECONDS = 60;
+const NOT_UNDERSTOOD = "Canon got a reply it didn't understand.";
+
+/** Every state Canon's API replies with. A new one doesn't compile until it is listed here. */
+const CANON_STATES: Record<ApiError["state"], true> = {
+  rate_limited: true,
+  signed_out: true,
+  not_allowed: true,
+  unknown_tenant: true,
+  limit_reached: true,
+  not_reviewer: true,
+  review_local_only: true,
+  demo_readonly: true,
+  bad_request: true,
+  not_found: true,
+  server_error: true,
+};
 
 export type Failure = {
   why: string;
@@ -27,21 +43,36 @@ export function outcomeOf(reply: Result<Answer> | null, at: number): Outcome {
   if (!reply) return failed("The connection to Canon was lost.");
   if (reply.ok) {
     if (isAnswer(reply.data)) return { answer: reply.data };
-    return failed("What came back wasn't an answer from Canon.", { canAskAgain: false });
+    return failed(NOT_UNDERSTOOD, { canAskAgain: false });
   }
-  if (reply.state === "rate_limited") {
-    const waitSeconds = reply.retry_after_seconds ?? DEFAULT_WAIT_SECONDS;
-    return failed("Too many requests came from this address in the last minute.", { waitSeconds });
+  const fromCanon = isCanonError(reply);
+  // Canon's own 429s say which limit it was. A host's don't.
+  if (reply.state === "rate_limited" || (reply.status === 429 && !fromCanon)) {
+    const given = Math.ceil(Number(reply.retry_after_seconds));
+    const why = "Too many requests came from your network in the last minute. Other people on it count too.";
+    return failed(why, { waitSeconds: given > 0 ? given : DEFAULT_WAIT_SECONDS });
   }
   if (reply.state === "server_error" || reply.status >= 500) return failed("Something went wrong on Canon's side.");
-  // Not one Canon has words for here, so the API's own are all there is to say.
-  const why = typeof reply.error === "string" && reply.error ? reply.error : "Canon gave no reason.";
-  return failed(why, { canAskAgain: false });
+  return failed(fromCanon ? oneSentence(reply.error) : NOT_UNDERSTOOD, { canAskAgain: false });
 }
 
-/** A reply can say OK and not be Canon's, such as a Wi-Fi sign-in page. */
-function isAnswer(data: Partial<Answer> | null): data is Answer {
-  return Array.isArray(data?.citations);
+/** Whether it has the parts the answer card takes apart. A Wi-Fi sign-in page also says OK. */
+function isAnswer(data: Partial<Answer> | null | undefined): data is Answer {
+  const isObject = (part: unknown) => typeof part === "object" && part !== null && !Array.isArray(part);
+  return Array.isArray(data?.citations) && Array.isArray(data.conflicts) && isObject(data.grounding) && isObject(data.usage);
+}
+
+/** Whether the API itself said it. A reply can come from something in between, and hold anything. */
+function isCanonError({ status, state, error }: { status: number } & ApiError): boolean {
+  if (typeof state !== "string" || !Object.hasOwn(CANON_STATES, state)) return false;
+  // The API client's own words, when what came back wasn't JSON.
+  if (error === `Unexpected response (${status})`) return false;
+  return typeof error === "string" && error.trim() !== "";
+}
+
+/** The first sentence, or all of it if none ends. A full stop inside "v1.2", "e.g." or an address doesn't end one. */
+function oneSentence(text: string): string {
+  return /^.*?(?<!\.[a-z])[.!?](?=\s|$)/is.exec(text.trim())?.[0] ?? text;
 }
 
 /** What "Copy for a human" puts on the clipboard for a question that got no answer. */

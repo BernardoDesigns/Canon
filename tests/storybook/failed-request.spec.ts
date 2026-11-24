@@ -9,7 +9,8 @@ import { test as base } from "./fixtures.ts";
 
 const STATES = [
   "server-error", "network-error", "too-many-requests", "too-many-requests-wait-over", "unknown-error", "hover", "focus", "disabled",
-  "too-many-requests-counting-down", "asked-again-and-answered", "asked-again-and-failed-again", "an-older-reply-last",
+  "unknown-error-not-canons", "too-many-requests-counting-down", "asked-again-and-answered", "asked-again-and-failed-again",
+  "an-older-reply-last",
 ] as const;
 type State = (typeof STATES)[number];
 
@@ -19,9 +20,11 @@ const TITLE = "This question wasn't answered";
 const WHY = {
   server: "Something went wrong on Canon's side.",
   connection: "The connection to Canon was lost.",
-  requests: "Too many requests came from this address in the last minute.",
+  requests: "Too many requests came from your network in the last minute. Other people on it count too.",
   unknown: "No such knowledge base.",
+  notCanons: "Canon got a reply it didn't understand.",
 };
+const WIDTHS = [PHONE.width, 768, 1280];
 
 /** `open` shows a state and waits for its play function, which must not fail. */
 const test = base.extend<{ open: (state: State) => Promise<Locator> }>({
@@ -39,6 +42,11 @@ const askingAgain = (card: Locator) => card.getByRole("button", { name: "Asking 
 const copyStatus = (card: Locator) => card.getByRole("status").filter({ hasText: /^Cop/ });
 /** What a screen reader hears about the wait. */
 const waitStatus = (card: Locator) => card.locator(".cds--visually-hidden[role=status]");
+/** In whole pixels: the running label is two pieces of text, which the browser rounds to 1/64 of one. */
+async function box(part: Locator) {
+  const { x, y, width, height } = (await part.boundingBox())!;
+  return { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) };
+}
 
 /** Anything a failed request's card must show, and must not. */
 async function expectFailed(card: Locator, why: string) {
@@ -99,6 +107,46 @@ test("unknown error: what happened and Copy for a human, and no Ask again", asyn
   await expect(card.getByRole("button")).toHaveCount(1);
 });
 
+test("unknown error that isn't Canon's: says so in Canon's words, and none of the reply's", async ({ open }) => {
+  const card = await open("unknown-error-not-canons");
+  await expectFailed(card, WHY.notCanons);
+  await expect(card).not.toContainText("Unexpected response");
+  await expect(card.getByRole("button")).toHaveCount(1);
+});
+
+for (const width of WIDTHS) {
+  test(`at ${width}px, Ask again comes first and the copy message is under Copy for a human`, async ({ page, open }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+    for (const state of ["server-error", "too-many-requests", "too-many-requests-wait-over"] as const) {
+      const card = await open(state);
+      expect(await card.getByRole("button").allTextContents(), state).toEqual([
+        expect.stringMatching(/^Ask again/),
+        "Copy for a human",
+      ]);
+      await page.keyboard.press("Tab");
+      await expect(askAgain(card)).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(copyButton(card)).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(copyStatus(card)).not.toBeEmpty();
+
+      const [first, copy, message] = [await box(askAgain(card)), await box(copyButton(card)), await box(copyStatus(card))];
+      if (width === PHONE.width) {
+        expect(first.y + first.height, state).toBeLessThan(copy.y);
+        expect(first.x, state).toBe(copy.x);
+      } else {
+        expect(first.x + first.width, state).toBeLessThan(copy.x);
+        expect(first.y, state).toBe(copy.y);
+      }
+      // The room held for the message doesn't stretch the button beside it.
+      expect(first.height, state).toBe(copy.height);
+      expect(message.x, state).toBe(copy.x);
+      expect(message.y - (copy.y + copy.height), state).toBe(12);
+    }
+  });
+}
+
 test("too many requests: Ask again is disabled, shows the time left and sends nothing", async ({ open }) => {
   const card = await open("too-many-requests");
   await expectFailed(card, WHY.requests);
@@ -136,7 +184,8 @@ for (const theme of ["light", "dark"] as const) {
 test("too many requests with no wait given: counts down from 60 seconds, then enables itself and answers", async ({ page, open }) => {
   const card = await openCountingDown(page, open);
   const button = askAgain(card);
-  await expect(waitStatus(card)).toHaveText("You can ask again in 60 seconds.");
+  // Part way through, nothing readable says 60 seconds: not the region, which is empty, nor the button's own label.
+  await expect(waitStatus(card)).toBeEmpty();
   // The first of the two labels in the button. The other is unseen, and holds the space.
   const label = button.locator("> span > span").first();
   const left = async () => Number((await label.textContent())!.match(/\d+/)![0]);
@@ -169,32 +218,46 @@ test("too many requests: only the wait's start and end are announced, and the fo
   const card = await open("too-many-requests-counting-down");
   const button = askAgain(card);
   await button.focus();
-  await expect(waitStatus(card)).not.toBeEmpty();
-  for (let second = 0; second < 61; second++) {
+  await expect(waitStatus(card)).toHaveText("You can ask again in 60 seconds.");
+  await page.clock.pauseAt(new Date("2026-11-22T12:00:10Z"));
+  for (let second = 10; second < 59; second++) {
     await page.clock.runFor(1_000);
     await expect(button).toBeFocused();
+    await expect(waitStatus(card)).toBeEmpty();
   }
+  await expect(button).toBeDisabled();
+  await page.clock.runFor(3_000);
   await expect(button).toBeEnabled();
+  await expect(waitStatus(card)).toHaveText("You can ask again now.");
+  await page.clock.runFor(4_000);
+  await expect(waitStatus(card)).toBeEmpty();
+  await expect(button).toBeFocused();
   const heard = await page.evaluate(() => (window as unknown as { __heard: string[] }).__heard);
-  expect(heard).toEqual(["", "You can ask again in 60 seconds.", "You can ask again now."]);
+  expect(heard).toEqual(["", "You can ask again in 60 seconds.", "", "You can ask again now.", ""]);
 });
 
 test("too many requests wait over: Ask again is enabled, shows no time, and answers", async ({ open }) => {
   const card = await open("too-many-requests-wait-over");
+  await expect(waitStatus(card)).toHaveText("You can ask again now.");
   await expectFailed(card, WHY.requests);
   await expect(askAgain(card)).toBeEnabled();
   await expect(askAgain(card).locator("> span > span").first()).toHaveText("Ask again");
-  await expect(waitStatus(card)).toHaveText("You can ask again now.");
   await askAgain(card).click();
   await expectAnswered(card);
 });
 
-for (const width of [PHONE.width, 768, 1280]) {
-  test(`nothing moves when the wait ends at ${width}px, or on any press`, async ({ page, open }) => {
+for (const width of WIDTHS) {
+  test(`nothing moves when Ask again is pressed at ${width}px`, async ({ page, open }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const before = await open("server-error");
+    const boxes = [await box(before), await box(askAgain(before)), await box(copyButton(before))];
+    const pressed = await open("disabled");
+    expect([await box(pressed), await box(askingAgain(pressed)), await box(copyButton(pressed))]).toEqual(boxes);
+  });
+
+  test(`nothing moves when the wait ends at ${width}px, or when something is copied`, async ({ page, open }) => {
     await page.setViewportSize({ width, height: 800 });
     const card = await openCountingDown(page, open);
-    // In whole pixels: the running label is two pieces of text, which the browser rounds to 1/64 of one.
-    const box = async (part: Locator) => Object.values((await part.boundingBox())!).map(Math.round);
     const boxes = async () => [await box(card), await box(copyButton(card)), await box(askAgain(card))];
     const before = await boxes();
     await page.clock.runFor(55_000);
@@ -216,11 +279,11 @@ test("Copy for a human copies the question, its date and what happened", async (
     ["network-error", WHY.connection],
     ["too-many-requests", WHY.requests],
     ["unknown-error", WHY.unknown],
+    ["unknown-error-not-canons", WHY.notCanons],
   ] as const;
   for (const [state, why] of reasons) {
     const card = await open(state);
-    await page.keyboard.press("Tab");
-    await expect(copyButton(card)).toBeFocused();
+    await copyButton(card).focus();
     await page.keyboard.press("Enter");
     await expect(copyStatus(card)).toHaveText("Copied: the question, its date and what happened");
     const copied = await page.evaluate(() => navigator.clipboard.readText());
@@ -242,7 +305,6 @@ test("where copying is blocked, the same three can be selected", async ({ page, 
 
 test("asked again by keyboard and answered: same question and date, and focus on the answer (happy path)", async ({ page, open }) => {
   const card = await open("server-error");
-  await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await expect(askAgain(card)).toBeFocused();
   await page.keyboard.press("Enter");
@@ -287,13 +349,13 @@ test("asked again and failed again: announced again, and the focus stays until A
 
 test("disabled: Ask again waits for its reply, keeps the focus with a ring, and says it is asking", async ({ page, open }) => {
   const card = await open("disabled");
+  await expect(waitStatus(card)).toHaveText("Asking again.");
   await expectFailed(card, WHY.server);
   await expect(askingAgain(card)).toBeDisabled();
   await expect(askingAgain(card)).toBeFocused();
   expect(await askingAgain(card).evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("solid");
-  await expect(waitStatus(card)).toHaveText("Asking again.");
-  // It isn't a trap: the other button is one step back.
-  await page.keyboard.press("Shift+Tab");
+  // It isn't a trap: the other button is one step on.
+  await page.keyboard.press("Tab");
   await expect(copyButton(card)).toBeFocused();
 });
 

@@ -31,6 +31,8 @@ const RATE_LIMITED: Failed = { status: 429, state: "rate_limited", error: "Too m
 const WAIT_SECONDS = 42;
 const RATE_LIMITED_WITH_WAIT: Failed = { ...RATE_LIMITED, retry_after_seconds: WAIT_SECONDS };
 const UNKNOWN: Failed = { status: 404, state: "unknown_tenant", error: "No such knowledge base." };
+/** What the API client makes of a reply that isn't JSON. */
+const NOT_CANONS: Failed = { status: 404, state: "bad_request", error: "Unexpected response (404)" };
 
 type Args = { replies: Reply[]; onRequest: (input: AskInput) => void };
 
@@ -122,6 +124,9 @@ export const TooManyRequestsWaitOver: Story = {
 
 export const UnknownError: Story = { args: { replies: [UNKNOWN] } };
 
+/** Not a state of its own in the SPEC: an unknown error that isn't in Canon's own format. */
+export const UnknownErrorNotCanons: Story = { name: "Unknown Error, Not Canon's", args: { replies: [NOT_CANONS] } };
+
 /** The pointer is put over "Ask again" by whoever takes the screenshot. */
 export const Hover: Story = { args: { replies: [SERVER_ERROR] } };
 
@@ -129,7 +134,6 @@ export const Focus: Story = {
   args: { replies: [SERVER_ERROR] },
   play: async ({ canvasElement }) => {
     const button = await askAgain(canvasElement);
-    await userEvent.tab();
     await userEvent.tab();
     await expect(button).toHaveFocus();
   },

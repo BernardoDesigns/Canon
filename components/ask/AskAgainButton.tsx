@@ -9,23 +9,20 @@ import styles from "../answer/answer.module.scss";
 import { inSeconds, type Failure } from "./outcome.ts";
 
 const TICK_MS = 250;
-/** How long the status region is empty before its first message, so that one is heard too. */
+/** How long the status region stays empty before a message, so that the first is heard too. */
 const EMPTY_MS = 100;
+/** How long a message stays: long enough to be announced, not long enough to be read when it's out of date. */
+const ANNOUNCED_MS = 3000;
 
 type Props = { failure: Failure; waiting: boolean; onAskAgain: () => void };
 
 export function AskAgainButton({ failure: { at, waitSeconds }, waiting, onAskAgain }: Props) {
   const secondsLeft = useSecondsLeft(at + waitSeconds * 1000);
-  const [announcing, setAnnouncing] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setAnnouncing(true), EMPTY_MS);
-    return () => clearTimeout(timer);
-  }, []);
-
-  let status = "";
-  if (waiting) status = "Asking again.";
-  else if (secondsLeft > 0) status = `You can ask again ${inSeconds(waitSeconds)}.`;
-  else if (waitSeconds > 0) status = "You can ask again now.";
+  let message = "";
+  if (waiting) message = "Asking again.";
+  else if (secondsLeft > 0) message = `You can ask again ${inSeconds(waitSeconds)}.`;
+  else if (waitSeconds > 0) message = "You can ask again now.";
+  const status = useAnnouncement(message);
 
   // Not the disabled attribute: that would drop the keyboard's place on the page.
   const disabled = waiting || secondsLeft > 0;
@@ -49,10 +46,24 @@ export function AskAgainButton({ failure: { at, waitSeconds }, waiting, onAskAga
         </span>
       </Button>
       <span role="status" className="cds--visually-hidden">
-        {announcing && status}
+        {status}
       </span>
     </>
   );
+}
+
+/** A message for a status region, there only while it is announced. */
+function useAnnouncement(message: string): string {
+  const [announced, setAnnounced] = useState("");
+  useEffect(() => {
+    const announce = setTimeout(() => setAnnounced(message), EMPTY_MS);
+    const clear = setTimeout(() => setAnnounced(""), EMPTY_MS + ANNOUNCED_MS);
+    return () => {
+      clearTimeout(announce);
+      clearTimeout(clear);
+    };
+  }, [message]);
+  return announced;
 }
 
 /** Whole seconds until a moment (epoch ms), counted down. */

@@ -39,12 +39,13 @@ export function FailedRequest({ question, asOf, failure, waiting, onAskAgain }: 
         title="This question wasn't answered"
         subtitle={failure.why}
       />
-      <CopyForHuman
-        text={failureHandoff(question, asOf, failure.why)}
-        contents="the question, its date and what happened"
-      >
+      <div className={styles.actions}>
         {failure.canAskAgain && <AskAgainButton failure={failure} waiting={waiting} onAskAgain={onAskAgain} />}
-      </CopyForHuman>
+        <CopyForHuman
+          text={failureHandoff(question, asOf, failure.why)}
+          contents="the question, its date and what happened"
+        />
+      </div>
     </article>
   );
 }

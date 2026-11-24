@@ -118,6 +118,7 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--canon-space-control-gap);
 }
 

@@ -416,6 +416,19 @@ for (const width of [PHONE.width, 768, 1280]) {
       expect(await height()).toBe(before);
     }
   });
+
+  test(`at ${width}px an escalated card has one action, at its start edge, with its message right under it`, async ({ page, open }) => {
+    await page.setViewportSize({ width, height: 800 });
+    for (const state of ["copied", "copy-blocked"] as const) {
+      const card = await open(state);
+      await expect(card.locator("button.cds--btn")).toHaveText(["Copy for a human"]);
+      const [edge, button, message] = await Promise.all(
+        [card, card.locator("button.cds--btn"), card.getByRole("status")].map(async (part) => (await part.boundingBox())!),
+      );
+      expect([button!.x, message!.x], state).toEqual([edge!.x, edge!.x]);
+      expect(message!.y - (button!.y + button!.height), state).toBe(12);
+    }
+  });
 }
 
 test("hover: the AI label changes under the pointer", async ({ open }) => {

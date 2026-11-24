@@ -7,12 +7,16 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { failureHandoff, inSeconds, outcomeOf } from "../../components/ask/outcome.ts";
-import type { Result } from "../../lib/kb/client.ts";
-import { fixtures } from "../../lib/kb/fixtures/index.ts";
+import { kbClient, type Result } from "../../lib/kb/client.ts";
+import { FIXTURE_TENANTS, fixtures } from "../../lib/kb/fixtures/index.ts";
 import type { Answer, ApiError } from "../../lib/kb/types.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const AT = 1_000;
+const TOO_MANY = "Too many requests came from your network in the last minute. Other people on it count too.";
+const SERVER_ERROR = "Something went wrong on Canon's side.";
+const NOT_UNDERSTOOD = "Canon got a reply it didn't understand.";
+const OWN_WORDS = ["signed_out", "not_allowed", "unknown_tenant", "limit_reached", "bad_request", "not_found", "demo_readonly"];
 
 const failed = (status: number, state: string, rest: Partial<ApiError> = {}): Result<Answer> => ({
   ok: false,
@@ -23,9 +27,9 @@ const failed = (status: number, state: string, rest: Partial<ApiError> = {}): Re
 });
 
 describe("what came back", () => {
-  it("an answer is an answer", () => {
-    const { answer } = fixtures("halden-goods").answers[0]!;
-    expect(outcomeOf({ ok: true, data: answer }, AT)).toEqual({ answer });
+  it("every recorded answer is an answer", () => {
+    for (const { answer } of FIXTURE_TENANTS.flatMap((t) => fixtures(t).answers))
+      expect(outcomeOf({ ok: true, data: answer }, AT)).toEqual({ answer });
   });
 
   it("a lost connection can be asked again at once", () => {
@@ -34,41 +38,139 @@ describe("what came back", () => {
   });
 
   it("a server error can be asked again at once, whatever state its reply carries", () => {
-    const failure = { why: "Something went wrong on Canon's side.", canAskAgain: true, at: AT, waitSeconds: 0 };
+    const failure = { why: SERVER_ERROR, canAskAgain: true, at: AT, waitSeconds: 0 };
     for (const reply of [failed(502, "server_error"), failed(500, "server_error"), failed(503, "something_new")])
       expect(outcomeOf(reply, AT)).toEqual({ failure });
   });
 
   it("too many requests waits as long as the server says", () => {
     const { failure } = outcomeOf(failed(429, "rate_limited", { retry_after_seconds: 42 }), AT);
-    const why = "Too many requests came from this address in the last minute.";
-    expect(failure).toEqual({ why, canAskAgain: true, at: AT, waitSeconds: 42 });
+    expect(failure).toEqual({ why: TOO_MANY, canAskAgain: true, at: AT, waitSeconds: 42 });
   });
 
-  it("too many requests with no wait given waits 60 seconds", () => {
-    expect(outcomeOf(failed(429, "rate_limited"), AT).failure).toMatchObject({ canAskAgain: true, waitSeconds: 60 });
-  });
-
-  it.each(["signed_out", "not_allowed", "unknown_tenant", "limit_reached", "bad_request", "not_found", "something_new"])(
-    "%s isn't one it knows, so it gives the API's own words and can't be asked again",
-    (state) => {
-      const failure = { why: "The API's own words.", canAskAgain: false, at: AT, waitSeconds: 0 };
-      expect(outcomeOf(failed(429, state), AT)).toEqual({ failure });
-    },
-  );
-
-  it("an error with no words, or something else in their place, says no reason was given", () => {
-    for (const error of ["", undefined, { message: "nested" }]) {
-      const { failure } = outcomeOf(failed(400, "bad_request", { error } as Partial<ApiError>), AT);
-      expect(failure).toMatchObject({ why: "Canon gave no reason.", canAskAgain: false });
+  it("too many requests with no wait given, or not a usable one, waits 60 seconds", () => {
+    for (const retry_after_seconds of [undefined, 0, -5, Number.NaN, "soon", null] as (number | undefined)[]) {
+      const { failure } = outcomeOf(failed(429, "rate_limited", { retry_after_seconds }), AT);
+      expect(failure, String(retry_after_seconds)).toMatchObject({ canAskAgain: true, waitSeconds: 60 });
     }
   });
 
-  it("a reply that says OK and isn't an answer is an error, not an empty card", () => {
-    for (const data of [null, {}, [], "<html>", { state: "bad_request", error: "Unexpected response (200)" }]) {
+  it("a wait is whole seconds, never less than was asked for", () => {
+    expect(outcomeOf(failed(429, "rate_limited", { retry_after_seconds: 1.2 }), AT).failure?.waitSeconds).toBe(2);
+  });
+
+  it("a 429 in Canon's own format is too many requests only when it says so", () => {
+    expect(outcomeOf(failed(429, "limit_reached"), AT).failure).toMatchObject({ why: "The API's own words.", canAskAgain: false });
+    expect(outcomeOf(failed(429, "something_new"), AT).failure).toMatchObject({ why: TOO_MANY, waitSeconds: 60 });
+  });
+
+  it.each(OWN_WORDS)("%s isn't one it has words for, so it gives the API's own and can't be asked again", (state) => {
+    const failure = { why: "The API's own words.", canAskAgain: false, at: AT, waitSeconds: 0 };
+    expect(outcomeOf(failed(400, state), AT)).toEqual({ failure });
+  });
+
+  it("an error that isn't in Canon's format shows none of its words", () => {
+    const foreign = [
+      failed(400, "something_new"),
+      failed(400, "toString"),
+      failed(400, ["bad_request"] as unknown as string),
+      ...["", "  ", undefined, null, { message: "nested" }].map((error) => failed(400, "bad_request", { error } as Partial<ApiError>)),
+      failed(404, "bad_request", { error: "Unexpected response (404)" }),
+    ];
+    for (const reply of foreign) expect(outcomeOf(reply, AT).failure).toMatchObject({ why: NOT_UNDERSTOOD, canAskAgain: false });
+  });
+
+  it.each(["citations", "conflicts", "grounding", "usage"] as const)("a 200 with no %s isn't an answer", (part) => {
+    const { answer } = fixtures("halden-goods").answers[0]!;
+    const { [part]: _, ...without } = answer;
+    const wrong = part === "citations" || part === "conflicts" ? {} : [];
+    for (const data of [without, { ...answer, [part]: null }, { ...answer, [part]: "text" }, { ...answer, [part]: wrong }]) {
+      const { failure } = outcomeOf({ ok: true, data: data as Answer }, AT);
+      expect(failure).toMatchObject({ why: NOT_UNDERSTOOD, canAskAgain: false });
+    }
+  });
+
+  it("a 200 that is nothing like an answer isn't one", () => {
+    for (const data of [null, undefined, {}, [], "<html>", 7]) {
       const { failure } = outcomeOf({ ok: true, data: data as unknown as Answer }, AT);
-      expect(failure).toMatchObject({ why: "What came back wasn't an answer from Canon.", canAskAgain: false });
+      expect(failure).toMatchObject({ why: NOT_UNDERSTOOD, canAskAgain: false });
     }
+  });
+});
+
+describe("Canon's own words, cut to one sentence", () => {
+  const shown = (error: string) => outcomeOf(failed(400, "bad_request", { error }), AT).failure?.why;
+
+  it.each([
+    ["You've asked 25 questions today, the daily limit. It resets at midnight UTC.", "You've asked 25 questions today, the daily limit."],
+    ["One! Two.", "One!"],
+    ["One? Two.", "One?"],
+    ["One.\nTwo.", "One."],
+    ["  One. Two.  ", "One."],
+    ["Use v1.2 of it. Then go.", "Use v1.2 of it."],
+    ["Write to a.b@example.com. Then wait.", "Write to a.b@example.com."],
+    ["See https://example.com/a.b?c=d. Then wait.", "See https://example.com/a.b?c=d."],
+    ["Pick a day, e.g. today. Then wait.", "Pick a day, e.g. today."],
+    ["It's over by 3. Cut it.", "It's over by 3."],
+    ["No such knowledge base.", "No such knowledge base."],
+  ])("%j is %j", (error, sentence) => expect(shown(error)).toBe(sentence));
+
+  it("shows text with no sentence end as it is, however long", () => {
+    for (const error of ["question is over 1000 characters", `${"word ".repeat(80)}end`]) expect(shown(error)).toBe(error);
+  });
+});
+
+describe("replies through the real API client", () => {
+  /** What someone sees when the network gives this reply. */
+  async function seen(status: number, body: string, headers: Record<string, string> = {}) {
+    const network = (async () => new Response(body, { status, headers })) as unknown as typeof fetch;
+    const reply = await kbClient("halden-goods", { fetch: network }).ask({ question: "Is shipping free?" });
+    return outcomeOf(reply, AT).failure;
+  }
+  const json = (status: number, body: unknown, headers?: Record<string, string>) => seen(status, JSON.stringify(body), headers);
+  const PAGE = "<html><body>Sign in to this network</body></html>";
+  const notUnderstood = { why: NOT_UNDERSTOOD, canAskAgain: false, at: AT, waitSeconds: 0 };
+
+  it("a page instead of a 404 isn't Canon's words", async () => {
+    expect(await seen(404, PAGE)).toEqual(notUnderstood);
+  });
+
+  it("a page instead of a 429 is too many requests, with its wait or 60 seconds", async () => {
+    expect(await seen(429, PAGE)).toEqual({ why: TOO_MANY, canAskAgain: true, at: AT, waitSeconds: 60 });
+    expect(await seen(429, PAGE, { "retry-after": "30" })).toMatchObject({ why: TOO_MANY, waitSeconds: 30 });
+  });
+
+  it("a page instead of a 503 is a server error", async () => {
+    expect(await seen(503, PAGE)).toEqual({ why: SERVER_ERROR, canAskAgain: true, at: AT, waitSeconds: 0 });
+  });
+
+  it("a Wi-Fi sign-in page that says OK isn't an answer", async () => {
+    expect(await seen(200, PAGE)).toEqual(notUnderstood);
+  });
+
+  it("JSON that isn't Canon's shows none of its words, whatever it holds", async () => {
+    const { answer } = fixtures("halden-goods").answers[0]!;
+    const bodies = [{ message: "Not found" }, { error: { code: 1 } }, { error: "Nope", state: "nope" }, { ok: true }, ["a"], "text", null];
+    for (const body of bodies) expect(await json(404, body), JSON.stringify(body)).toEqual(notUnderstood);
+    for (const body of [{ message: "Slow down" }, ["a"], null]) expect(await json(429, body)).toMatchObject({ why: TOO_MANY });
+    expect(await json(503, { message: "Down" })).toMatchObject({ why: SERVER_ERROR });
+    expect(await json(200, { message: "Hello" })).toEqual(notUnderstood);
+    expect(await json(200, answer)).toBeUndefined();
+  });
+
+  it("an error in Canon's format shows its first sentence", async () => {
+    const demo = { state: "demo_readonly", error: "This demo is read-only. Review decisions can't be changed here." };
+    expect(await json(403, demo)).toEqual({ ...notUnderstood, why: "This demo is read-only." });
+  });
+
+  it("Canon's daily question limit is a 429 and isn't too many requests", async () => {
+    const limit = { state: "limit_reached", error: "You've asked 25 questions today, the daily limit. It resets at midnight UTC." };
+    expect(await json(429, limit)).toEqual({ ...notUnderstood, why: "You've asked 25 questions today, the daily limit." });
+  });
+
+  it("Canon's rate limit is too many requests, with the wait in its header", async () => {
+    const limit = { state: "rate_limited", error: "Too many requests from this address. Try again in a minute." };
+    expect(await json(429, limit, { "retry-after": "42" })).toMatchObject({ why: TOO_MANY, waitSeconds: 42 });
   });
 });
 
@@ -102,6 +204,7 @@ describe("components/ask boundaries", () => {
   });
 
   it("says nothing about demo mode", () => {
-    for (const { f, src } of files) expect(src, f).not.toMatch(/demo/i);
+    // Apart from the name of one of the API's states, in the list of all of them.
+    for (const { f, src } of files) expect(src.replace("  demo_readonly: true,\n", ""), f).not.toMatch(/demo/i);
   });
 });

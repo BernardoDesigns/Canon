@@ -13,7 +13,9 @@ A support lead in the middle of a conversation with a customer. They want speed,
 The demo list
 
 - [ ] Six questions show first, then "Show all". With six or fewer, there is no "Show all".
-- [ ] The six are picked by one rule: any past date (an `as_of` before the day it was recorded), then any conflict, then the first three handoffs, then answers in recorded order. No question appears twice in the six. Two recordings count as the same question when their words match, so one asked on two dates leads once and its other date comes after "Show all".
+- [ ] The six are picked by one rule: any past date (an `as_of` before the day it was recorded), then any conflict, then the first three handoffs, then answers in recorded order. No question appears twice on the same date.
+- [ ] When the same words are recorded on two dates, both are in the first six, side by side, the earlier date first, each labelled with its date. It is the same question with a different rule in force, which is the point of showing it.
+- [ ] A test pins that Halden's list starts with "How many days do I have to return something?" as of January 10, 2026, then as of November 22, 2026.
 - [ ] A test pins that Brightwater's six include "Does every plan include a free lifetime upgrade to Enterprise?" and "What does the Remote Work Policy say about working from a different time zone?". They carry no label of their own.
 - [ ] A question that names another company from the header's list is labelled as an isolation check, in words. There is one per company, and both hand off. This is a shortcut until the recorded data has an explicit marker.
 - [ ] A company with no recorded questions says so. A list that fails to load says why and offers "Load questions again", with the same countdown when the cause is too many requests.
@@ -93,7 +95,7 @@ Quality gates, by ID and name (see `quality.md`):
 - G6 Visual. Every state in both themes, at 375, 768 and 1280.
 - G7 Lane. The protected list is the longer one above.
 - G8 Readability
-- G9 PR hygiene. About 400 source lines. If over, stop and ask for a split or a stated exception (F33). Estimated at about 340 from finished pieces. If it would pass 400, the first cut is the list that fails to load, which moves to S4b-1c. Exception: no feature flag. No app page uses the list yet, so the app is exactly as it was.
+- G9 PR hygiene. About 400 source lines. If over, stop and ask for a split or a stated exception (F33). Estimated at about 345 from finished pieces. If it would pass 400, the first cut is the list that fails to load, which moves to S4b-1c. Exception: no feature flag. No app page uses the list yet, so the app is exactly as it was.
 - G10 Taste
 
 Build-session artefacts the PR gate checks:

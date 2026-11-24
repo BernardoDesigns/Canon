@@ -13,7 +13,7 @@ const WHY = {
   server: "Something went wrong on Canon's side.",
   connection: "The connection to Canon was lost.",
   notUnderstood: "Canon got a reply it didn't understand.",
-  notChecked: "Canon couldn't confirm that the recorded answers passed their checks.",
+  notChecked: "Canon couldn't confirm which recorded answers passed their checks, so it isn't showing any.",
   ended: "The demo has ended. Reload the page.",
   requests: "Too many requests came from your network in the last minute. Other people on it count too.",
 };
@@ -32,9 +32,11 @@ const REASONS = {
 const STATES = [
   ...(Object.keys(REASONS) as (keyof typeof REASONS)[]),
   "too-many-requests-wait-over", "too-many-requests-counting-down", "hover", "focus", "loading-again",
-  "loaded-again", "loaded-again-late", "loaded-again-and-empty","loaded-again-and-failed-again",
+  "loaded-again", "loaded-again-late", "loaded-again-and-empty", "loaded-again-and-failed-again",
+  "loaded-again-and-ended", "reload-focus",
 ] as const;
 type State = (typeof STATES)[number];
+const ENDED: readonly State[] = ["signed-out", "not-on-the-list", "limit-reached"];
 
 /** `open` shows a state and waits for its play function, which must not fail. */
 const test = base.extend<{ open: (state: State) => Promise<Locator> }>({
@@ -48,6 +50,7 @@ const test = base.extend<{ open: (state: State) => Promise<Locator> }>({
 
 const notification = (list: Locator) => list.locator(".cds--inline-notification");
 const loadAgain = (list: Locator) => list.getByRole("button", { name: "Load questions again", exact: true });
+const reload = (list: Locator) => list.getByRole("button", { name: "Reload page", exact: true });
 const loadingAgain = (list: Locator) => list.getByRole("button", { name: "Loading questions again", exact: true });
 /** What the button shows, without the unseen copy that holds its space. */
 const label = (button: Locator) => button.locator("> span > span").first();
@@ -113,13 +116,60 @@ test("no state scrolls sideways, asks for a sign-in or says a question was used,
   }
 });
 
-test("demo list error: says why, for every reason, and offers to load the questions again (error path)", async ({ open }) => {
+test("demo list error: says why, and offers to load again, or to reload the page if the demo has ended (error path)", async ({ open }) => {
   for (const [state, why] of Object.entries(REASONS) as [keyof typeof REASONS, string][]) {
     const list = await open(state);
     await expectFailed(list, why);
     await expect(list.getByRole("button"), state).toHaveCount(1);
-    await expect(loadAgain(list)).toBeVisible();
+    await expect(ENDED.includes(state) ? reload(list) : loadAgain(list), state).toBeVisible();
   }
+});
+
+for (const state of ENDED) {
+  test(`demo ended, ${state}: "Reload page" is enabled, shows no time, and reloads the page`, async ({ page, open }) => {
+    const list = await open(state);
+    await expect(reload(list)).toBeEnabled();
+    await expect(label(reload(list))).toHaveText("Reload page");
+    await page.evaluate(() => document.body.setAttribute("data-before", ""));
+    await Promise.all([page.waitForEvent("load"), reload(list).press("Enter")]);
+    await expect(reload(list)).toBeVisible();
+    await expect(page.locator("body[data-before]")).toHaveCount(0);
+  });
+}
+
+test("\"Reload page\" is the size, kind, hover and focus of the button it replaces", async ({ page, open }) => {
+  const looks = async (button: Locator) => {
+    const look = () => button.evaluate((el) => {
+      const { backgroundColor, color, boxShadow, outline, borderColor, height } = getComputedStyle(el);
+      return { className: el.className, backgroundColor, color, boxShadow, outline, borderColor, height };
+    });
+    // Carbon fades between these, so each is read once it has settled.
+    const settled = async () => {
+      await button.evaluate((el) => Promise.all(el.getAnimations().map((each) => each.finished)));
+      return look();
+    };
+    await page.mouse.move(0, 0);
+    const still = await settled();
+    await button.hover();
+    const hovered = await settled();
+    await page.mouse.move(0, 0);
+    await page.keyboard.press("Tab");
+    await expect(button).toBeFocused();
+    return { still, hovered, focused: await settled() };
+  };
+  const replaced = await looks(loadAgain(await open("server-error")));
+  expect(replaced.hovered).not.toEqual(replaced.still);
+  expect(replaced.focused).not.toEqual(replaced.still);
+  expect(await looks(reload(await open("signed-out")))).toEqual(replaced);
+});
+
+test("loaded again and the demo has ended: the focus stays on the button, now \"Reload page\" (F26)", async ({ page, open }) => {
+  const list = await open("loaded-again-and-ended");
+  await loadAgain(list).focus();
+  await page.keyboard.press("Enter");
+  await expectFailed(list, WHY.ended);
+  await expect(reload(list)).toBeFocused();
+  await expect(loadAgain(list)).toHaveCount(0);
 });
 
 test("loaded again by keyboard: the questions are there, and the list has the focus the button had (F26)", async ({ page, open }) => {

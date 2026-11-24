@@ -116,6 +116,15 @@ export const SignedOut: Story = { args: { replies: [SIGNED_OUT] } };
 export const NotOnTheList: Story = { args: { replies: [NOT_ALLOWED] } };
 export const LimitReached: Story = { args: { replies: [LIMIT_REACHED] } };
 
+export const ReloadFocus: Story = {
+  args: { replies: [SIGNED_OUT] },
+  play: async ({ canvasElement }) => {
+    const button = await within(canvasElement).findByRole("button", { name: "Reload page" });
+    await userEvent.tab();
+    await expect(button).toHaveFocus();
+  },
+};
+
 export const TooManyRequests: Story = { args: { replies: [RATE_LIMITED_WITH_WAIT] }, beforeEach: stopClock };
 
 export const TooManyRequestsWaitOver: Story = {
@@ -168,6 +177,9 @@ export const LoadedAgainLate: Story = { args: { replies: [SERVER_ERROR, "the que
 
 /** Loaded again, and there are none. The tests press the button. */
 export const LoadedAgainAndEmpty: Story = { args: { replies: [SERVER_ERROR, "no questions"] } };
+
+/** Loaded again, and the demo has ended. The tests press the button. */
+export const LoadedAgainAndEnded: Story = { args: { replies: [SERVER_ERROR, SIGNED_OUT] } };
 
 /** Loaded again, and the same failure twice, then another. The tests press the button. */
 export const LoadedAgainAndFailedAgain: Story = { args: { replies: [SERVER_ERROR, SERVER_ERROR, "connection lost"] } };

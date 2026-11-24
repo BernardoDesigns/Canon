@@ -12,12 +12,12 @@ import type { DemoQuestion } from "../../lib/kb/types.ts";
 import answerStyles from "../answer/answer.module.scss";
 import { useKbClient } from "../providers/KbClientProvider.tsx";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
-import { loadDemoQuestions, questionNotes, type DemoQuestions, type LoadedQuestions } from "./demo.ts";
+import { loadDemoQuestions, questionNotes, type DemoFailure, type DemoQuestions, type LoadedQuestions } from "./demo.ts";
 import styles from "./demo.module.scss";
-import type { Failure } from "./outcome.ts";
 import { RetryButton, useAnnouncement } from "./RetryButton.tsx";
 
 const NOT_LOADED = "The questions didn't load";
+const RELOAD = "Reload page";
 const noneToShow = (company: string) => `There are no recorded questions to show for ${company}.`;
 /** After the list's own announcement, so that why they didn't load is heard before how long to wait. */
 const BUTTON_ANNOUNCED_AFTER_MS = 200;
@@ -97,7 +97,7 @@ function useDemoQuestions() {
 }
 
 type FailedListProps = {
-  failure: Failure;
+  failure: DemoFailure;
   waiting: boolean;
   onLoadAgain: () => void;
   /** Set when this goes: whether the focus went with it. */
@@ -124,13 +124,14 @@ function FailedList({ failure, waiting, onLoadAgain, buttonHadFocus }: FailedLis
         title={NOT_LOADED}
         subtitle={failure.why}
       />
+      {/* One button for both, so that it keeps the focus when loading again finds the demo has ended. */}
       <RetryButton
         failure={failure}
         waiting={waiting}
-        onRetry={onLoadAgain}
-        action="Load questions again"
-        acting="Loading questions again"
         announceAfterMs={BUTTON_ANNOUNCED_AFTER_MS}
+        {...(failure.ended
+          ? { onRetry: () => window.location.reload(), action: RELOAD, acting: RELOAD }
+          : { onRetry: onLoadAgain, action: "Load questions again", acting: "Loading questions again" })}
       />
     </div>
   );

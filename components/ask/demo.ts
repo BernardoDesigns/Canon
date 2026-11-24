@@ -19,8 +19,11 @@ export type DemoQuestions = {
   failure?: undefined;
 };
 
+/** `ended` when the demo is over, so loading again would only fail again. */
+export type DemoFailure = Failure & { ended?: true };
+
 /** The questions, or why they can't be shown. */
-export type LoadedQuestions = DemoQuestions | { failure: Failure };
+export type LoadedQuestions = DemoQuestions | { failure: DemoFailure };
 
 /** What the API only says outside demo mode, and the demo never passes on. */
 const ENDED_STATES: readonly ApiError["state"][] = ["signed_out", "not_allowed", "limit_reached"];
@@ -117,22 +120,22 @@ export function questionNotes(asked: DemoQuestion, all: readonly DemoQuestion[],
 const words = (text: string) => ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
 
 /** Why a reply is no use, as the demo says it. */
-function demoFailureOf(reply: Result<unknown> | null, at: number): Failure {
+function demoFailureOf(reply: Result<unknown> | null, at: number): DemoFailure {
   const failure = failureOf(reply, at);
   if (!reply || reply.ok || !ENDED_STATES.includes(reply.state)) return failure;
-  return { ...failure, why: "The demo has ended. Reload the page.", canAskAgain: false, waitSeconds: 0 };
+  return { ...failure, why: "The demo has ended. Reload the page.", canAskAgain: false, waitSeconds: 0, ended: true };
 }
 
 const notChecked = (): { failure: Failure } => ({
   failure: {
-    why: "Canon couldn't confirm that the recorded answers passed their checks.",
+    why: "Canon couldn't confirm which recorded answers passed their checks, so it isn't showing any.",
     canAskAgain: true,
     at: Date.now(),
     waitSeconds: 0,
   },
 });
 
-type Read<T> = { data: T; failure?: undefined } | { failure: Failure };
+type Read<T> = { data: T; failure?: undefined } | { failure: DemoFailure };
 
 /** What came back is unknown until it is looked at. */
 async function read<T>(call: Promise<Result<unknown>>, isData: (data: unknown) => data is T): Promise<Read<T>> {

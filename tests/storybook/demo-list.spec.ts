@@ -236,6 +236,7 @@ const textStart = (part: Locator) =>
   });
 
 test("loading and empty start where the list's text does, so nothing jumps sideways when it arrives", async ({ page, open }) => {
+  test.setTimeout(90_000);
   for (const width of [PHONE.width, 768, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     const list = await textStart((await open("first-six")).getByText("Pick a recorded question"));

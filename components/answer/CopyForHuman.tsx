@@ -32,7 +32,7 @@ type Props = {
 };
 
 export function CopyForHuman({ text, contents = "the question, the as-of date and the reason", children }: Props) {
-  const [result, setResult] = useState<Outcome | null>(null);
+  const [result, setResult] = useState<{ outcome: Outcome; text: string } | null>(null);
   const latestPress = useRef(0);
 
   async function copy() {
@@ -43,7 +43,7 @@ export function CopyForHuman({ text, contents = "the question, the as-of date an
     const outcome = await write(text);
     setTimeout(() => {
       // An older press can settle last. Only the newest one sets the message.
-      if (press === latestPress.current) setResult(outcome);
+      if (press === latestPress.current) setResult({ outcome, text });
     }, EMPTY_MS);
   }
 
@@ -55,8 +55,9 @@ export function CopyForHuman({ text, contents = "the question, the as-of date an
         </Button>
         {children}
       </div>
-      <div className={styles.outcome}>
-        <div role="status">{result && <OutcomeMessage outcome={result} contents={contents} />}</div>
+      <div className={styles.oneCell}>
+        {/* Only about the text as it is now: "Copied" isn't true of a newer one. */}
+        <div role="status">{result?.text === text && <OutcomeMessage outcome={result.outcome} contents={contents} />}</div>
         {/* Both messages, unseen and unread, so the space for either is always held. */}
         <div className={styles.heldSpace} aria-hidden>
           <OutcomeMessage outcome="copied" contents={contents} />

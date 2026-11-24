@@ -60,13 +60,12 @@ function Answered({ answer }: { answer: Answer }) {
 }
 
 function Escalation({ answer }: { answer: Answer }) {
-  const handoff = logic.handoffText(answer);
   return (
     <>
       <Tile decorator={logic.modelWroteReason(answer) && <AnswerExplanation answer={answer} />}>
         <Part label="Reason" text={logic.escalationReason(answer)} />
       </Tile>
-      <CopyForHuman key={handoff} text={handoff} />
+      <CopyForHuman text={logic.handoffText(answer)} />
     </>
   );
 }

@@ -2,7 +2,7 @@
 
 ## Goal
 
-Someone asks a company's knowledge base a question on the Ask page and gets the S4a answer card, or a plain reason why not and what to do next. This ticket covers asking live questions: the box, the date, waiting, every blocked state and signing in. The card, the demo list and the shared messages are S4b-1, and leaving and returning is S4b-3.
+Someone asks a company's knowledge base a question on the Ask page and gets the S4a answer card, or a plain reason why not and what to do next. This ticket covers asking live questions: the box, the date, waiting, every blocked state and signing in. The card and the shared messages are S4b-1a, the demo list is S4b-1b, and leaving and returning is S4b-3.
 
 ## User and core tension
 
@@ -104,7 +104,7 @@ Leaving midway: until S4b-3, changing page or company, signing in or reloading d
 
 none, first build
 
-The S4a card as it is on `main` is the baseline for the card itself. Its stories may change only in the conflict markers, the labels that go with them, and the held height of the copy message (S4b-1 only).
+The S4a card as it is on `main` is the baseline for the card itself. Its stories may change only in the conflict markers, the labels that go with them, and the held height of the copy message (S4b-1a only).
 
 Component reference only: the Carbon web kit, https://www.figma.com/design/BntIRANvX2c2Ii5lPvEhj0/IBM%C2%AE-Carbon-Design-System---Canon?node-id=58-2763
 
@@ -112,7 +112,7 @@ Component reference only: the Carbon web kit, https://www.figma.com/design/BntIR
 
 Out of scope:
 
-- Changes to the card, the demo list and the shared messages (S4b-1), beyond using them
+- Changes to the card and the shared messages (S4b-1a) or the demo list (S4b-1b), beyond using them
 - Keeping questions and answers when someone leaves, and the company-switch notices (S4b-3)
 - Canon's own sign-in and "not on the list" pages (their own ticket, before 1.0)
 - Everything under "Follow-ups for the next locked PR" in `docs/PLAN.md`, including the demo markers

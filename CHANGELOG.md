@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The answer card (S4a)**, in `components/answer/`. It shows the question, a "Sources disagree" marker when two cited clauses share an open conflict, the answer in Carbon's AI layer, and every quote word for word with its clause, date, age and source path. Escalations get a card with a title for each cause and "Copy for a human". No app page uses it yet: it has one Storybook story for each of the SPEC's 17 states, two more (an escalated card on a past date, and a card with conflicting quotes next to one that isn't), and tests that check every state on the built Storybook.
 - Every answer carries `conflicts`: the open conflicts its cited clauses are part of, each with its page id, title and the pages it is between. Resolved conflicts are left out, and the prompt sent to the model is the same as before. The recorded demo answers and the fixtures are rebuilt with it, offline.
 - In read-only demo mode, `GET /api/<company>/ask` lists that company's recorded questions, each with its date and whether its answer hands off or lists an open conflict. It goes through the gate, calls no model and doesn't count toward the daily question limit. Outside demo mode the list is empty. No page uses it yet.
-- The SPECs for the three Ask page tickets: `docs/specs/s4b-1-card-and-demo.md`, `s4b-2-live-asking.md` and `s4b-3-leaving.md`. Nothing in them is built yet.
+- The SPECs for the four Ask page tickets: `docs/specs/s4b-1a-card-and-failures.md`, `s4b-1b-demo-list.md`, `s4b-2-live-asking.md` and `s4b-3-leaving.md`. Nothing in them is built yet.
 - A 60-second limit on each model call. A call that runs out of time or loses its connection, and a batch lost after it was submitted, is charged a worst-case estimate to the daily budget.
 - Error replies from the API client carry `retry_after_seconds` when the server sends a wait in seconds, and `server_error` is a new error state.
 
@@ -33,7 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The mixed-quotes story's visible name says it is hand-made.
 - The Storybook network test also checks that no story shows a stray closing brace.
 - `docs/PLAN.md`: the open questions this settles are removed, the answer contract lists `conflicts`, and v2 has a note about keeping raw model replies locally.
-- `docs/PLAN.md`: S4b is three tickets. The decisions log records sign-in on the Ask page, what can be read without sign-in, which conflicts the card shows, what happens on leaving, and which demo questions show first. Phase 4 lists what to settle before hosting, and there is a list of follow-ups for the next locked PR.
+- `docs/PLAN.md`: S4b is four tickets: S4b-1 was split into S4b-1a and S4b-1b when it came to about 621 source lines. "Today" in the company's own time zone is a logged follow-up. The decisions log records sign-in on the Ask page, what can be read without sign-in, which conflicts the card shows, what happens on leaving, and which demo questions show first. Phase 4 lists what to settle before hosting, and there is a list of follow-ups for the next locked PR.
 
 ### Fixed
 

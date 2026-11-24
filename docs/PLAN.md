@@ -1,7 +1,7 @@
 ---
 title: Knowledge Base prototype, execution plan
 status: draft v1
-updated: 2026-11-23
+updated: 2026-11-24
 build_tool: Atelier (/build loop) + plain Claude Code for the engine
 ---
 
@@ -217,7 +217,8 @@ One SPEC per ticket, each sized to stay under the roughly 400-line hand-back. Su
 | S2 | Wiki navigator + search | default, searching, no results, empty tenant, loading |
 | S3 | Graph view | default, node focused, filtered by type, empty, loading |
 | S4a | Answer card, in Storybook only. SPEC: [docs/specs/s4a-answer-card.md](specs/s4a-answer-card.md) | Listed in the SPEC |
-| S4b-1 | Card and demo: every conflict on the card, the demo question list, and the messages for a request that doesn't work. SPEC: [docs/specs/s4b-1-card-and-demo.md](specs/s4b-1-card-and-demo.md) | Listed in the SPEC |
+| S4b-1a | Card and failure messages, in Storybook only: every conflict on the card, and the messages for a request that doesn't work. SPEC: [docs/specs/s4b-1a-card-and-failures.md](specs/s4b-1a-card-and-failures.md) | Listed in the SPEC |
+| S4b-1b | Demo list: the recorded questions on the Ask page in demo mode. SPEC: [docs/specs/s4b-1b-demo-list.md](specs/s4b-1b-demo-list.md) | Listed in the SPEC |
 | S4b-2 | Live asking: box, date, waiting, blocked states, sign-in. SPEC: [docs/specs/s4b-2-live-asking.md](specs/s4b-2-live-asking.md) | Listed in the SPEC |
 | S4b-3 | Leaving and returning. SPEC: [docs/specs/s4b-3-leaving.md](specs/s4b-3-leaving.md) | Listed in the SPEC |
 | S5 | Review queue | default, filtered, all clear, loading, error |
@@ -337,6 +338,7 @@ Settled questions, newest first. Open ones stay at the bottom.
 
 | Date | Question | Decision |
 |---|---|---|
+| 2026-11-24 | Is S4b-1 one ticket? | Two, found mid-build: it came to about 621 source lines against the 400 cap, where the estimate was 310. S4b-1a is the card and the failure messages, S4b-1b the demo list, built from `main` after S4b-1a merges. Same criteria and states, divided. S4b-2 and S4b-3 are re-estimated from that before either starts, so a split happens in the SPEC and not mid-build |
 | 2026-11-23 | Did the one-retry rule hold? | Not fully. Section 7.1 said at most one retry per question, but the Anthropic SDK also retries a failed call twice by default, with a 10-minute timeout, so one question could send up to six requests. The earlier tests counted calls to our own provider and missed it. SDK retries are now off for anything that bills (asking a question, submitting a batch) and on for what only reads (checking a batch's status, downloading its results). A test with the real SDK proves at most two requests per question |
 | 2026-11-23 | What does a call or batch that never came back cost? | A worst-case estimate (the prompt plus the 800-token output cap) goes on the daily budget, because it may still be billed and reports no usage. That covers a timeout, a dropped connection (even when simply offline, since Canon can't tell whether the request was sent) and a batch lost after it was submitted, at the batch price |
 | 2026-11-23 | What happens on a temporary API error? | 429, overloaded and 5xx use the question's one retry, after the wait the API asks for (up to 5 seconds) or one second. If that fails too, only that question fails, never the whole eval run |

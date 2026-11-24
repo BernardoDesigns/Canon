@@ -2,7 +2,7 @@
 
 ## Goal
 
-Someone asks a company's knowledge base a question on the Ask page and gets the S4a answer card, or a plain reason why not and what to do next. This ticket covers two changes to the card, and the messages for a failed request that all of S4b shares, in Storybook only. The demo list and its page are S4b-1b, live asking is S4b-2, and leaving and returning is S4b-3.
+Someone asks a company's knowledge base a question on the Ask page and gets the S4a answer card, or a plain reason why not and what to do next. This ticket covers two changes to the card, and the messages for a failed request that all of S4b shares, in Storybook only. The demo list is S4b-1b and its page S4b-1c, live asking is S4b-2, and leaving and returning is S4b-3.
 
 ## User and core tension
 
@@ -65,7 +65,7 @@ Component reference only: the Carbon web kit, https://www.figma.com/design/BntIR
 
 Out of scope:
 
-- The demo list, the Ask page, and everything about demo mode (S4b-1b)
+- The demo list, the Ask page, and everything about demo mode (S4b-1b and S4b-1c)
 - The question box, date picker, waiting state and sign-in (S4b-2)
 - Keeping answers when someone leaves, and the company-switch notices (S4b-3)
 - Labels for the prompt-injection and unverified-reference questions (needs markers in locked files)
@@ -116,7 +116,7 @@ Also:
 - `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run check:evals`, `bash tests/release-notes/check.sh`, `npm run build` and `npm run test:storybook` pass
 - Recorded eval runs are unchanged, and `.claude/lane-rules.json` is identical to `main`
 - `CHANGELOG.md` is updated under `[Unreleased]`
-- The owner looks at the new stories in Storybook before merging. There is nothing to check in the real app until S4b-1b
+- The owner looks at the new stories in Storybook before merging. There is nothing to check in the real app until S4b-1c
 
 ## Open questions
 

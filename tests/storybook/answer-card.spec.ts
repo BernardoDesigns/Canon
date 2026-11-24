@@ -5,10 +5,11 @@
 import { expect, type Locator } from "@playwright/test";
 import { fixtures } from "../../lib/kb/fixtures/index.ts";
 import type { Answer } from "../../lib/kb/types.ts";
-import { storyUrl, test as base } from "./fixtures.ts";
+import { test as base } from "./fixtures.ts";
 
 const STATES = [
-  "answered", "answered-multiple-citations", "answered-sources-disagree", "answered-mixed-quotes", "answered-medium-confidence", "answered-old-policy", "answered-mock",
+  "answered", "answered-multiple-citations", "answered-sources-disagree", "answered-another-source-disagrees", "answered-several-conflicts",
+  "answered-mixed-quotes", "answered-medium-confidence", "answered-old-policy", "answered-mock",
   "explainability-open", "as-of-past-date", "as-of-future-date", "escalated-no-clause", "escalated-failed-check", "escalated-daily-budget",
   "escalated-not-in-demo", "escalated-as-of-past-date", "copied", "copy-blocked", "hover", "focus",
 ] as const;
@@ -19,20 +20,9 @@ const AI_TILE = ".cds--tile--decorator";
 
 /** `open` shows a state and waits for its play function, which must not fail. */
 const test = base.extend<{ open: (state: State) => Promise<Locator> }>({
-  open: async ({ page, origin }, use) => {
-    await page.addInitScript(() => {
-      type Finished = { status: string };
-      const w = window as unknown as { __status?: string; __STORYBOOK_ADDONS_CHANNEL__?: { on: (e: string, f: (p: Finished) => void) => void } };
-      const timer = setInterval(() => {
-        if (!w.__STORYBOOK_ADDONS_CHANNEL__) return;
-        clearInterval(timer);
-        w.__STORYBOOK_ADDONS_CHANNEL__.on("storyFinished", ({ status }) => (w.__status = status));
-      }, 5);
-    });
+  open: async ({ page, openStory }, use) => {
     await use(async (state) => {
-      await page.goto(storyUrl(origin, `answer-answer-card--${state}`, "light"));
-      const status = await page.waitForFunction(() => (window as unknown as { __status?: string }).__status);
-      expect(await status.jsonValue(), `the ${state} story or its play function`).toBe("success");
+      await openStory(`answer-answer-card--${state}`);
       return page.getByRole("article");
     });
   },
@@ -126,6 +116,28 @@ test("answered sources disagree: question, marker, answer, quotes, with both quo
     );
   }
   expect(new Set(looks).size).toBe(1);
+});
+
+test("answered another source disagrees: the softer marker, and the one cited side says Conflicting", async ({ open }) => {
+  const card = await open("answered-another-source-disagrees");
+  await expect(card.locator(".cds--inline-notification")).toHaveCount(1);
+  await expect(card.locator(".cds--inline-notification")).toContainText("Another source disagrees");
+  await expect(card.locator(".cds--inline-notification")).toContainText("Refund timing: 10 business days vs 5 days");
+  await expect(card.getByText("Sources disagree", { exact: true })).toHaveCount(0);
+  await expect(quotes(card)).toHaveCount(1);
+  await expect(quotes(card).getByText("Conflicting", { exact: true })).toBeVisible();
+});
+
+test("answered several conflicts: both markers with their own conflicts, and every quote says Conflicting", async ({ open }) => {
+  const card = await open("answered-several-conflicts");
+  const markers = card.locator(".cds--inline-notification");
+  await expect(markers).toHaveCount(2);
+  await expect(markers.nth(0)).toContainText("Sources disagree");
+  await expect(markers.nth(0)).toContainText("Refund timing: 10 business days vs 5 days");
+  await expect(markers.nth(1)).toContainText("Another source disagrees");
+  await expect(markers.nth(1)).toContainText("Hand-made conflict: the return window in two places");
+  await expect(card.locator(`${AI_TILE} .cds--inline-notification`)).toHaveCount(0);
+  for (const quote of await quotes(card).all()) await expect(quote.getByText("Conflicting", { exact: true })).toBeVisible();
 });
 
 test("answered mixed quotes: only the quotes in the conflict say so", async ({ open }) => {
@@ -329,6 +341,93 @@ for (const [outcome, message] of [["copied", /^Copied/], ["blocked", /^Copying i
     await expect.poll(async () => (await frames()).length).toBe(2);
     await button.click();
     await expect.poll(frames).toEqual(["", expect.stringMatching(message), "", expect.stringMatching(message)]);
+  });
+}
+
+for (const [slowPress, newest, message] of [
+  ["blocked", "copied", /^Copied/],
+  ["copied", "blocked", /^Copying is blocked here/],
+] as const) {
+  test(`two presses, the first settles last: its "${slowPress}" never replaces the newer "${newest}" (F32)`, async ({ page, open }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __writes: Record<"copied" | "blocked", () => void>[] };
+      w.__writes = [];
+      const writeText = () =>
+        new Promise<void>((copied, blocked) => {
+          w.__writes.push({ copied, blocked: () => blocked(new Error("blocked")) });
+        });
+      Object.defineProperty(navigator, "clipboard", { value: { writeText } });
+    });
+    const card = await open("escalated-no-clause");
+    const button = card.getByRole("button", { name: "Copy for a human" });
+    const settle = (press: number, as: "copied" | "blocked") =>
+      page.evaluate(
+        ([i, how]) => (window as unknown as { __writes: Record<string, () => void>[] }).__writes[i]![how]!(),
+        [press, as] as const,
+      );
+    await button.click();
+    await button.click();
+    expect(await page.evaluate(() => (window as unknown as { __writes: unknown[] }).__writes.length)).toBe(2);
+    await settle(1, newest);
+    await expect(card.getByRole("status")).toHaveText(message);
+    await settle(0, slowPress);
+    // Well past the pause before a message is shown.
+    await page.waitForTimeout(400);
+    await expect(card.getByRole("status")).toHaveText(message);
+  });
+
+  test(`"${slowPress}" settling right before a newer press doesn't show on top of it (F32)`, async ({ page, open }) => {
+    await page.addInitScript((first) => {
+      let press = 0;
+      const writeText = () => {
+        press += 1;
+        if (press > 1) return new Promise<void>(() => {});
+        return first === "copied" ? Promise.resolve() : Promise.reject(new Error("blocked"));
+      };
+      Object.defineProperty(navigator, "clipboard", { value: { writeText } });
+    }, slowPress);
+    const card = await open("escalated-no-clause");
+    // Both presses in one task: the first settles, then waits its turn to be shown while the second is pending.
+    await card.getByRole("button", { name: "Copy for a human" }).evaluate((el: HTMLElement) => {
+      el.click();
+      el.click();
+    });
+    await page.waitForTimeout(400);
+    await expect(card.getByRole("status")).toBeEmpty();
+  });
+}
+
+for (const width of [PHONE.width, 768, 1280]) {
+  test(`the copy message's height is held at ${width}px: nothing below it moves on any press`, async ({ page, open }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.addInitScript(() => {
+      let press = 0;
+      const writeText = () => (++press % 2 ? Promise.resolve() : Promise.reject(new Error("blocked")));
+      Object.defineProperty(navigator, "clipboard", { value: { writeText } });
+    });
+    const card = await open("escalated-no-clause");
+    const height = async () => (await card.boundingBox())!.height;
+    const before = await height();
+    const status = card.getByRole("status");
+    for (const message of [/^Copied/, /^Copying is blocked here/, /^Copied/]) {
+      await card.getByRole("button", { name: "Copy for a human" }).click();
+      expect(await height()).toBe(before);
+      await expect(status).toHaveText(message);
+      expect(await height()).toBe(before);
+    }
+  });
+
+  test(`at ${width}px an escalated card has one action, at its start edge, with its message right under it`, async ({ page, open }) => {
+    await page.setViewportSize({ width, height: 800 });
+    for (const state of ["copied", "copy-blocked"] as const) {
+      const card = await open(state);
+      await expect(card.locator("button.cds--btn")).toHaveText(["Copy for a human"]);
+      const [edge, button, message] = await Promise.all(
+        [card, card.locator("button.cds--btn"), card.getByRole("status")].map(async (part) => (await part.boundingBox())!),
+      );
+      expect([button!.x, message!.x], state).toEqual([edge!.x, edge!.x]);
+      expect(message!.y - (button!.y + button!.height), state).toBe(12);
+    }
   });
 }
 

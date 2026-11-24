@@ -5,10 +5,13 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
   asOfLabel,
   clauseName,
+  conflictMarkers,
   ESCALATION_TITLES,
   escalationCause,
   escalationReason,
@@ -17,14 +20,14 @@ import {
   longDate,
   modelWroteReason,
   policyAge,
-  sharedConflicts,
 } from "../../components/answer/answer.ts";
+import { AnswerCard } from "../../components/answer/AnswerCard.tsx";
 import { DAILY_BUDGET_REASON } from "../../engine/models/cost.ts";
 import { finalize } from "../../engine/respond.ts";
 import { mockDraft } from "../../engine/models/mock.ts";
 import type { AnswerDraft } from "../../engine/models/types.ts";
 import { FIXTURE_TENANTS, fixtures } from "../../lib/kb/fixtures/index.ts";
-import type { Answer } from "../../lib/kb/types.ts";
+import type { Answer, OpenConflict } from "../../lib/kb/types.ts";
 import * as stories from "../../stories/answer/AnswerCard.stories.tsx";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
@@ -85,32 +88,64 @@ describe("grounding text", () => {
   });
 });
 
-describe("shared conflicts", () => {
+describe("conflict markers", () => {
   const cite = (...ids: string[]): Answer["citations"] => ids.map((clause_id) => ({ clause_id, quote: "q", source: "s", sources: ["s"], effective_from: "2026-01-01" }));
   const open = { id: "t/conflicts/x", title: "X", between: ["t/clauses/a@v1", "t/clauses/b@v1"] };
+  const both = (...conflicts: OpenConflict[]) => ({ "Sources disagree": conflicts, "Another source disagrees": [] });
+  const oneSide = (...conflicts: OpenConflict[]) => ({ "Sources disagree": [], "Another source disagrees": conflicts });
 
-  it("needs two or more different cited clauses from one conflict", () => {
-    expect(sharedConflicts(cite("t/clauses/a@v1", "t/clauses/b@v1"), [open])).toEqual([open]);
-    expect(sharedConflicts(cite("t/clauses/c@v1", "t/clauses/b@v1", "t/clauses/a@v1"), [open])).toEqual([open]);
+  it("say the sources disagree when two or more different clauses of one conflict are cited", () => {
+    expect(conflictMarkers({ citations: cite("t/clauses/a@v1", "t/clauses/b@v1"), conflicts: [open] })).toEqual(both(open));
+    const three = cite("t/clauses/c@v1", "t/clauses/b@v1", "t/clauses/a@v1");
+    expect(conflictMarkers({ citations: three, conflicts: [open] })).toEqual(both(open));
   });
 
-  it("is empty with one side cited, two quotes from one clause, or no open conflicts", () => {
-    expect(sharedConflicts(cite("t/clauses/a@v1", "t/clauses/c@v1"), [open])).toEqual([]);
-    expect(sharedConflicts(cite("t/clauses/a@v1", "t/clauses/a@v1"), [open])).toEqual([]);
-    expect(sharedConflicts(cite("t/clauses/a@v1", "t/clauses/b@v1"), [])).toEqual([]);
+  it("say another source disagrees when one side is cited, once or twice", () => {
+    expect(conflictMarkers({ citations: cite("t/clauses/a@v1", "t/clauses/c@v1"), conflicts: [open] })).toEqual(oneSide(open));
+    expect(conflictMarkers({ citations: cite("t/clauses/a@v1", "t/clauses/a@v1"), conflicts: [open] })).toEqual(oneSide(open));
   });
 
-  it("never adds up sides from two different conflicts, or counts a side listed twice", () => {
+  it("never leave a listed conflict unmarked, even one the answer cites no side of", () => {
+    expect(conflictMarkers({ citations: cite("t/clauses/z@v1"), conflicts: [open] })).toEqual(oneSide(open));
+  });
+
+  it("never add up sides from two different conflicts, or count a side listed twice", () => {
     const one = { ...open, between: ["t/clauses/a@v1", "t/clauses/c@v1"] };
     const two = { ...open, between: ["t/clauses/b@v1", "t/clauses/d@v1"] };
     const twice = { ...open, between: ["t/clauses/a@v1", "t/clauses/a@v1"] };
-    expect(sharedConflicts(cite("t/clauses/a@v1", "t/clauses/b@v1"), [one, two, twice])).toEqual([]);
+    const citations = cite("t/clauses/a@v1", "t/clauses/b@v1");
+    expect(conflictMarkers({ citations, conflicts: [one, two, twice] })).toEqual(oneSide(one, two, twice));
   });
 
-  it("ignores the answer's wording and confidence", () => {
+  it("keep both kinds when an answer lists both", () => {
+    const other = { ...open, id: "t/conflicts/y", between: ["t/clauses/c@v1", "t/clauses/d@v1"] };
+    expect(conflictMarkers({ citations: cite("t/clauses/a@v1", "t/clauses/b@v1", "t/clauses/c@v1"), conflicts: [other, open] })).toEqual({
+      "Sources disagree": [open],
+      "Another source disagrees": [other],
+    });
+  });
+
+  it("ignore the answer's wording and confidence", () => {
     const refund = fixtures("halden-goods").answers.find((e) => e.question.startsWith("How long does it take to get my refund"))!.answer;
     expect(refund.answer).toContain("The sources disagree");
-    expect(sharedConflicts(refund.citations, [])).toEqual([]);
+    expect(conflictMarkers({ ...refund, conflicts: [] })).toEqual(both());
+  });
+
+  it("every recorded answer that lists a conflict shows it, and its quotes say Conflicting; every other shows nothing", () => {
+    for (const { answer } of FIXTURE_TENANTS.flatMap((t) => fixtures(t).answers)) {
+      const html = renderToStaticMarkup(createElement(AnswerCard, { answer, today: "2026-11-22" }));
+      for (const { title } of answer.conflicts) expect(html, answer.question).toContain(title);
+      const inConflict = answer.citations.filter((c) => answer.conflicts.some((x) => x.between.includes(c.clause_id)));
+      expect(html.match(/>Conflicting</g) ?? [], answer.question).toHaveLength(inConflict.length);
+      expect(/Sources disagree|Another source disagrees/.test(html), answer.question).toBe(answer.conflicts.length > 0);
+    }
+  });
+
+  it("never show on an escalated card, even one that lists a conflict", () => {
+    const escalated = fixtures("halden-goods").answers.find((e) => e.answer.escalate)!.answer;
+    const html = renderToStaticMarkup(createElement(AnswerCard, { answer: { ...escalated, conflicts: [open] }, today: "2026-11-22" }));
+    expect(html).toContain(ESCALATION_TITLES.noClause.replace("'", "&#x27;"));
+    expect(html).not.toMatch(/Sources disagree|Another source disagrees|Conflicting/);
   });
 });
 
@@ -174,8 +209,9 @@ describe("answer card stories", () => {
     expect(notInForce).toEqual([]);
   });
 
-  it("says in its visible name when the mixed-quotes card is hand-made", () => {
-    expect(stories.AnsweredMixedQuotes.name).toBe("Answered Mixed Quotes (hand-made)");
+  it("says in its visible name when a card of conflicts is hand-made", () => {
+    for (const story of [stories.AnsweredMixedQuotes, stories.AnsweredAnotherSourceDisagrees, stories.AnsweredSeveralConflicts])
+      expect(story.name).toMatch(/ \(hand-made\)$/);
   });
 
   it("shows the engine's own daily budget wording", () => {

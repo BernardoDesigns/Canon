@@ -1,0 +1,80 @@
+"use client";
+/**
+ * Sends a question again. During a wait it is disabled and counts down, then
+ * enables itself. A screen reader hears the wait start and end, not every second.
+ */
+import { Button } from "@carbon/react";
+import { useEffect, useReducer, useState } from "react";
+import styles from "../answer/answer.module.scss";
+import { inSeconds, type Failure } from "./outcome.ts";
+
+const TICK_MS = 250;
+/** How long the status region stays empty before a message, so that the first is heard too. */
+const EMPTY_MS = 100;
+/** How long a message stays: long enough to be announced, not long enough to be read when it's out of date. */
+const ANNOUNCED_MS = 3000;
+
+type Props = { failure: Failure; waiting: boolean; onAskAgain: () => void };
+
+export function AskAgainButton({ failure: { at, waitSeconds }, waiting, onAskAgain }: Props) {
+  const secondsLeft = useSecondsLeft(at + waitSeconds * 1000);
+  let message = "";
+  if (waiting) message = "Asking again.";
+  else if (secondsLeft > 0) message = `You can ask again ${inSeconds(waitSeconds)}.`;
+  else if (waitSeconds > 0) message = "You can ask again now.";
+  const status = useAnnouncement(message);
+
+  // Not the disabled attribute: that would drop the keyboard's place on the page.
+  const disabled = waiting || secondsLeft > 0;
+  return (
+    <>
+      <Button
+        size="lg"
+        className={disabled ? `cds--btn--disabled ${styles.disabled}` : undefined}
+        aria-disabled={disabled}
+        onClick={disabled ? undefined : onAskAgain}
+      >
+        <span className={styles.oneCell}>
+          <span>
+            {waiting ? "Asking again" : "Ask again"}
+            {/* Left out of the button's name, which a screen reader repeats each time it changes. */}
+            {secondsLeft > 0 && <span aria-hidden> {inSeconds(secondsLeft)}</span>}
+          </span>
+          <span className={styles.heldSpace} aria-hidden>
+            {waitSeconds > 0 ? `Ask again ${inSeconds(waitSeconds)}` : "Asking again"}
+          </span>
+        </span>
+      </Button>
+      <span role="status" className="cds--visually-hidden">
+        {status}
+      </span>
+    </>
+  );
+}
+
+/** A message for a status region, there only while it is announced. */
+function useAnnouncement(message: string): string {
+  const [announced, setAnnounced] = useState("");
+  useEffect(() => {
+    const announce = setTimeout(() => setAnnounced(message), EMPTY_MS);
+    const clear = setTimeout(() => setAnnounced(""), EMPTY_MS + ANNOUNCED_MS);
+    return () => {
+      clearTimeout(announce);
+      clearTimeout(clear);
+    };
+  }, [message]);
+  return announced;
+}
+
+/** Whole seconds until a moment (epoch ms), counted down. */
+function useSecondsLeft(until: number): number {
+  const [, tick] = useReducer((ticks: number) => ticks + 1, 0);
+  const secondsLeft = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+  const counting = secondsLeft > 0;
+  useEffect(() => {
+    if (!counting) return;
+    const timer = setInterval(tick, TICK_MS);
+    return () => clearInterval(timer);
+  }, [counting]);
+  return secondsLeft;
+}

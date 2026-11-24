@@ -15,9 +15,7 @@ import { Quotes } from "./Quotes.tsx";
 
 const CONFIDENCE_LABELS = { high: null, medium: "Medium confidence", low: "Low confidence" } as const;
 
-type Props = { answer: Answer; openConflicts: readonly logic.OpenConflict[]; today: string };
-
-export function AnswerCard({ answer, openConflicts, today }: Props) {
+export function AnswerCard({ answer, today }: { answer: Answer; today: string }) {
   const titleId = useId();
   const asOf = logic.asOfLabel(answer.as_of, today);
   return (
@@ -29,43 +27,45 @@ export function AnswerCard({ answer, openConflicts, today }: Props) {
         {answer.escalate && <p className={styles.reading}>{answer.question}</p>}
         {asOf && <p className={styles.asOf}>{asOf}</p>}
       </header>
-      {answer.escalate ? <Escalation answer={answer} /> : <Answered answer={answer} openConflicts={openConflicts} />}
+      {answer.escalate ? <Escalation answer={answer} /> : <Answered answer={answer} />}
     </article>
   );
 }
 
-function Answered({ answer, openConflicts }: Omit<Props, "today">) {
-  const conflicts = logic.sharedConflicts(answer.citations, openConflicts);
-  const disagreement = conflicts.map((c) => c.title).join(". ");
+function Answered({ answer }: { answer: Answer }) {
   const confidence = CONFIDENCE_LABELS[answer.confidence];
+  const conflicting = new Set(answer.conflicts.flatMap((conflict) => conflict.between));
   return (
     <>
-      {conflicts.length > 0 && (
-        <InlineNotification
-          className={styles.marker}
-          kind="warning"
-          lowContrast
-          hideCloseButton
-          title="Sources disagree"
-          subtitle={disagreement}
-        />
+      {Object.entries(logic.conflictMarkers(answer)).map(
+        ([marker, conflicts]) =>
+          conflicts.length > 0 && (
+            <InlineNotification
+              key={marker}
+              className={styles.marker}
+              kind="warning"
+              lowContrast
+              hideCloseButton
+              title={marker}
+              subtitle={conflicts.map((conflict) => conflict.title).join(". ")}
+            />
+          ),
       )}
       <Tile decorator={<AnswerExplanation answer={answer} />}>
         <Part label="Answer" tag={confidence && <Tag type="gray">{confidence}</Tag>} text={answer.answer} />
       </Tile>
-      <Quotes citations={answer.citations} asOf={answer.as_of} conflicting={new Set(conflicts.flatMap((c) => c.between))} />
+      <Quotes citations={answer.citations} asOf={answer.as_of} conflicting={conflicting} />
     </>
   );
 }
 
 function Escalation({ answer }: { answer: Answer }) {
-  const handoff = logic.handoffText(answer);
   return (
     <>
       <Tile decorator={logic.modelWroteReason(answer) && <AnswerExplanation answer={answer} />}>
         <Part label="Reason" text={logic.escalationReason(answer)} />
       </Tile>
-      <CopyForHuman key={handoff} text={handoff} />
+      <CopyForHuman text={logic.handoffText(answer)} />
     </>
   );
 }

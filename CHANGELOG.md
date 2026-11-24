@@ -11,14 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `docs/specs/s4a-answer-card.md`: the SPEC for the answer card, adapted from the plan's Appendix A to Carbon and to what the engine returns.
 - **The answer card (S4a)**, in `components/answer/`. It shows the question, a "Sources disagree" marker when two cited clauses share an open conflict, the answer in Carbon's AI layer, and every quote word for word with its clause, date, age and source path. Escalations get a card with a title for each cause and "Copy for a human". No app page uses it yet: it has one Storybook story for each of the SPEC's 17 states, two more (an escalated card on a past date, and a card with conflicting quotes next to one that isn't), and tests that check every state on the built Storybook.
+- **The messages for a request that doesn't work (S4b-1a)**, in `components/ask/`. A server error, a lost connection, too many requests and an error Canon doesn't recognize each say what happened and offer "Copy for a human", which copies the question, its date and what happened. All but the last offer "Ask again" first, which resends the same question and date and sends one request at a time. After too many requests, including a 429 that isn't in Canon's own format, it is disabled and counts down for the time the server gives, or 60 seconds, then enables itself. Only the start and the end of the wait are announced. An error Canon doesn't recognize shows the first sentence of the API's own words when the reply is in the API's format. Anything else, such as a Wi-Fi sign-in page, shows "Canon got a reply it didn't understand." No app page uses them yet: they are in Storybook, with tests that check every state on the built Storybook.
 - Every answer carries `conflicts`: the open conflicts its cited clauses are part of, each with its page id, title and the pages it is between. Resolved conflicts are left out, and the prompt sent to the model is the same as before. The recorded demo answers and the fixtures are rebuilt with it, offline.
 - In read-only demo mode, `GET /api/<company>/ask` lists that company's recorded questions, each with its date and whether its answer hands off or lists an open conflict. It goes through the gate, calls no model and doesn't count toward the daily question limit. Outside demo mode the list is empty. No page uses it yet.
-- The SPECs for the four Ask page tickets: `docs/specs/s4b-1a-card-and-failures.md`, `s4b-1b-demo-list.md`, `s4b-2-live-asking.md` and `s4b-3-leaving.md`. Nothing in them is built yet.
+- The SPECs for the four Ask page tickets: `docs/specs/s4b-1a-card-and-failures.md`, `s4b-1b-demo-list.md`, `s4b-2-live-asking.md` and `s4b-3-leaving.md`. Only the first is built.
 - A 60-second limit on each model call. A call that runs out of time or loses its connection, and a batch lost after it was submitted, is charged a worst-case estimate to the daily budget.
 - Error replies from the API client carry `retry_after_seconds` when the server sends a wait in seconds, and `server_error` is a new error state.
 
 ### Changed
 
+- The answer card reads open conflicts from the answer itself and marks every one it lists: "Sources disagree" when both sides are cited, "Another source disagrees" when one is, and both when an answer has both kinds. Every quote from a clause in a listed conflict says "Conflicting". The `openConflicts` prop is gone.
 - The Anthropic SDK's own retries are off for anything that bills (asking a question, submitting a batch) and on for what only reads (a batch's status and results). One question is at most two model calls, proven by a test that runs the real SDK against a stubbed network.
 - A temporary API error (429, overloaded or 5xx) uses the question's one retry, after the wait the API asks for (up to 5 seconds) or one second. If that fails too, only that question fails, not the whole eval run.
 - A batch's results are downloaded again if the download breaks off or is incomplete.
@@ -37,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- "Copy for a human": a slow result from an older press no longer replaces a newer one, and the space for its message is held, so the card doesn't change height when a message comes or goes. The message goes away when the text it was about does.
 - A slow failure could remove a newer attempt at the same question from the 30-second cache, allowing an extra paid call.
 - The API client no longer calls a 5xx reply that isn't JSON a bad request.
 - A model sometimes ends an escalation reason with a stray `}` inside the text. It is trimmed and logged each time, for new answers and in the demo rebuild. The log line leaves out the question and the reason. Answers, quotes and recorded eval runs are not changed.

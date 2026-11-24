@@ -100,7 +100,7 @@ Quality gates, by ID and name (see `quality.md`):
 - G6 Visual. Every state in both themes, at 375, 768 and 1280.
 - G7 Lane. The protected list is the longer one above.
 - G8 Readability
-- G9 PR hygiene. About 400 source lines. If over, stop and ask for a split or a stated exception (F33). Exception: no feature flag. No app page uses the card or the messages yet, so the app is exactly as it was.
+- G9 PR hygiene. About 400 source lines. If over, stop and ask for a split or a stated exception (F33). One-time exception, given by the owner on 2026-11-24: up to 475 source lines. The build came to 435, and 470 after the review's fixes, and the overage is finishing work (keyboard focus, countdown announcements, the double-press guard), not squeezing. Exception: no feature flag. No app page uses the card or the messages yet, so the app is exactly as it was.
 - G10 Taste
 
 Build-session artefacts the PR gate checks:

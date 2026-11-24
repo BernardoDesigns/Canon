@@ -114,3 +114,41 @@
   align-items: flex-start;
   gap: var(--canon-space-control-gap);
 }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--canon-space-control-gap);
+}
+
+// What shows and its unseen copies share one cell, as big as the biggest, so
+// nothing around it moves when a message or a label changes.
+.oneCell {
+  display: grid;
+
+  > * {
+    grid-area: 1 / 1;
+  }
+}
+
+.heldSpace {
+  visibility: hidden;
+}
+
+// Carbon's disabled button, on one that can still take focus: its label holds the
+// time left, so it has to be readable, and Carbon's disabled look has no focus ring.
+.disabled:global(.cds--btn.cds--btn--disabled) {
+  color: var(--canon-color-text-muted);
+
+  &:focus {
+    outline: var(--canon-space-hairline) solid var(--canon-color-focus);
+    outline-offset: calc(-1 * var(--canon-space-hairline));
+  }
+}
+
+// Takes the focus only when the button that had it is gone. Like the app's main
+// content, it has no ring: one this big would recolor the quotes' edges.
+.result:focus {
+  outline: none;
+}

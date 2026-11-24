@@ -8,8 +8,8 @@ import { test as base } from "./fixtures.ts";
 
 const STATES = [
   "loading", "first-six", "show-all", "isolation-check", "empty", "hover", "focus", "disabled",
-  "show-all-brightwater", "picked", "disabled-while-focused", "disabled-by-a-late-question", "list-unavailable", "eval-run-unreadable", "six-or-fewer",
-  "a-late-reply-for-another-company",
+  "show-all-brightwater", "picked", "disabled-while-focused", "disabled-by-a-late-question",
+  "list-unavailable", "eval-run-unreadable", "six-or-fewer", "a-late-reply-for-another-company",
 ] as const;
 type State = (typeof STATES)[number];
 const WITH_LIST = STATES.filter((s) => !["loading", "empty", "list-unavailable", "eval-run-unreadable"].includes(s));

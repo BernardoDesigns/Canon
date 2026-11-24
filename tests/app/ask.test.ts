@@ -203,8 +203,10 @@ describe("components/ask boundaries", () => {
     for (const { f, src } of files) expect(src, f).not.toMatch(/style=\{|#[0-9a-f]{6}\b|\brgba?\(/i);
   });
 
-  it("says nothing about demo mode", () => {
+  it("says nothing about demo mode, apart from the demo's own files", () => {
+    const shared = files.filter(({ f }) => !["demo.ts", "demo.module.scss", "DemoList.tsx"].includes(f));
+    expect(shared.length).toBeGreaterThan(0);
     // Apart from the name of one of the API's states, in the list of all of them.
-    for (const { f, src } of files) expect(src.replace("  demo_readonly: true,\n", ""), f).not.toMatch(/demo/i);
+    for (const { f, src } of shared) expect(src.replace("  demo_readonly: true,\n", ""), f).not.toMatch(/demo/i);
   });
 });

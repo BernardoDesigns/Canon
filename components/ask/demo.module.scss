@@ -1,0 +1,43 @@
+// Demo list styles. Colors, spacing and type come only from Canon tokens
+// (theme/canon-tokens.css). The list and its rows are Carbon's own.
+
+// In line with the list's own text, so nothing jumps sideways when it arrives.
+.loading, .empty {
+  padding-inline: var(--canon-space-stack);
+}
+
+.empty {
+  color: var(--canon-color-text);
+  font-size: var(--canon-type-reading-font-size);
+  font-weight: var(--canon-type-reading-font-weight);
+  line-height: var(--canon-type-reading-line-height);
+  letter-spacing: var(--canon-type-reading-letter-spacing);
+}
+
+.group {
+  overflow-wrap: anywhere;
+
+  // Has the focus when what had it can't: the question pressed is disabled.
+  &:focus-visible {
+    outline: var(--canon-space-hairline) solid var(--canon-color-focus);
+  }
+}
+
+// Carbon's list heading sticks to the top, where it would cover the question a
+// keyboard has just reached.
+.list :global(.cds--contained-list__header) {
+  position: static;
+}
+
+.note {
+  display: block;
+  color: var(--canon-color-text-muted);
+  font-size: var(--canon-type-ui-font-size);
+  font-weight: var(--canon-type-ui-font-weight);
+  line-height: var(--canon-type-ui-line-height);
+  letter-spacing: var(--canon-type-ui-letter-spacing);
+
+  :disabled & {
+    color: inherit;
+  }
+}

@@ -2,7 +2,7 @@
 
 ## Goal
 
-Someone asks a company's knowledge base a question on the Ask page and gets the S4a answer card, or a plain reason why not and what to do next. This ticket covers the Ask page in demo mode: the list on the page, sending the question picked, and its recorded answer. The list is S4b-1b, the card and the shared messages are S4b-1a, live asking is S4b-2, and leaving and returning is S4b-3.
+Someone asks a company's knowledge base a question on the Ask page and gets the S4a answer card, or a plain reason why not and what to do next. This ticket covers the Ask page in demo mode: the list on the page, a list that fails to load, sending the question picked, and its recorded answer. The list is S4b-1b, the card and the shared messages are S4b-1a, live asking is S4b-2, and leaving and returning is S4b-3.
 
 ## User and core tension
 
@@ -20,6 +20,7 @@ The demo page
 
 A request that doesn't work (the messages are S4b-1a's)
 
+- [ ] A list that fails to load says why and offers "Load questions again", with the same countdown when the cause is too many requests.
 - [ ] During the wait after too many requests, picking another demo question is disabled too.
 - [ ] "Ask again" resends the same question and date.
 
@@ -39,6 +40,7 @@ Leaving midway: changing page or company in demo mode loses the card on screen, 
 
 ## States to cover
 
+- demo list error
 - demo answer loading
 - demo answered
 - demo answered past date
@@ -60,7 +62,7 @@ Component reference only: the Carbon web kit, https://www.figma.com/design/BntIR
 
 Out of scope:
 
-- Changes to the list (S4b-1b), the card and the shared messages (S4b-1a), beyond using them
+- Changes to the list (S4b-1b) and the card (S4b-1a), beyond using them. The shared messages and "Ask again" may change only so the list can use the same words and countdown, and look and behave as before on a question
 - Stacking the failure buttons full-width on phones (logged as a later)
 - The question box, date picker, waiting state and sign-in (S4b-2)
 - Keeping answers when someone leaves, and the company-switch notices (S4b-3)
@@ -96,7 +98,7 @@ Quality gates, by ID and name (see `quality.md`):
 - G6 Visual. Every state in both themes, at 375, 768 and 1280.
 - G7 Lane. The protected list is the longer one above.
 - G8 Readability
-- G9 PR hygiene. About 400 source lines. If over, stop and ask for a split or a stated exception (F33). Estimated at about 185 from finished pieces. Demo mode is the feature flag: with it off, the Ask page is exactly as before.
+- G9 PR hygiene. About 400 source lines. If over, stop and ask for a split or a stated exception (F33). Estimated at about 265 from finished pieces. Demo mode is the feature flag: with it off, the Ask page is exactly as before.
 - G10 Taste
 
 Build-session artefacts the PR gate checks:

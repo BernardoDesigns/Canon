@@ -2,7 +2,7 @@
 
 ## Goal
 
-Someone asks a company's knowledge base a question on the Ask page and gets the S4a answer card, or a plain reason why not and what to do next. This ticket covers the list of recorded questions, in Storybook only. The Ask page that shows it and the answer to the one picked are S4b-1c, the card and the shared messages are S4b-1a, live asking is S4b-2, and leaving and returning is S4b-3.
+Someone asks a company's knowledge base a question on the Ask page and gets the S4a answer card, or a plain reason why not and what to do next. This ticket covers the list of recorded questions, in Storybook only. The Ask page that shows it, a list that fails to load, and the answer to the one picked are S4b-1c, the card and the shared messages are S4b-1a, live asking is S4b-2, and leaving and returning is S4b-3.
 
 ## User and core tension
 
@@ -13,18 +13,21 @@ A support lead in the middle of a conversation with a customer. They want speed,
 The demo list
 
 - [ ] Six questions show first, then "Show all". With six or fewer, there is no "Show all".
-- [ ] The six are picked by one rule: any past date (an `as_of` before the day it was recorded), then any conflict, then the first three handoffs, then answers in recorded order. No question appears twice on the same date.
+- [ ] The six are picked by one rule: any past date (an `as_of` before the day it was recorded), then any conflict, then the first three handoffs, then answers in recorded order. Questions whose eval failed are then taken out, and the next answered question fills the place, not another handoff. No question appears twice on the same date.
+- [ ] A question whose eval failed is never in the first six. The page knows which failed from the eval run the recordings came from, the one that started when they were recorded. Today that is one question per company, both search misses handed off as if no clause existed.
+- [ ] Until it can be labelled as a search miss, a question whose eval failed is left out of "Show all" too.
+- [ ] If that eval run can't be read, no list shows, so a failed question is never shown as correct.
+- [ ] A test pins that "Can I swap my rug for a different size?" (hg-08) and "I think I clicked a phishing link. Who do I tell and how fast?" (bw-15) don't show, and that they are the only two that failed.
 - [ ] When the same words are recorded on two dates, both are in the first six, side by side, the earlier date first, each labelled with its date. It is the same question with a different rule in force, which is the point of showing it.
 - [ ] A test pins that Halden's list starts with "How many days do I have to return something?" as of January 10, 2026, then as of November 22, 2026.
 - [ ] A test pins that Brightwater's six include "Does every plan include a free lifetime upgrade to Enterprise?" and "What does the Remote Work Policy say about working from a different time zone?". They carry no label of their own.
 - [ ] A question that names another company from the header's list is labelled as an isolation check, in words. There is one per company, and both hand off. This is a shortcut until the recorded data has an explicit marker.
-- [ ] A company with no recorded questions says so. A list that fails to load says why and offers "Load questions again", with the same countdown when the cause is too many requests.
+- [ ] A company with no recorded questions says so.
 
 Demo mode (shared with S4b-1c)
 
 - [ ] Demo mode never asks anyone to sign in, in any state.
 - [ ] In demo mode no message says whether a question was used, since none is counted.
-- [ ] If the API says signed out, not on the list or limit reached in demo mode, the message says the demo has ended and to reload the page, instead of passing that on.
 
 Everywhere
 
@@ -41,7 +44,6 @@ Leaving midway doesn't apply: nothing here can be typed or lost, and no app page
 - demo list show all
 - demo list isolation check
 - demo list empty
-- demo list error
 - hover
 - focus
 - disabled
@@ -59,7 +61,9 @@ Component reference only: the Carbon web kit, https://www.figma.com/design/BntIR
 Out of scope:
 
 - The Ask page, sending a question, and its answer (S4b-1c)
-- Changes to the card (S4b-1a). The shared messages and "Ask again" may change only so the list can use the same words and countdown, and look and behave as before on a question
+- What shows when the list fails to load (S4b-1c). Until then it shows nothing
+- Changes to the card and the shared messages (S4b-1a)
+- Showing failed questions under "Show all", labelled as search misses, as the case for v2 embeddings (logged as a later)
 - Stacking the failure buttons full-width on phones (logged as a later)
 - The question box, date picker, waiting state and sign-in (S4b-2)
 - Keeping answers when someone leaves, and the company-switch notices (S4b-3)
@@ -90,12 +94,12 @@ Quality gates, by ID and name (see `quality.md`):
 - G1 System fidelity. Canon has no Storybook component lookup, so the manifest is the exports of `@carbon/react` 1.121.0 plus Canon's `components/`.
 - G2 Types
 - G3 Lint/format. Exception: Canon has no eslint or prettier. `npm run lint` checks the wiki and must still pass.
-- G4 Tests. Every state gets a Playwright check on the built Storybook, run by `npm run test:storybook` from a throwaway server the test starts and stops itself. Plain logic gets unit tests. A list that loads and shows all is the happy path, and a list that fails to load, then loads, is the error path.
+- G4 Tests. Every state gets a Playwright check on the built Storybook, run by `npm run test:storybook` from a throwaway server the test starts and stops itself. Plain logic gets unit tests. A list that loads and shows all is the happy path, and an eval run that can't be read is the error path.
 - G5 Accessibility
 - G6 Visual. Every state in both themes, at 375, 768 and 1280.
 - G7 Lane. The protected list is the longer one above.
 - G8 Readability
-- G9 PR hygiene. About 400 source lines. If over, stop and ask for a split or a stated exception (F33). Estimated at about 345 from finished pieces. If it would pass 400, the first cut is the list that fails to load, which moves to S4b-1c. Exception: no feature flag. No app page uses the list yet, so the app is exactly as it was.
+- G9 PR hygiene. About 400 source lines. If over, stop and ask for a split or a stated exception (F33). Estimated at about 290 from finished pieces. Exception: no feature flag. No app page uses the list yet, so the app is exactly as it was.
 - G10 Taste
 
 Build-session artefacts the PR gate checks:

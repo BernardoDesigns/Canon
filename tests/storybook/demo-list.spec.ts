@@ -1,7 +1,7 @@
 /**
  * Every state of the demo's list of recorded questions
  * (docs/specs/s4b-1b-demo-list.md), on the built Storybook. Run with
- * `npm run test:storybook`.
+ * `npm run test:storybook`. A list that fails to load is in demo-list-error.spec.ts.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 import { test as base } from "./fixtures.ts";
@@ -9,10 +9,10 @@ import { test as base } from "./fixtures.ts";
 const STATES = [
   "loading", "first-six", "show-all", "isolation-check", "empty", "hover", "focus", "disabled",
   "show-all-brightwater", "picked", "disabled-while-focused", "disabled-by-a-late-question",
-  "list-unavailable", "eval-run-unreadable", "six-or-fewer", "a-late-reply-for-another-company",
+  "six-or-fewer", "a-late-reply-for-another-company",
 ] as const;
 type State = (typeof STATES)[number];
-const WITH_LIST = STATES.filter((s) => !["loading", "empty", "list-unavailable", "eval-run-unreadable"].includes(s));
+const WITH_LIST = STATES.filter((s) => !["loading", "empty"].includes(s));
 
 const PHONE = { width: 375, height: 667 };
 const RETURNS = "How many days do I have to return something?";
@@ -150,16 +150,6 @@ test("six or fewer: no Show all", async ({ open }) => {
   const root = await open("six-or-fewer");
   await expect(questions(root)).toHaveCount(6);
   await expect(showAll(root)).toHaveCount(0);
-});
-
-test("a list or an eval run that can't be read shows nothing (error path)", async ({ open }) => {
-  for (const state of ["list-unavailable", "eval-run-unreadable"] as const) {
-    const root = await open(state);
-    await expect(root.getByText("Loading recorded questions")).toHaveCount(0);
-    await expect(root.getByRole("list")).toHaveCount(0);
-    await expect(root.getByRole("button")).toHaveCount(0);
-    await expect(root).toHaveText("");
-  }
 });
 
 test("hover: a question changes under the pointer", async ({ open }) => {

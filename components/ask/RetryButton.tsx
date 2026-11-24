@@ -1,7 +1,8 @@
 "use client";
 /**
- * Sends a question again. During a wait it is disabled and counts down, then
- * enables itself. A screen reader hears the wait start and end, not every second.
+ * Sends a question again, or loads something again. During a wait it is disabled
+ * and counts down, then enables itself. A screen reader hears the wait start and
+ * end, not every second.
  */
 import { Button } from "@carbon/react";
 import { useEffect, useReducer, useState } from "react";
@@ -14,14 +15,22 @@ const EMPTY_MS = 100;
 /** How long a message stays: long enough to be announced, not long enough to be read when it's out of date. */
 const ANNOUNCED_MS = 3000;
 
-type Props = { failure: Failure; waiting: boolean; onAskAgain: () => void };
+type Props = {
+  failure: Failure;
+  waiting: boolean;
+  onRetry: () => void;
+  /** What pressing it does, and what it says while it does. */
+  action?: string;
+  acting?: string;
+};
 
-export function AskAgainButton({ failure: { at, waitSeconds }, waiting, onAskAgain }: Props) {
+export function RetryButton({ failure: { at, waitSeconds }, waiting, onRetry, action = "Ask again", acting = "Asking again" }: Props) {
   const secondsLeft = useSecondsLeft(at + waitSeconds * 1000);
+  const youCan = `You can ${action.toLowerCase()}`;
   let message = "";
-  if (waiting) message = "Asking again.";
-  else if (secondsLeft > 0) message = `You can ask again ${inSeconds(waitSeconds)}.`;
-  else if (waitSeconds > 0) message = "You can ask again now.";
+  if (waiting) message = `${acting}.`;
+  else if (secondsLeft > 0) message = `${youCan} ${inSeconds(waitSeconds)}.`;
+  else if (waitSeconds > 0) message = `${youCan} now.`;
   const status = useAnnouncement(message);
 
   // Not the disabled attribute: that would drop the keyboard's place on the page.
@@ -32,16 +41,16 @@ export function AskAgainButton({ failure: { at, waitSeconds }, waiting, onAskAga
         size="lg"
         className={disabled ? `cds--btn--disabled ${styles.disabled}` : undefined}
         aria-disabled={disabled}
-        onClick={disabled ? undefined : onAskAgain}
+        onClick={disabled ? undefined : onRetry}
       >
         <span className={styles.oneCell}>
           <span>
-            {waiting ? "Asking again" : "Ask again"}
+            {waiting ? acting : action}
             {/* Left out of the button's name, which a screen reader repeats each time it changes. */}
             {secondsLeft > 0 && <span aria-hidden> {inSeconds(secondsLeft)}</span>}
           </span>
           <span className={styles.heldSpace} aria-hidden>
-            {waitSeconds > 0 ? `Ask again ${inSeconds(waitSeconds)}` : "Asking again"}
+            {waitSeconds > 0 ? `${action} ${inSeconds(waitSeconds)}` : acting}
           </span>
         </span>
       </Button>
@@ -53,7 +62,7 @@ export function AskAgainButton({ failure: { at, waitSeconds }, waiting, onAskAga
 }
 
 /** A message for a status region, there only while it is announced. */
-function useAnnouncement(message: string): string {
+export function useAnnouncement(message: string): string {
   const [announced, setAnnounced] = useState("");
   useEffect(() => {
     const announce = setTimeout(() => setAnnounced(message), EMPTY_MS);

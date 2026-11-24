@@ -1,16 +1,22 @@
 "use client";
 /**
  * A company's recorded questions in read-only demo mode: six first, then all of
- * them. Picking one sends nothing: that is up to whoever shows the list.
+ * them, or why they didn't load. Picking one sends nothing: that is up to whoever
+ * shows the list. How loading ends is announced, and doesn't move the focus.
  */
-import { Button, ContainedList, ContainedListItem, InlineLoading } from "@carbon/react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Button, ContainedList, ContainedListItem, InlineLoading, InlineNotification } from "@carbon/react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { KbClient } from "../../lib/kb/client.ts";
 import type { DemoQuestion } from "../../lib/kb/types.ts";
+import answerStyles from "../answer/answer.module.scss";
 import { useKbClient } from "../providers/KbClientProvider.tsx";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
-import { loadDemoQuestions, questionNotes, type DemoQuestions } from "./demo.ts";
+import { loadDemoQuestions, questionNotes, type DemoQuestions, type LoadedQuestions } from "./demo.ts";
 import styles from "./demo.module.scss";
+import type { Failure } from "./outcome.ts";
+import { RetryButton, useAnnouncement } from "./RetryButton.tsx";
+
+const NOT_LOADED = "The questions didn't load";
 
 type Props = {
   company: TenantOption;
@@ -22,37 +28,104 @@ type Props = {
 };
 
 export function DemoList({ company, companies, disabled = false, onPick }: Props) {
-  const questions = useDemoQuestions();
-  if (questions === "loading") return <InlineLoading className={styles.loading} description="Loading recorded questions" />;
-  if (!questions) return null;
-  if (questions.first.length === 0 && questions.rest.length === 0) {
-    return <p className={styles.empty}>There are no recorded questions to show for {company.name}.</p>;
-  }
-  const otherCompanies = companies.filter(({ id }) => id !== company.id).map(({ name }) => name);
-  return <QuestionList {...questions} otherCompanies={otherCompanies} disabled={disabled} onPick={onPick} />;
+  const { questions, failure, loading, loadAgain } = useDemoQuestions();
+  const group = useRef<HTMLDivElement>(null);
+  const isEmpty = questions?.first.length === 0 && questions.rest.length === 0;
+  let message = "";
+  if (failure) message = `${NOT_LOADED}. ${failure.why}`;
+  else if (isEmpty) message = `No recorded questions to show for ${company.name}.`;
+  else if (questions) message = "The recorded questions are here.";
+  const status = useAnnouncement(loading ? "" : message);
+
+  // The pressed "Load questions again" goes when they load, and would take the
+  // keyboard's place on the page with it.
+  const hadFailed = useRef(false);
+  useLayoutEffect(() => {
+    if (hadFailed.current && !failure && document.activeElement === document.body) {
+      group.current?.focus({ preventScroll: true });
+    }
+    hadFailed.current = Boolean(failure);
+  }, [failure]);
+
+  return (
+    <div ref={group} className={styles.group} role="group" aria-label="Recorded questions" tabIndex={-1}>
+      <span role="status" className="cds--visually-hidden">
+        {status}
+      </span>
+      {!questions && !failure && <InlineLoading className={styles.loading} description="Loading recorded questions" />}
+      {failure && <FailedList failure={failure} waiting={loading} onLoadAgain={loadAgain} />}
+      {isEmpty && <p className={styles.empty}>There are no recorded questions to show for {company.name}.</p>}
+      {questions && !isEmpty && (
+        <QuestionList
+          {...questions}
+          group={group}
+          otherCompanies={companies.filter(({ id }) => id !== company.id).map(({ name }) => name)}
+          disabled={disabled}
+          onPick={onPick}
+        />
+      )}
+    </div>
+  );
 }
 
-/** Null when they can't be shown. Only ever this company's: a late reply for another one is ignored. */
-function useDemoQuestions(): DemoQuestions | "loading" | null {
+/**
+ * Neither the questions nor a failure until something has come back. A failure is kept
+ * while they load again. Only ever this company's: a late reply for another one is ignored.
+ */
+function useDemoQuestions() {
   const kb = useKbClient();
-  const [loaded, setLoaded] = useState<{ from: KbClient; questions: DemoQuestions | null } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [latest, setLatest] = useState<{ from: KbClient; attempt: number; loaded: LoadedQuestions } | null>(null);
   useEffect(() => {
     let left = false;
-    loadDemoQuestions(kb).then((questions) => {
-      if (!left) setLoaded({ from: kb, questions });
+    loadDemoQuestions(kb).then((loaded) => {
+      if (!left) setLatest({ from: kb, attempt, loaded });
     });
     return () => {
       left = true;
     };
-  }, [kb]);
-  return loaded?.from === kb ? loaded.questions : "loading";
+  }, [kb, attempt]);
+  const current = latest?.from === kb ? latest : null;
+  const loaded = current?.loaded;
+  return {
+    questions: loaded && !loaded.failure ? loaded : null,
+    failure: loaded?.failure,
+    loading: current?.attempt !== attempt,
+    loadAgain: () => setAttempt((n) => n + 1),
+  };
 }
 
-type QuestionListProps = DemoQuestions & Required<Pick<Props, "disabled" | "onPick">> & { otherCompanies: string[] };
+type FailedListProps = { failure: Failure; waiting: boolean; onLoadAgain: () => void };
 
-function QuestionList({ first, rest, otherCompanies, disabled, onPick }: QuestionListProps) {
+function FailedList({ failure, waiting, onLoadAgain }: FailedListProps) {
+  return (
+    <div className={styles.failed}>
+      {/* The list's own status region announces it, so this one stays quiet. */}
+      <InlineNotification
+        className={answerStyles.marker}
+        kind={failure.waitSeconds > 0 ? "warning" : "error"}
+        aria-live="off"
+        lowContrast
+        hideCloseButton
+        title={NOT_LOADED}
+        subtitle={failure.why}
+      />
+      <RetryButton
+        failure={failure}
+        waiting={waiting}
+        onRetry={onLoadAgain}
+        action="Load questions again"
+        acting="Loading questions again"
+      />
+    </div>
+  );
+}
+
+type QuestionListProps = Omit<DemoQuestions, "failure"> &
+  Required<Pick<Props, "disabled" | "onPick">> & { group: RefObject<HTMLDivElement | null>; otherCompanies: string[] };
+
+function QuestionList({ first, rest, group, otherCompanies, disabled, onPick }: QuestionListProps) {
   const [showAll, setShowAll] = useState(false);
-  const group = useRef<HTMLDivElement>(null);
   const all = [...first, ...rest];
 
   // "Show all" goes when it is pressed, so the focus moves to the first question it added.
@@ -73,7 +146,7 @@ function QuestionList({ first, rest, otherCompanies, disabled, onPick }: Questio
   }, [disabled]);
 
   return (
-    <div ref={group} className={styles.group} role="group" aria-label="Recorded questions" tabIndex={-1}>
+    <>
       <ContainedList className={styles.list} label="Pick a recorded question">
         {(showAll ? all : first).map((question) => (
           <ContainedListItem
@@ -93,6 +166,6 @@ function QuestionList({ first, rest, otherCompanies, disabled, onPick }: Questio
           Show all
         </Button>
       )}
-    </div>
+    </>
   );
 }

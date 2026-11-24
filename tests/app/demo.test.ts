@@ -1,16 +1,17 @@
 /**
  * Which recorded questions the demo shows, which come first, and what is said about
- * each (docs/specs/s4b-1b-demo-list.md). What it looks like and does in a browser is
- * checked by tests/storybook/demo-list.spec.ts.
+ * each (docs/specs/s4b-1b-demo-list.md), or why none can be shown
+ * (docs/specs/s4b-1c-demo-page.md). What it looks like and does in a browser is
+ * checked by tests/storybook/demo-list.spec.ts and demo-list-error.spec.ts.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { loadDemoQuestions, questionNotes } from "../../components/ask/demo.ts";
+import * as demoList from "../../components/ask/demo.ts";
 import demo from "../../demo/responses.json" with { type: "json" };
 import { kbClient, type KbClient, type Result } from "../../lib/kb/client.ts";
 import { FIXTURE_TENANTS, fixtureClient, fixtures } from "../../lib/kb/fixtures/index.ts";
-import type { DemoQuestion, EvalRun } from "../../lib/kb/types.ts";
+import type { ApiError, DemoQuestion, EvalRun } from "../../lib/kb/types.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const HALDEN = "halden-goods";
@@ -48,6 +49,17 @@ function client(recordings: Recording[], replies: Partial<Record<"demoQuestions"
     evalRun: async (id) => (id === "this one" ? ok<EvalRun>(data.evalRun) : { ok: false, status: 404, state: "not_found", error: "No." }),
   };
 }
+
+const { questionNotes } = demoList;
+
+/** The questions, or null when they can't be shown. */
+async function loadDemoQuestions(kb: KbClient) {
+  const loaded = await demoList.loadDemoQuestions(kb);
+  return loaded.failure ? null : loaded;
+}
+
+/** Why they can't be shown. */
+const failureOf = async (kb: KbClient) => (await demoList.loadDemoQuestions(kb)).failure;
 
 async function firstOf(recordings: Recording[]) {
   const list = await loadDemoQuestions(client(recordings));
@@ -333,6 +345,82 @@ describe("a list that can't be checked shows nothing", () => {
   it("nothing recorded is an empty list, whatever the eval runs say", async () => {
     expect(await loadDemoQuestions(client([], { evalRuns: null, evalRun: null }))).toEqual({ first: [], rest: [] });
     expect(await loadDemoQuestions(fixtureClient(HALDEN, "empty"))).toEqual({ first: [], rest: [] });
+  });
+});
+
+describe("why the list didn't load", () => {
+  const recordings = answers("a", "b");
+  const CALLS = ["demoQuestions", "evalRuns", "evalRun"] as const;
+  const CALLED = CALLS.map((call) => [call]);
+  const ENDED = "The demo has ended. Reload the page.";
+  const NOT_CHECKED = "The questions couldn't be checked against the eval run they came from.";
+  const NOT_UNDERSTOOD = "Canon got a reply it didn't understand.";
+  const TOO_MANY = "Too many requests came from your network in the last minute. Other people on it count too.";
+  const OWN = "The API's own words.";
+  const failed = (status: number, state: string, rest: Partial<ApiError> = {}) =>
+    ({ ok: false, status, state: state as ApiError["state"], error: OWN, ...rest }) as Result<never>;
+  const whenCall = (call: (typeof CALLS)[number], reply: Result<never>) => failureOf({ ...client(recordings), [call]: async () => reply });
+
+  it.each(CALLED)("%s: a lost connection", async (call) => {
+    const rejects = async () => {
+      throw new TypeError("Failed to fetch");
+    };
+    const before = Date.now();
+    const failure = (await failureOf({ ...client(recordings), [call]: rejects }))!;
+    expect(failure).toMatchObject({ why: "The connection to Canon was lost.", waitSeconds: 0 });
+    expect(failure.at).toBeGreaterThanOrEqual(before);
+    expect(failure.at).toBeLessThanOrEqual(Date.now());
+  });
+
+  it.each(CALLED)("%s: a server error", async (call) => {
+    const failure = await whenCall(call, failed(502, "server_error"));
+    expect(failure).toMatchObject({ why: "Something went wrong on Canon's side.", waitSeconds: 0 });
+  });
+
+  it.each(CALLED)("%s: too many requests, for as long as the server says or 60 seconds", async (call) => {
+    const limited = await whenCall(call, failed(429, "rate_limited", { retry_after_seconds: 42 }));
+    expect(limited).toMatchObject({ why: TOO_MANY, waitSeconds: 42 });
+    expect(await whenCall(call, failed(429, "rate_limited"))).toMatchObject({ why: TOO_MANY, waitSeconds: 60 });
+    expect(await whenCall(call, failed(429, "something_new"))).toMatchObject({ why: TOO_MANY, waitSeconds: 60 });
+  });
+
+  it.each(CALLED)("%s: the API's own words, cut to one sentence, only in Canon's own error format", async (call) => {
+    const error = "No such knowledge base. Look again.";
+    expect((await whenCall(call, failed(404, "unknown_tenant", { error })))!.why).toBe("No such knowledge base.");
+    for (const reply of [failed(404, "something_new", { error }), failed(404, "bad_request", { error: "Unexpected response (404)" })])
+      expect((await whenCall(call, reply))!.why).toBe(NOT_UNDERSTOOD);
+  });
+
+  it.each(CALLED)("%s: a 200 that isn't what was asked for", async (call) => {
+    for (const data of [null, {}, "<html>", [null], [{}]])
+      expect((await failureOf(client(recordings, { [call]: data })))!.why, JSON.stringify(data)).toBe(NOT_UNDERSTOOD);
+  });
+
+  it.each(CALLED)("%s: signed out, not on the list and limit reached all say that the demo has ended", async (call) => {
+    for (const [status, state] of [[401, "signed_out"], [403, "not_allowed"], [429, "limit_reached"], [500, "signed_out"]] as const)
+      expect(await whenCall(call, failed(status, state))).toMatchObject({ why: ENDED, canAskAgain: false, waitSeconds: 0 });
+  });
+
+  it("the questions can't be matched to their eval run", async () => {
+    const results = recordings.map(({ question }) => ({ question, as_of: TODAY, tags: [], pass: true }));
+    const unmatched = [
+      { evalRuns: [] },
+      { evalRun: { started: "2026-11-23T00:00:00.000Z", results } },
+      { evalRun: { started: RECORDED_AT, results: results.slice(1) } },
+      { demoQuestions: [asked(recordings[0]!), { ...asked(recordings[1]!), recorded_at: "2026-11-23T00:00:00.000Z" }] },
+    ];
+    for (const replies of unmatched) expect((await failureOf(client(recordings, replies)))!.why).toBe(NOT_CHECKED);
+  });
+
+  it("a company with no questions, or whose questions all failed their eval, hasn't failed to load", async () => {
+    expect(await failureOf(client([]))).toBeUndefined();
+    expect(await failureOf(client([{ question: "a", pass: false }]))).toBeUndefined();
+  });
+
+  it("a reply that asks for a sign-in, through the real API client", async () => {
+    const body = JSON.stringify({ state: "signed_out", error: "Sign in to use live answers." });
+    const network = (async () => new Response(body, { status: 401 })) as unknown as typeof fetch;
+    expect((await failureOf(kbClient(HALDEN, { fetch: network })))!.why).toBe(ENDED);
   });
 });
 

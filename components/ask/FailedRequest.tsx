@@ -8,8 +8,8 @@ import { useId } from "react";
 import { longDate } from "../answer/answer.ts";
 import styles from "../answer/answer.module.scss";
 import { CopyForHuman } from "../answer/CopyForHuman.tsx";
-import { AskAgainButton } from "./AskAgainButton.tsx";
 import { failureHandoff, type Failure } from "./outcome.ts";
+import { RetryButton } from "./RetryButton.tsx";
 
 type Props = {
   question: string;
@@ -40,7 +40,7 @@ export function FailedRequest({ question, asOf, failure, waiting, onAskAgain }: 
         subtitle={failure.why}
       />
       <div className={styles.actions}>
-        {failure.canAskAgain && <AskAgainButton failure={failure} waiting={waiting} onAskAgain={onAskAgain} />}
+        {failure.canAskAgain && <RetryButton failure={failure} waiting={waiting} onRetry={onAskAgain} />}
         <CopyForHuman
           text={failureHandoff(question, asOf, failure.why)}
           contents="the question, its date and what happened"

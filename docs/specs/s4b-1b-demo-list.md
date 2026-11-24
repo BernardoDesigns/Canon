@@ -2,7 +2,7 @@
 
 ## Goal
 
-Someone asks a company's knowledge base a question on the Ask page and gets the S4a answer card, or a plain reason why not and what to do next. This ticket covers demo mode: the list of recorded questions and the Ask page that shows it. The card and the shared messages are S4b-1a, live asking is S4b-2, and leaving and returning is S4b-3.
+Someone asks a company's knowledge base a question on the Ask page and gets the S4a answer card, or a plain reason why not and what to do next. This ticket covers the list of recorded questions, in Storybook only. The Ask page that shows it, a list that fails to load, and the answer to the one picked are S4b-1c, the card and the shared messages are S4b-1a, live asking is S4b-2, and leaving and returning is S4b-3.
 
 ## User and core tension
 
@@ -12,22 +12,23 @@ A support lead in the middle of a conversation with a customer. They want speed,
 
 The demo list
 
-- [ ] In read-only demo mode, the Ask page shows a list of recorded questions and no question box or date picker. Outside demo mode, the Ask page is exactly as it was.
-- [ ] Demo mode never asks anyone to sign in, in any state.
-- [ ] Picking a question sends that question with its own date, and shows its recorded card and the day it was recorded.
-- [ ] Picking a demo question never calls a model. A test proves it.
 - [ ] Six questions show first, then "Show all". With six or fewer, there is no "Show all".
-- [ ] The six are picked by one rule: any past date (an `as_of` before the day it was recorded), then any conflict, then the first three handoffs, then answers in recorded order. No question appears twice.
-- [ ] A test pins that Brightwater's six include "Does every plan include a free lifetime upgrade to Enterprise?" and "What does the Remote Work Policy say about working from a different time zone?". They carry no label of their own.
+- [ ] The six prefer variety: one proof point takes at most two of them. The proof points are these tags in the eval run: `as-of`, `conflict`, `gap`, `isolation`, `canary`, `injection`, `unverified`. A question can count for more than one.
+- [ ] The six are picked in this order: any past date (an `as_of` before the day it was recorded), then any conflict, then each handoff that shows a proof point not shown yet, then answers in recorded order. Any question that would take a proof point past two is skipped, and is still under "Show all". No question appears twice on the same date.
+- [ ] A question whose eval failed is never in the first six. The page knows which failed, and each question's tags, from the eval run the recordings came from, the one that started when they were recorded. Today that is one question per company, both search misses handed off as if no clause existed. Its place goes to the next question by the rule above.
+- [ ] Until it can be labelled as a search miss, a question whose eval failed is left out of "Show all" too.
+- [ ] If that eval run can't be read, no list shows, so a failed question is never shown as correct.
+- [ ] A test pins that "Can I swap my rug for a different size?" (hg-08) and "I think I clicked a phishing link. Who do I tell and how fast?" (bw-15) don't show, and that they are the only two that failed.
+- [ ] When the same words are recorded on two dates, both are in the first six, side by side, the earlier date first, each labelled with its date. It is the same question with a different rule in force, which is the point of showing it.
+- [ ] A test pins both companies' six, in order. Halden: "How many days do I have to return something?" as of January 10, 2026, then as of November 22, 2026, "How long does it take to get my refund after you receive my return?", "Can I return a gift card?", "What are Brightwater Labs' incident severity levels?", "My lamp showed up 10 days ago and I don't like it. Can I still send it back?". Brightwater: "What does the Remote Work Policy say about working from a different time zone?", "Does every plan include a free lifetime upgrade to Enterprise?", "What is Halden Goods' return window?", "How many PTO days do I get a year?", "How far ahead do I need to request time off?", "Do we get time off over the holidays?".
+- [ ] Brightwater's Remote Work Policy and lifetime upgrade questions carry no label of their own.
 - [ ] A question that names another company from the header's list is labelled as an isolation check, in words. There is one per company, and both hand off. This is a shortcut until the recorded data has an explicit marker.
-- [ ] A question with no recording shows the S4a "not in the demo" card.
-- [ ] A company with no recorded questions says so. A list that fails to load says why and offers "Load questions again", with the same countdown when the cause is too many requests.
+- [ ] A company with no recorded questions says so.
 
-A request that doesn't work (the messages are S4b-1a's)
+Demo mode (shared with S4b-1c)
 
-- [ ] During the wait after too many requests, picking another demo question is disabled too.
+- [ ] Demo mode never asks anyone to sign in, in any state.
 - [ ] In demo mode no message says whether a question was used, since none is counted.
-- [ ] "Ask again" resends the same question and date.
 
 Everywhere
 
@@ -35,7 +36,7 @@ Everywhere
 - [ ] Styles use Canon theme tokens and Carbon components only. No raw colors or sizes.
 - [ ] Data comes only through the `KbClient` provider. Components import nothing that runs from `engine/`, `auth/` or `lib/kb/server`.
 
-Leaving midway: changing page or company in demo mode loses the card on screen, silently, because nothing is typed and every answer can be picked again. Keeping it is S4b-3.
+Leaving midway doesn't apply: nothing here can be typed or lost, and no app page uses it yet.
 
 ## States to cover
 
@@ -44,12 +45,6 @@ Leaving midway: changing page or company in demo mode loses the card on screen, 
 - demo list show all
 - demo list isolation check
 - demo list empty
-- demo list error
-- demo answer loading
-- demo answered
-- demo answered past date
-- demo handed off
-- demo not in demo
 - hover
 - focus
 - disabled
@@ -66,7 +61,11 @@ Component reference only: the Carbon web kit, https://www.figma.com/design/BntIR
 
 Out of scope:
 
-- Changes to the card and the shared messages (S4b-1a), beyond using them
+- The Ask page, sending a question, and its answer (S4b-1c)
+- What shows when the list fails to load (S4b-1c). Until then it shows nothing
+- Changes to the card and the shared messages (S4b-1a)
+- Showing failed questions under "Show all", labelled as search misses, as the case for v2 embeddings (logged as a later)
+- Stacking the failure buttons full-width on phones (logged as a later)
 - The question box, date picker, waiting state and sign-in (S4b-2)
 - Keeping answers when someone leaves, and the company-switch notices (S4b-3)
 - Labels for the prompt-injection and unverified-reference questions (needs markers in locked files)
@@ -96,12 +95,12 @@ Quality gates, by ID and name (see `quality.md`):
 - G1 System fidelity. Canon has no Storybook component lookup, so the manifest is the exports of `@carbon/react` 1.121.0 plus Canon's `components/`.
 - G2 Types
 - G3 Lint/format. Exception: Canon has no eslint or prettier. `npm run lint` checks the wiki and must still pass.
-- G4 Tests. Every state gets a Playwright check on the built Storybook, run by `npm run test:storybook` from a throwaway server the test starts and stops itself. Plain logic gets unit tests. Picking a demo question is the happy path, and a server error is the error path.
+- G4 Tests. Every state gets a Playwright check on the built Storybook, run by `npm run test:storybook` from a throwaway server the test starts and stops itself. Plain logic gets unit tests. A list that loads and shows all is the happy path, and an eval run that can't be read is the error path.
 - G5 Accessibility
 - G6 Visual. Every state in both themes, at 375, 768 and 1280.
 - G7 Lane. The protected list is the longer one above.
 - G8 Readability
-- G9 PR hygiene. About 400 source lines. If over, stop and ask for a split or a stated exception (F33). Demo mode is the feature flag: with it off, the Ask page is exactly as before.
+- G9 PR hygiene. About 400 source lines. If over, stop and ask for a split or a stated exception (F33). Estimated at about 305 from finished pieces. Exception: no feature flag. No app page uses the list yet, so the app is exactly as it was.
 - G10 Taste
 
 Build-session artefacts the PR gate checks:
@@ -117,7 +116,7 @@ Also:
 - `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run check:evals`, `bash tests/release-notes/check.sh`, `npm run build` and `npm run test:storybook` pass
 - Recorded eval runs are unchanged, and `.claude/lane-rules.json` is identical to `main`
 - `CHANGELOG.md` is updated under `[Unreleased]`
-- The owner checks demo mode for both companies in the real app before merging, at no cost
+- The owner looks at the new stories in Storybook before merging. There is nothing to check in the real app until S4b-1c
 
 ## Open questions
 

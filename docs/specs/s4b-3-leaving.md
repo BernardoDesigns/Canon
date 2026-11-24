@@ -2,7 +2,7 @@
 
 ## Goal
 
-Someone asks a company's knowledge base a question on the Ask page and gets the S4a answer card, or a plain reason why not and what to do next. This ticket keeps what someone typed, is waiting for or is reading when they leave the page and come back, and says so when switching company clears it. The card is S4b-1a, the demo list is S4b-1b, and live asking is S4b-2.
+Someone asks a company's knowledge base a question on the Ask page and gets the S4a answer card, or a plain reason why not and what to do next. This ticket keeps what someone typed, is waiting for or is reading when they leave the page and come back, and says so when switching company clears it. The card is S4b-1a, the demo list and its page are S4b-1b and S4b-1c, and live asking is S4b-2.
 
 ## User and core tension
 
@@ -69,7 +69,7 @@ Component reference only: the Carbon web kit, https://www.figma.com/design/BntIR
 
 Out of scope:
 
-- Changes to the card and the shared messages (S4b-1a) and the demo list (S4b-1b), beyond keeping what they show
+- Changes to the card and the shared messages (S4b-1a) and the demo list and its page (S4b-1b and S4b-1c), beyond keeping what they show
 - New ways to ask, and new blocked states (S4b-2)
 - Canon's own sign-in and "not on the list" pages (their own ticket, before 1.0)
 - Everything under "Follow-ups for the next locked PR" in `docs/PLAN.md`, including the demo markers

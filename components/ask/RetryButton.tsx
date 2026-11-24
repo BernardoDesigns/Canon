@@ -22,16 +22,19 @@ type Props = {
   /** What pressing it does, and what it says while it does. */
   action?: string;
   acting?: string;
+  /** Longer than usual when something else has to be heard first. */
+  announceAfterMs?: number;
 };
 
-export function RetryButton({ failure: { at, waitSeconds }, waiting, onRetry, action = "Ask again", acting = "Asking again" }: Props) {
+export function RetryButton({ failure, waiting, onRetry, action = "Ask again", acting = "Asking again", announceAfterMs }: Props) {
+  const { at, waitSeconds } = failure;
   const secondsLeft = useSecondsLeft(at + waitSeconds * 1000);
   const youCan = `You can ${action.toLowerCase()}`;
   let message = "";
   if (waiting) message = `${acting}.`;
   else if (secondsLeft > 0) message = `${youCan} ${inSeconds(waitSeconds)}.`;
   else if (waitSeconds > 0) message = `${youCan} now.`;
-  const status = useAnnouncement(message);
+  const status = useAnnouncement(message, { afterMs: announceAfterMs });
 
   // Not the disabled attribute: that would drop the keyboard's place on the page.
   const disabled = waiting || secondsLeft > 0;
@@ -61,17 +64,21 @@ export function RetryButton({ failure: { at, waitSeconds }, waiting, onRetry, ac
   );
 }
 
-/** A message for a status region, there only while it is announced. */
-export function useAnnouncement(message: string): string {
+/**
+ * A message for a status region, there only while it is announced. `emptyAtOnce`, so
+ * that a message that comes back before the region would have emptied is heard again.
+ */
+export function useAnnouncement(message: string, { afterMs = EMPTY_MS, emptyAtOnce = false } = {}): string {
   const [announced, setAnnounced] = useState("");
   useEffect(() => {
-    const announce = setTimeout(() => setAnnounced(message), EMPTY_MS);
-    const clear = setTimeout(() => setAnnounced(""), EMPTY_MS + ANNOUNCED_MS);
+    if (emptyAtOnce) setAnnounced("");
+    const announce = setTimeout(() => setAnnounced(message), afterMs);
+    const clear = setTimeout(() => setAnnounced(""), afterMs + ANNOUNCED_MS);
     return () => {
       clearTimeout(announce);
       clearTimeout(clear);
     };
-  }, [message]);
+  }, [message, afterMs, emptyAtOnce]);
   return announced;
 }
 

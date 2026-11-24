@@ -125,7 +125,7 @@ function demoFailureOf(reply: Result<unknown> | null, at: number): Failure {
 
 const notChecked = (): { failure: Failure } => ({
   failure: {
-    why: "The questions couldn't be checked against the eval run they came from.",
+    why: "Canon couldn't confirm that the recorded answers passed their checks.",
     canAskAgain: true,
     at: Date.now(),
     waitSeconds: 0,

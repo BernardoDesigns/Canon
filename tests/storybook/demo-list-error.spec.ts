@@ -13,10 +13,11 @@ const WHY = {
   server: "Something went wrong on Canon's side.",
   connection: "The connection to Canon was lost.",
   notUnderstood: "Canon got a reply it didn't understand.",
-  notChecked: "The questions couldn't be checked against the eval run they came from.",
+  notChecked: "Canon couldn't confirm that the recorded answers passed their checks.",
   ended: "The demo has ended. Reload the page.",
   requests: "Too many requests came from your network in the last minute. Other people on it count too.",
 };
+const NONE = "There are no recorded questions to show for Halden Goods.";
 const REASONS = {
   "server-error": WHY.server,
   "connection-lost": WHY.connection,
@@ -31,7 +32,7 @@ const REASONS = {
 const STATES = [
   ...(Object.keys(REASONS) as (keyof typeof REASONS)[]),
   "too-many-requests-wait-over", "too-many-requests-counting-down", "hover", "focus", "loading-again",
-  "loaded-again", "loaded-again-and-empty", "loaded-again-and-failed-again",
+  "loaded-again", "loaded-again-late", "loaded-again-and-empty","loaded-again-and-failed-again",
 ] as const;
 type State = (typeof STATES)[number];
 
@@ -68,6 +69,8 @@ type Heard = {
   text: string;
   /** Whether the region was there, empty, before the text arrived. If not, it may not be heard at all. */
   expected: boolean;
+  /** Which change to the page it came with. Two at the same moment have no order. */
+  moment: number;
 };
 type Watched = { __heard: Heard[]; __focused: string[] };
 
@@ -78,11 +81,13 @@ async function watch(page: Page) {
     w.__heard = [];
     w.__focused = [];
     const seen = new Map<Element, string>();
+    let moment = 0;
     const look = () => {
+      moment++;
       for (const region of document.querySelectorAll("[role=status], [role=alert], [aria-live]")) {
         if (region.getAttribute("aria-live") === "off" || region.closest("[aria-hidden=true]")) continue;
         const text = region.textContent ?? "";
-        if (text !== "" && text !== seen.get(region)) w.__heard.push({ text, expected: seen.get(region) === "" });
+        if (text !== "" && text !== seen.get(region)) w.__heard.push({ text, expected: seen.get(region) === "", moment });
         seen.set(region, text);
       }
     };
@@ -125,6 +130,7 @@ test("loaded again by keyboard: the questions are there, and the list has the fo
   await expect(questions(list)).toHaveCount(6);
   await expect(notification(list)).toHaveCount(0);
   await expect(list).toBeFocused();
+  expect(await list.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("solid");
   await page.keyboard.press("Tab");
   await expect(questions(list).first()).toBeFocused();
 });
@@ -144,8 +150,19 @@ test("loaded again, and there are none: says so, and the list has the focus", as
   const list = await open("loaded-again-and-empty");
   await loadAgain(list).focus();
   await page.keyboard.press("Enter");
-  await expect(list.getByText("There are no recorded questions to show for Halden Goods.")).toBeVisible();
+  await expect(list.getByRole("paragraph")).toHaveText(NONE);
   await expect(list).toBeFocused();
+});
+
+test("loaded again with the mouse, then a blank part of the page clicked: the list doesn't take the focus", async ({ page, open }) => {
+  const list = await open("loaded-again-late");
+  const onTheBody = () => page.evaluate(() => document.activeElement === document.body);
+  await loadAgain(list).click();
+  await expect(loadingAgain(list)).toBeFocused();
+  await page.mouse.click(10, page.viewportSize()!.height - 10);
+  expect(await onTheBody()).toBe(true);
+  await expect(questions(list)).toHaveCount(6);
+  expect(await onTheBody()).toBe(true);
 });
 
 test("loaded again with the focus elsewhere: the list doesn't take it", async ({ page, open }) => {
@@ -224,8 +241,11 @@ test("too many requests with no wait given: 60 seconds, then enables itself, and
   expect(await box(button)).toEqual(size);
   await expect(button).toBeFocused();
   await page.clock.runFor(4_000);
+  const all = await heard(page);
+  const momentOf = (text: string) => all.find((each) => each.text === text)!.moment;
+  expect(momentOf(`${TITLE}. ${WHY.requests}`)).toBeLessThan(momentOf("You can load questions again in 60 seconds."));
   // The wait's start and end, and nothing in between.
-  expect((await heard(page)).map(({ text }) => text).filter((text) => text.startsWith("You can"))).toEqual([
+  expect(all.map(({ text }) => text).filter((text) => text.startsWith("You can"))).toEqual([
     "You can load questions again in 60 seconds.",
     "You can load questions again now.",
   ]);
@@ -259,7 +279,8 @@ const HERE = "The recorded questions are here.";
 
 /** How loading ended, as heard. The start, and what the button says, aren't it. */
 async function endings(page: Page) {
-  return (await heard(page)).filter(({ text }) => !/^(Loading|loading|Load|You can)/.test(text));
+  const ended = (await heard(page)).filter(({ text }) => !/^(Loading|loading|Load|You can)/.test(text));
+  return ended.map(({ text, expected }) => ({ text, expected }));
 }
 /** Longer than a message is kept for. */
 const untilCleared = (page: Page) => page.waitForTimeout(3_600);
@@ -268,7 +289,7 @@ test.describe("how loading ends is announced once, in a region that was there be
   const ENDINGS = {
     "ask-demo-list--first-six": HERE,
     "ask-demo-list--isolation-check": HERE,
-    "ask-demo-list--empty": "No recorded questions to show for Halden Goods.",
+    "ask-demo-list--empty": NONE,
     ...Object.fromEntries(Object.entries(REASONS).map(([state, why]) => [`ask-demo-list-error--${state}`, `${TITLE}. ${why}`])),
   };
   for (const [story, text] of Object.entries(ENDINGS)) {
@@ -289,6 +310,18 @@ test.describe("how loading ends is announced once, in a region that was there be
     await openStory("ask-demo-list--loading");
     await page.waitForTimeout(500);
     expect(await endings(page)).toEqual([]);
+  });
+
+  test("the same failure again, at once, while the first announcement is still there: announced again", async ({ page, open }) => {
+    await watch(page);
+    const list = await open("loaded-again-and-failed-again");
+    const failed = { text: `${TITLE}. ${WHY.server}`, expected: true };
+    await expect.poll(() => endings(page)).toEqual([failed]);
+    await expect(list.getByRole("status").first()).toHaveText(failed.text);
+    await loadAgain(list).click();
+    await expect.poll(() => endings(page)).toEqual([failed, failed]);
+    await untilCleared(page);
+    expect(await endings(page)).toEqual([failed, failed]);
   });
 
   test("the same failure twice is announced twice, and the questions once", async ({ page, open }) => {

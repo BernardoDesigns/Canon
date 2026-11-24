@@ -24,7 +24,8 @@
 .group {
   overflow-wrap: anywhere;
 
-  // Has the focus when what had it can't: the question pressed is disabled.
+  // Has the focus when what had it can't: the question pressed is disabled, or
+  // "Load questions again" went when the questions loaded.
   &:focus-visible {
     outline: var(--canon-space-hairline) solid var(--canon-color-focus);
   }

@@ -353,7 +353,7 @@ describe("why the list didn't load", () => {
   const CALLS = ["demoQuestions", "evalRuns", "evalRun"] as const;
   const CALLED = CALLS.map((call) => [call]);
   const ENDED = "The demo has ended. Reload the page.";
-  const NOT_CHECKED = "The questions couldn't be checked against the eval run they came from.";
+  const NOT_CHECKED = "Canon couldn't confirm that the recorded answers passed their checks.";
   const NOT_UNDERSTOOD = "Canon got a reply it didn't understand.";
   const TOO_MANY = "Too many requests came from your network in the last minute. Other people on it count too.";
   const OWN = "The API's own words.";

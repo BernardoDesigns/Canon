@@ -2,7 +2,8 @@
 /**
  * A company's recorded questions in read-only demo mode: six first, then all of
  * them, or why they didn't load. Picking one sends nothing: that is up to whoever
- * shows the list. How loading ends is announced, and doesn't move the focus.
+ * shows the list. How loading ends is announced, and doesn't move the focus, unless
+ * "Load questions again" has it and goes because they loaded.
  */
 import { Button, ContainedList, ContainedListItem, InlineLoading, InlineNotification } from "@carbon/react";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
@@ -17,6 +18,9 @@ import type { Failure } from "./outcome.ts";
 import { RetryButton, useAnnouncement } from "./RetryButton.tsx";
 
 const NOT_LOADED = "The questions didn't load";
+const noneToShow = (company: string) => `There are no recorded questions to show for ${company}.`;
+/** After the list's own announcement, so that why they didn't load is heard before how long to wait. */
+const BUTTON_ANNOUNCED_AFTER_MS = 200;
 
 type Props = {
   company: TenantOption;
@@ -33,18 +37,15 @@ export function DemoList({ company, companies, disabled = false, onPick }: Props
   const isEmpty = questions?.first.length === 0 && questions.rest.length === 0;
   let message = "";
   if (failure) message = `${NOT_LOADED}. ${failure.why}`;
-  else if (isEmpty) message = `No recorded questions to show for ${company.name}.`;
+  else if (isEmpty) message = noneToShow(company.name);
   else if (questions) message = "The recorded questions are here.";
-  const status = useAnnouncement(loading ? "" : message);
+  const status = useAnnouncement(loading ? "" : message, { emptyAtOnce: true });
 
-  // The pressed "Load questions again" goes when they load, and would take the
-  // keyboard's place on the page with it.
-  const hadFailed = useRef(false);
+  // "Load questions again" goes when they load, and would take the focus with it.
+  const buttonHadFocus = useRef(false);
   useLayoutEffect(() => {
-    if (hadFailed.current && !failure && document.activeElement === document.body) {
-      group.current?.focus({ preventScroll: true });
-    }
-    hadFailed.current = Boolean(failure);
+    if (buttonHadFocus.current) group.current?.focus({ preventScroll: true });
+    buttonHadFocus.current = false;
   }, [failure]);
 
   return (
@@ -53,8 +54,8 @@ export function DemoList({ company, companies, disabled = false, onPick }: Props
         {status}
       </span>
       {!questions && !failure && <InlineLoading className={styles.loading} description="Loading recorded questions" />}
-      {failure && <FailedList failure={failure} waiting={loading} onLoadAgain={loadAgain} />}
-      {isEmpty && <p className={styles.empty}>There are no recorded questions to show for {company.name}.</p>}
+      {failure && <FailedList failure={failure} waiting={loading} onLoadAgain={loadAgain} buttonHadFocus={buttonHadFocus} />}
+      {isEmpty && <p className={styles.empty}>{noneToShow(company.name)}</p>}
       {questions && !isEmpty && (
         <QuestionList
           {...questions}
@@ -95,11 +96,24 @@ function useDemoQuestions() {
   };
 }
 
-type FailedListProps = { failure: Failure; waiting: boolean; onLoadAgain: () => void };
+type FailedListProps = {
+  failure: Failure;
+  waiting: boolean;
+  onLoadAgain: () => void;
+  /** Set when this goes: whether the focus went with it. */
+  buttonHadFocus: RefObject<boolean>;
+};
 
-function FailedList({ failure, waiting, onLoadAgain }: FailedListProps) {
+function FailedList({ failure, waiting, onLoadAgain, buttonHadFocus }: FailedListProps) {
+  const part = useRef<HTMLDivElement>(null);
+  // A layout cleanup, because it runs while the button is still on the page.
+  useLayoutEffect(() => {
+    return () => {
+      buttonHadFocus.current = part.current?.contains(document.activeElement) ?? false;
+    };
+  }, []);
   return (
-    <div className={styles.failed}>
+    <div ref={part} className={styles.failed}>
       {/* The list's own status region announces it, so this one stays quiet. */}
       <InlineNotification
         className={answerStyles.marker}
@@ -116,6 +130,7 @@ function FailedList({ failure, waiting, onLoadAgain }: FailedListProps) {
         onRetry={onLoadAgain}
         action="Load questions again"
         acting="Loading questions again"
+        announceAfterMs={BUTTON_ANNOUNCED_AFTER_MS}
       />
     </div>
   );

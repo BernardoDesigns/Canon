@@ -141,7 +141,7 @@ test("isolation check: labelled in words, and the Remote Work Policy and upgrade
 
 test("empty: says which company has none, and shows no list", async ({ open }) => {
   const root = await open("empty");
-  await expect(root.getByText("There are no recorded questions to show for Halden Goods.")).toBeVisible();
+  await expect(root.getByRole("paragraph")).toHaveText("There are no recorded questions to show for Halden Goods.");
   await expect(root.getByRole("list")).toHaveCount(0);
   await expect(root.getByRole("button")).toHaveCount(0);
 });
@@ -231,7 +231,7 @@ test("loading and empty start where the list's text does, so nothing jumps sidew
     await page.setViewportSize({ width, height: 800 });
     const list = await textStart((await open("first-six")).getByText("Pick a recorded question"));
     expect(await textStart((await open("loading")).locator(".cds--inline-loading")), `${width}`).toBe(list);
-    expect(await textStart((await open("empty")).getByText(/^There are no/)), `${width}`).toBe(list);
+    expect(await textStart((await open("empty")).getByRole("paragraph")), `${width}`).toBe(list);
   }
 });
 

@@ -17,7 +17,9 @@ const COMPANIES = FIXTURE_TENANTS.map((id) => fixtures(id).tenant);
 const HALDEN = "halden-goods";
 
 type Failed = { status: number } & ApiError;
-type Reply = Failed | "connection lost" | "nothing yet" | "no questions" | "not a list";
+type Reply = Failed | "connection lost" | "nothing yet" | "no questions" | "not a list" | "the questions, late";
+/** Long enough for a test to move the focus first. */
+const LATE_MS = 1000;
 
 const SERVER_ERROR: Failed = { status: 502, state: "server_error", error: "Canon couldn't list the questions." };
 const RATE_LIMITED: Failed = { status: 429, state: "rate_limited", error: "Too many requests from this address. Try again in a minute." };
@@ -49,6 +51,9 @@ function scriptedClient({ replies, evalRun, onLoad }: Args): KbClient {
       onLoad();
       const reply = left.shift();
       if (!reply) return recorded.demoQuestions();
+      if (reply === "the questions, late") {
+        return new Promise((resolve) => setTimeout(() => resolve(recorded.demoQuestions()), LATE_MS));
+      }
       if (reply === "connection lost") return Promise.reject(new TypeError("Failed to fetch"));
       if (reply === "nothing yet") return new Promise(() => {});
       if (reply === "no questions") return Promise.resolve({ ok: true, data: [] });
@@ -157,6 +162,9 @@ export const LoadingAgain: Story = {
 
 /** Loaded again, and the questions are there. The tests press the button. */
 export const LoadedAgain: Story = { args: { replies: [SERVER_ERROR] } };
+
+/** Loaded again, a second after the button is pressed. The tests press it, then click elsewhere. */
+export const LoadedAgainLate: Story = { args: { replies: [SERVER_ERROR, "the questions, late"] } };
 
 /** Loaded again, and there are none. The tests press the button. */
 export const LoadedAgainAndEmpty: Story = { args: { replies: [SERVER_ERROR, "no questions"] } };

@@ -13,14 +13,15 @@ A support lead in the middle of a conversation with a customer. They want speed,
 The demo list
 
 - [ ] Six questions show first, then "Show all". With six or fewer, there is no "Show all".
-- [ ] The six are picked by one rule: any past date (an `as_of` before the day it was recorded), then any conflict, then the first three handoffs, then answers in recorded order. Questions whose eval failed are then taken out, and the next answered question fills the place, not another handoff. No question appears twice on the same date.
-- [ ] A question whose eval failed is never in the first six. The page knows which failed from the eval run the recordings came from, the one that started when they were recorded. Today that is one question per company, both search misses handed off as if no clause existed.
+- [ ] The six prefer variety: one proof point takes at most two of them. The proof points are these tags in the eval run: `as-of`, `conflict`, `gap`, `isolation`, `canary`, `injection`, `unverified`. A question can count for more than one.
+- [ ] The six are picked in this order: any past date (an `as_of` before the day it was recorded), then any conflict, then each handoff that shows a proof point not shown yet, then answers in recorded order. Any question that would take a proof point past two is skipped, and is still under "Show all". No question appears twice on the same date.
+- [ ] A question whose eval failed is never in the first six. The page knows which failed, and each question's tags, from the eval run the recordings came from, the one that started when they were recorded. Today that is one question per company, both search misses handed off as if no clause existed. Its place goes to the next question by the rule above.
 - [ ] Until it can be labelled as a search miss, a question whose eval failed is left out of "Show all" too.
 - [ ] If that eval run can't be read, no list shows, so a failed question is never shown as correct.
 - [ ] A test pins that "Can I swap my rug for a different size?" (hg-08) and "I think I clicked a phishing link. Who do I tell and how fast?" (bw-15) don't show, and that they are the only two that failed.
 - [ ] When the same words are recorded on two dates, both are in the first six, side by side, the earlier date first, each labelled with its date. It is the same question with a different rule in force, which is the point of showing it.
-- [ ] A test pins that Halden's list starts with "How many days do I have to return something?" as of January 10, 2026, then as of November 22, 2026.
-- [ ] A test pins that Brightwater's six include "Does every plan include a free lifetime upgrade to Enterprise?" and "What does the Remote Work Policy say about working from a different time zone?". They carry no label of their own.
+- [ ] A test pins both companies' six, in order. Halden: "How many days do I have to return something?" as of January 10, 2026, then as of November 22, 2026, "How long does it take to get my refund after you receive my return?", "Can I return a gift card?", "What are Brightwater Labs' incident severity levels?", "My lamp showed up 10 days ago and I don't like it. Can I still send it back?". Brightwater: "What does the Remote Work Policy say about working from a different time zone?", "Does every plan include a free lifetime upgrade to Enterprise?", "What is Halden Goods' return window?", "How many PTO days do I get a year?", "How far ahead do I need to request time off?", "Do we get time off over the holidays?".
+- [ ] Brightwater's Remote Work Policy and lifetime upgrade questions carry no label of their own.
 - [ ] A question that names another company from the header's list is labelled as an isolation check, in words. There is one per company, and both hand off. This is a shortcut until the recorded data has an explicit marker.
 - [ ] A company with no recorded questions says so.
 
@@ -99,7 +100,7 @@ Quality gates, by ID and name (see `quality.md`):
 - G6 Visual. Every state in both themes, at 375, 768 and 1280.
 - G7 Lane. The protected list is the longer one above.
 - G8 Readability
-- G9 PR hygiene. About 400 source lines. If over, stop and ask for a split or a stated exception (F33). Estimated at about 290 from finished pieces. Exception: no feature flag. No app page uses the list yet, so the app is exactly as it was.
+- G9 PR hygiene. About 400 source lines. If over, stop and ask for a split or a stated exception (F33). Estimated at about 305 from finished pieces. Exception: no feature flag. No app page uses the list yet, so the app is exactly as it was.
 - G10 Taste
 
 Build-session artefacts the PR gate checks:

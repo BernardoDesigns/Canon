@@ -134,9 +134,9 @@ Also:
 Build notes, carried from #34 so they reach the Builder:
 
 - **Story padding.** Scroll tests in `main` lean on the story's 16px padding. On the real page there is none, and the fixed header is there instead, so a test that passes in a story can fail in the app. Check scroll and "into view" against the page's own layout.
-- **Strict Mode loads the list twice.** In development, React's Strict Mode runs the list's load effect twice (6 of 20 requests in #34's run). Every request counts toward the per-minute limit, so make sure the page doesn't load it a third time, and that a test doesn't count the doubled requests as a bug.
+- **Strict Mode loads the list twice, in development only.** React's Strict Mode runs the list's load effect twice in development (6 of 20 requests in #34's run). A production build loads it once. Every request counts toward the per-minute limit, so make sure the page doesn't load it a third time, and that a test doesn't count the doubled requests in development as a bug.
 - **The fixed header, in the real `AppShell`.** The keyboard criterion (a question is never hidden behind the header) has to be proven inside the real `AppShell`, not a story's frame. Check it forwards and backwards, at 375, 768 and 1280.
-- **No model call, proven at the server boundary.** The "never calls a model" test asserts at the route or provider boundary, not only in the client: stub the model provider so any call fails the test, then pick a demo question through the real `ask` route in demo mode.
+- **No model call, proven at the server boundary.** The "never calls a model" test asserts at the route or provider boundary, not only in the client: stub the model provider, pick a demo question through the real `ask` route in demo mode, and fail the test if the stub is called at all.
 
 ## Open questions
 

@@ -17,12 +17,12 @@ The demo page
 - [ ] Picking a demo question never calls a model. A test proves it.
 - [ ] A question with no recording shows the S4a "not in the demo" card.
 - [ ] Picking a question moves the focus to the answer, and brings it into view unless the reader has moved on.
-- [ ] How loading the list ends is announced to a screen reader, not only that it started: the questions are here, there are none, or they didn't load. Each is announced once, and none moves the focus.
+- [x] How loading the list ends is announced to a screen reader, not only that it started: the questions are here, there are none, or they didn't load. Each is announced once, and none moves the focus. Built in #34, in Storybook; check it again on the page.
 - [ ] A question reached by keyboard, forwards or backwards, is never hidden behind the app's fixed header.
 
 A request that doesn't work (the messages are S4b-1a's)
 
-- [ ] A list that fails to load says why and offers "Load questions again", with the same countdown when the cause is too many requests.
+- [x] A list that fails to load says why and offers "Load questions again", with the same countdown when the cause is too many requests. The exception is when the demo has ended: "Reload page" takes its place (see Demo mode below). Built in #34.
 - [ ] During the wait after too many requests, picking another demo question is disabled too.
 - [ ] "Ask again" resends the same question and date.
 
@@ -30,7 +30,8 @@ Demo mode (shared with S4b-1b)
 
 - [ ] Demo mode never asks anyone to sign in, in any state.
 - [ ] In demo mode no message says whether a question was used, since none is counted.
-- [ ] If the API says signed out, not on the list or limit reached in demo mode, the message says the demo has ended and to reload the page, instead of passing that on. On the list, "Reload page" takes the place of "Load questions again".
+- [ ] If the API says signed out, not on the list or limit reached in demo mode, the message says the demo has ended and to reload the page, instead of passing that on. On the list, "Reload page" takes the place of "Load questions again" (built in #34).
+- [ ] On a question too: when the demo has ended, "Reload page" takes the place of "Ask again". It is always enabled, with no countdown, as on the list.
 
 Everywhere
 
@@ -42,8 +43,9 @@ Leaving midway: changing page or company in demo mode loses the card on screen, 
 
 ## States to cover
 
-- demo list error
+- demo list error (its stories are in `main` from #34; the page adds one with the list failed on the page)
 - demo answer loading
+- demo ended on a question
 - demo answered
 - demo answered past date
 - demo handed off
@@ -100,7 +102,18 @@ Quality gates, by ID and name (see `quality.md`):
 - G6 Visual. Every state in both themes, at 375, 768 and 1280.
 - G7 Lane. The protected list is the longer one above.
 - G8 Readability
-- G9 PR hygiene. About 400 source lines. If over, stop and ask for a split or a stated exception (F33). Estimated at about 335 from finished pieces. The list that fails to load is built first, in Storybook. If the ticket would pass 400, that part becomes its own PR, merged before the page. Demo mode is the feature flag: with it off, the Ask page is exactly as before.
+- G9 PR hygiene. About 400 source lines. If over, stop and ask for a split or a stated exception (F33). S4b-1c is two PRs. The list that fails to load merged first as #34, at 298 source lines against about 140 estimated, because it edited merged code and was priced as new. This PR is the page, estimated on 2026-12-04 at about 255 from finished pieces, with every edit to merged code priced at both sides of the diff (insertions plus deletions). Under 350, so it stays one PR. Demo mode is the feature flag: with it off, the Ask page is exactly as before.
+
+  | Piece | Lines | Compared with |
+  |---|---|---|
+  | The app page: reads demo mode on the server, or keeps the empty state | 30 | today's page, 12, all replaced |
+  | The list beside the answer: picking sends the question and its date, disabled during a wait | 85 | `DemoList` 187, `useAsk` 43 |
+  | Focus on the answer, into view unless the reader moved on, and the recorded day | 55 | `AskOutcome` 45, edited at both sides |
+  | "Reload page" on a question when the demo has ended | 35 | `demo.ts` ended mapping, `RetryButton`, `FailedRequest`, `DemoList`'s `RELOAD` moved |
+  | Page layout, and the header's scroll margin | 40 | `shell.module.scss` 97, `demo.module.scss` 51 |
+  | Changelog | 10 | |
+
+  Stories and tests don't count toward the cap, but the page needs both: a story for each state above and the Playwright checks for them.
 - G10 Taste
 
 Build-session artefacts the PR gate checks:
@@ -117,6 +130,13 @@ Also:
 - Recorded eval runs are unchanged, and `.claude/lane-rules.json` is identical to `main`
 - `CHANGELOG.md` is updated under `[Unreleased]`
 - The owner checks demo mode for both companies in the real app before merging, at no cost
+
+Build notes, carried from #34 so they reach the Builder:
+
+- **Story padding.** Scroll tests in `main` lean on the story's 16px padding. On the real page there is none, and the fixed header is there instead, so a test that passes in a story can fail in the app. Check scroll and "into view" against the page's own layout.
+- **Strict Mode loads the list twice, in development only.** React's Strict Mode runs the list's load effect twice in development (6 of 20 requests in #34's run). A production build loads it once. Every request counts toward the per-minute limit, so make sure the page doesn't load it a third time, and that a test doesn't count the doubled requests in development as a bug.
+- **The fixed header, in the real `AppShell`.** The keyboard criterion (a question is never hidden behind the header) has to be proven inside the real `AppShell`, not a story's frame. Check it forwards and backwards, at 375, 768 and 1280.
+- **No model call, proven at the server boundary.** The "never calls a model" test asserts at the route or provider boundary, not only in the client: stub the model provider, pick a demo question through the real `ask` route in demo mode, and fail the test if the stub is called at all.
 
 ## Open questions
 

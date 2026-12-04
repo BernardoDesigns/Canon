@@ -14,10 +14,9 @@ import { useKbClient } from "../providers/KbClientProvider.tsx";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
 import { loadDemoQuestions, questionNotes, type DemoFailure, type DemoQuestions, type LoadedQuestions } from "./demo.ts";
 import styles from "./demo.module.scss";
-import { RetryButton, useAnnouncement } from "./RetryButton.tsx";
+import { RELOAD, RetryButton, useAnnouncement } from "./RetryButton.tsx";
 
 const NOT_LOADED = "The questions didn't load";
-const RELOAD = "Reload page";
 const noneToShow = (company: string) => `There are no recorded questions to show for ${company}.`;
 /** After the list's own announcement, so that why they didn't load is heard before how long to wait. */
 const BUTTON_ANNOUNCED_AFTER_MS = 200;

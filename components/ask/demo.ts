@@ -20,7 +20,7 @@ export type DemoQuestions = {
 };
 
 /** `ended` when the demo is over, so loading again would only fail again. */
-export type DemoFailure = Failure & { ended?: true };
+export type DemoFailure = Failure;
 
 /** The questions, or why they can't be shown. */
 export type LoadedQuestions = DemoQuestions | { failure: DemoFailure };
@@ -119,8 +119,8 @@ export function questionNotes(asked: DemoQuestion, all: readonly DemoQuestion[],
 /** Whole words only, so that a company named "Art" isn't found in "start". */
 const words = (text: string) => ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
 
-/** Why a reply is no use, as the demo says it. */
-function demoFailureOf(reply: Result<unknown> | null, at: number): DemoFailure {
+/** Why a reply is no use, as the demo says it: for the list and for a question. */
+export function demoFailureOf(reply: Result<unknown> | null, at: number): DemoFailure {
   const failure = failureOf(reply, at);
   if (!reply || reply.ok || !ENDED_STATES.includes(reply.state)) return failure;
   return { ...failure, why: "The demo has ended. Reload the page.", canAskAgain: false, waitSeconds: 0, ended: true };

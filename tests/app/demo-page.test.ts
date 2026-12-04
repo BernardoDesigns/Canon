@@ -1,0 +1,66 @@
+/**
+ * The Ask page in demo mode (docs/specs/s4b-1c-demo-page.md): which page shows, and
+ * what a question that gets no answer says in the demo. What it looks like and does
+ * in a browser is checked by tests/storybook/demo-page.spec.ts.
+ */
+import { afterEach, describe, expect, it } from "vitest";
+import Page from "../../app/[tenant]/ask/page.tsx";
+import { DemoAsk } from "../../components/ask/DemoAsk.tsx";
+import { demoFailureOf } from "../../components/ask/demo.ts";
+import { failureOf, outcomeOf } from "../../components/ask/outcome.ts";
+import { EmptyState } from "../../components/shell/EmptyState.tsx";
+import type { Result } from "../../lib/kb/client.ts";
+import type { Answer, ApiError } from "../../lib/kb/types.ts";
+
+const AT = 1_000;
+const ENDED = "The demo has ended. Reload the page.";
+const failed = (status: number, state: string): Result<Answer> => ({
+  ok: false,
+  status,
+  state: state as ApiError["state"],
+  error: "Sign in to use live answers.",
+});
+
+describe("a question in demo mode that gets no answer", () => {
+  it("signed out, not on the list or limit reached says the demo has ended, and never passes the API's words on", () => {
+    for (const [status, state] of [[401, "signed_out"], [403, "not_allowed"], [429, "limit_reached"]] as const) {
+      const { failure } = outcomeOf(failed(status, state), AT, demoFailureOf);
+      expect(failure, state).toEqual({ why: ENDED, canAskAgain: false, at: AT, waitSeconds: 0, ended: true });
+    }
+  });
+
+  it("every other failure says what it says outside the demo", () => {
+    const replies = [null, failed(502, "server_error"), { ...failed(429, "rate_limited"), retry_after_seconds: 42 }, failed(404, "not_found")];
+    for (const reply of replies) expect(demoFailureOf(reply, AT)).toEqual(failureOf(reply, AT));
+  });
+
+  it("outside the demo, the same replies keep the API's own words", () => {
+    expect(outcomeOf(failed(401, "signed_out"), AT).failure).toMatchObject({ why: "Sign in to use live answers.", canAskAgain: false });
+    expect(outcomeOf(failed(401, "signed_out"), AT).failure?.ended).toBeUndefined();
+  });
+});
+
+describe("the Ask page", () => {
+  const saved = process.env.DEMO_MODE;
+  afterEach(() => {
+    if (saved === undefined) delete process.env.DEMO_MODE;
+    else process.env.DEMO_MODE = saved;
+  });
+  const open = (tenant: string) => Page({ params: Promise.resolve({ tenant }) });
+
+  it("outside demo mode is exactly as it was: the empty state", async () => {
+    delete process.env.DEMO_MODE;
+    const page = await open("halden-goods");
+    expect(page.type).toBe(EmptyState);
+    expect(page.props).toMatchObject({ section: { id: "ask" }, tenantName: "Halden Goods" });
+  });
+
+  it("in read-only demo mode shows the recorded questions, with every company and today's date in UTC", async () => {
+    process.env.DEMO_MODE = "readonly";
+    const page = await open("brightwater-labs");
+    expect(page.type).toBe(DemoAsk);
+    expect(page.props.company).toEqual({ id: "brightwater-labs", name: "Brightwater Labs" });
+    expect(page.props.companies.map(({ id }: { id: string }) => id)).toEqual(["halden-goods", "brightwater-labs"]);
+    expect(page.props.today).toBe(new Date().toISOString().slice(0, 10));
+  });
+});

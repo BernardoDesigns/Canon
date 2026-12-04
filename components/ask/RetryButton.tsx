@@ -9,6 +9,8 @@ import { useEffect, useReducer, useState } from "react";
 import styles from "../answer/answer.module.scss";
 import { inSeconds, type Failure } from "./outcome.ts";
 
+/** In place of the button's usual action when the demo has ended. */
+export const RELOAD = "Reload page";
 const TICK_MS = 250;
 /** How long the status region stays empty before a message, so that the first is heard too. */
 const EMPTY_MS = 100;
@@ -83,7 +85,7 @@ export function useAnnouncement(message: string, { afterMs = EMPTY_MS, emptyAtOn
 }
 
 /** Whole seconds until a moment (epoch ms), counted down. */
-function useSecondsLeft(until: number): number {
+export function useSecondsLeft(until: number): number {
   const [, tick] = useReducer((ticks: number) => ticks + 1, 0);
   const secondsLeft = Math.max(0, Math.ceil((until - Date.now()) / 1000));
   const counting = secondsLeft > 0;

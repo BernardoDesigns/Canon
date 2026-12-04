@@ -1,5 +1,50 @@
-// Demo list styles. Colors, spacing and type come only from Canon tokens
+// Demo list and page styles. Colors, spacing and type come only from Canon tokens
 // (theme/canon-tokens.css). The list and its rows are Carbon's own.
+@use '@carbon/react/scss/breakpoint' as bp;
+
+.page, .intro {
+  display: flex;
+  flex-direction: column;
+}
+
+.page {
+  gap: var(--canon-space-section);
+}
+
+.intro {
+  gap: var(--canon-space-inline);
+}
+
+.title {
+  font-size: var(--canon-type-page-title-font-size);
+  font-weight: var(--canon-type-page-title-font-weight);
+  line-height: var(--canon-type-page-title-line-height);
+  letter-spacing: var(--canon-type-page-title-letter-spacing);
+}
+
+// The list above the answer on small screens, beside it from lg up.
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--canon-space-section);
+
+  @include bp.breakpoint(lg) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+.recorded {
+  margin-block-end: var(--canon-space-stack);
+}
+
+.lead, .recorded {
+  color: var(--canon-color-text-muted);
+  font-size: var(--canon-type-ui-font-size);
+  font-weight: var(--canon-type-ui-font-weight);
+  line-height: var(--canon-type-ui-line-height);
+  letter-spacing: var(--canon-type-ui-letter-spacing);
+}
 
 // In line with the list's own text, so nothing jumps sideways when it arrives.
 .loading, .empty {

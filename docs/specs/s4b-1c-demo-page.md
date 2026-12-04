@@ -12,32 +12,32 @@ A support lead in the middle of a conversation with a customer. They want speed,
 
 The demo page
 
-- [ ] In read-only demo mode, the Ask page shows a list of recorded questions and no question box or date picker. Outside demo mode, the Ask page is exactly as it was.
-- [ ] Picking a question sends that question with its own date, and shows its recorded card and the day it was recorded.
-- [ ] Picking a demo question never calls a model. A test proves it.
-- [ ] A question with no recording shows the S4a "not in the demo" card.
-- [ ] Picking a question moves the focus to the answer, and brings it into view unless the reader has moved on.
+- [x] In read-only demo mode, the Ask page shows a list of recorded questions and no question box or date picker. Outside demo mode, the Ask page is exactly as it was.
+- [x] Picking a question sends that question with its own date, and shows its recorded card and the day it was recorded.
+- [x] Picking a demo question never calls a model. A test proves it.
+- [x] A question with no recording shows the S4a "not in the demo" card.
+- [x] Picking a question moves the focus to the answer, and brings it into view unless the reader has moved on.
 - [x] How loading the list ends is announced to a screen reader, not only that it started: the questions are here, there are none, or they didn't load. Each is announced once, and none moves the focus. Built in #34, in Storybook; check it again on the page.
-- [ ] A question reached by keyboard, forwards or backwards, is never hidden behind the app's fixed header.
+- [x] A question reached by keyboard, forwards or backwards, is never hidden behind the app's fixed header.
 
 A request that doesn't work (the messages are S4b-1a's)
 
 - [x] A list that fails to load says why and offers "Load questions again", with the same countdown when the cause is too many requests. The exception is when the demo has ended: "Reload page" takes its place (see Demo mode below). Built in #34.
-- [ ] During the wait after too many requests, picking another demo question is disabled too.
-- [ ] "Ask again" resends the same question and date.
+- [x] During the wait after too many requests, picking another demo question is disabled too.
+- [x] "Ask again" resends the same question and date.
 
 Demo mode (shared with S4b-1b)
 
-- [ ] Demo mode never asks anyone to sign in, in any state.
-- [ ] In demo mode no message says whether a question was used, since none is counted.
-- [ ] If the API says signed out, not on the list or limit reached in demo mode, the message says the demo has ended and to reload the page, instead of passing that on. On the list, "Reload page" takes the place of "Load questions again" (built in #34).
-- [ ] On a question too: when the demo has ended, "Reload page" takes the place of "Ask again". It is always enabled, with no countdown, as on the list.
+- [x] Demo mode never asks anyone to sign in, in any state.
+- [x] In demo mode no message says whether a question was used, since none is counted.
+- [x] If the API says signed out, not on the list or limit reached in demo mode, the message says the demo has ended and to reload the page, instead of passing that on. On the list, "Reload page" takes the place of "Load questions again" (built in #34).
+- [x] On a question too: when the demo has ended, "Reload page" takes the place of "Ask again". It is always enabled, with no countdown, as on the list. It is announced once, through the question's existing failure alert. Focus goes where any outcome's would: to the result after a pick, and after "Ask again" it stays on the same button, which now says "Reload page".
 
 Everywhere
 
-- [ ] Everything works by keyboard alone, and there is no sideways scroll at 375px.
-- [ ] Styles use Canon theme tokens and Carbon components only. No raw colors or sizes.
-- [ ] Data comes only through the `KbClient` provider. Components import nothing that runs from `engine/`, `auth/` or `lib/kb/server`.
+- [x] Everything works by keyboard alone, and there is no sideways scroll at 375px.
+- [x] Styles use Canon theme tokens and Carbon components only. No raw colors or sizes.
+- [x] Data comes only through the `KbClient` provider. Components import nothing that runs from `engine/`, `auth/` or `lib/kb/server`.
 
 Leaving midway: changing page or company in demo mode loses the card on screen, silently, because nothing is typed and every answer can be picked again. Keeping it is S4b-3.
 

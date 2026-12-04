@@ -9,7 +9,7 @@ import { longDate } from "../answer/answer.ts";
 import styles from "../answer/answer.module.scss";
 import { CopyForHuman } from "../answer/CopyForHuman.tsx";
 import { failureHandoff, type Failure } from "./outcome.ts";
-import { RetryButton } from "./RetryButton.tsx";
+import { RELOAD, RetryButton } from "./RetryButton.tsx";
 
 type Props = {
   question: string;
@@ -40,7 +40,12 @@ export function FailedRequest({ question, asOf, failure, waiting, onAskAgain }: 
         subtitle={failure.why}
       />
       <div className={styles.actions}>
-        {failure.canAskAgain && <RetryButton failure={failure} waiting={waiting} onRetry={onAskAgain} />}
+        {/* One button for both, so that it keeps the focus when asking again finds the demo has ended. */}
+        {failure.ended ? (
+          <RetryButton failure={failure} waiting={waiting} onRetry={() => window.location.reload()} action={RELOAD} acting={RELOAD} />
+        ) : (
+          failure.canAskAgain && <RetryButton failure={failure} waiting={waiting} onRetry={onAskAgain} />
+        )}
         <CopyForHuman
           text={failureHandoff(question, asOf, failure.why)}
           contents="the question, its date and what happened"

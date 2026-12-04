@@ -3,16 +3,22 @@
  * What came back from a question: its answer card, or why there isn't one. Shows
  * nothing until something has.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import styles from "../answer/answer.module.scss";
 import { AnswerCard } from "../answer/AnswerCard.tsx";
 import { FailedRequest } from "./FailedRequest.tsx";
 import type { Outcome } from "./outcome.ts";
 import type { useAsk } from "./useAsk.ts";
 
-type Props = Pick<ReturnType<typeof useAsk>, "asked" | "askAgain"> & { today: string };
+type Props = Pick<ReturnType<typeof useAsk>, "asked" | "askAgain"> & {
+  today: string;
+  /** Shown above an answer. */
+  note?: ReactNode;
+  /** Called each time something comes back, once it is on the page. */
+  onArrive?: (result: HTMLDivElement) => void;
+};
 
-export function AskOutcome({ asked, askAgain, today }: Props) {
+export function AskOutcome({ asked, askAgain, today, note, onArrive }: Props) {
   const outcome = asked?.outcome ?? null;
   const result = useRef<HTMLDivElement>(null);
   const before = useRef<Outcome | null>(null);
@@ -22,6 +28,7 @@ export function AskOutcome({ asked, askAgain, today }: Props) {
     // keyboard's place on the page with it.
     const cameAfterFailure = before.current?.failure && before.current !== outcome;
     if (cameAfterFailure && document.activeElement === document.body) result.current?.focus();
+    if (outcome && outcome !== before.current && result.current) onArrive?.(result.current);
     before.current = outcome;
   }, [outcome]);
 
@@ -30,7 +37,10 @@ export function AskOutcome({ asked, askAgain, today }: Props) {
   return (
     <div ref={result} className={styles.result} role="group" aria-label="Result" tabIndex={-1}>
       {outcome.answer ? (
-        <AnswerCard answer={outcome.answer} today={today} />
+        <>
+          {note}
+          <AnswerCard answer={outcome.answer} today={today} />
+        </>
       ) : (
         <FailedRequest
           question={question}

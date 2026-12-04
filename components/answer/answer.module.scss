@@ -57,21 +57,31 @@
   margin-block-end: var(--canon-space-inline);
 }
 
-// Carbon's icon and label, set for a label that wraps: the icon is one line
-// tall and stays on the first line.
 // Carbon cuts a tag's text short with an ellipsis. A conflict's name must be read
-// whole, so the tag wraps instead.
+// whole, so the tag wraps instead. The icon is one line tall and stays on the
+// first line, and the text keeps clear of the pill's border.
 .conflictTag:global(.cds--tag) {
   max-inline-size: 100%;
   block-size: auto;
+  align-items: flex-start;
+  padding-block: var(--canon-space-hairline);
 }
 
 .conflictTag :global(.cds--tag__label) {
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
+  padding-inline-end: var(--canon-space-hairline);
 }
 
+.conflictTag :global(.cds--tag__custom-icon) {
+  flex-shrink: 0;
+  align-self: flex-start;
+  block-size: 1lh;
+}
+
+// Carbon's icon and label, set for a label that wraps: the icon is one line
+// tall and stays on the first line.
 .status:global(.cds--icon-indicator) {
   line-height: var(--canon-type-ui-line-height);
 

@@ -59,6 +59,19 @@
 
 // Carbon's icon and label, set for a label that wraps: the icon is one line
 // tall and stays on the first line.
+// Carbon cuts a tag's text short with an ellipsis. A conflict's name must be read
+// whole, so the tag wraps instead.
+.conflictTag:global(.cds--tag) {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+.conflictTag :global(.cds--tag__label) {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
 .status:global(.cds--icon-indicator) {
   line-height: var(--canon-type-ui-line-height);
 

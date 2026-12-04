@@ -1,28 +1,33 @@
 "use client";
 /**
  * The clauses an answer rests on, in the engine's order, each quoted character
- * for character. Every quote looks the same, conflicting or not: the label says
- * there is a conflict and nothing says which side is right.
+ * for character. Every quote looks the same, conflicting or not: the tag names
+ * the conflicts a quote is in and nothing says which side is right.
  */
 import { WarningAlt } from "@carbon/icons-react";
 import { preview__IconIndicator as IconIndicator, Tag } from "@carbon/react";
-import type { Answer } from "../../lib/kb/types.ts";
-import { clauseName, policyAge } from "./answer.ts";
+import type { Answer, OpenConflict } from "../../lib/kb/types.ts";
+import { clauseName, conflictNames, policyAge } from "./answer.ts";
 import styles from "./answer.module.scss";
 
-type Props = { citations: Answer["citations"]; asOf: string; conflicting: ReadonlySet<string> };
+type Props = { citations: Answer["citations"]; asOf: string; conflicts: readonly OpenConflict[] };
 
-export function Quotes({ citations, asOf, conflicting }: Props) {
+export function Quotes({ citations, asOf, conflicts }: Props) {
   return (
     <ol className={styles.quotes} aria-label="Quotes">
       {citations.map(({ clause_id, quote, source, effective_from }, i) => {
         const age = policyAge(effective_from, asOf);
+        const names = conflictNames(clause_id, conflicts);
         return (
           <li key={i}>
             <figure className={styles.quote}>
               <div className={styles.partHead}>
                 <span className={styles.label}>{i + 1}. Quoted from source</span>
-                {conflicting.has(clause_id) && <Tag type="outline" renderIcon={WarningAlt}>Conflicting</Tag>}
+                {names.length > 0 && (
+                  <Tag className={styles.conflictTag} type="outline" renderIcon={WarningAlt}>
+                    Conflicting: {names.join(", ")}
+                  </Tag>
+                )}
               </div>
               <blockquote className={styles.quoteText}>{quote}</blockquote>
               <figcaption className={styles.source}>

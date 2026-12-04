@@ -34,7 +34,6 @@ export function AnswerCard({ answer, today }: { answer: Answer; today: string })
 
 function Answered({ answer }: { answer: Answer }) {
   const confidence = CONFIDENCE_LABELS[answer.confidence];
-  const conflicting = new Set(answer.conflicts.flatMap((conflict) => conflict.between));
   return (
     <>
       {Object.entries(logic.conflictMarkers(answer)).map(
@@ -54,7 +53,7 @@ function Answered({ answer }: { answer: Answer }) {
       <Tile decorator={<AnswerExplanation answer={answer} />}>
         <Part label="Answer" tag={confidence && <Tag type="gray">{confidence}</Tag>} text={answer.answer} />
       </Tile>
-      <Quotes citations={answer.citations} asOf={answer.as_of} conflicting={conflicting} />
+      <Quotes citations={answer.citations} asOf={answer.as_of} conflicts={answer.conflicts} />
     </>
   );
 }

@@ -54,11 +54,17 @@ const handMadeOneSideAnswer: Answer = {
   citations: refundTiming.citations.slice(1),
 };
 
-/** Not a conflict in the wiki: made up, between two real clauses, only one of which the answer below cites. */
+/** Not a conflict in the wiki: made up, between three real clauses, two of which the answer below cites. */
 const handMadeConflict: OpenConflict = {
   id: "halden-goods/conflicts/hand-made",
-  title: "Hand-made conflict: the return window in two places",
-  between: ["halden-goods/clauses/returns-window@v2", "halden-goods/clauses/exchanges@v1"],
+  title: "Return window: refund vs exchange",
+  between: ["halden-goods/clauses/returns-window@v2", "halden-goods/clauses/exchanges@v1", "halden-goods/clauses/refund-timing-terms@v1"],
+};
+
+/** The recorded refund answer with its conflict title cut down to one with no colon. Made up. */
+const handMadeNoColonAnswer: Answer = {
+  ...refundTiming,
+  conflicts: refundTiming.conflicts.map((conflict) => ({ ...conflict, title: "Refund timing differs between the terms and the shipping page" })),
 };
 
 /** No recorded answer lists more than one conflict. The quotes are recorded ones, word for word. */
@@ -144,6 +150,11 @@ export const AnsweredAnotherSourceDisagrees: Story = {
 export const AnsweredSeveralConflicts: Story = {
   name: "Answered Several Conflicts (hand-made)",
   args: { answer: handMadeSeveralConflictsAnswer },
+};
+
+export const AnsweredConflictTitleWithNoColon: Story = {
+  name: "Answered Conflict Title With No Colon (hand-made)",
+  args: { answer: handMadeNoColonAnswer },
 };
 
 /** Not a state of its own in the SPEC: conflicting quotes next to one that isn't. */

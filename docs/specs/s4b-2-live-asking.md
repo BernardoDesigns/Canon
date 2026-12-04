@@ -66,6 +66,12 @@ Companies
 
 - [ ] An answer that arrives after someone switches company never shows under the other company. A test switches while a question is waiting.
 
+Owed to S4b-2a from the S4b-1c page (#36), for the split to carry
+
+- [ ] An answer for today says so in the "Today, <date> (UTC)" wording, the demo's recorded answers included. Today every recorded answer opens with "Answering as of <the day the page loaded>", which a visitor can read as the answer's own date.
+- [ ] When a failure arrives and the focus moves to the result, the failure's alert is still heard in full. The SPEC says which comes first, and it is checked by hand with VoiceOver and NVDA, since Playwright can't hear it.
+- [ ] An answer that arrives after the reader has scrolled away leaves the focus and the scroll where they are, the same as when they moved the focus.
+
 Everywhere
 
 - [ ] Everything works by keyboard alone, and there is no sideways scroll at 375px.

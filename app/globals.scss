@@ -13,6 +13,13 @@
 @use '@carbon/react';
 @use '@carbon/react/scss/zone';
 @use '@carbon/react/scss/spacing';
+@use '@carbon/styles/scss/components/ui-shell/functions' as shell;
+
+// The header is fixed, so whatever the keyboard reaches scrolls in below it,
+// not under it. Its height is Carbon's own.
+html {
+  scroll-padding-block-start: calc(#{shell.mini-units(6)} + var(--canon-space-stack));
+}
 
 // Carbon keeps its spacing scale in Sass only, so --cds-spacing-* would be
 // undefined outside a few components. Emit it on :root from Carbon's own map,

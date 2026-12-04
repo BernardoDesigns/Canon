@@ -6,7 +6,7 @@
 import { useRef, useState } from "react";
 import type { AskInput } from "../../lib/kb/types.ts";
 import { useKbClient } from "../providers/KbClientProvider.tsx";
-import { outcomeOf, type Outcome } from "./outcome.ts";
+import { outcomeOf, type FailureOf, type Outcome } from "./outcome.ts";
 
 type Asked = {
   input: AskInput;
@@ -15,7 +15,8 @@ type Asked = {
   outcome: Outcome | null;
 };
 
-export function useAsk() {
+/** `failureFor` says why there's no answer, when the page says it differently. */
+export function useAsk(failureFor?: FailureOf) {
   const kb = useKbClient();
   const [asked, setAsked] = useState<Asked | null>(null);
   const latestAsk = useRef(0);
@@ -29,7 +30,7 @@ export function useAsk() {
     const reply = await kb.ask(input).catch(() => null);
     if (ask !== latestAsk.current) return;
     waiting.current = false;
-    setAsked({ input, waiting: false, outcome: outcomeOf(reply, Date.now()) });
+    setAsked({ input, waiting: false, outcome: outcomeOf(reply, Date.now(), failureFor) });
   }
 
   return {

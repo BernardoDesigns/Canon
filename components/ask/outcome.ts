@@ -31,14 +31,18 @@ export type Failure = {
   /** When it happened (epoch ms), and how long to wait from then before asking again. */
   at: number;
   waitSeconds: number;
+  /** Nothing more can be asked, so reloading the page is all that's left. */
+  ended?: true;
 };
 
 export type Outcome = { answer: Answer; failure?: undefined } | { failure: Failure; answer?: undefined };
 
 /** `reply` is null when the connection was lost. */
-export function outcomeOf(reply: Result<Answer> | null, at: number): Outcome {
-  return reply?.ok && isAnswer(reply.data) ? { answer: reply.data } : { failure: failureOf(reply, at) };
+export function outcomeOf(reply: Result<Answer> | null, at: number, failureFor: FailureOf = failureOf): Outcome {
+  return reply?.ok && isAnswer(reply.data) ? { answer: reply.data } : { failure: failureFor(reply, at) };
 }
+
+export type FailureOf = (reply: Result<unknown> | null, at: number) => Failure;
 
 /** Why a reply is no use: there was none (null), it failed, or it isn't what was asked for. */
 export function failureOf(reply: Result<unknown> | null, at: number): Failure {

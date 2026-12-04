@@ -31,7 +31,7 @@ export type Failure = {
   /** When it happened (epoch ms), and how long to wait from then before asking again. */
   at: number;
   waitSeconds: number;
-  /** The demo is over, so reloading the page is all that's left. */
+  /** Nothing more can be asked, so reloading the page is all that's left. */
   ended?: true;
 };
 

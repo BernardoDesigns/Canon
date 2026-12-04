@@ -12,7 +12,7 @@ import type { useAsk } from "./useAsk.ts";
 
 type Props = Pick<ReturnType<typeof useAsk>, "asked" | "askAgain"> & {
   today: string;
-  /** Shown above an answer. */
+  /** Shown under an answer. */
   note?: ReactNode;
   /** Called each time something comes back, once it is on the page. */
   onArrive?: (result: HTMLDivElement) => void;
@@ -38,8 +38,8 @@ export function AskOutcome({ asked, askAgain, today, note, onArrive }: Props) {
     <div ref={result} className={styles.result} role="group" aria-label="Result" tabIndex={-1}>
       {outcome.answer ? (
         <>
-          {note}
           <AnswerCard answer={outcome.answer} today={today} />
+          {note}
         </>
       ) : (
         <FailedRequest

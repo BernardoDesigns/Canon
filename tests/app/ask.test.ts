@@ -204,7 +204,7 @@ describe("components/ask boundaries", () => {
   });
 
   it("says nothing about demo mode, apart from the demo's own files", () => {
-    const shared = files.filter(({ f }) => !["demo.ts", "demo.module.scss", "DemoList.tsx"].includes(f));
+    const shared = files.filter(({ f }) => !["demo.ts", "demo.module.scss", "DemoList.tsx", "DemoAsk.tsx"].includes(f));
     expect(shared.length).toBeGreaterThan(0);
     // Apart from the name of one of the API's states, in the list of all of them.
     for (const { f, src } of shared) expect(src.replace("  demo_readonly: true,\n", ""), f).not.toMatch(/demo/i);

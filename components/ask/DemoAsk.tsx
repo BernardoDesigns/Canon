@@ -58,9 +58,10 @@ export function DemoAsk({ company, companies, today }: Props) {
     if (!fits && !startsHigh) result.scrollIntoView({ block: "start" });
   }
 
-  // A question the replay doesn't have was never recorded.
+  // Under the card, worded so it isn't read as the date the answer applies to. Left off
+  // the replay's "not in the demo" card, since that question was never recorded.
   const recorded = picked && asked?.outcome?.answer?.provider !== "replay" && (
-    <p className={styles.recorded}>Recorded on {longDate(picked.recorded_at.slice(0, 10))}</p>
+    <p className={styles.recorded}>This answer was recorded on {longDate(picked.recorded_at.slice(0, 10))}.</p>
   );
 
   return (

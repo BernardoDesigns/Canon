@@ -9,7 +9,7 @@ import { useEffect, useReducer, useState } from "react";
 import styles from "../answer/answer.module.scss";
 import { inSeconds, type Failure } from "./outcome.ts";
 
-/** In place of the button's usual action when the demo has ended. */
+/** In place of the button's usual action when nothing more can be asked. */
 export const RELOAD = "Reload page";
 const TICK_MS = 250;
 /** How long the status region stays empty before a message, so that the first is heard too. */

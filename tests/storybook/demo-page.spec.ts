@@ -51,6 +51,22 @@ test("no state asks anyone to sign in, or says a question was counted", async ({
   }
 });
 
+test("the recorded day comes under the card, after the date the answer applies to", async ({ open }) => {
+  const root = await open("answered-past-date");
+  const text = await result(root).innerText();
+  expect(text.indexOf("This answer was recorded on")).toBeGreaterThan(text.indexOf("Answering as of January 10, 2026"));
+});
+
+test("on the page, how loading the list ended is announced once, and doesn't move the focus", async ({ open }) => {
+  for (const [state, said] of [["ready", "The recorded questions are here."], ["list-error", "The questions didn't load."]] as const) {
+    const root = await open(state);
+    const status = root.getByRole("group", { name: "Recorded questions" }).getByRole("status").first();
+    await expect(status, state).toContainText(said);
+    await expect(root.getByText(said, { exact: false }).and(root.getByRole("status")), state).toHaveCount(1);
+    expect(await root.evaluate(() => document.activeElement === document.body), state).toBe(true);
+  }
+});
+
 test("before anything is picked, there is no question box or date picker", async ({ open }) => {
   const root = await open("ready");
   await expect(questions(root).first()).toBeVisible();
@@ -64,7 +80,7 @@ test("picking a question shows its recorded answer and the day it was recorded, 
   const card = result(root);
   await expect(card).toBeFocused();
   await expect(card.getByRole("heading", { name: REFUND })).toBeVisible();
-  await expect(card).toContainText("Recorded on November 22, 2026");
+  await expect(card).toContainText("This answer was recorded on November 22, 2026.");
 });
 
 test("a question about the past is sent with its own date and answers as of then", async ({ open }) => {
@@ -76,14 +92,14 @@ test("a handoff and the other company's answer show their recorded cards too", a
   for (const state of ["handed-off", "brightwater-answered"] as const) {
     const root = await open(state);
     await expect(result(root), state).toBeFocused();
-    await expect(result(root), state).toContainText("Recorded on November 22, 2026");
+    await expect(result(root), state).toContainText("This answer was recorded on November 22, 2026.");
   }
 });
 
 test("a question with no recording shows the not-in-demo card, and no recorded day", async ({ open }) => {
   const root = await open("not-in-demo");
   await expect(result(root)).toContainText("isn't one of them");
-  await expect(result(root)).not.toContainText("Recorded on");
+  await expect(result(root)).not.toContainText("was recorded on");
 });
 
 test("while the answer loads, that is shown", async ({ open }) => {
@@ -138,7 +154,7 @@ test("a list that fails to load on the page says why and offers to load again", 
 test("a question that fails offers Ask again, which sends the same question and date and gets its answer", async ({ open }) => {
   const root = await open("ask-again");
   await expect(result(root).getByRole("heading", { name: REFUND })).toBeVisible();
-  await expect(result(root)).toContainText("Recorded on November 22, 2026");
+  await expect(result(root)).toContainText("This answer was recorded on November 22, 2026.");
   await expect(result(root).getByRole("button", { name: /again$/ })).toHaveCount(0);
 });
 

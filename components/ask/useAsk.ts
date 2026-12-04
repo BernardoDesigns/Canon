@@ -15,7 +15,7 @@ type Asked = {
   outcome: Outcome | null;
 };
 
-/** `failureFor` says why there's no answer, when the demo says it differently. */
+/** `failureFor` says why there's no answer, when the page says it differently. */
 export function useAsk(failureFor?: FailureOf) {
   const kb = useKbClient();
   const [asked, setAsked] = useState<Asked | null>(null);

@@ -40,7 +40,7 @@ export function FailedRequest({ question, asOf, failure, waiting, onAskAgain }: 
         subtitle={failure.why}
       />
       <div className={styles.actions}>
-        {/* One button for both, so that it keeps the focus when asking again finds the demo has ended. */}
+        {/* One button for both, so that it keeps the focus when asking again finds nothing more can be asked. */}
         {failure.ended ? (
           <RetryButton failure={failure} waiting={waiting} onRetry={() => window.location.reload()} action={RELOAD} acting={RELOAD} />
         ) : (

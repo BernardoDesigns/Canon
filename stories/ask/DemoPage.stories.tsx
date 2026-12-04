@@ -58,7 +58,8 @@ function notInDemo(tenant: string, { question, as_of }: AskInput): Answer {
 }
 
 /** The fixtures' own client, except for how it answers and, when asked, lists the questions. */
-function scriptedClient({ tenant, replies, listFails, onAsk }: Args): KbClient {  const recorded = fixtureClient(tenant);
+function scriptedClient({ tenant, replies, listFails, onAsk }: Args): KbClient {
+  const recorded = fixtureClient(tenant);
   const left = [...replies];
   return {
     ...recorded,

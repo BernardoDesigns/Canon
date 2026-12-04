@@ -219,8 +219,10 @@ One SPEC per ticket, each sized to stay under the roughly 400-line hand-back. Su
 | S4a | Answer card, in Storybook only. SPEC: [docs/specs/s4a-answer-card.md](specs/s4a-answer-card.md) | Listed in the SPEC |
 | S4b-1a | Card and failure messages, in Storybook only: every conflict on the card, and the messages for a request that doesn't work. SPEC: [docs/specs/s4b-1a-card-and-failures.md](specs/s4b-1a-card-and-failures.md) | Listed in the SPEC |
 | S4b-1b | Demo list, in Storybook only: the recorded questions, which show first, and their labels. SPEC: [docs/specs/s4b-1b-demo-list.md](specs/s4b-1b-demo-list.md) | Listed in the SPEC |
-| S4b-1c | Demo page: the list on the Ask page in demo mode, a list that fails to load, and the recorded answer to the question picked. Two PRs: the list that fails to load (#34, merged), then the page. SPEC: [docs/specs/s4b-1c-demo-page.md](specs/s4b-1c-demo-page.md) | Listed in the SPEC |
-| S4b-2 | Live asking: box, date, waiting, blocked states, sign-in. SPEC: [docs/specs/s4b-2-live-asking.md](specs/s4b-2-live-asking.md) | Listed in the SPEC |
+| S4b-1c | Demo page: the list on the Ask page in demo mode, a list that fails to load, and the recorded answer to the question picked. Two PRs: the list that fails to load (#34, merged), then the page (#36, merged). SPEC: [docs/specs/s4b-1c-demo-page.md](specs/s4b-1c-demo-page.md) | Listed in the SPEC |
+| S4b-1d | Which conflict each "Conflicting" quote belongs to, on the card, in Storybook only (finding 1 of #30, required before live asking). About 60 source lines with tests, no locked path. SPEC: written by interview before its build | Listed in the SPEC |
+| S4b-2a | Live asking: the box, the date, waiting and "Still working", how an answer arrives, server and network errors, and too many requests. About 300. SPEC: [docs/specs/s4b-2a-live-asking.md](specs/s4b-2a-live-asking.md) | Listed in the SPEC |
+| S4b-2b | Signing in and the blocked states: the sign-in panel, "Use another account", not on the list, the daily limit's reset time, an unknown error's next step, and whether a failure used a question. About 325 as of 2026-11-24, re-estimated before it starts. SPEC: what is left in [docs/specs/s4b-2-live-asking.md](specs/s4b-2-live-asking.md), interviewed to ten headings before its build | Listed in the SPEC |
 | S4b-3 | Leaving and returning. SPEC: [docs/specs/s4b-3-leaving.md](specs/s4b-3-leaving.md) | Listed in the SPEC |
 | S5 | Review queue | default, filtered, all clear, loading, error |
 | S6 | Review detail + actions | default, approving, approved, rejected, override set, conflict comparison, error |
@@ -239,6 +241,7 @@ S4 was drafted in the appendix as a template for the rest. Run `/spec` for the o
 - [ ] Real email sending for magic-link sign-in (Resend). Until then a production build refuses email sign-in
 - [ ] Confirm which IP header Vercel sets and trusts for the per-IP rate limit (the gate reads the first `x-forwarded-for` entry, then `x-real-ip`), and that a client can't spoof it past the platform
 - [ ] Before any hosting, cap failed attempts per person, so one account can't drain the shared daily budget. A failed attempt gives its question back, so today only the per-IP limit and the daily budget stop repeated tries
+- [ ] Before hosting, S4b-2b has shipped or live asking is behind a flag. S4b-2a ships without one, because only signed-in, allowlisted people on a local server reach it
 - [ ] Canon's own sign-in and "not on the list" pages, in Carbon, replacing Auth.js's default ones. Its own ticket, before 1.0, with the owner's OK to change `auth/`
 - [ ] Before any hosting, decide whether company names, the switcher and company URLs stay visible to signed-out visitors, including whether a known company's URL still looks different from an unknown one
 - [ ] Before hosting anything but fictional data: a gate on every page that shows company content, access per company (the allowlist covers all companies today), and demo mode off for it
@@ -249,6 +252,7 @@ S4 was drafted in the appendix as a template for the rest. Run `/spec` for the o
   - [ ] Safari
   - [ ] Firefox
   - [ ] VoiceOver, including hearing the "Still working" message, the countdown and the switch-company notices
+  - [ ] NVDA, including hearing a failure's alert in full when the focus moves to the result. S4b-2a checked it with VoiceOver only
   - [ ] The answer card inside the app shell
 
 ### Phase 5: v2 local models (after launch)
@@ -339,6 +343,7 @@ Settled questions, newest first. Open ones stay at the bottom.
 
 | Date | Question | Decision |
 |---|---|---|
+| 2026-12-04 | Is S4b-2 one ticket? | Three, built in this order from `main`. The split into 2a and 2b was made on 2026-11-24 (about 355 and 325) but not written down until now. Re-estimated from finished pieces, 2a came to about 360, over 350, so it splits again. **S4b-1d** ships first: which conflict each quote belongs to (finding 1 of #30), card only, about 60 with tests, no locked path. **S4b-2a** is live asking, about 300, and keeps "Still working" (owner's call, replacing the 2026-11-24 note that moved it to 2b). **S4b-2b** is signing in and the blocked states, re-estimated before it starts. 2a ships without a feature flag, since Canon isn't hosted. Its walk is a Storybook story of the full Ask page in mock mode |
 | 2026-12-04 | Is S4b-1c one ticket? | Two PRs, replacing the "Yes" of 2026-11-24. The list that fails to load merged first (#34), at 298 source lines against about 140 estimated, because edits to merged code count at both sides of the diff. The page is the second, re-estimated at about 255, so it needs no further split. "Reload page" also takes the place of "Ask again" on a question when the demo has ended (owner's call) |
 | 2026-11-24 | Is the same question on two dates a duplicate in the demo list? | No. It is the demo's best proof of versioning: Halden's return question has a 30-day answer as of January 10, 2026 and a 14-day answer as of November 22. Both are in the first six, side by side, each labelled with its date. Only the same question on the same date is a duplicate |
 | 2026-11-24 | How are the demo's first six picked? | For variety: one proof point takes at most two of the six, by the eval run's own tags (as-of, conflict, gap, isolation, canary, injection, unverified). Past dates first, then conflicts, then each handoff that shows something new, then answers. This replaces the rule of 2026-11-23, which put the first three handoffs ahead of any answer. Brightwater's six now include its isolation check |

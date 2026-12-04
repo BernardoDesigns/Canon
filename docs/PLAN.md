@@ -219,7 +219,7 @@ One SPEC per ticket, each sized to stay under the roughly 400-line hand-back. Su
 | S4a | Answer card, in Storybook only. SPEC: [docs/specs/s4a-answer-card.md](specs/s4a-answer-card.md) | Listed in the SPEC |
 | S4b-1a | Card and failure messages, in Storybook only: every conflict on the card, and the messages for a request that doesn't work. SPEC: [docs/specs/s4b-1a-card-and-failures.md](specs/s4b-1a-card-and-failures.md) | Listed in the SPEC |
 | S4b-1b | Demo list, in Storybook only: the recorded questions, which show first, and their labels. SPEC: [docs/specs/s4b-1b-demo-list.md](specs/s4b-1b-demo-list.md) | Listed in the SPEC |
-| S4b-1c | Demo page: the list on the Ask page in demo mode, a list that fails to load, and the recorded answer to the question picked. SPEC: [docs/specs/s4b-1c-demo-page.md](specs/s4b-1c-demo-page.md) | Listed in the SPEC |
+| S4b-1c | Demo page: the list on the Ask page in demo mode, a list that fails to load, and the recorded answer to the question picked. Two PRs: the list that fails to load (#34, merged), then the page. SPEC: [docs/specs/s4b-1c-demo-page.md](specs/s4b-1c-demo-page.md) | Listed in the SPEC |
 | S4b-2 | Live asking: box, date, waiting, blocked states, sign-in. SPEC: [docs/specs/s4b-2-live-asking.md](specs/s4b-2-live-asking.md) | Listed in the SPEC |
 | S4b-3 | Leaving and returning. SPEC: [docs/specs/s4b-3-leaving.md](specs/s4b-3-leaving.md) | Listed in the SPEC |
 | S5 | Review queue | default, filtered, all clear, loading, error |
@@ -339,6 +339,7 @@ Settled questions, newest first. Open ones stay at the bottom.
 
 | Date | Question | Decision |
 |---|---|---|
+| 2026-12-04 | Is S4b-1c one ticket? | Two PRs, replacing the "Yes" of 2026-11-24. The list that fails to load merged first (#34), at 298 source lines against about 140 estimated, because edits to merged code count at both sides of the diff. The page is the second, re-estimated at about 255, so it needs no further split. "Reload page" also takes the place of "Ask again" on a question when the demo has ended (owner's call) |
 | 2026-11-24 | Is the same question on two dates a duplicate in the demo list? | No. It is the demo's best proof of versioning: Halden's return question has a 30-day answer as of January 10, 2026 and a 14-day answer as of November 22. Both are in the first six, side by side, each labelled with its date. Only the same question on the same date is a duplicate |
 | 2026-11-24 | How are the demo's first six picked? | For variety: one proof point takes at most two of the six, by the eval run's own tags (as-of, conflict, gap, isolation, canary, injection, unverified). Past dates first, then conflicts, then each handoff that shows something new, then answers. This replaces the rule of 2026-11-23, which put the first three handoffs ahead of any answer. Brightwater's six now include its isolation check |
 | 2026-11-24 | Does the demo list show questions whose eval failed? | Never in the first six, and not under "Show all" until they can be labelled. Halden's rug swap (hg-08) and Brightwater's phishing link (bw-15) are search misses, and their handoffs look correct. The page reads which failed from the eval run the recordings came from, which is public in demo mode. Later, they could show under "Show all", labelled as search misses, as the case for v2 embeddings |

@@ -1,5 +1,7 @@
 # SPEC: S4b-2 live asking
 
+Split on 2026-12-04 (`docs/PLAN.md`, decisions log): S4b-1d (which conflict each quote belongs to), then S4b-2a (live asking, [docs/specs/s4b-2a-live-asking.md](s4b-2a-live-asking.md)), then S4b-2b. S4b-2a carries everything below that it needs, including the criteria owed from #36. What is left here is S4b-2b's starting point: signing in, not on the list, the daily limit, an unknown error and whether a failure used a question. It is interviewed to ten headings before its build.
+
 ## Goal
 
 Someone asks a company's knowledge base a question on the Ask page and gets the S4a answer card, or a plain reason why not and what to do next. This ticket covers asking live questions: the box, the date, waiting, every blocked state and signing in. The card and the shared messages are S4b-1a, the demo list and its page are S4b-1b and S4b-1c, and leaving and returning is S4b-3.

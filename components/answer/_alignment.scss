@@ -62,6 +62,10 @@ $below-em: -0.3333;
 
 // An indicator's own, measured at 14px on an 18px line, where the engines round
 // Plex's ascent differently (baseline 14 in Chromium, 14.25 in WebKit): the middle.
+// Tuned on those two engines only. With it, Chromium and WebKit land within 0.16px of
+// the icon rule, and Firefox 159 puts the indicators 0.38 to 0.41px high at every
+// width: inside the 0.5px tolerance, with little to spare. Re-measure Firefox before
+// changing this, or before opting in a new indicator at another size or line height.
 $indicator-above-em: -0.332;
 
 @function -terms($lh, $em, $sign: 1) {

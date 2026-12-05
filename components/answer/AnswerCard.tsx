@@ -25,7 +25,7 @@ export function AnswerCard({ answer, today }: { answer: Answer; today: string })
           {answer.escalate ? logic.ESCALATION_TITLES[logic.escalationCause(answer)] : answer.question}
         </h2>
         {answer.escalate && <p className={styles.reading}>{answer.question}</p>}
-        {asOf && <p className={styles.asOf}>{asOf}</p>}
+        <p className={styles.asOf}>{asOf}</p>
       </header>
       {answer.escalate ? <Escalation answer={answer} /> : <Answered answer={answer} />}
     </article>

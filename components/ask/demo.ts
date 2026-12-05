@@ -116,6 +116,16 @@ export function questionNotes(asked: DemoQuestion, all: readonly DemoQuestion[],
   return notes;
 }
 
+/**
+ * Under a recorded answer. When it was recorded on the day it answers for, the date
+ * line above already says that day, so the note doesn't say it again.
+ */
+export function recordedNote(recordedAt: string, asOf: string, today: string): string {
+  const day = recordedAt.slice(0, 10);
+  if (day !== asOf) return `This answer was recorded on ${longDate(day)}.`;
+  return day === today ? "This answer was recorded today." : "This answer was recorded that day.";
+}
+
 /** Whole words only, so that a company named "Art" isn't found in "start". */
 const words = (text: string) => ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
 

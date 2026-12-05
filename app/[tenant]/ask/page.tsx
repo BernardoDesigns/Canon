@@ -1,16 +1,19 @@
 import { demoMode } from "../../../auth/env.ts";
 import { DemoAsk } from "../../../components/ask/DemoAsk.tsx";
-import { EmptyState } from "../../../components/shell/EmptyState.tsx";
+import { LiveAsk } from "../../../components/ask/LiveAsk.tsx";
 import { SECTIONS } from "../../../components/shell/sections.ts";
 import { tenantOptions, tenantOrNotFound } from "../tenant.ts";
 
 const section = SECTIONS.find((s) => s.id === "ask")!;
 export const metadata = { title: `${section.label} · Canon` };
 
-/** The recorded questions in read-only demo mode. Empty outside it until live asking (S4b-2). */
+/** The recorded questions in read-only demo mode, and the question box outside it. */
 export default async function Page({ params }: { params: Promise<{ tenant: string }> }) {
   const tenant = tenantOrNotFound((await params).tenant);
-  if (demoMode() !== "readonly") return <EmptyState section={section} tenantName={tenant.name} />;
+  const company = { id: tenant.id, name: tenant.name };
+  // The server's own day, so that "Today" says what the server answers as of.
   const today = new Date().toISOString().slice(0, 10);
-  return <DemoAsk company={{ id: tenant.id, name: tenant.name }} companies={tenantOptions()} today={today} />;
+  // Keyed by company, so that switching starts the page over: nothing typed or waiting carries across.
+  if (demoMode() !== "readonly") return <LiveAsk key={tenant.id} company={company} today={today} />;
+  return <DemoAsk company={company} companies={tenantOptions()} today={today} />;
 }

@@ -253,8 +253,8 @@ S4 was drafted in the appendix as a template for the rest. Run `/spec` for the o
 - **Pre-1.0 review list** (checked by hand before the repo goes public):
   - [ ] Safari
   - [ ] Firefox
-  - [ ] VoiceOver, including hearing the "Still working" message, the countdown and the switch-company notices
-  - [ ] NVDA, including hearing a failure's alert in full when the focus moves to the result. S4b-2a checked it with VoiceOver only
+  - [ ] VoiceOver, including hearing the "Still working" message, the countdown, the switch-company notices, and a failure's alert in full when the focus moves to the result. S4b-2a's Definition of done asked for that last check; the owner moved it here as accessibility polish (2026-12-05)
+  - [ ] NVDA, including hearing a failure's alert in full when the focus moves to the result
   - [ ] The answer card inside the app shell
 
 ### Phase 5: v2 local models (after launch)
@@ -409,10 +409,11 @@ Before asking for the lock to come off, a PR lists every locked-file change it n
 Not locked. Each one is sized when it is picked up.
 
 - Icon and label alignment sweep: audit every icon plus label pairing (tags, status indicators, buttons, notifications) against one shared rule, centered on the first line, and fix any that drift. The rule is optical centering: the icon is judged against the text's cap or x-height, not the line box, because an icon centered on the line box still reads high next to the letters. First example: the "Conflicting" tag from S4b-1d, whose icon is centered on the line box and still reads high on a one-line tag, in Storybook and on the demo page. Now two tickets in Phase 3, Align-1 and Align-2 (decisions log, 2026-12-05)
+- Polish: Cmd+Enter (Ctrl+Enter on Windows) sends the question from the box on the live Ask page. Today Enter makes a new line and Ask is reached by Tab or a click (S4b-2a, assumption A14). Plain Enter keeps making a new line, because a pasted question can have several
 
 ### Still open
 
-Nothing right now.
+- A React hydration error on the company pages: on first load of `/<company>/wiki`, the company layout's `<script>` tags render differently on the server and the client. Seen in the dev server on 2026-12-05 during S4b-2a's real-app check. The Ask page loaded clean. Not yet looked into: it may be the layout's own scripts or a browser extension.
 
 ---
 

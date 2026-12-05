@@ -77,11 +77,13 @@
 .conflictTag :global(.cds--tag__custom-icon) {
   flex-shrink: 0;
   align-self: flex-start;
+  display: flex;
+  align-items: center;
   block-size: 1lh;
 }
 
-// Carbon's icon and label, set for a label that wraps: the icon is one line
-// tall and stays on the first line.
+// Carbon's icon and label, set for a label that wraps: the icon sits centred in
+// a box one line tall, and that box stays on the first line.
 .status:global(.cds--icon-indicator) {
   line-height: var(--canon-type-ui-line-height);
 

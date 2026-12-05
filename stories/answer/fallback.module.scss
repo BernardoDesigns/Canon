@@ -3,5 +3,6 @@
 @use "../../components/answer/alignment" as a;
 
 .tag:global(.cds--tag) {
-  @include a.tag-pill(warning-alt, fallback);
+  @include a.tag-pill-base;
+  @include a.pill-fallback(warning-alt);
 }

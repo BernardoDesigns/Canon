@@ -2,13 +2,14 @@
  * Icon and label alignment (docs/specs/icon-label-alignment.md), measured in
  * Chromium, WebKit and Firefox at 2x, in both themes, at four widths. It also
  * saves a 2x shot of every pair it measures to .atelier/alignment-shots/.
- * A Firefox miss is recorded, never a failure, while the owner can't run it
- * in the build sandbox. Run with `npm run test:storybook`.
+ * Chromium and WebKit run with `npm run test:storybook`. Firefox runs with
+ * `npm run test:storybook:firefox`, by the owner, and a Firefox miss is
+ * recorded, never a failure.
  */
 import { expect, type Locator } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { UNBREAKABLE_TITLE } from "../../stories/answer/hand-made.ts";
-import { fontsReady, measure, TOLERANCE, type Measure } from "./alignment.ts";
+import { CORNER_CLEARANCE, fontsReady, measure, TOLERANCE, type Measure } from "./alignment.ts";
 import { test, THEMES } from "./fixtures.ts";
 
 test.use({ deviceScaleFactor: 2 });
@@ -38,6 +39,7 @@ function misses(story: string, m: Measure, tag?: Pair["tag"]): string[] {
   if (tag === "conflicting" && m.lines === 1 && Math.abs(m.height - 24) > TOLERANCE) out.push(`${story}: one-line tag is ${m.height.toFixed(2)}px tall, not 24`);
   if (tag === "confidence" && m.height < 24 - TOLERANCE) out.push(`${story}: confidence tag is ${m.height.toFixed(2)}px tall, under 24`);
   if (m.lines > 1 && !m.inkInside) out.push(`${story}: a wrapped line's text is outside the border`);
+  if (m.lines > 1 && m.cornerClearance !== null && m.cornerClearance < CORNER_CLEARANCE) out.push(`${story}: a wrapped line's ink is ${m.cornerClearance.toFixed(2)}px from the pill's right outline, corner curve included, under ${CORNER_CLEARANCE}`);
   const unbreakable = story.endsWith("unbreakable");
   if (!unbreakable && m.midWordBreaks.length > 0) out.push(`${story}: breaks inside a word`);
   return out;

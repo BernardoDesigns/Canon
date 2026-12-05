@@ -255,12 +255,26 @@ describe("answer card boundaries", () => {
     expect(hits.map((h) => h.f)).toEqual([]);
   });
 
+  // The alignment rule's own measured sizes live in its partial, not in the tokens
+  // (docs/specs/icon-label-alignment.md, criterion 13). A colour never does.
+  const RAW_COLOR = /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i;
+  const RAW_SIZE = /\d(px|rem|em)\b/i;
+  const code = (src: string) => src.replace(/\/\/.*$/gm, "");
+
   it("styles hold no raw colors or sizes, and nothing is styled inline", () => {
     for (const { f, src } of files) {
-      // The alignment rule's own measured values live in its partial, not in the tokens (docs/specs/icon-label-alignment.md, criterion 13).
-      if (f === "_alignment.scss") continue;
-      if (f.endsWith(".scss")) expect(src.replace(/\/\/.*$/gm, ""), f).not.toMatch(/#[0-9a-f]{3,8}\b|\brgba?\(|\d(px|rem|em)\b/i);
-      else expect(src, f).not.toMatch(/style=\{/);
+      if (f.endsWith(".scss")) {
+        expect(code(src), f).not.toMatch(RAW_COLOR);
+        if (f !== "_alignment.scss") expect(code(src), f).not.toMatch(RAW_SIZE);
+      } else expect(src, f).not.toMatch(/style=\{/);
     }
+  });
+
+  it("the colour guard would fail on a raw colour in the alignment partial", () => {
+    const partial = files.find(({ f }) => f === "_alignment.scss")!.src;
+    for (const colour of ["#fff", "#1a2b3c", "rgb(0 0 0)", "rgba(0, 0, 0, 0.5)", "hsl(10 20% 30%)", "oklch(60% 0.1 200)"]) {
+      expect(code(`${partial}\n.x { color: ${colour}; }`), colour).toMatch(RAW_COLOR);
+    }
+    expect(code(partial)).not.toMatch(RAW_COLOR);
   });
 });

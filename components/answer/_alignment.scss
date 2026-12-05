@@ -34,6 +34,10 @@
 $icon-offset: 0.07; // cap heights below the cap band's centre
 $icon-size: 1rem;
 $pill-min: 1.5rem; // Carbon's tag height, kept as a floor
+// Room between a wrapped line's last character and the pill's right curve, on top of
+// Carbon's own inline padding. A line that wraps ends flush at the label's edge, so
+// without it the text sits against the curve (the unbreakable title at 375).
+$wrap-inline-end: 0.5rem;
 $trim-support: "text-box: trim-both cap alphabetic";
 
 // Plex's space above the cap and below the baseline, as terms of `lh` and `em`.
@@ -103,8 +107,9 @@ $ink-below-centre: (
 // break only between words, and a single string longer than the line still
 // breaks rather than overflowing. Carbon's own `word-break: break-word` and the
 // card's `overflow-wrap: anywhere` both split a word when the line is tight.
-// Use inside `.x:global(.cds--tag)`. `$variant` is `auto` in the shipped code.
-@mixin tag-pill($shape: null, $variant: auto, $min: $pill-min) {
+// Use inside `.x:global(.cds--tag)`. `tag-pill` is this and the `@supports` choice
+// below; a story that holds one path alone includes this and that path's mixin.
+@mixin tag-pill-base($min: $pill-min) {
   max-inline-size: 100%;
   block-size: auto;
   min-block-size: $min;
@@ -118,21 +123,20 @@ $ink-below-centre: (
     text-overflow: clip;
     word-break: normal;
     overflow-wrap: break-word;
-    padding-inline-end: var(--canon-space-hairline);
+    padding-inline-end: $wrap-inline-end;
   }
 
-  @if $variant == text-box {
-    @include pill-text-box($shape, $min);
-  } @else if $variant == fallback {
-    @include pill-fallback($shape, $min);
-  } @else {
-    @supports (#{$trim-support}) {
-      @include pill-text-box($shape, $min);
-    }
+}
 
-    @supports not (#{$trim-support}) {
-      @include pill-fallback($shape, $min);
-    }
+@mixin tag-pill($shape: null, $min: $pill-min) {
+  @include tag-pill-base($min);
+
+  @supports (#{$trim-support}) {
+    @include pill-text-box($shape, $min);
+  }
+
+  @supports not (#{$trim-support}) {
+    @include pill-fallback($shape, $min);
   }
 }
 

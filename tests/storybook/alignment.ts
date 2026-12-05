@@ -5,8 +5,11 @@
  */
 import type { Locator, Page } from "@playwright/test";
 
-export const ICON_OFFSET_CAPS = 0.07;
+/** Cap heights the icon's ink centroid sits below the cap band's centre: the one place the check holds the number. */
+const ICON_OFFSET = 0.07;
 export const TOLERANCE = 0.5;
+/** The least gap, in px, between a wrapped line's ink and the pill's right outline at that height, corner curve included. */
+export const CORNER_CLEARANCE = 14;
 
 export type Measure = {
   /** Distance from the icon's ink centroid to where the rule wants it, in px. Null for a pair with no icon. */
@@ -19,6 +22,8 @@ export type Measure = {
   midWordBreaks: number[];
   /** True when every line's text box is inside the container's border. */
   inkInside: boolean;
+  /** The least horizontal gap, in px, from any line's ink to the pill's right outline at that height, corner curve included. Null for a pair with no edge. */
+  cornerClearance: number | null;
   textBoxSupported: boolean;
 };
 
@@ -34,7 +39,7 @@ export async function fontsReady(page: Page) {
  * or absent when the text sits loose in `root`. `edge` says the root is a container with a visible edge.
  */
 export function measure(root: Locator, parts: { icon?: string; label?: string; edge: boolean }): Promise<Measure> {
-  return root.evaluate(async (box, { icon, label, edge }) => {
+  return root.evaluate(async (box, { icon, label, edge, iconOffset }) => {
     // A text node can't take a probe in a flex row, so loose text is wrapped for the measure and unwrapped after.
     let wrapper: HTMLElement | null = null;
     let textHost = label ? box.querySelector<HTMLElement>(label)! : box;
@@ -79,20 +84,24 @@ export function measure(root: Locator, parts: { icon?: string; label?: string; e
       let rows = 0;
       for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) { const a = data[(y * width + x) * 4 + 3]!; weight += a; rows += a * (y + 0.5); }
       const centroid = r.top + rows / weight / SCALE;
-      iconError = centroid - (capCentre + 0.07 * cap);
+      iconError = centroid - (capCentre + iconOffset * cap);
     }
 
     // Per character, to see where lines break.
     const range = document.createRange();
     const walker = document.createTreeWalker(textHost, NodeFilter.SHOW_TEXT);
     const chars: { ch: string; top: number; bottom: number }[] = [];
+    const charRects: DOMRect[] = [];
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const text = n.textContent!;
       for (let i = 0; i < text.length; i++) {
         range.setStart(n, i);
         range.setEnd(n, i + 1);
         const rect = range.getClientRects()[0];
-        if (rect) chars.push({ ch: text[i]!, top: rect.top, bottom: rect.bottom });
+        if (rect) {
+          chars.push({ ch: text[i]!, top: rect.top, bottom: rect.bottom });
+          charRects.push(rect);
+        }
       }
     }
     const tops = [...new Set(chars.map((c) => Math.round(c.top)))];
@@ -103,8 +112,29 @@ export function measure(root: Locator, parts: { icon?: string; label?: string; e
     });
 
     const b = box.getBoundingClientRect();
-    const border = parseFloat(getComputedStyle(box).borderTopWidth) || 1;
+    const boxStyle = getComputedStyle(box);
+    const border = parseFloat(boxStyle.borderTopWidth) || 1;
     const inkInside = !edge || chars.every((c) => c.top >= b.top + border && c.bottom <= b.bottom - border);
+
+    // The least horizontal gap, in px, from any character's ink to the pill's right outline at that
+    // height, corner curve included. The ink of a character is its cap band: from the cap top to the baseline.
+    let cornerClearance: number | null = null;
+    if (edge) {
+      const radius = Math.min(parseFloat(boxStyle.borderTopRightRadius) || 0, b.height / 2, b.width / 2);
+      const ascent = ctx.measureText("H").fontBoundingBoxAscent;
+      // How far in from the box's side the outline sits at a height y: nothing on the straight, the arc in a corner.
+      const inset = (y: number) => {
+        const into = Math.max(b.top + radius - y, y - (b.bottom - radius), 0);
+        return radius - Math.sqrt(Math.max(radius * radius - into * into, 0));
+      };
+      let least = Infinity;
+      for (const rect of charRects) {
+        for (const y of [rect.top + ascent - cap, rect.top + ascent]) {
+          least = Math.min(least, b.right - inset(y) - rect.right);
+        }
+      }
+      cornerClearance = least === Infinity ? null : least;
+    }
     const out: Measure = {
       iconError,
       containerError: edge ? capCentre - (b.top + b.height / 2) : null,
@@ -112,11 +142,12 @@ export function measure(root: Locator, parts: { icon?: string; label?: string; e
       lines: tops.length,
       midWordBreaks,
       inkInside,
+      cornerClearance,
       textBoxSupported: CSS.supports("text-box", "trim-both cap alphabetic"),
     };
     if (wrapper) {
       wrapper.replaceWith(...wrapper.childNodes);
     }
     return out;
-  }, parts);
+  }, { ...parts, iconOffset: ICON_OFFSET });
 }

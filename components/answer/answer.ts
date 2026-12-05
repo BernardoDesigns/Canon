@@ -48,6 +48,16 @@ export function conflictMarkers({ conflicts, citations }: Pick<Answer, "conflict
   };
 }
 
+/** A conflict's title up to its first colon, or the whole title when it has none. */
+export function conflictShortName(title: string): string {
+  return title.split(":")[0]!.trim();
+}
+
+/** The short names of the listed conflicts a clause is in, in the answer's order. */
+export function conflictNames(clauseId: string, conflicts: readonly OpenConflict[]): string[] {
+  return conflicts.filter((conflict) => conflict.between.includes(clauseId)).map((conflict) => conflictShortName(conflict.title));
+}
+
 /** The grounding check's result and how many attempts it took. */
 export function groundingText({ passed, attempts }: Pick<Answer["grounding"], "passed" | "attempts">): string {
   if (attempts === 0) return "Not checked";

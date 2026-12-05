@@ -12,6 +12,8 @@ import {
   asOfLabel,
   clauseName,
   conflictMarkers,
+  conflictNames,
+  conflictShortName,
   ESCALATION_TITLES,
   escalationCause,
   escalationReason,
@@ -88,6 +90,22 @@ describe("grounding text", () => {
   });
 });
 
+describe("conflict names", () => {
+  const conflict = (title: string, ...between: string[]): OpenConflict => ({ id: "t/conflicts/x", title, between });
+
+  it("are the title up to its first colon, or the whole title with none", () => {
+    expect(conflictShortName("Refund timing: 10 business days vs 5 days")).toBe("Refund timing");
+    expect(conflictShortName("  Return window : refund vs exchange")).toBe("Return window");
+    expect(conflictShortName("Refund timing differs between the terms and the shipping page")).toBe("Refund timing differs between the terms and the shipping page");
+  });
+
+  it("list every conflict a clause is in, in the answer's order, and none for any other clause", () => {
+    const conflicts = [conflict("Refund timing: a", "a", "b"), conflict("Other: b", "c", "d"), conflict("Return window: c", "b", "c")];
+    expect(conflictNames("b", conflicts)).toEqual(["Refund timing", "Return window"]);
+    expect(conflictNames("z", conflicts)).toEqual([]);
+  });
+});
+
 describe("conflict markers", () => {
   const cite = (...ids: string[]): Answer["citations"] => ids.map((clause_id) => ({ clause_id, quote: "q", source: "s", sources: ["s"], effective_from: "2026-01-01" }));
   const open = { id: "t/conflicts/x", title: "X", between: ["t/clauses/a@v1", "t/clauses/b@v1"] };
@@ -136,7 +154,7 @@ describe("conflict markers", () => {
       const html = renderToStaticMarkup(createElement(AnswerCard, { answer, today: "2026-11-22" }));
       for (const { title } of answer.conflicts) expect(html, answer.question).toContain(title);
       const inConflict = answer.citations.filter((c) => answer.conflicts.some((x) => x.between.includes(c.clause_id)));
-      expect(html.match(/>Conflicting</g) ?? [], answer.question).toHaveLength(inConflict.length);
+      expect(html.match(/>Conflicting: /g) ?? [], answer.question).toHaveLength(inConflict.length);
       expect(/Sources disagree|Another source disagrees/.test(html), answer.question).toBe(answer.conflicts.length > 0);
     }
   });

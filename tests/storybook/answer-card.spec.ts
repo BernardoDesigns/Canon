@@ -9,7 +9,7 @@ import { test as base } from "./fixtures.ts";
 
 const STATES = [
   "answered", "answered-multiple-citations", "answered-sources-disagree", "answered-another-source-disagrees", "answered-several-conflicts",
-  "answered-mixed-quotes", "answered-medium-confidence", "answered-old-policy", "answered-mock",
+  "answered-conflict-title-with-no-colon", "answered-mixed-quotes", "answered-medium-confidence", "answered-old-policy", "answered-mock",
   "explainability-open", "as-of-past-date", "as-of-future-date", "escalated-no-clause", "escalated-failed-check", "escalated-daily-budget",
   "escalated-not-in-demo", "escalated-as-of-past-date", "copied", "copy-blocked", "hover", "focus",
 ] as const;
@@ -106,7 +106,7 @@ test("answered sources disagree: question, marker, answer, quotes, with both quo
   expect(tops).toEqual([...tops].sort((a, b) => a - b));
   const looks = [];
   for (const quote of await quotes(card).all()) {
-    await expect(quote.getByText("Conflicting", { exact: true })).toBeVisible();
+    await expect(quote.getByText("Conflicting: Refund timing", { exact: true })).toBeVisible();
     looks.push(
       await quote.locator("figure").evaluate((el) => {
         const { backgroundColor, borderInlineStart } = getComputedStyle(el);
@@ -118,27 +118,41 @@ test("answered sources disagree: question, marker, answer, quotes, with both quo
   expect(new Set(looks).size).toBe(1);
 });
 
-test("answered another source disagrees: the softer marker, and the one cited side says Conflicting", async ({ open }) => {
+test("answered another source disagrees: the softer marker, and the one cited side names its conflict", async ({ open }) => {
   const card = await open("answered-another-source-disagrees");
   await expect(card.locator(".cds--inline-notification")).toHaveCount(1);
   await expect(card.locator(".cds--inline-notification")).toContainText("Another source disagrees");
   await expect(card.locator(".cds--inline-notification")).toContainText("Refund timing: 10 business days vs 5 days");
   await expect(card.getByText("Sources disagree", { exact: true })).toHaveCount(0);
   await expect(quotes(card)).toHaveCount(1);
-  await expect(quotes(card).getByText("Conflicting", { exact: true })).toBeVisible();
+  await expect(quotes(card).getByText("Conflicting: Refund timing", { exact: true })).toBeVisible();
 });
 
-test("answered several conflicts: both markers with their own conflicts, and every quote says Conflicting", async ({ open }) => {
+test("answered several conflicts: one marker with both full titles, and each quote names its conflicts", async ({ open }) => {
   const card = await open("answered-several-conflicts");
   const markers = card.locator(".cds--inline-notification");
-  await expect(markers).toHaveCount(2);
-  await expect(markers.nth(0)).toContainText("Sources disagree");
-  await expect(markers.nth(0)).toContainText("Refund timing: 10 business days vs 5 days");
-  await expect(markers.nth(1)).toContainText("Another source disagrees");
-  await expect(markers.nth(1)).toContainText("Hand-made conflict: the return window in two places");
+  await expect(markers).toHaveCount(1);
+  await expect(markers).toContainText("Sources disagree");
+  await expect(markers).toContainText("Refund timing: 10 business days vs 5 days");
+  await expect(markers).toContainText("Return window: refund vs exchange");
   await expect(card.locator(`${AI_TILE} .cds--inline-notification`)).toHaveCount(0);
-  for (const quote of await quotes(card).all()) await expect(quote.getByText("Conflicting", { exact: true })).toBeVisible();
+  const tags = ["Conflicting: Refund timing, Return window", "Conflicting: Return window", "Conflicting: Refund timing"];
+  for (const [i, tag] of tags.entries()) await expect(quotes(card).nth(i).getByText(tag, { exact: true }), `quote ${i + 1}`).toBeVisible();
 });
+
+for (const width of [PHONE.width, 768, 1280]) {
+  test(`answered conflict title with no colon: at ${width}px the tag carries the whole title, uncut`, async ({ open, page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const card = await open("answered-conflict-title-with-no-colon");
+    const title = "Refund timing differs between the terms and the shipping page";
+    await expect(card.locator(".cds--inline-notification")).toContainText(title);
+    for (const tag of await quotes(card).locator(".cds--tag").all()) {
+      await expect(tag).toHaveText(`Conflicting: ${title}`);
+      const label = tag.locator(".cds--tag__label");
+      expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth)).toBe(true);
+    }
+  });
+}
 
 test("answered mixed quotes: only the quotes in the conflict say so", async ({ open }) => {
   const card = await open("answered-mixed-quotes");
@@ -148,7 +162,7 @@ test("answered mixed quotes: only the quotes in the conflict say so", async ({ o
   const [other] = recorded("halden-goods", "How many days do I have to return something?").citations;
   await expectQuotes(card, { ...refund, citations: [terms!, other!, shipping!] });
   for (const [i, conflicting] of [true, false, true].entries()) {
-    await expect(quotes(card).nth(i).getByText("Conflicting", { exact: true }), `quote ${i + 1}`).toHaveCount(conflicting ? 1 : 0);
+    await expect(quotes(card).nth(i).getByText(/^Conflicting/), `quote ${i + 1}`).toHaveCount(conflicting ? 1 : 0);
   }
 });
 

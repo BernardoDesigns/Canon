@@ -9,7 +9,7 @@
 import { expect, type Locator } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { UNBREAKABLE_TITLE } from "../../stories/answer/hand-made.ts";
-import { CORNER_CLEARANCE, fontsReady, measure, TOLERANCE, type Measure } from "./alignment.ts";
+import { fontsReady, measure, TOLERANCE, type Measure } from "./alignment.ts";
 import { test, THEMES } from "./fixtures.ts";
 
 test.use({ deviceScaleFactor: 2 });
@@ -39,7 +39,8 @@ function misses(story: string, m: Measure, tag?: Pair["tag"]): string[] {
   if (tag === "conflicting" && m.lines === 1 && Math.abs(m.height - 24) > TOLERANCE) out.push(`${story}: one-line tag is ${m.height.toFixed(2)}px tall, not 24`);
   if (tag === "confidence" && m.height < 24 - TOLERANCE) out.push(`${story}: confidence tag is ${m.height.toFixed(2)}px tall, under 24`);
   if (m.lines > 1 && !m.inkInside) out.push(`${story}: a wrapped line's text is outside the border`);
-  if (m.lines > 1 && m.cornerClearance !== null && m.cornerClearance < CORNER_CLEARANCE) out.push(`${story}: a wrapped line's ink is ${m.cornerClearance.toFixed(2)}px from the pill's right outline, corner curve included, under ${CORNER_CLEARANCE}`);
+  // The end gives the text what the start gives its first content, at that height and curve included. The floor comes from the pill's own geometry.
+  if (m.cornerClearance !== null && m.clearanceFloor !== null && m.cornerClearance < m.clearanceFloor - 0.05) out.push(`${story}: the ink is ${m.cornerClearance.toFixed(2)}px from the pill's right outline, corner curve included, under the start side's ${m.clearanceFloor.toFixed(2)}`);
   const unbreakable = story.endsWith("unbreakable");
   if (!unbreakable && m.midWordBreaks.length > 0) out.push(`${story}: breaks inside a word`);
   return out;
@@ -62,6 +63,8 @@ for (const mode of Object.keys(THEMES) as (keyof typeof THEMES)[]) {
         const m = await measure(root, pair.parts);
         results[pair.story] = m;
         problems.push(...misses(pair.story, m, pair.tag));
+        // F2 (docs/specs/icon-label-alignment/after-375.light@2x.png): the 74-character tag breaks after "between".
+        if (pair.story === "answered-conflict-title-with-no-colon" && width === 375 && !m.lineTexts[0]?.trimEnd().endsWith("differs between")) problems.push(`${pair.story}: breaks after "${m.lineTexts[0]}", F2 breaks after "differs between"`);
         if (pair.story.endsWith("unbreakable")) {
           const inside = m.midWordBreaks.filter((i) => i >= "Conflicting: ".length);
           if (width === 375) expect(inside, "a break inside the unbreakable string").not.toEqual([]);

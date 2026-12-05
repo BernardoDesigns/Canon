@@ -8,8 +8,6 @@ import type { Locator, Page } from "@playwright/test";
 /** Cap heights the icon's ink centroid sits below the cap band's centre: the one place the check holds the number. */
 const ICON_OFFSET = 0.07;
 export const TOLERANCE = 0.5;
-/** The least gap, in px, between a wrapped line's ink and the pill's right outline at that height, corner curve included. */
-export const CORNER_CLEARANCE = 14;
 
 export type Measure = {
   /** Distance from the icon's ink centroid to where the rule wants it, in px. Null for a pair with no icon. */
@@ -18,12 +16,23 @@ export type Measure = {
   containerError: number | null;
   height: number;
   lines: number;
+  /** The text on each line, top to bottom. */
+  lineTexts: string[];
   /** Where, as an index into the text, a line breaks with no space or hyphen at the break. */
   midWordBreaks: number[];
   /** True when every line's text box is inside the container's border. */
   inkInside: boolean;
   /** The least horizontal gap, in px, from any line's ink to the pill's right outline at that height, corner curve included. Null for a pair with no edge. */
   cornerClearance: number | null;
+  /**
+   * The least that clearance may be, from the pill's own geometry: the gap the pill's start side gives
+   * its first content at line one's height, curve included. Null for a pair with no edge.
+   */
+  clearanceFloor: number | null;
+  /** The pill's width, and the flat gap from its left outline to its first content and from its last character to its right outline, in px. */
+  width: number;
+  startGap: number | null;
+  endGap: number | null;
   textBoxSupported: boolean;
 };
 
@@ -105,6 +114,7 @@ export function measure(root: Locator, parts: { icon?: string; label?: string; e
       }
     }
     const tops = [...new Set(chars.map((c) => Math.round(c.top)))];
+    const lineTexts = tops.map((t) => chars.filter((c) => Math.round(c.top) === t).map((c) => c.ch).join(""));
     const midWordBreaks: number[] = [];
     chars.forEach((c, i) => {
       const prev = chars[i - 1];
@@ -119,6 +129,8 @@ export function measure(root: Locator, parts: { icon?: string; label?: string; e
     // The least horizontal gap, in px, from any character's ink to the pill's right outline at that
     // height, corner curve included. The ink of a character is its cap band: from the cap top to the baseline.
     let cornerClearance: number | null = null;
+    let clearanceFloor: number | null = null;
+    let startGap = 0;
     if (edge) {
       const radius = Math.min(parseFloat(boxStyle.borderTopRightRadius) || 0, b.height / 2, b.width / 2);
       const ascent = ctx.measureText("H").fontBoundingBoxAscent;
@@ -134,15 +146,26 @@ export function measure(root: Locator, parts: { icon?: string; label?: string; e
         }
       }
       cornerClearance = least === Infinity ? null : least;
+      // The floor: the gap Carbon's tag gives its text at the start, its border plus its inline padding
+      // (the larger of the two sides: an icon tag spends 4px of the start on the icon's margin). The clearance
+      // above already takes the corner curve's inset at the ink's own height, so the floor is that gap and the
+      // end side must give the text the radius's inset on top of it.
+      startGap = (parseFloat(boxStyle.borderLeftWidth) || 0) + Math.max(parseFloat(boxStyle.paddingLeft) || 0, parseFloat(boxStyle.paddingRight) || 0);
+      clearanceFloor = startGap;
     }
     const out: Measure = {
       iconError,
       containerError: edge ? capCentre - (b.top + b.height / 2) : null,
       height: b.height,
       lines: tops.length,
+      lineTexts,
       midWordBreaks,
       inkInside,
       cornerClearance,
+      clearanceFloor,
+      width: b.width,
+      startGap: edge ? startGap : null,
+      endGap: edge ? b.right - Math.max(...charRects.map((r) => r.right)) : null,
       textBoxSupported: CSS.supports("text-box", "trim-both cap alphabetic"),
     };
     if (wrapper) {

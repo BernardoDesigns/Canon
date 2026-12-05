@@ -34,10 +34,20 @@
 $icon-offset: 0.07; // cap heights below the cap band's centre
 $icon-size: 1rem;
 $pill-min: 1.5rem; // Carbon's tag height, kept as a floor
-// Room between a wrapped line's last character and the pill's right curve, on top of
-// Carbon's own inline padding. A line that wraps ends flush at the label's edge, so
-// without it the text sits against the curve (the unbreakable title at 375).
-$wrap-inline-end: 0.5rem;
+// The smallest inline-end padding on the label that keeps every tag's ink as clear of
+// the pill's right outline as the start side keeps its text. Derived, not picked:
+//   floor  = Carbon's inline padding for text (8px: the start gap of an icon-less tag).
+//   needed = floor + the corner curve's inset at the ink's own height, so the gap to the
+//            outline, curve included, is never under the floor.
+//   The curve's inset is largest on a one-line pill: its radius is half its 24px height, and
+//   the cap band sits 5px off the top. Measured with no extra padding, the clearance is
+//   7.24px in Chromium and 7.14px in WebKit against the 8px floor, so 0.86px is the least
+//   that clears in both. 1px is the whole pixel above it. Wrapped lines have room to spare
+//   (the unbreakable title at 375 keeps 12.6px, the no-colon tag 10.9px), so the one-line
+//   pill sets the value. It adds 1px to a pill, keeping it within 1px of F2's width, and the
+//   74-character no-colon tag still breaks after "differs between" as in F2.
+// tests/storybook/alignment.ts measures the clearance and the floor in the page.
+$wrap-inline-end: 0.0625rem;
 $trim-support: "text-box: trim-both cap alphabetic";
 
 // Plex's space above the cap and below the baseline, as terms of `lh` and `em`.
@@ -76,7 +86,7 @@ $ink-below-centre: (
   margin-block-end: calc(-1 * #{$icon-size});
 }
 
-// The `text-box` path. Its own mixin so a story can apply it directly.
+// The `text-box` path, kept as its own mixin beside the fallback: `tag-pill` picks one by `@supports`.
 @mixin pill-text-box($shape: null, $min: $pill-min) {
   padding-block: calc((#{$min} - 1cap) / 2);
 
@@ -125,7 +135,6 @@ $ink-below-centre: (
     overflow-wrap: break-word;
     padding-inline-end: $wrap-inline-end;
   }
-
 }
 
 @mixin tag-pill($shape: null, $min: $pill-min) {

@@ -17,8 +17,8 @@ const TYPES: Record<string, string> = {
   ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".woff": "font/woff", ".ico": "image/x-icon",
 };
 
-/** `origin` is the server's address. `openStory` shows a story in light and waits for its play function, which must not fail. */
-export const test = base.extend<{ openStory: (id: string) => Promise<void> }, { origin: string }>({
+/** `origin` is the server's address. `openStory` shows a story (in light unless told) and waits for its play function, which must not fail. */
+export const test = base.extend<{ openStory: (id: string, mode?: keyof typeof THEMES) => Promise<void> }, { origin: string }>({
   openStory: async ({ page, origin }, use) => {
     await page.addInitScript(() => {
       type Channel = { on: (event: string, listener: (finished: { status: string }) => void) => void };
@@ -29,8 +29,8 @@ export const test = base.extend<{ openStory: (id: string) => Promise<void> }, { 
         w.__STORYBOOK_ADDONS_CHANNEL__.on("storyFinished", ({ status }) => (w.__status = status));
       }, 5);
     });
-    await use(async (id) => {
-      await page.goto(storyUrl(origin, id, "light"));
+    await use(async (id, mode = "light") => {
+      await page.goto(storyUrl(origin, id, mode));
       const status = await page.waitForFunction(() => (window as unknown as { __status?: string }).__status);
       expect(await status.jsonValue(), `the ${id} story or its play function`).toBe("success");
     });

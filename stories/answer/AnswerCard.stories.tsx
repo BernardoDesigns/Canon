@@ -10,6 +10,7 @@ import { expect, userEvent, within } from "storybook/test";
 import { AnswerCard } from "../../components/answer/AnswerCard.tsx";
 import { fixtures } from "../../lib/kb/fixtures/index.ts";
 import type { Answer, OpenConflict } from "../../lib/kb/types.ts";
+import { UNBREAKABLE_TITLE } from "./hand-made.ts";
 
 const TODAY = "2026-11-22";
 
@@ -65,6 +66,12 @@ const handMadeConflict: OpenConflict = {
 const handMadeNoColonAnswer: Answer = {
   ...refundTiming,
   conflicts: refundTiming.conflicts.map((conflict) => ({ ...conflict, title: "Refund timing differs between the terms and the shipping page" })),
+};
+
+/** The recorded refund answer with a made-up conflict title that has nothing in it to break at but its own letters. */
+const handMadeUnbreakableAnswer: Answer = {
+  ...refundTiming,
+  conflicts: refundTiming.conflicts.map((conflict) => ({ ...conflict, title: UNBREAKABLE_TITLE })),
 };
 
 /** No recorded answer lists more than one conflict. The quotes are recorded ones, word for word. */
@@ -155,6 +162,11 @@ export const AnsweredSeveralConflicts: Story = {
 export const AnsweredConflictTitleWithNoColon: Story = {
   name: "Answered Conflict Title With No Colon (hand-made)",
   args: { answer: handMadeNoColonAnswer },
+};
+
+export const AnsweredConflictTitleUnbreakable: Story = {
+  name: "Answered Conflict Title Unbreakable (hand-made)",
+  args: { answer: handMadeUnbreakableAnswer },
 };
 
 /** Not a state of its own in the SPEC: conflicting quotes next to one that isn't. */

@@ -51,7 +51,7 @@ function Answered({ answer }: { answer: Answer }) {
           ),
       )}
       <Tile decorator={<AnswerExplanation answer={answer} />}>
-        <Part label="Answer" tag={confidence && <Tag type="gray">{confidence}</Tag>} text={answer.answer} />
+        <Part label="Answer" tag={confidence && <Tag type="gray" className={styles.confidenceTag}>{confidence}</Tag>} text={answer.answer} />
       </Tile>
       <Quotes citations={answer.citations} asOf={answer.as_of} conflicts={answer.conflicts} />
     </>

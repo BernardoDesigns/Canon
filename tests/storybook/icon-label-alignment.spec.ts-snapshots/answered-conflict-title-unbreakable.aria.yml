@@ -1,0 +1,19 @@
+- article "How long does it take to get my refund after you receive my return?":
+  - heading "How long does it take to get my refund after you receive my return?" [level=2]
+  - status:
+    - img "warning icon"
+    - text: Sources disagree halden_goods.example/policies/returns_and_refunds_2026_terms_of_service
+  - text: Answer Low confidence
+  - paragraph: /The sources disagree\. The Terms of Service say refunds are processed within \d+ business days of receipt of the returned item \(after inspection\), while the shipping page says refunds are issued within 5 days of receiving your return\. Both refunds go to your original payment method per the Terms; the exact timeframe is not consistent across the documents\./
+  - button "AI How this was made"
+  - list "Quotes":
+    - listitem:
+      - figure /Refund timing terms, version 1 Effective from March 1, \d+, \d+ days old raw\/halden-goods\/\d+-\d+-\d+\/terms-of-service\.md/:
+        - text: "1. Quoted from source Conflicting: halden_goods.example/policies/returns_and_refunds_2026_terms_of_service"
+        - blockquote: /refunds are processed within \d+ business days of receipt of the returned item/
+        - text: ""
+    - listitem:
+      - figure /Refund timing shipping, version 1 Effective from April \d+, \d+, \d+ days old raw\/halden-goods\/\d+-\d+-\d+\/shipping\.html/:
+        - text: "2. Quoted from source Conflicting: halden_goods.example/policies/returns_and_refunds_2026_terms_of_service"
+        - blockquote: Refunds are issued within 5 days of us receiving your return.
+        - text: ""

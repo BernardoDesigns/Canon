@@ -1,0 +1,164 @@
+// One rule for an icon beside a label, and for a label in a pill.
+// docs/specs/icon-label-alignment.md. Measured, not guessed: the check in
+// tests/storybook/icon-label-alignment.spec.ts holds both rules to 0.5px.
+//
+//   Icon rule:      the icon's ink centroid sits 0.07 cap heights below the
+//                   centre of line one's cap band (0.58px at 12px, 0.68px at 14px).
+//   Container rule: in a pill, line one's cap band is centred in the pill.
+//
+// These values live here, not in Canon's tokens, and nowhere else in the code.
+//
+// How a pair opts in
+//   A Carbon Tag, with or without an icon:
+//     .tag:global(.cds--tag) { @include a.tag-pill(warning-alt); }   // or a.tag-pill for no icon
+//   A Carbon IconIndicator (its label is loose text, so it can't be trimmed):
+//     .status svg:global(.cds--icon-indicator--succeeded) { @include a.indicator-icon(checkmark-filled); }
+//   Both need the icon's shape (a key of $ink-below-centre) so its ink, not its
+//   box, lands on the rule. A new icon shape is measured and added to the map.
+//
+// How the pill works
+//   The label's first-line cap top and last baseline are the label's edges
+//   (`text-box`), and equal padding above and below puts the cap band in the
+//   middle: padding = (min height - 1cap) / 2. `min-block-size` is a floor, so
+//   a wrapped label grows the pill. Without `text-box`, no trim is possible, so
+//   the padding gives up the line box's own space above the cap and below the
+//   baseline instead. Those are Plex's metrics, measured at 12px on a 16px line
+//   and scaling with both: 0.5lh - 0.365em above the cap, 0.5lh - 0.3333em below
+//   the baseline.
+//
+// The icon is out of flow for height: its end margin cancels its size, so it
+// never makes a pill taller than its text. It is pinned to line one.
+
+@use "sass:map";
+
+$icon-offset: 0.07; // cap heights below the cap band's centre
+$icon-size: 1rem;
+$pill-min: 1.5rem; // Carbon's tag height, kept as a floor
+// The smallest inline-end padding on the label that keeps every tag's ink as clear of
+// the pill's right outline as the start side keeps its text. Derived, not picked:
+//   floor  = Carbon's inline padding for text (8px: the start gap of an icon-less tag).
+//   needed = floor + the corner curve's inset at the ink's own height, so the gap to the
+//            outline, curve included, is never under the floor.
+//   The curve's inset is largest on a one-line pill: its radius is half its 24px height
+//   (12px), and its cap top sits about 7.8px off the top, (24 - 8.4) / 2 for Plex's 8.4px
+//   cap at 12px. There the curve is about 0.76px in from the pill's side, so the 8px end
+//   padding leaves 7.24px. Measured with no extra padding, the clearance is
+//   7.24px in Chromium and 7.14px in WebKit against the 8px floor, so 0.86px is the least
+//   that clears in both. 1px is the whole pixel above it. Wrapped lines have room to spare
+//   (the unbreakable title at 375 keeps 12.6px, the no-colon tag 10.9px), so the one-line
+//   pill sets the value. It adds 1px to a pill, keeping it within 1px of F2's width, and the
+//   74-character no-colon tag still breaks after "differs between" as in F2.
+// tests/storybook/alignment.ts measures the clearance and the floor in the page.
+$wrap-inline-end: 0.0625rem;
+$trim-support: "text-box: trim-both cap alphabetic";
+
+// Plex's space above the cap and below the baseline, as terms of `lh` and `em`.
+// Written as flat terms, never in parentheses: lightningcss, which Vite 8 minifies
+// with, segfaults on a subtracted group that mixes `lh`, `em` and `cap`.
+$above-lh: 0.5;
+$above-em: -0.365;
+$below-lh: 0.5;
+$below-em: -0.3333;
+
+// An indicator's own, measured at 14px on an 18px line, where the engines round
+// Plex's ascent differently (baseline 14 in Chromium, 14.25 in WebKit): the middle.
+// Tuned on those two engines only. With it, Chromium and WebKit land within 0.16px of
+// the icon rule, and Firefox 159 puts the indicators 0.38 to 0.41px high at every
+// width: inside the 0.5px tolerance, with little to spare. Re-measure Firefox before
+// changing this, or before opting in a new indicator at another size or line height.
+$indicator-above-em: -0.332;
+
+@function -terms($lh, $em, $sign: 1) {
+  @return "#{$sign * $lh}lh + #{$sign * $em}em";
+}
+
+// How far each icon's ink centroid sits below its 16px box's centre, in px.
+// Measured by the check's rasterised centroid. Shapes differ: a triangle's
+// ink is heavy at the bottom, a circle's is centred.
+$ink-below-centre: (
+  warning-alt: 1.47px,
+  warning-alt-filled: 2.4px,
+  checkmark-filled: 0px,
+  error-filled: 0px,
+);
+
+// The icon, pinned to line one. `$above` is the space between the container's
+// content top and line one's cap top: nothing when the label is trimmed.
+@mixin -icon($shape, $above) {
+  flex-shrink: 0;
+  align-self: flex-start;
+  block-size: $icon-size;
+  margin-block-start: calc(#{$above} + #{0.5 + $icon-offset}cap - #{$icon-size} / 2 - #{map.get($ink-below-centre, $shape)});
+  margin-block-end: calc(-1 * #{$icon-size});
+}
+
+// The `text-box` path, kept as its own mixin beside the fallback: `tag-pill` picks one by `@supports`.
+@mixin pill-text-box($shape: null, $min: $pill-min) {
+  padding-block: calc((#{$min} - 1cap) / 2);
+
+  :global(.cds--tag__label) {
+    text-box: trim-both cap alphabetic;
+  }
+
+  @if $shape {
+    :global(.cds--tag__custom-icon) {
+      @include -icon($shape, 0px);
+    }
+  }
+}
+
+// The fallback, for a browser without `text-box`. Its own mixin so a story can apply it directly.
+@mixin pill-fallback($shape: null, $min: $pill-min) {
+  padding-block-start: calc(#{$min} / 2 - 0.5cap + #{-terms($above-lh, $above-em, -1)});
+  padding-block-end: calc(#{$min} / 2 - 0.5cap + #{-terms($below-lh, $below-em, -1)});
+
+  @if $shape {
+    :global(.cds--tag__custom-icon) {
+      @include -icon($shape, -terms($above-lh, $above-em));
+    }
+  }
+}
+
+// A Carbon Tag as a pill: one line is `$min` tall, more lines grow it, words
+// break only between words, and a single string longer than the line still
+// breaks rather than overflowing. Carbon's own `word-break: break-word` and the
+// card's `overflow-wrap: anywhere` both split a word when the line is tight.
+// Use inside `.x:global(.cds--tag)`. `tag-pill` is this and the `@supports` choice
+// below; a story that holds one path alone includes this and that path's mixin.
+@mixin tag-pill-base($min: $pill-min) {
+  max-inline-size: 100%;
+  block-size: auto;
+  min-block-size: $min;
+  align-items: flex-start;
+  word-break: normal;
+  overflow-wrap: break-word;
+
+  :global(.cds--tag__label) {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    word-break: normal;
+    overflow-wrap: break-word;
+    padding-inline-end: $wrap-inline-end;
+  }
+}
+
+@mixin tag-pill($shape: null, $min: $pill-min) {
+  @include tag-pill-base($min);
+
+  @supports (#{$trim-support}) {
+    @include pill-text-box($shape, $min);
+  }
+
+  @supports not (#{$trim-support}) {
+    @include pill-fallback($shape, $min);
+  }
+}
+
+// The svg of a Carbon IconIndicator: icon, then loose label text. The label
+// can't take `text-box`, so line one is the untrimmed line and the icon is
+// placed from Plex's metrics. The indicator's root must set its own `line-height`,
+// which `lh` reads, and the icon's kind picks the shape.
+@mixin indicator-icon($shape) {
+  @include -icon($shape, -terms($above-lh, $indicator-above-em));
+}

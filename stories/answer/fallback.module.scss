@@ -1,0 +1,8 @@
+// The Conflicting tag by the fallback mixin alone, as a browser without `text-box`
+// would get it. Only a story uses this: shipped CSS picks the path with @supports.
+@use "../../components/answer/alignment" as a;
+
+.tag:global(.cds--tag) {
+  @include a.tag-pill-base;
+  @include a.pill-fallback(warning-alt);
+}

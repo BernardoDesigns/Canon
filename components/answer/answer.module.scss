@@ -1,6 +1,8 @@
 // Answer card styles. Colors, spacing and type come only from Canon tokens
 // (theme/canon-tokens.css). The AI look and the warning look are Carbon's own.
 
+@use "alignment" as a;
+
 @mixin type($role) {
   font-size: var(--canon-type-#{$role}-font-size);
   font-weight: var(--canon-type-#{$role}-font-weight);
@@ -58,39 +60,32 @@
 }
 
 // Carbon cuts a tag's text short with an ellipsis. A conflict's name must be read
-// whole, so the tag wraps instead. The icon is one line tall and stays on the
-// first line, and the text keeps clear of the pill's border.
+// whole, so the tag wraps instead. The icon stays on the first line, and the text
+// keeps clear of the pill's border. All of it by the shared alignment rule.
 .conflictTag:global(.cds--tag) {
-  max-inline-size: 100%;
-  block-size: auto;
-  align-items: flex-start;
-  padding-block: var(--canon-space-hairline);
+  @include a.tag-pill(warning-alt);
 }
 
-.conflictTag :global(.cds--tag__label) {
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
-  padding-inline-end: var(--canon-space-hairline);
+// The confidence tag has no icon: only the pill rule, so its label is centred.
+.confidenceTag:global(.cds--tag) {
+  @include a.tag-pill;
 }
 
-.conflictTag :global(.cds--tag__custom-icon) {
-  flex-shrink: 0;
-  align-self: flex-start;
-  display: flex;
-  align-items: center;
-  block-size: 1lh;
-}
-
-// Carbon's icon and label, set for a label that wraps: the icon sits centred in
-// a box one line tall, and that box stays on the first line.
+// An indicator's icon sits on line one, by the shared alignment rule, so it
+// stays there when the label wraps. Each kind has the shape Carbon draws for it.
 .status:global(.cds--icon-indicator) {
   line-height: var(--canon-type-ui-line-height);
 
-  svg {
-    flex-shrink: 0;
-    align-self: flex-start;
-    block-size: 1lh;
+  svg:global(.cds--icon-indicator--succeeded) {
+    @include a.indicator-icon(checkmark-filled);
+  }
+
+  svg:global(.cds--icon-indicator--failed) {
+    @include a.indicator-icon(error-filled);
+  }
+
+  svg:global(.cds--icon-indicator--caution-minor) {
+    @include a.indicator-icon(warning-alt-filled);
   }
 }
 

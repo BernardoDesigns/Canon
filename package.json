@@ -23,7 +23,8 @@
     "fixtures:build": "tsx lib/kb/fixtures/build.ts",
     "storybook": "storybook dev -p 6006 --no-open",
     "build-storybook": "storybook build --stats-json storybook-static",
-    "test:storybook": "npm run build-storybook && playwright test"
+    "test:storybook": "npm run build-storybook && playwright test --project=chromium --project=webkit",
+    "test:storybook:firefox": "npm run build-storybook && playwright test --project=firefox"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.12.0",

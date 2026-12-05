@@ -1,0 +1,26 @@
+- article "How many days do I have to return something?":
+  - heading "How many days do I have to return something?" [level=2]
+  - text: Answer
+  - paragraph: /For orders delivered on or after March 1, \d+, you have \d+ days from delivery to return an item\. Orders delivered before March 1, \d+ keep the \d+-day window that applied when they were delivered\. If an item arrived damaged or was the wrong item, you must contact Customer Care within 7 days of delivery with a photo\. Final sale items, personalized or monogrammed items, and unwrapped mattresses cannot be returned\./
+  - button "AI How this was made"
+  - list "Quotes":
+    - listitem:
+      - figure /Returns window, version 2 Effective from March 1, \d+, \d+ days old raw\/halden-goods\/\d+-\d+-\d+\/returns-policy\.md/:
+        - text: 1. Quoted from source
+        - blockquote: /Items may be returned within \d+ days of delivery for a refund to your original payment method\./
+        - text: ""
+    - listitem:
+      - figure /Returns window transition, version 1 Effective from March 1, \d+, \d+ days old raw\/halden-goods\/\d+-\d+-\d+\/returns-policy\.md/:
+        - text: 2. Quoted from source
+        - blockquote: /Orders delivered before March 1, \d+ keep the \d+-day return window that applied when they were delivered\./
+        - text: ""
+    - listitem:
+      - 'figure /Damaged or wrong items, version 1 Old policy: effective from June 1, \d+, \d+ days old raw\/halden-goods\/\d+-\d+-\d+\/returns-policy\.md/':
+        - text: 3. Quoted from source
+        - blockquote: contact Customer Care within 7 days of delivery with a photo
+        - text: ""
+    - listitem:
+      - 'figure /Return exclusions, version 1 Old policy: effective from June 1, \d+, \d+ days old raw\/halden-goods\/\d+-\d+-\d+\/returns-policy\.md/':
+        - text: 4. Quoted from source
+        - blockquote: Final sale items, personalized or monogrammed items, and mattresses that have been unwrapped cannot be returned.
+        - text: ""

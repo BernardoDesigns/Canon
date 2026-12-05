@@ -68,6 +68,7 @@ Everywhere
 
 - [ ] Everything works by keyboard alone, and there is no sideways scroll at 375px.
 - [ ] Styles use Canon theme tokens and Carbon components only. No raw colors or sizes.
+- [ ] Carbon's own icon and label pairs (`InlineLoading`, and the `InlineNotification` in `FailedRequest`) stay as Carbon draws them. Align-2 measures them after 2a. Any icon and label pair or pill that Canon itself adds in 2a opts into the shared mixins in `components/answer/_alignment.scss` and is added to the check in `tests/storybook/icon-label-alignment.spec.ts`, passing in Chromium and WebKit. Firefox is measured before any new value is settled (F45), and each engine's number is written beside it. If 2a adds no such pair, the PR says so.
 - [ ] Data comes only through the `KbClient` provider. Components import nothing that runs from `engine/`, `auth/` or `lib/kb/server`.
 
 ## States to cover

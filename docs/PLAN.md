@@ -400,6 +400,12 @@ Before asking for the lock to come off, a PR lists every locked-file change it n
 - `lib/kb/client.ts`: a reply's real HTTP status can't be overwritten by its body. Today the client spreads whatever JSON came back over the status and state, so a host's 503 whose body says `"status": "fail"` reads as "Canon got a reply it didn't understand." with no "Ask again", instead of a server error
 - `config/tenants.yaml` (not locked), and the code that picks today (`lib/kb/server.ts`): "today" is the company's own time zone, set per tenant, because the date decides which clauses are in force. A question at 8pm Eastern the night before a policy change is still under the old rule, but in UTC it is already the next day. Until then today is the UTC date
 
+### Design follow-ups
+
+Not locked. Each one is sized when it is picked up.
+
+- Icon and label alignment sweep: audit every icon plus label pairing (tags, status indicators, buttons, notifications) against one shared rule, centered on the first line, and fix any that drift. The rule is optical centering: the icon is judged against the text's cap or x-height, not the line box, because an icon centered on the line box still reads high next to the letters. First example: the "Conflicting" tag from S4b-1d, whose icon is centered on the line box and still reads high on a one-line tag, in Storybook and on the demo page
+
 ### Still open
 
 Nothing right now.

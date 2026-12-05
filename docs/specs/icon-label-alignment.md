@@ -26,18 +26,18 @@ How they are measured: the ink centroid is the alpha-weighted mean row of the ic
 - [ ] 1. A Playwright check at `deviceScaleFactor: 2` measures pairings 1 to 3 and the confidence tag in light and dark. It waits for `document.fonts.ready`, fails if the IBM Plex Sans face isn't `loaded`, and builds the canvas font from its computed parts.
 - [ ] 2. Icon rule: for pairings 1 to 3, the icon's ink centroid sits 0.07 cap heights below line one's cap-band centre, ± 0.5px, at 375, 768, 900 and 1280.
 - [ ] 3. Container rule: in a container with a visible edge (the tag's pill), line one's cap band is centred in the container, ± 0.5px, when the label fits on one line.
-- [ ] 4. A one-line Conflicting tag is 24px tall.
+- [ ] 4. A one-line Conflicting tag is 24px tall, ± 0.5px, measured at 2x.
 - [ ] 5. A wrapped tag grows with its text. Every line's ink sits inside the border, and the icon stays on line one by the icon rule.
 - [ ] 6. Tag text breaks only between words. A single unbreakable string longer than the line still breaks rather than overflowing, covered by a story with a long unbreakable title. That title has no colon, so the whole string is the tag, and a unit test checks that its short name is the whole string. The story's 2x shot at 375 shows a break inside that string, and nowhere else in the tag.
 - [ ] 7. Failing first: the check, run against `main`'s Conflicting tag, fails on both the icon rule and the container rule, and that run is committed before the fix.
 - [ ] 8. The label trim uses `text-box: trim-both cap alphabetic`, with a padding fallback under `@supports not`.
 - [ ] 9. The check saves a 2x shot of every pairing it measures, and the critique names them.
 - [ ] 10. Tag text is never ellipsized at 375, 900 or 1280, as S4b-1d already requires.
-- [ ] 11. No accessible name, role or announcement changes on any pairing.
+- [ ] 11. No accessible name, role or announcement changes on any pairing. A test takes an ARIA snapshot of each pairing's card story on `main`, committed with the failing-first run in criterion 7, and asserts the same snapshot after the fix.
 - [ ] 12. The confidence tag ("Low confidence", "Medium confidence") follows the container rule: line one's cap band centred, ± 0.5px, in a pill at least 24px tall that grows if it wraps. It has no icon.
 - [ ] 13. The shared rule ships as one reusable piece: named SCSS mixins (or classes) for the icon rule and the container rule, in one partial, documented in that partial (what each rule does, how a pair or pill opts in, and the measured offset). Pairings 1 to 3 and the confidence tag use it, with no copies of its values elsewhere, so S4b-2a's new pairings can opt in from day one. New values live in that SCSS, not in Canon's tokens.
-- [ ] 14. The check runs in Playwright's Chromium, WebKit and Firefox, and records per engine whether `text-box: trim-both cap alphabetic` was supported, so every run says which path it measured.
-- [ ] 15. The `text-box` fallback is its own named mixin. The shipped rule picks between the `text-box` mixin and the fallback mixin with `@supports`, with no test-only code in shipped CSS. A story applies the fallback mixin directly, and the check measures that story in Chromium against the same rules and the same 0.5px tolerance. If the fallback misses, the PR reports its numbers and the owner decides.
+- [ ] 14. The check runs in Playwright's Chromium, WebKit and Firefox, and records per engine whether `text-box: trim-both cap alphabetic` was supported, so every run says which path it measured. Criteria 2, 3, 4, 5 and 12 must pass in Chromium and WebKit. Firefox results are recorded, and a Firefox miss is reported, not a fail, while Firefox can't launch in the build sandbox (Open questions).
+- [ ] 15. The `text-box` fallback is its own named mixin. The shipped rule picks between the `text-box` mixin and the fallback mixin with `@supports`, with no test-only code in shipped CSS. A story applies the fallback mixin directly, and the check measures that story in Chromium against the same rules and the same 0.5px tolerance. This criterion passes when the fallback story is measured and its numbers are in the PR. A miss of the 0.5px tolerance is listed under Open questions for the owner and never forces `revise` on its own.
 
 ## States to cover
 

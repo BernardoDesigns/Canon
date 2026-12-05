@@ -404,7 +404,7 @@ Before asking for the lock to come off, a PR lists every locked-file change it n
 
 Not locked. Each one is sized when it is picked up.
 
-- Icon and label alignment sweep: audit every icon plus label pairing (tags, status indicators, buttons, notifications) against one shared rule, centered on the first line, and fix any that drift. Found in S4b-1d, where the "Conflicting" tag's icon sat high on a one-line tag
+- Icon and label alignment sweep: audit every icon plus label pairing (tags, status indicators, buttons, notifications) against one shared rule, centered on the first line, and fix any that drift. The rule is optical centering: the icon is judged against the text's cap or x-height, not the line box, because an icon centered on the line box still reads high next to the letters. First example: the "Conflicting" tag from S4b-1d, whose icon is centered on the line box and still reads high on a one-line tag, in Storybook and on the demo page
 
 ### Still open
 

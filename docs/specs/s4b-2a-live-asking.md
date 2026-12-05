@@ -21,13 +21,16 @@ Asking
 
 - [ ] Outside demo mode, someone signed in sees a question box, a date field and Ask.
 - [ ] Ask is disabled while the box is empty or only spaces, and while a question is waiting.
-- [ ] Pressing Ask shows the waiting state within 100ms, and one press sends one request.
+- [ ] A disabled Ask stays focusable: it uses `aria-disabled`, not `disabled`, the way `components/ask/RetryButton.tsx` does, and pressing it does nothing. If Ask had the focus when it was pressed, it keeps the focus through the wait and the countdown, so a keyboard user's next Tab doesn't start from the top of the page.
+- [ ] Pressing Ask shows the waiting state within 100ms, and one press sends one request. A double click, or Enter held down, sends one request. A test covers both.
 - [ ] A date is sent only when someone picks one. Nothing reads a date out of the question. With none picked, the field reads "Today, <date> (UTC)", the server's UTC day.
-- [ ] A character count shows from 900. Past 1,000, Ask is disabled, the message says how many characters to cut and offers "Copy for a human", and the box keeps its text and takes focus.
+- [ ] A character count shows from 900. Past 1,000, Ask is disabled, the message says how many characters to cut and offers "Copy for a human", and the box keeps its text. If Ask is pressed while over the limit, the focus goes back to the box.
+- [ ] The count is announced once, politely, when it appears at 900. The over-limit message is announced once when the question goes past 1,000 and once when it comes back under. The count itself is not a live region, so it isn't read on every keystroke.
 - [ ] The count appears on the 900th character without moving the box or Ask.
 - [ ] The count is the box's raw value counted the way `lib/kb/validate.ts` counts it (UTF-16 code units, before trimming, no normalizing). A test puts an emoji-heavy question at exactly 1,000 and 1,001 characters through both the page's count and `parseAskInput`, and they agree.
-- [ ] The answer shows as the S4a card. The question stays in the box, selected, so the next one can be typed over it.
-- [ ] After an answer, Ask stays disabled until the question or the date changes.
+- [ ] The answer shows as the S4a card. The question stays in the box, selected, so the next one can be typed over it. Going back to the box by keyboard keeps the selection. A click places the caret as usual.
+- [ ] After an answer or a handoff, Ask stays disabled until the question or the date changes, since asking the same thing gets the same result. After a server error or a lost connection, Ask is enabled, the same as "Ask again".
+- [ ] When Ask is disabled after an answer or a handoff, a short hint tied to it with `aria-describedby` says "Change the question or date to ask again." If the hint doesn't fit at 375 without moving the box or Ask, it is left out and the PR says so.
 
 Dates
 
@@ -37,18 +40,19 @@ Dates
 Waiting
 
 - [ ] While waiting, the box is read-only and shows the question. There is no cancel button and no progress bar.
+- [ ] Pressing Ask is announced once, politely, as "Asking…". If Carbon's loading indicator already announces a status, that is the one announcement, not both.
 - [ ] After 10 seconds it says: "Still working. An answer can take about two minutes. Your question is already counted, so asking again won't speed it up." It is announced once.
 
 Arrival
 
-- [ ] An arriving answer is announced as "Answer to: <question>", wherever the focus is. A question over 80 characters is cut at the last word break before 80 and ends in "…". A question with no word break before 80 is cut at 80.
-- [ ] The focus moves to the result, with its start below the header and no jump, unless the reader has moved on. Moving on means the focus went somewhere else or the page was scrolled. Having nothing focused counts as staying, the same rule as the demo page.
+- [ ] An arriving answer is announced as "Answer to: <question>" once. When the focus moves to the result, the result's accessible name is "Answer to: <question>" and nothing else is announced. When the reader has moved on, "Answer to: <question>" goes into the polite live region instead. A question over 80 characters is cut at the last word break before 80 and ends in "…". A question with no word break before 80 is cut at 80.
+- [ ] The focus moves to the result, with its start below the header and no jump, unless the reader has moved on. Moving on means the focus went somewhere else, or the reader scrolled (wheel, touch, keys or the scrollbar) more than 40px since pressing Ask. A scroll the page makes itself, such as a height change from "Still working", doesn't count. The Builder reports whether 40px felt right in the demo story. Having nothing focused counts as staying, the same rule as the demo page.
 - [ ] When a failure arrives and the focus moves, the failure's alert is heard in full: the focus moves first, and the alert goes into the live region after the focus settles. Checked by hand with VoiceOver.
 
 When it doesn't work
 
 - [ ] Server error and lost connection: "Copy for a human" and "Ask again". Too many requests: "Copy for a human", and "Ask again" disabled through the countdown. A handoff (no clause, failed check, daily budget): the card's "Copy for a human", and no "Ask again". Nothing only says "try again".
-- [ ] The countdown starts when the too-many-requests reply arrives. Ask is disabled during it too, so it can't get around the wait.
+- [ ] The countdown starts when the too-many-requests reply arrives. Ask is disabled during it too, so it can't get around the wait. The seconds aren't announced as they tick. When the countdown ends, "You can ask again now." is announced once, politely.
 - [ ] "Ask again" resends the same question and date. The page never saves a failure and never resends on its own.
 - [ ] Until S4b-2b, signed out, not on the list, the daily limit and an unknown error show Canon's own sentence and "Copy for a human", as they do today.
 
@@ -91,9 +95,9 @@ Everywhere
 - recorded on another day
 - company switched while pending
 - longest string
-- missing optional fields
-- one item
-- many items
+- handoff with no reason
+- one citation
+- four citations
 - hover
 - focus
 - disabled

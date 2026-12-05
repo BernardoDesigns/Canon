@@ -39,8 +39,10 @@ $pill-min: 1.5rem; // Carbon's tag height, kept as a floor
 //   floor  = Carbon's inline padding for text (8px: the start gap of an icon-less tag).
 //   needed = floor + the corner curve's inset at the ink's own height, so the gap to the
 //            outline, curve included, is never under the floor.
-//   The curve's inset is largest on a one-line pill: its radius is half its 24px height, and
-//   the cap band sits 5px off the top. Measured with no extra padding, the clearance is
+//   The curve's inset is largest on a one-line pill: its radius is half its 24px height
+//   (12px), and its cap top sits about 7.8px off the top, (24 - 8.4) / 2 for Plex's 8.4px
+//   cap at 12px. There the curve is about 0.76px in from the pill's side, so the 8px end
+//   padding leaves 7.24px. Measured with no extra padding, the clearance is
 //   7.24px in Chromium and 7.14px in WebKit against the 8px floor, so 0.86px is the least
 //   that clears in both. 1px is the whole pixel above it. Wrapped lines have room to spare
 //   (the unbreakable title at 375 keeps 12.6px, the no-colon tag 10.9px), so the one-line

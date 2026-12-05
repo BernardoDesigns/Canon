@@ -25,8 +25,10 @@ export type Measure = {
   /** The least horizontal gap, in px, from any line's ink to the pill's right outline at that height, corner curve included. Null for a pair with no edge. */
   cornerClearance: number | null;
   /**
-   * The least that clearance may be, from the pill's own geometry: the gap the pill's start side gives
-   * its first content at line one's height, curve included. Null for a pair with no edge.
+   * The least that clearance may be, from the pill's own geometry: the flat gap Carbon's tag gives its
+   * text at the start, its border plus its inline padding, with no curve inset. The clearance it is
+   * compared with does take the curve, so the end side must give the curve's inset on top. Null for a
+   * pair with no edge.
    */
   clearanceFloor: number | null;
   /** The pill's width, and the flat gap from its left outline to its first content and from its last character to its right outline, in px. */

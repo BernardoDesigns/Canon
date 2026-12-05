@@ -198,10 +198,12 @@ for (const state of ["answered-old-policy", "copied", "copy-blocked"] as const) 
         range.selectNodeContents(el.lastChild!);
         const lines = [...range.getClientRects()];
         const icon = el.querySelector("svg")!.getBoundingClientRect();
-        return { lines: lines.length, off: Math.abs((icon.top + icon.bottom) / 2 - (lines[0]!.top + lines[0]!.bottom) / 2) };
+        // The exact place is the alignment check's (icon-label-alignment.spec.ts): the ink, not the box. This only says which line.
+        const middle = (icon.top + icon.bottom) / 2;
+        return { lines: lines.length, onFirst: middle >= lines[0]!.top && middle <= lines[0]!.bottom };
       });
       expect(at.lines, "the label should wrap here, or this checks nothing").toBeGreaterThan(1);
-      expect(at.off, "pixels between the icon's middle and the first line's").toBeLessThanOrEqual(1);
+      expect(at.onFirst, "the icon's middle is inside the first line").toBe(true);
     }
   });
 }

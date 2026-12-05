@@ -76,6 +76,26 @@ for (const mode of Object.keys(THEMES) as (keyof typeof THEMES)[]) {
   }
 }
 
+// The fallback mixin on its own, in Chromium, by the same rules and tolerance. Its numbers go in the PR.
+// A miss is the owner's call (the SPEC's Open questions), so it is recorded and never fails the run.
+test("the fallback mixin alone, measured by the same rules", async ({ page, openStory }, info) => {
+  test.skip(info.project.name !== "chromium", "the fallback is measured in Chromium only");
+  const shots = `.atelier/alignment-shots/${info.project.name}`;
+  mkdirSync(shots, { recursive: true });
+  const results: Record<string, { measure: Measure; misses: string[] }> = {};
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await openStory("answer-answer-card--conflicting-tag-fallback");
+    await fontsReady(page);
+    const tag = page.locator(".cds--tag");
+    await tag.screenshot({ path: `${shots}/conflicting-tag-fallback.light.${width}.png` });
+    const m = await measure(tag, TAG);
+    results[width] = { measure: m, misses: misses("conflicting-tag-fallback", m, "conflicting") };
+  }
+  writeFileSync(`${shots}/fallback.json`, JSON.stringify(results, null, 2));
+  info.annotations.push({ type: "fallback", description: JSON.stringify(results) });
+});
+
 test("the tag text is never ellipsized, at 375, 900 and 1280", async ({ page, openStory }) => {
   for (const width of [375, 900, 1280]) {
     await page.setViewportSize({ width, height: 900 });

@@ -77,7 +77,7 @@ export function measure(root: Locator, parts: { icon?: string; label?: string; e
       const { data, width, height } = c.getImageData(0, 0, canvas.width, canvas.height);
       let weight = 0;
       let rows = 0;
-      for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) { const a = data[(y * width + x) * 4 + 3]!; weight += a; rows += a * y; }
+      for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) { const a = data[(y * width + x) * 4 + 3]!; weight += a; rows += a * (y + 0.5); }
       const centroid = r.top + rows / weight / SCALE;
       iconError = centroid - (capCentre + 0.07 * cap);
     }

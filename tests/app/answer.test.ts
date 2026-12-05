@@ -257,6 +257,8 @@ describe("answer card boundaries", () => {
 
   it("styles hold no raw colors or sizes, and nothing is styled inline", () => {
     for (const { f, src } of files) {
+      // The alignment rule's own measured values live in its partial, not in the tokens (docs/specs/icon-label-alignment.md, criterion 13).
+      if (f === "_alignment.scss") continue;
       if (f.endsWith(".scss")) expect(src.replace(/\/\/.*$/gm, ""), f).not.toMatch(/#[0-9a-f]{3,8}\b|\brgba?\(|\d(px|rem|em)\b/i);
       else expect(src, f).not.toMatch(/style=\{/);
     }

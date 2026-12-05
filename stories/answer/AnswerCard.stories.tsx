@@ -5,12 +5,15 @@
  * run has produced is named `handMade...`. Recorded answers are dated
  * 2026-11-22, so that is "today" in every story.
  */
+import { WarningAlt } from "@carbon/icons-react";
+import { Tag } from "@carbon/react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { AnswerCard } from "../../components/answer/AnswerCard.tsx";
 import { fixtures } from "../../lib/kb/fixtures/index.ts";
 import type { Answer, OpenConflict } from "../../lib/kb/types.ts";
 import { UNBREAKABLE_TITLE } from "./hand-made.ts";
+import fallback from "./fallback.module.scss";
 
 const TODAY = "2026-11-22";
 
@@ -167,6 +170,17 @@ export const AnsweredConflictTitleWithNoColon: Story = {
 export const AnsweredConflictTitleUnbreakable: Story = {
   name: "Answered Conflict Title Unbreakable (hand-made)",
   args: { answer: handMadeUnbreakableAnswer },
+};
+
+/** The tag by the fallback mixin alone, with the no-colon title, so it wraps at 375. Made up, like that title. */
+export const ConflictingTagFallback: Story = {
+  name: "Conflicting Tag Fallback (hand-made)",
+  args: { answer: handMadeNoColonAnswer },
+  render: () => (
+    <Tag className={fallback.tag} type="outline" renderIcon={WarningAlt}>
+      Conflicting: {handMadeNoColonAnswer.conflicts[0]?.title}
+    </Tag>
+  ),
 };
 
 /** Not a state of its own in the SPEC: conflicting quotes next to one that isn't. */

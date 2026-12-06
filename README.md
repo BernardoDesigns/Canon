@@ -2,7 +2,7 @@
 
 Canon turns a pile of documents (policies, terms of service, handbooks, product docs) into a compiled, versioned, cited knowledge base that people and AI responders can trust.
 
-**Status: private prototype.** This repo stays private until the demo is ready. Version 1.0.0 is the public launch.
+**Status: in development.** This repo is public until the demo is ready. Version 1.0.0 is the launch target.
 
 Built by [Bernardo Garcia](https://www.bellwetherdesigns.io), a product designer who builds with AI every day.
 

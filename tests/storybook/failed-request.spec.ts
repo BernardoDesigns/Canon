@@ -309,7 +309,8 @@ test("asked again by keyboard and answered: same question and date, and focus on
   await expect(askAgain(card)).toBeFocused();
   await page.keyboard.press("Enter");
   await expectAnswered(card);
-  await expect(page.getByRole("group", { name: "Result" })).toBeFocused();
+  // An answer is named for its question.
+  await expect(page.getByRole("group", { name: /^Answer to: / })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(card.getByRole("button", { name: "AI How this was made" })).toBeFocused();
 });

@@ -168,9 +168,9 @@ Quality gates, by ID and name (see `quality.md`):
 - G6 Visual. Every state in both themes, at 375, 768 and 1280.
 - G7 Lane. The protected list is the longer one above.
 - G8 Readability
-- G9 PR hygiene. About 300 source lines, cap 400. If over, stop and ask for a split or a stated exception (F33). Exception: no feature flag. Canon isn't hosted, so only signed-in, allowlisted people on a local server reach live asking, and S4b-2b follows it. Before hosting, 2b has shipped or live asking is behind a flag (`docs/PLAN.md`, Phase 4).
+- G9 PR hygiene. About 300 source lines, cap 400. If over, stop and ask for a split or a stated exception (F33). Stated exception (owner, 2026-12-05): one PR at about 420 to 430 source lines, the demo naming included, with no reformatting to fit. Pass 2 came to 413. The fix for the date field's silent clear landed in pass 3, at 430. Hard ceiling 440: past that, stop and ask. The PR says why it's over. Exception: no feature flag. Canon isn't hosted, so only signed-in, allowlisted people on a local server reach live asking, and S4b-2b follows it. Before hosting, 2b has shipped or live asking is behind a flag (`docs/PLAN.md`, Phase 4).
 - G10 Taste
-- G11 Motion. There is no `atelier.motion.json` and 2a authors no new motion (the spinner is Carbon's, the countdown is a text change), so the frame strips and the reduced-motion and layout-shift checks are what count. The arrival strip is checked for layout shift even though its scroll is instant.
+- G11 Motion. There is no `atelier.motion.json` and 2a authors no new motion (the spinner is Carbon's, the countdown is a text change), so the frame strips and the reduced-motion and layout-shift checks are what count. The arrival strip is checked for layout shift even though its scroll is instant. Exception: the render harness can't film Storybook targets yet, so no frame strip can be made. The render plan still has a motion entry for each of the five transitions on the state named under Motion to cover. Until the harness can film Storybook, Playwright checks the layout promises directly by comparing bounding boxes before and after: Ask doesn't move when the count appears at 900, and nothing above the answer moves when it arrives. Keep these checks small. The PR lists the five frame strips as owed under "Not checked".
 
 Build-session artefacts the PR gate checks:
 
@@ -195,7 +195,7 @@ Build notes:
 1. The walk story's mock client picks its answer by date, not by question: sent January 10, 2026, it returns Halden's January 10 recording (30 days); any other date, or none, returns the November 22 one (14 days). The walker can word the question any way it likes, and a wrong date shows the wrong policy. The code says so.
 2. The done-when check reads the result, not the whole page.
 3. The done-when line pins the past-date wording "Answering as of". If it ever changes, the Core task done-when line changes with it.
-4. The focus-on-arrival logic moves out of `DemoAsk.tsx` into something both pages share. The demo page's stories and tests must pass unchanged, apart from the date line and the note under the card.
+4. The focus-on-arrival logic moves out of `DemoAsk.tsx` into something both pages share. The demo page's stories and tests must pass unchanged, apart from the date line, the note under the card and the result's name. The demo's result is named "Answer to: <question>" like the live page's, so a recorded answer is announced the same way as a live one, and the demo tests' locator changes with it.
 
 Assumptions to seed in `.atelier/assumptions.md`:
 

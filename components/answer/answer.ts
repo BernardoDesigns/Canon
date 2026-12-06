@@ -13,9 +13,9 @@ export function longDate(day: string): string {
   return new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" }).format(utc(day));
 }
 
-/** "Answering as of January 10, 2026" on any day but today, past or future. */
-export function asOfLabel(asOf: string, today: string): string | null {
-  return asOf === today ? null : `Answering as of ${longDate(asOf)}`;
+/** The date line: "Today, November 22, 2026 (UTC)" for today, "Answering as of January 10, 2026" for any other day, past or future. */
+export function asOfLabel(asOf: string, today: string): string {
+  return asOf === today ? `Today, ${longDate(today)} (UTC)` : `Answering as of ${longDate(asOf)}`;
 }
 
 /** "halden-goods/clauses/returns-window@v2" as "Returns window, version 2". */

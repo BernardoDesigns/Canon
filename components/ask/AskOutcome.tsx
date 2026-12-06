@@ -7,6 +7,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import styles from "../answer/answer.module.scss";
 import { AnswerCard } from "../answer/AnswerCard.tsx";
 import { FailedRequest } from "./FailedRequest.tsx";
+import { answerName } from "./live.ts";
 import type { Outcome } from "./outcome.ts";
 import type { useAsk } from "./useAsk.ts";
 
@@ -16,9 +17,11 @@ type Props = Pick<ReturnType<typeof useAsk>, "asked" | "askAgain"> & {
   note?: ReactNode;
   /** Called each time something comes back, once it is on the page. */
   onArrive?: (result: HTMLDivElement) => void;
+  /** Holds back the failure's alert so that the focus, which moves first, is heard before it. */
+  alertAfterMs?: number;
 };
 
-export function AskOutcome({ asked, askAgain, today, note, onArrive }: Props) {
+export function AskOutcome({ asked, askAgain, today, note, onArrive, alertAfterMs }: Props) {
   const outcome = asked?.outcome ?? null;
   const result = useRef<HTMLDivElement>(null);
   const before = useRef<Outcome | null>(null);
@@ -35,7 +38,7 @@ export function AskOutcome({ asked, askAgain, today, note, onArrive }: Props) {
   if (!asked || !outcome) return null;
   const { question, as_of } = asked.input;
   return (
-    <div ref={result} className={styles.result} role="group" aria-label="Result" tabIndex={-1}>
+    <div ref={result} className={styles.result} role="group" aria-label={outcome.answer ? answerName(question) : "Result"} tabIndex={-1}>
       {outcome.answer ? (
         <>
           <AnswerCard answer={outcome.answer} today={today} />
@@ -48,6 +51,7 @@ export function AskOutcome({ asked, askAgain, today, note, onArrive }: Props) {
           failure={outcome.failure}
           waiting={asked.waiting}
           onAskAgain={askAgain}
+          alertAfterMs={alertAfterMs}
         />
       )}
     </div>

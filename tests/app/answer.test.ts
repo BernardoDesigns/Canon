@@ -41,10 +41,10 @@ describe("dates", () => {
     expect(longDate("2026-12-31")).toBe("December 31, 2026");
   });
 
-  it("the as-of label shows for any day but today, past or future", () => {
+  it("the date line says Today for today, and Answering as of for any other day, past or future", () => {
     expect(asOfLabel("2026-01-10", "2026-11-22")).toBe("Answering as of January 10, 2026");
     expect(asOfLabel("2027-03-01", "2026-11-22")).toBe("Answering as of March 1, 2027");
-    expect(asOfLabel("2026-11-22", "2026-11-22")).toBeNull();
+    expect(asOfLabel("2026-11-22", "2026-11-22")).toBe("Today, November 22, 2026 (UTC)");
   });
 });
 

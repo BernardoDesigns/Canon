@@ -4,7 +4,7 @@
  * like the answer card it stands in for.
  */
 import { InlineNotification } from "@carbon/react";
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 import { longDate } from "../answer/answer.ts";
 import styles from "../answer/answer.module.scss";
 import { CopyForHuman } from "../answer/CopyForHuman.tsx";
@@ -18,10 +18,18 @@ type Props = {
   /** The same question has been asked again and nothing has come back yet. */
   waiting: boolean;
   onAskAgain: () => void;
+  /** How long the alert waits, so that the focus moving to the card is heard in full first. */
+  alertAfterMs?: number;
 };
 
-export function FailedRequest({ question, asOf, failure, waiting, onAskAgain }: Props) {
+export function FailedRequest({ question, asOf, failure, waiting, onAskAgain, alertAfterMs = 0 }: Props) {
   const titleId = useId();
+  // Until then the notification is on the page without being an alert, and it is one afterwards.
+  const [alerting, setAlerting] = useState(alertAfterMs === 0);
+  useEffect(() => {
+    const timer = setTimeout(() => setAlerting(true), alertAfterMs);
+    return () => clearTimeout(timer);
+  }, [alertAfterMs]);
   return (
     <article className={styles.card} aria-labelledby={titleId}>
       <header className={styles.head}>
@@ -30,10 +38,10 @@ export function FailedRequest({ question, asOf, failure, waiting, onAskAgain }: 
       </header>
       {/* A new one for each failure, so the same message is announced again. */}
       <InlineNotification
-        key={failure.at}
+        key={`${failure.at}${alerting}`}
         className={styles.marker}
         kind={failure.waitSeconds > 0 ? "warning" : "error"}
-        role="alert"
+        role={alerting ? "alert" : "log"}
         lowContrast
         hideCloseButton
         title="This question wasn't answered"

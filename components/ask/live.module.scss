@@ -1,0 +1,96 @@
+// The live Ask page's form. Colors, spacing and type come only from Canon tokens
+// (theme/canon-tokens.css). The box, the date picker, the buttons and the spinner are Carbon's own.
+@use '@carbon/react/scss/breakpoint' as bp;
+
+.page, .intro {
+  display: flex;
+  flex-direction: column;
+}
+
+.page {
+  gap: var(--canon-space-section);
+}
+
+.intro {
+  gap: var(--canon-space-inline);
+}
+
+.title {
+  font-size: var(--canon-type-page-title-font-size);
+  font-weight: var(--canon-type-page-title-font-weight);
+  line-height: var(--canon-type-page-title-line-height);
+  letter-spacing: var(--canon-type-page-title-letter-spacing);
+}
+
+.lead, .meta {
+  color: var(--canon-color-text-muted);
+  font-size: var(--canon-type-ui-font-size);
+  font-weight: var(--canon-type-ui-font-weight);
+  line-height: var(--canon-type-ui-line-height);
+  letter-spacing: var(--canon-type-ui-letter-spacing);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--canon-space-control-gap);
+  // The box and the date take the width of the page, as wide as the answer under them.
+  max-inline-size: 100%;
+
+  > :global(.cds--form-item),
+  > .date {
+    inline-size: 100%;
+  }
+
+  // Carbon's own 288px cuts "Today, <date> (UTC)" short beside the calendar icon, and that sentence
+  // is the field's whole reading with no day picked. So the field is wider, by width only: 11 steps
+  // of the section space (352px), the least that holds the longest date, with no raw size.
+  // Carbon's type and look are kept.
+  :global(.cds--date-picker-container),
+  :global(.cds--date-picker.cds--date-picker--single) {
+    inline-size: 100%;
+    max-inline-size: calc(11 * var(--canon-space-section));
+  }
+
+  :global(.cds--date-picker-input__wrapper > span),
+  :global(.cds--date-picker.cds--date-picker--single .cds--date-picker__input) {
+    inline-size: 100%;
+  }
+
+  // The sentence is the only sign of which day is answered, so it is read at the muted text
+  // color, not the placeholder's lighter grey.
+  :global(.cds--date-picker__input)::placeholder {
+    color: var(--canon-color-text-muted);
+    opacity: 1;
+  }
+}
+
+// Past the limit the message is what blocks Ask, so it is not a hint. The box shows it with an
+// outline, not Carbon's invalid state, which adds a few pixels of height and moves Ask. Only
+// while it isn't focused: the focus ring is Carbon's own outline, and it must stay.
+.over {
+  color: var(--canon-color-error);
+}
+
+.overBox :global(.cds--text-area:not(:focus)) {
+  outline: var(--canon-space-hairline) solid var(--canon-color-error);
+}
+
+// The count and the hint, a line each. Their space is held when they are empty, so the
+// box and Ask never move when one appears. The count may need two lines past the limit.
+.meta {
+  min-block-size: 1lh;
+  overflow-wrap: anywhere;
+}
+
+// Close under the box, since it is about the box. One line is enough from md up. Below it
+// the sentence past the limit wraps.
+.count {
+  margin-block-start: calc(-1 * var(--canon-space-inline));
+  min-block-size: 2lh;
+
+  @include bp.breakpoint(md) {
+    min-block-size: 1lh;
+  }
+}

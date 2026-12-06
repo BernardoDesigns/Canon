@@ -8,7 +8,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { test as base } from "./fixtures.ts";
 
 const STATES = [
-  "ready", "brightwater-ready", "list-error", "answer-loading", "answered", "answered-past-date", "handed-off",
+  "ready", "brightwater-ready", "list-error", "answer-loading", "answered", "answered-past-date", "recorded-same-day", "recorded-on-another-day", "handed-off",
   "brightwater-answered", "not-in-demo", "failed", "ask-again", "failed-then-ended", "ended-on-question",
   "disabled", "disabled-wait-over", "answer-late", "hover", "focus",
 ] as const;
@@ -30,7 +30,8 @@ const test = base.extend<{ open: (state: State) => Promise<Locator> }>({
 });
 
 const questions = (root: Locator) => root.getByRole("group", { name: "Recorded questions" }).getByRole("listitem").getByRole("button");
-const result = (root: Locator) => root.getByRole("group", { name: "Result" });
+// An answer is named for its question, as on the live page. A failure is still "Result".
+const result = (root: Locator) => root.getByRole("group", { name: /^(Answer to|Result)/ });
 const headerBottom = (page: Page) => page.locator("header.cds--header").evaluate((el) => el.getBoundingClientRect().bottom);
 
 test("no state scrolls sideways on a phone", async ({ page, open }) => {
@@ -80,7 +81,19 @@ test("picking a question shows its recorded answer and the day it was recorded, 
   const card = result(root);
   await expect(card).toBeFocused();
   await expect(card.getByRole("heading", { name: REFUND })).toBeVisible();
-  await expect(card).toContainText("This answer was recorded on November 22, 2026.");
+  await expect(card).toContainText("This answer was recorded today.");
+  // The date line says the day, so the note doesn't say it again.
+  await expect(card).toContainText("Today, November 22, 2026 (UTC)");
+  await expect(card).not.toContainText("recorded on November 22");
+});
+
+test("recorded on the day it answers for, but not today, the note says that day; on another day it names it", async ({ open }) => {
+  const same = await open("recorded-same-day");
+  await expect(result(same)).toContainText("Answering as of November 22, 2026");
+  await expect(result(same)).toContainText("This answer was recorded that day.");
+  const other = await open("recorded-on-another-day");
+  await expect(result(other)).toContainText("Answering as of January 10, 2026");
+  await expect(result(other)).toContainText("This answer was recorded on November 22, 2026.");
 });
 
 test("a question about the past is sent with its own date and answers as of then", async ({ open }) => {
@@ -92,7 +105,7 @@ test("a handoff and the other company's answer show their recorded cards too", a
   for (const state of ["handed-off", "brightwater-answered"] as const) {
     const root = await open(state);
     await expect(result(root), state).toBeFocused();
-    await expect(result(root), state).toContainText("This answer was recorded on November 22, 2026.");
+    await expect(result(root), state).toContainText("This answer was recorded today.");
   }
 });
 
@@ -154,8 +167,19 @@ test("a list that fails to load on the page says why and offers to load again", 
 test("a question that fails offers Ask again, which sends the same question and date and gets its answer", async ({ open }) => {
   const root = await open("ask-again");
   await expect(result(root).getByRole("heading", { name: REFUND })).toBeVisible();
-  await expect(result(root)).toContainText("This answer was recorded on November 22, 2026.");
+  await expect(result(root)).toContainText("This answer was recorded today.");
   await expect(result(root).getByRole("button", { name: /again$/ })).toHaveCount(0);
+});
+
+test("a recorded answer is named for its question, and a reader who moved on is told in the live region", async ({ open }) => {
+  const root = await open("answered");
+  await expect(root.getByRole("group", { name: `Answer to: ${REFUND}`, exact: true })).toBeFocused();
+  const late = await open("answer-late");
+  await questions(late).first().focus();
+  await questions(late).first().press("Enter");
+  await questions(late).nth(3).focus();
+  await expect(result(late)).toBeVisible({ timeout: 3000 });
+  await expect(late.getByRole("status").filter({ hasText: "Answer to: " })).toHaveCount(1);
 });
 
 test("a question that fails says why, and offers Ask again", async ({ open }) => {

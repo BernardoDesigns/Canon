@@ -33,6 +33,8 @@ const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 type Args = {
   tenant: string;
   replies: Reply[];
+  /** The day the page says it is. Today's recording is the 22nd. */
+  today?: string;
   /** What loading the list gets, instead of the recorded questions. */
   listFails?: ApiFailure;
   onAsk: (input: AskInput) => void;
@@ -82,7 +84,7 @@ function DemoPage(args: Args) {
   return (
     <KbClientProvider client={client}>
       <AppShell tenants={COMPANIES} tenant={args.tenant}>
-        <DemoAsk company={company} companies={COMPANIES} today={TODAY} />
+        <DemoAsk company={company} companies={COMPANIES} today={args.today ?? TODAY} />
       </AppShell>
     </KbClientProvider>
   );
@@ -127,7 +129,7 @@ export const AnswerLoading = at(HALDEN, { args: { replies: ["nothing yet"] }, pl
 export const Answered = at(HALDEN, {
   play: async (context) => {
     await pick(REFUND)(context);
-    const result = await within(context.canvasElement).findByRole("group", { name: "Result" });
+    const result = await within(context.canvasElement).findByRole("group", { name: /^(Answer to|Result)/ });
     await waitFor(() => expect(result).toHaveFocus());
   },
 });
@@ -137,6 +139,16 @@ export const AnsweredPastDate = at(HALDEN, {
     const canvas = within(context.canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: `${RETURNS} As of January 10, 2026` }));
     await expect(context.args.onAsk).toHaveBeenCalledWith({ question: RETURNS, as_of: "2026-01-10" });
+  },
+});
+
+/** Recorded on the day it answers for, but not today: the note says "that day", so the date shows once. */
+export const RecordedSameDay = at(HALDEN, { args: { today: "2026-12-05" }, play: pick(REFUND) });
+
+/** Recorded on a later day than the one it answers for: the note names the day it was recorded. */
+export const RecordedOnAnotherDay = at(HALDEN, {
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole("button", { name: `${RETURNS} As of January 10, 2026` }));
   },
 });
 

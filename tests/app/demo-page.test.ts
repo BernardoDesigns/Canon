@@ -8,7 +8,7 @@ import Page from "../../app/[tenant]/ask/page.tsx";
 import { DemoAsk } from "../../components/ask/DemoAsk.tsx";
 import { demoFailureOf } from "../../components/ask/demo.ts";
 import { failureOf, outcomeOf } from "../../components/ask/outcome.ts";
-import { EmptyState } from "../../components/shell/EmptyState.tsx";
+import { LiveAsk } from "../../components/ask/LiveAsk.tsx";
 import type { Result } from "../../lib/kb/client.ts";
 import type { Answer, ApiError } from "../../lib/kb/types.ts";
 
@@ -48,11 +48,12 @@ describe("the Ask page", () => {
   });
   const open = (tenant: string) => Page({ params: Promise.resolve({ tenant }) });
 
-  it("outside demo mode is exactly as it was: the empty state", async () => {
+  it("outside demo mode is the question box, keyed by company so that switching starts it over", async () => {
     delete process.env.DEMO_MODE;
     const page = await open("halden-goods");
-    expect(page.type).toBe(EmptyState);
-    expect(page.props).toMatchObject({ section: { id: "ask" }, tenantName: "Halden Goods" });
+    expect(page.type).toBe(LiveAsk);
+    expect(page.key).toBe("halden-goods");
+    expect(page.props).toMatchObject({ company: { id: "halden-goods", name: "Halden Goods" }, today: new Date().toISOString().slice(0, 10) });
   });
 
   it("in read-only demo mode shows the recorded questions, with every company and today's date in UTC", async () => {

@@ -5,10 +5,13 @@
  */
 import { useRef, useState } from "react";
 import type { AskInput } from "../../lib/kb/types.ts";
+import type { KbClient } from "../../lib/kb/client.ts";
 import { useKbClient } from "../providers/KbClientProvider.tsx";
 import { outcomeOf, type FailureOf, type Outcome } from "./outcome.ts";
 
 type Asked = {
+  /** The company's client the question went to. */
+  client: KbClient;
   input: AskInput;
   waiting: boolean;
   /** What came back. A failure is kept while the same question is asked again. */
@@ -21,20 +24,24 @@ export function useAsk(failureFor?: FailureOf) {
   const [asked, setAsked] = useState<Asked | null>(null);
   const latestAsk = useRef(0);
   const waiting = useRef(false);
+  const current = useRef(kb);
+  current.current = kb;
 
   async function send(input: AskInput, kept: Outcome | null) {
     const ask = ++latestAsk.current;
     waiting.current = true;
-    setAsked({ input, waiting: true, outcome: kept });
+    setAsked({ client: kb, input, waiting: true, outcome: kept });
     // A lost connection rejects. Every other failure is a result.
     const reply = await kb.ask(input).catch(() => null);
-    if (ask !== latestAsk.current) return;
+    // A reply that comes after the company changed is for the other company.
+    if (ask !== latestAsk.current || current.current !== kb) return;
     waiting.current = false;
-    setAsked({ input, waiting: false, outcome: outcomeOf(reply, Date.now(), failureFor) });
+    setAsked({ client: kb, input, waiting: false, outcome: outcomeOf(reply, Date.now(), failureFor) });
   }
 
   return {
-    asked,
+    // Never what another company's client was asked.
+    asked: asked?.client === kb ? asked : null,
     ask: (input: AskInput) => send(input, null),
     /** Resends what was asked last. Each request can use up a question, so never two at once. */
     askAgain: () => {

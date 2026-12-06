@@ -1,0 +1,199 @@
+"use client";
+/**
+ * The Ask page for someone signed in (docs/specs/s4b-2a-live-asking.md): a question box,
+ * a date and Ask, then the answer card or why there isn't one. Data comes only through
+ * the KbClient provider. Leaving the page discards all of it, on purpose, until S4b-3.
+ */
+import { Button, DatePicker, DatePickerInput, InlineLoading, TextArea } from "@carbon/react";
+import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
+import { longDate } from "../answer/answer.ts";
+import answer from "../answer/answer.module.scss";
+import { CopyForHuman } from "../answer/CopyForHuman.tsx";
+import type { TenantOption } from "../shell/TenantSwitcher.tsx";
+import { AskOutcome } from "./AskOutcome.tsx";
+import styles from "./live.module.scss";
+import {
+  answerName,
+  ASKING,
+  BACK_UNDER,
+  BAD_DATE,
+  COUNT_FROM,
+  countOf,
+  countText,
+  dayOf,
+  FOCUS_SETTLES_MS,
+  MAX_QUESTION,
+  OVER_LIMIT,
+  overText,
+  STILL_WORKING,
+  STILL_WORKING_MS,
+  UNCHANGED,
+} from "./live.ts";
+import { failureHandoff } from "./outcome.ts";
+import { useAnnouncement, useSecondsLeft } from "./RetryButton.tsx";
+import { useArrival } from "./useArrival.ts";
+import { useAsk } from "./useAsk.ts";
+
+type Props = {
+  company: TenantOption;
+  /** YYYY-MM-DD, in UTC: the day the server answers as of when no date is sent. */
+  today: string;
+  /** Stories shorten it. */
+  stillWorkingAfterMs?: number;
+};
+
+const bandOf = (count: number) => (count > MAX_QUESTION ? "over" : count >= COUNT_FROM ? "near" : "none");
+
+export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS }: Props) {
+  const { asked, ask, askAgain } = useAsk();
+  const arrival = useArrival();
+  const [value, setValue] = useState("");
+  const [date, setDate] = useState<string | null>(null);
+  /** What the last press sent, so that asking the same thing again can wait for a change. */
+  const [sent, setSent] = useState<{ value: string; date: string | null } | null>(null);
+  const [stillWorking, setStillWorking] = useState(false);
+  const [said, say] = useState("");
+  const box = useRef<HTMLTextAreaElement>(null);
+  const pressing = useRef(false);
+  /** What was typed in the date field, which the picker clears when it can't read it. */
+  const typedDate = useRef("");
+  const [badDate, setBadDate] = useState(false);
+  const ids = { question: useId(), date: useId(), count: useId(), hint: useId() };
+
+  const waiting = Boolean(asked?.waiting);
+  const failure = asked?.outcome?.failure;
+  // After too many requests, Ask can't get around the wait.
+  const waitLeft = useSecondsLeft(failure ? failure.at + failure.waitSeconds * 1000 : 0);
+  const count = countOf(value);
+  const over = count > MAX_QUESTION;
+  const unchanged = Boolean(asked?.outcome?.answer) && sent?.value === value && sent.date === date;
+  const blocked = waiting || waitLeft > 0 || !value.trim() || over || unchanged || badDate;
+  const status = useAnnouncement(said);
+
+  useEffect(() => {
+    if (!waiting) pressing.current = false;
+    setStillWorking(false);
+    if (!waiting) return;
+    const timer = setTimeout(() => {
+      setStillWorking(true);
+      say(STILL_WORKING);
+    }, stillWorkingAfterMs);
+    return () => clearTimeout(timer);
+  }, [waiting, stillWorkingAfterMs]);
+
+  // The question stays in the box, selected, so the next one can be typed over it.
+  useEffect(() => {
+    if (asked?.outcome?.answer) box.current?.setSelectionRange(0, box.current.value.length);
+  }, [asked?.outcome]);
+
+  function change(next: string) {
+    const [before, after] = [bandOf(countOf(value)), bandOf(countOf(next))];
+    setValue(next);
+    if (before === after) return;
+    // Said when the band changes, so the count isn't read on every keystroke.
+    if (before === "over") say(BACK_UNDER);
+    else say(after === "over" ? overText(countOf(next)) : after === "near" ? countText(countOf(next)) : "");
+  }
+
+  function press() {
+    if (over) box.current?.focus();
+    if (blocked || pressing.current) return;
+    pressing.current = true;
+    arrival.sent();
+    setSent({ value, date });
+    say(ASKING);
+    ask({ question: value, ...(date ? { as_of: date } : {}) });
+  }
+
+  function arrive(result: HTMLDivElement) {
+    const moved = arrival.arrive(result);
+    // The reader is elsewhere, so the answer is named where they are.
+    say(!moved && asked?.outcome?.answer ? answerName(asked.input.question) : "");
+  }
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.intro}>
+        <h1 className={styles.title}>Ask</h1>
+        <p className={styles.lead}>Ask {company.name} a question. Every answer quotes the policy it comes from.</p>
+      </header>
+      <div className={styles.form}>
+        <TextArea
+          ref={box}
+          id={ids.question}
+          labelText="Your question"
+          rows={4}
+          value={value}
+          readOnly={waiting}
+          className={over ? styles.overBox : undefined}
+          aria-describedby={count >= COUNT_FROM ? ids.count : undefined}
+          onChange={(e: ChangeEvent<HTMLTextAreaElement>) => change(e.target.value)}
+        />
+        {/* Its space is held, so the count appearing moves nothing. It isn't a live region. */}
+        <p id={ids.count} className={`${styles.meta} ${styles.count} ${over ? styles.over : ""}`}>
+          {over ? overText(count) : count >= COUNT_FROM ? countText(count) : null}
+        </p>
+        {/* Carbon's date field sends Tab into its calendar, and with no day picked it can't get the focus
+            there, so the keyboard is trapped. Tab is left to the browser. A day is typed, or picked by mouse. */}
+        <div className={styles.date} onKeyDownCapture={(e) => e.key === "Tab" && e.stopPropagation()}>
+          <DatePicker
+            datePickerType="single"
+            dateFormat="m/d/Y"
+            readOnly={waiting}
+            onChange={(picked: Date[]) => {
+              setDate(picked[0] ? dayOf(picked[0]) : null);
+              // Text that was typed and then cleared wasn't read: say so, and don't ask as of today.
+              setBadDate(!picked[0] && typedDate.current.trim() !== "");
+            }}
+          >
+            <DatePickerInput
+              id={ids.date}
+              labelText="Date"
+              helperText="Type it as mm/dd/yyyy, or pick a day."
+              placeholder={`Today, ${longDate(today)} (UTC)`}
+              invalid={badDate}
+              invalidText={BAD_DATE}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                typedDate.current = e.target.value;
+                setBadDate(false);
+              }}
+            />
+          </DatePicker>
+        </div>
+        <div className={answer.actions}>
+          {/* Not the disabled attribute: that would drop the keyboard's place on the page. */}
+          <Button
+            size="lg"
+            className={blocked ? `cds--btn--disabled ${answer.disabled}` : undefined}
+            aria-disabled={blocked}
+            aria-describedby={unchanged ? ids.hint : badDate ? `${ids.date}-error-msg` : undefined}
+            onClick={press}
+          >
+            Ask
+          </Button>
+          {over && (
+            <CopyForHuman
+              text={failureHandoff(value, date ?? today, OVER_LIMIT)}
+              contents="the question, its date and what happened"
+            />
+          )}
+        </div>
+        <p id={ids.hint} className={styles.meta}>
+          {unchanged ? UNCHANGED : null}
+        </p>
+        {/* Carbon's own spinner, but not its live region: the one announcement is the status below. */}
+        {waiting && <InlineLoading aria-live="off" description={stillWorking ? STILL_WORKING : ASKING} />}
+        <div role="status" className="cds--visually-hidden">
+          {status}
+        </div>
+      </div>
+      <AskOutcome
+        asked={asked}
+        askAgain={askAgain}
+        today={today}
+        onArrive={arrive}
+        alertAfterMs={FOCUS_SETTLES_MS}
+      />
+    </div>
+  );
+}

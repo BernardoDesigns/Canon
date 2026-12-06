@@ -13,12 +13,13 @@ const ROOT = path.resolve(import.meta.dirname, "../..");
 const read = (p: string) => readFileSync(path.join(ROOT, p), "utf8");
 
 describe("sections", () => {
-  it("are Wiki, Ask, Review and Evals, each with a page and an empty state", () => {
+  it("are Wiki, Ask, Review and Evals, each with a page, and an empty state unless the page has been built", () => {
     expect(SECTIONS.map((s) => s.id)).toEqual(["wiki", "ask", "review", "evals"]);
     for (const s of SECTIONS) {
       const page = read(`app/[tenant]/${s.id}/page.tsx`);
       expect(page).toContain(`s.id === "${s.id}"`);
-      expect(page).toContain("<EmptyState");
+      // Ask is built (S4b-2a): outside demo mode it is the question box.
+      if (s.id !== "ask") expect(page).toContain("<EmptyState");
       expect(s.description.length).toBeGreaterThan(20);
     }
     expect(DEFAULT_SECTION).toBe("wiki");

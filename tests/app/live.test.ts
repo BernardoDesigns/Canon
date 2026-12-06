@@ -42,8 +42,8 @@ describe("the count", () => {
 
   it("says how many characters to cut, one and many", () => {
     expect(countText(950)).toBe("950 of 1,000 characters");
-    expect(overText(1001)).toBe("1,001 of 1,000 characters. Cut 1 character to ask.");
-    expect(overText(1012)).toBe("1,012 of 1,000 characters. Cut 12 characters to ask.");
+    expect(overText(1001)).toBe("1,001 of 1,000 characters. Remove 1 character to ask.");
+    expect(overText(1012)).toBe("1,012 of 1,000 characters. Remove 12 characters to ask.");
   });
 });
 

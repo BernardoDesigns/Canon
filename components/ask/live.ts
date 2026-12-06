@@ -27,7 +27,7 @@ export const countText = (count: number): string => `${formatted(count)} of ${fo
 /** What the count says past the limit: how many to cut. */
 export function overText(count: number): string {
   const over = count - MAX_QUESTION;
-  return `${countText(count)}. Cut ${formatted(over)} ${over === 1 ? "character" : "characters"} to ask.`;
+  return `${countText(count)}. Remove ${formatted(over)} ${over === 1 ? "character" : "characters"} to ask.`;
 }
 
 export const BACK_UNDER = "Back under the limit.";

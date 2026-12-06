@@ -87,7 +87,7 @@ test("past 1,000 Ask and the box don't move either", async ({ open }) => {
   await question(root).fill("x".repeat(1000));
   const [before, after] = [await box(question(root)), await box(ask(root))];
   await question(root).press("x");
-  await expect(root.locator("p", { hasText: "Cut 1 character to ask." })).toBeVisible();
+  await expect(root.locator("p", { hasText: "Remove 1 character to ask." })).toBeVisible();
   expect(await box(question(root))).toEqual(before);
   expect(await box(ask(root))).toEqual(after);
 });
@@ -110,7 +110,7 @@ test("a date typed in a format that can't be read is never swapped for today wit
 
 test("past 1,000 it says how many to cut, offers Copy for a human, keeps the text, and pressing Ask goes back to the box", async ({ open, openStory, page }) => {
   const root = await open("too-long");
-  await expect(root.locator("p", { hasText: "1,012 of 1,000 characters. Cut 12 characters to ask." })).toBeVisible();
+  await expect(root.locator("p", { hasText: "1,012 of 1,000 characters. Remove 12 characters to ask." })).toBeVisible();
   await expect(root.getByRole("button", { name: "Copy for a human" })).toBeVisible();
   await expect(ask(root)).toHaveAttribute("aria-disabled", "true");
   expect((await question(root).inputValue()).length).toBe(1012);
@@ -142,7 +142,7 @@ test("it is said when the question goes past 1,000, and once when it comes back 
   await question(root).fill("x".repeat(1000));
   await expect(said(root)).toHaveText("1,000 of 1,000 characters");
   await question(root).press("x");
-  await expect(said(root)).toHaveText("1,001 of 1,000 characters. Cut 1 character to ask.");
+  await expect(said(root)).toHaveText("1,001 of 1,000 characters. Remove 1 character to ask.");
   await question(root).press("x");
   await question(root).press("Backspace");
   await question(root).press("Backspace");

@@ -6,9 +6,10 @@ Split from [icon-label-alignment.md](icon-label-alignment.md) on 2026-12-05, bef
 
 Measure Carbon's own icon and label pairings in Canon against the shared alignment rule, and report the numbers, so the owner can decide one by one whether any is visibly off enough to override. Nothing is changed by default. Why: the same as the parent SPEC, a demo visitor judging the product sees every pairing, not only Canon's own.
 
-The pairings: 4, the "Copy for a human" button (`components/answer/CopyForHuman.tsx`); 5, the side nav links, including the selected one (`components/shell/AppShell.tsx`); 6, the three `InlineNotification`s: the Sources disagree marker, the demo list error and the failed request (`components/answer/AnswerCard.tsx`, `components/ask/DemoList.tsx`, `components/ask/FailedRequest.tsx`); 7, `InlineLoading` in the demo list (`components/ask/DemoList.tsx`); 8, the AI label with its text label (`components/answer/AnswerExplanation.tsx`).
+The pairings: 4, the "Copy for a human" button, on the failed request and on the live page (`components/answer/CopyForHuman.tsx`, `components/ask/LiveAsk.tsx`); 5, the side nav links, including the selected one (`components/shell/AppShell.tsx`); 6, the three `InlineNotification`s: the Sources disagree marker, the demo list error and the failed request (`components/answer/AnswerCard.tsx`, `components/ask/DemoList.tsx`, `components/ask/FailedRequest.tsx`); 7, the three `InlineLoading`s: the demo list, "Loading the recorded answer" in demo mode, and "Asking" and "Still working" on the live page (`components/ask/DemoList.tsx`, `components/ask/DemoAsk.tsx`, `components/ask/LiveAsk.tsx`); 8, the AI label with its text label (`components/answer/AnswerExplanation.tsx`).
 
-No Core task line: nothing here is a task a person does.
+Core task: none, visual-only
+Proof: the 2x shot of each pairing in `.atelier/alignment-shots/` and the offsets table that `npm run test:storybook -- icon-label-alignment` records
 
 ## User and core tension
 
@@ -40,7 +41,7 @@ none, no motion
 
 ## Visual baseline
 
-The card stories in `stories/answer/AnswerCard.stories.tsx`, the demo list and failed request stories in `stories/ask/`, and the shell stories in `stories/shell/`, as they are on `main` when this starts.
+The card stories in `stories/answer/AnswerCard.stories.tsx`, the demo list, demo page, failed request and live page stories in `stories/ask/` (`stories/ask/LivePage.stories.tsx` for the live page's Copy button and its two loading lines), and the shell stories in `stories/shell/`, as they are on `main` when this starts.
 
 ## Out of scope and protected paths
 
@@ -70,6 +71,7 @@ Quality gates, by ID and name (see `quality.md`):
 - G7 Lane
 - G8 Readability
 - G9 PR hygiene. Exception: no feature flag. Nothing visible changes.
+- G9: about 35 source lines (25 x 1.4). Stop and ask past 350.
 - G10 Taste
 - G11 Motion
 
@@ -81,7 +83,7 @@ Build-session artefacts the PR gate checks:
 - A passing test run, recorded in `.atelier/tests.json`
 - A reviewed critique, `.atelier/critique.md`, ending in a `Verdict:` line
 
-Size: about 75 source lines with tests (stories that reach the pairings no current story shows, about 35; the spec's extra pairings, about 35; the spinner's centre, about 5), re-estimated when it starts.
+The size line, re-estimated on 2026-12-07 by the Size section of `~/.claude/atelier/disciplines/spec-writing.md`: stories and `*.spec.ts` files are not counted, so only `tests/storybook/alignment.ts` is. Its pieces: the spinner's centre, about 5; measuring the nav links and notifications by the existing rules, about 15; the three pairings S4b-2a added, about 5. Raw 25, times the default factor 1.4. The total with stories and tests, reported beside it, was about 75 before the extra pairings.
 
 ## Open questions
 

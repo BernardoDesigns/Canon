@@ -182,7 +182,13 @@ export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS
           {unchanged ? UNCHANGED : null}
         </p>
         {/* Carbon's own spinner, but not its live region: the one announcement is the status below. */}
-        {waiting && <InlineLoading aria-live="off" description={stillWorking ? STILL_WORKING : ASKING} />}
+        {waiting && (
+          <InlineLoading
+            className={stillWorking ? styles.stillWorking : undefined}
+            aria-live="off"
+            description={stillWorking ? STILL_WORKING : ASKING}
+          />
+        )}
         <div role="status" className="cds--visually-hidden">
           {status}
         </div>

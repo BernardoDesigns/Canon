@@ -2,6 +2,28 @@
 // (theme/canon-tokens.css). The box, the date picker, the buttons and the spinner are Carbon's own.
 @use '@carbon/react/scss/breakpoint' as bp;
 
+// "Still working" wraps to three lines at 375. Carbon centres its spinner on the block; the owner's
+// call (docs/specs/icon-label-alignment-carbon.md, criterion 6) pins it to line one, and on one line
+// leaves it where Carbon puts it. Only this line: "Asking" and the other spinners stay as Carbon draws them.
+// The spinner sits at the top of the label's lines, a 1px margin down, so it is centred on line one at any
+// line count. The row is a one-line wrapping flex container, so `align-content` centres a short label in
+// Carbon's 2rem row, as Carbon does, and a tall one fills it. The margin is half of what the 18px line has
+// over the 16px spinner, which is where Carbon's own centring puts it on one line.
+.stillWorking {
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: flex-start;
+
+  :global(.cds--inline-loading__text) {
+    flex: 1 1 0;
+    min-inline-size: 0;
+  }
+
+  :global(.cds--inline-loading__animation) {
+    margin-block-start: calc((1.125rem - 1rem) / 2);
+  }
+}
+
 .page, .intro {
   display: flex;
   flex-direction: column;

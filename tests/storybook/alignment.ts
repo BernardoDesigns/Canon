@@ -49,8 +49,8 @@ export async function fontsReady(page: Page) {
  * `root` holds the pair. `parts.icon` is the svg inside it. `parts.label` is the element holding the text,
  * or absent when the text sits loose in `root`. `edge` says the root is a container with a visible edge.
  */
-export function measure(root: Locator, parts: { icon?: string; label?: string; edge: boolean }): Promise<Measure> {
-  return root.evaluate(async (box, { icon, label, edge, iconOffset }) => {
+export function measure(root: Locator, parts: { icon?: string; label?: string; edge: boolean; centre?: boolean }): Promise<Measure> {
+  return root.evaluate(async (box, { icon, label, edge, centre, iconOffset }) => {
     // A text node can't take a probe in a flex row, so loose text is wrapped for the measure and unwrapped after.
     let wrapper: HTMLElement | null = null;
     let textHost = label ? box.querySelector<HTMLElement>(label)! : box;
@@ -94,7 +94,8 @@ export function measure(root: Locator, parts: { icon?: string; label?: string; e
       let weight = 0;
       let rows = 0;
       for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) { const a = data[(y * width + x) * 4 + 3]!; weight += a; rows += a * (y + 0.5); }
-      const centroid = r.top + rows / weight / SCALE;
+      // A spinner is read at its rotation centre, the middle of its box, so the frame it was caught in doesn't matter.
+      const centroid = centre ? r.top + r.height / 2 : r.top + rows / weight / SCALE;
       iconError = centroid - (capCentre + iconOffset * cap);
     }
 

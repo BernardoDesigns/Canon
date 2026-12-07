@@ -22,6 +22,7 @@ As in the parent SPEC: a support lead and a demo visitor, and optical rightness 
 - [ ] 3. The check saves a 2x shot of each pairing, and the critique names them.
 - [ ] 4. No Carbon override ships without the owner's call, made one by one from the table.
 - [ ] 5. The spinner (pairing 7) is measured at the centre of its circle, its rotation centre, not by its arc's ink centroid, so the reading doesn't depend on the frame. Its 2x shot is taken with animations paused, and the table says so.
+- [ ] 6. The owner's one override, decided from the table on 2026-12-07: when the "Still working" label on the live page wraps (375), its spinner is pinned to the first line of the label, not centred on the whole block. Nothing else changes: when the label fits on one line the spinner stays where Carbon puts it, and the row keeps Carbon's height. The check measures "Still working" against Carbon's one-line reading, the "Asking" row at the same width and in the same engine and theme: at 375 its icon rule offset is within 0.5px of "Asking", and at 1280 it equals "Asking". A 2x shot at 375 before and after, in light and dark, is saved with the SPEC.
 
 ## States to cover
 
@@ -70,7 +71,7 @@ Quality gates, by ID and name (see `quality.md`):
 - G6 Visual
 - G7 Lane
 - G8 Readability
-- G9 PR hygiene. Exception: no feature flag. Nothing visible changes.
+- G9 PR hygiene. Exception: no feature flag. The one visible change is the owner's spinner override, which only moves an icon to its label's first line.
 - G9: about 35 source lines (25 x 1.4). Stop and ask past 350.
 - G10 Taste
 - G11 Motion
@@ -87,4 +88,5 @@ The size line, re-estimated on 2026-12-07 by the Size section of `~/.claude/atel
 
 ## Open questions
 
-- Which of pairings 4 to 8, if any, get a Carbon override, decided one by one from the PR's table. Owner: Bernardo.
+- Decided 2026-12-07 by the owner, one by one from the table: keep Carbon as it is for pairings 4, 5, 6, 7 (one-line) and 8. Override one: the "Still working" spinner at 375, pinned to the first line of its label when the label wraps (criterion 6).
+- Confirmed 2026-12-07 by the owner: at 375 the notifications have no one-line container reading, because the box holds three lines, so their container number comes from 1280. Pairing 8, the AI label, is measured by the container rule only, because its text label is an aria-label, not visible text.

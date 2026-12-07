@@ -5,7 +5,7 @@ import { defineConfig } from "@playwright/test";
 // Chromium runs every spec. WebKit and Firefox run the alignment check only
 // (docs/specs/icon-label-alignment.md, criterion 14). `npm run test:storybook`
 // runs Chromium and WebKit; `npm run test:storybook:firefox` runs Firefox.
-const ALIGNMENT = "icon-label-alignment.spec.ts";
+const ALIGNMENT = "icon-label-alignment*.spec.ts";
 
 export default defineConfig({
   testDir: "tests/storybook",

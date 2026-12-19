@@ -108,10 +108,10 @@ test("a date typed in a format that can't be read is never swapped for today wit
   await expect(ask(root)).toHaveAttribute("aria-disabled", "false");
 });
 
-test("past 1,000 it says how many to cut, offers Copy for a human, keeps the text, and pressing Ask goes back to the box", async ({ open, openStory, page }) => {
+test("past 1,000 it says how many to cut, offers Copy for a person, keeps the text, and pressing Ask goes back to the box", async ({ open, openStory, page }) => {
   const root = await open("too-long");
   await expect(root.locator("p", { hasText: "1,012 of 1,000 characters. Remove 12 characters to ask." })).toBeVisible();
-  await expect(root.getByRole("button", { name: "Copy for a human" })).toBeVisible();
+  await expect(root.getByRole("button", { name: "Copy for a person" })).toBeVisible();
   await expect(ask(root)).toHaveAttribute("aria-disabled", "true");
   expect((await question(root).inputValue()).length).toBe(1012);
   // What blocks Ask shows on the box too, and the date says how to type one.
@@ -153,10 +153,10 @@ test("it is said when the question goes past 1,000, and once when it comes back 
 
 test("a date is sent only when picked, and the card says which day it answers for", async ({ open }) => {
   const picked = await open("answered-past-date");
-  await expect(result(picked)).toContainText("Answering as of January 10, 2026");
+  await expect(result(picked)).toContainText("As of January 10, 2026");
   await expect(result(picked)).toContainText("Quoted from source");
   const today = await open("answered-today");
-  await expect(result(today)).toContainText("Today, November 22, 2026 (UTC)");
+  await expect(result(today)).toContainText("As of today, November 22, 2026 (UTC)");
   await expect(result(today)).toContainText("Quoted from source");
 });
 
@@ -226,10 +226,10 @@ test("the hint doesn't move the box or Ask at 375px", async ({ page, open }) => 
   expect(await onPage(ask(answered))).toEqual(askBefore);
 });
 
-test("a handoff shows the card's Copy for a human and no Ask again; a missing reason says so", async ({ open }) => {
+test("a handoff shows the card's Copy for a person and no Ask again; a missing reason says so", async ({ open }) => {
   for (const state of ["handed-off", "handoff-with-no-reason"] as const) {
     const root = await open(state);
-    await expect(result(root).getByRole("button", { name: "Copy for a human" }), state).toBeVisible();
+    await expect(result(root).getByRole("button", { name: "Copy for a person" }), state).toBeVisible();
     await expect(root.getByRole("button", { name: /Ask again/ }), state).toHaveCount(0);
   }
   const none = await open("handoff-with-no-reason");
@@ -241,14 +241,16 @@ test("one citation, four citations", async ({ open }) => {
   await expect(result(await open("four-citations")).locator("blockquote")).toHaveCount(4);
 });
 
-test("a server error and a lost connection offer Copy for a human and Ask again, and the failure's alert comes after the focus", async ({ open }) => {
+test("a server error and a lost connection offer Copy for a person and Ask again, and the failure's alert comes after the focus", async ({ open }) => {
   for (const [state, why] of [["failed", "Something went wrong on Canon's side."], ["network-error", "The connection to Canon was lost."]] as const) {
     const root = await open(state);
     await expect(result(root), state).toBeFocused();
+    // The same date line as an answer's.
+    await expect(result(root), state).toContainText("As of today, November 22, 2026 (UTC)");
     // Carbon's text area has an empty alert of its own, so the failure's is looked for in the result.
     await expect(result(root).getByRole("alert"), state).toContainText(why);
     await expect(result(root).getByRole("alert"), state).toHaveCount(1);
-    await expect(result(root).getByRole("button", { name: "Copy for a human" }), state).toBeVisible();
+    await expect(result(root).getByRole("button", { name: "Copy for a person" }), state).toBeVisible();
     await expect(result(root).getByRole("button", { name: "Ask again" }), state).toHaveAttribute("aria-disabled", "false");
     await expect(ask(root), state).toHaveAttribute("aria-disabled", "false");
   }
@@ -258,17 +260,17 @@ test("too many requests disables Ask and Ask again through the wait, and says wh
   const root = await open("too-many-requests");
   await expect(ask(root)).toHaveAttribute("aria-disabled", "true");
   await expect(result(root).getByRole("button", { name: /^Ask again/ })).toHaveAttribute("aria-disabled", "true");
-  await expect(result(root).getByRole("button", { name: "Copy for a human" })).toBeVisible();
+  await expect(result(root).getByRole("button", { name: "Copy for a person" })).toBeVisible();
   const over = await open("too-many-requests-wait-over");
   await expect(ask(over)).toHaveAttribute("aria-disabled", "false");
   await expect(over.getByRole("button", { name: "Ask again" })).toHaveAttribute("aria-disabled", "false");
   await expect(over.getByRole("status").filter({ hasText: "You can ask again now." })).toHaveCount(1);
 });
 
-test("signed out shows Canon's own sentence and Copy for a human, and no Ask again", async ({ open }) => {
+test("signed out shows Canon's own sentence and Copy for a person, and no Ask again", async ({ open }) => {
   const root = await open("signed-out");
   await expect(result(root).getByRole("alert")).toContainText("Sign in to use live answers.");
-  await expect(result(root).getByRole("button", { name: "Copy for a human" })).toBeVisible();
+  await expect(result(root).getByRole("button", { name: "Copy for a person" })).toBeVisible();
   await expect(root.getByRole("button", { name: /Ask again/ })).toHaveCount(0);
 });
 

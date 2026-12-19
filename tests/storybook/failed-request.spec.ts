@@ -36,7 +36,7 @@ const test = base.extend<{ open: (state: State) => Promise<Locator> }>({
   },
 });
 
-const copyButton = (card: Locator) => card.getByRole("button", { name: "Copy for a human" });
+const copyButton = (card: Locator) => card.getByRole("button", { name: "Copy for a person" });
 const askAgain = (card: Locator) => card.getByRole("button", { name: "Ask again", exact: true });
 const askingAgain = (card: Locator) => card.getByRole("button", { name: "Asking again", exact: true });
 const copyStatus = (card: Locator) => card.getByRole("status").filter({ hasText: /^Cop/ });
@@ -62,7 +62,7 @@ async function expectFailed(card: Locator, why: string) {
 /** The recorded answer for the past date. The same question on the other recorded date says 14 days. */
 async function expectAnswered(card: Locator) {
   const { answer } = fixtures("halden-goods").answers.find((e) => e.question === QUESTION && e.as_of === "2026-01-10")!;
-  await expect(card.getByText("Answering as of January 10, 2026")).toBeVisible();
+  await expect(card.getByText("As of January 10, 2026")).toBeVisible();
   await expect(card.getByText(answer.answer!)).toBeVisible();
   await expect(card.getByRole("alert")).toHaveCount(0);
 }
@@ -88,20 +88,20 @@ test("no state scrolls sideways on a phone, and every control is at least 44px",
   }
 });
 
-test("server error: what happened, Copy for a human and Ask again (error path)", async ({ open }) => {
+test("server error: what happened, Copy for a person and Ask again (error path)", async ({ open }) => {
   const card = await open("server-error");
   await expectFailed(card, WHY.server);
   await expect(askAgain(card)).toBeEnabled();
   await expect(waitStatus(card)).toBeEmpty();
 });
 
-test("network error: what happened, Copy for a human and Ask again", async ({ open }) => {
+test("network error: what happened, Copy for a person and Ask again", async ({ open }) => {
   const card = await open("network-error");
   await expectFailed(card, WHY.connection);
   await expect(askAgain(card)).toBeEnabled();
 });
 
-test("unknown error: what happened and Copy for a human, and no Ask again", async ({ open }) => {
+test("unknown error: what happened and Copy for a person, and no Ask again", async ({ open }) => {
   const card = await open("unknown-error");
   await expectFailed(card, WHY.unknown);
   await expect(card.getByRole("button")).toHaveCount(1);
@@ -115,14 +115,14 @@ test("unknown error that isn't Canon's: says so in Canon's words, and none of th
 });
 
 for (const width of WIDTHS) {
-  test(`at ${width}px, Ask again comes first and the copy message is under Copy for a human`, async ({ page, open }) => {
+  test(`at ${width}px, Ask again comes first and the copy message is under Copy for a person`, async ({ page, open }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
     for (const state of ["server-error", "too-many-requests", "too-many-requests-wait-over"] as const) {
       const card = await open(state);
       expect(await card.getByRole("button").allTextContents(), state).toEqual([
         expect.stringMatching(/^Ask again/),
-        "Copy for a human",
+        "Copy for a person",
       ]);
       await page.keyboard.press("Tab");
       await expect(askAgain(card)).toBeFocused();
@@ -272,7 +272,7 @@ for (const width of WIDTHS) {
   });
 }
 
-test("Copy for a human copies the question, its date and what happened", async ({ page, context, origin, open }) => {
+test("Copy for a person copies the question, its date and what happened", async ({ page, context, origin, open }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
   const reasons = [
     ["server-error", WHY.server],

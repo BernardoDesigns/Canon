@@ -49,9 +49,9 @@ async function expectQuotes(card: Locator, answer: Answer) {
 /** Anything an escalated card must and must not show. `asOf` is the as-of label's text, or null on a "today" card. */
 async function expectEscalated(card: Locator, title: string, { modelWrote, asOf = null }: { modelWrote: boolean; asOf?: string | null }) {
   await expect(card.getByRole("heading")).toHaveText(title);
-  await expect(card.getByText(/^Answering as of/)).toHaveText(asOf === null ? [] : [asOf]);
+  await expect(card.getByText(/^As of (?!today)/)).toHaveText(asOf === null ? [] : [asOf]);
   await expect(card.getByText("Reason", { exact: true })).toBeVisible();
-  await expect(card.getByRole("button", { name: "Copy for a human" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Copy for a person" })).toBeVisible();
   await expect(card.locator("blockquote")).toHaveCount(0);
   await expect(card.getByText(/confidence$/)).toHaveCount(0);
   await expect(card.getByText("Sources disagree")).toHaveCount(0);
@@ -85,8 +85,8 @@ test("answered: AI tile, one exact quote, and no tag, marker, label or date", as
   await expect(aiLabel(card)).toBeVisible();
   await expectQuotes(card, answer);
   await expect(quotes(card).getByText("Shipping costs, version 1")).toBeVisible();
-  await expect(card.getByText("Effective from April 10, 2026, 226 days old")).toBeVisible();
-  for (const absent of [/confidence$/, "Sources disagree", "Conflicting", /^Answering as of/, /^Old policy/]) await expect(card.getByText(absent)).toHaveCount(0);
+  await expect(card.getByText("Last updated April 10, 2026, 226 days old")).toBeVisible();
+  for (const absent of [/confidence$/, "Sources disagree", "Conflicting", /^As of (?!today)/, /^Old policy/]) await expect(card.getByText(absent)).toHaveCount(0);
   await expect(card.getByRole("link")).toHaveCount(0);
 });
 
@@ -175,9 +175,9 @@ test("answered medium confidence: a tag with the word", async ({ open }) => {
 test("answered old policy: old quotes get an icon and the word, newer ones don't", async ({ open }) => {
   const card = await open("answered-old-policy");
   await expectQuotes(card, recorded("halden-goods", "How many days do I have to return something?"));
-  await expect(card.locator(".cds--icon-indicator")).toHaveText(Array(2).fill("Old policy: effective from June 1, 2025, 539 days old"));
+  await expect(card.locator(".cds--icon-indicator")).toHaveText(Array(2).fill("Old policy: last updated June 1, 2025, 539 days old"));
   await expect(card.locator(".cds--icon-indicator svg")).toHaveCount(2);
-  await expect(card.getByText("Effective from March 1, 2026, 266 days old")).toHaveCount(2);
+  await expect(card.getByText("Last updated March 1, 2026, 266 days old")).toHaveCount(2);
 });
 
 test("answered old policy: an old age reads in the quote's own color, an ordinary one stays muted", async ({ open }) => {
@@ -261,14 +261,14 @@ test.describe("touch", () => {
 
 test("as of past date: says which date", async ({ open }) => {
   const card = await open("as-of-past-date");
-  await expect(card.getByText("Answering as of January 10, 2026")).toBeVisible();
+  await expect(card.getByText("As of January 10, 2026")).toBeVisible();
   await expectQuotes(card, recorded("halden-goods", "How many days do I have to return something?", "2026-01-10"));
 });
 
 test("as of future date: says which date, and ages follow it", async ({ open }) => {
   const card = await open("as-of-future-date");
-  await expect(card.getByText("Answering as of March 1, 2027")).toBeVisible();
-  await expect(card.getByText("Effective from April 10, 2026, 325 days old")).toBeVisible();
+  await expect(card.getByText("As of March 1, 2027")).toBeVisible();
+  await expect(card.getByText("Last updated April 10, 2026, 325 days old")).toBeVisible();
 });
 
 test("escalated no clause: the model's reason, with the AI label", async ({ open }) => {
@@ -281,8 +281,8 @@ test("escalated no clause: the model's reason, with the AI label", async ({ open
 
 test("escalated as of past date: says which date, like an answered card", async ({ open }) => {
   const card = await open("escalated-as-of-past-date");
-  await expectEscalated(card, "No clause settles this question", { modelWrote: true, asOf: "Answering as of January 10, 2026" });
-  await expect(card.getByText(/^Answering as of/)).toBeVisible();
+  await expectEscalated(card, "No clause settles this question", { modelWrote: true, asOf: "As of January 10, 2026" });
+  await expect(card.getByText(/^As of (?!today)/)).toBeVisible();
 });
 
 test("escalated failed check: Canon's reason, with no AI label", async ({ open }) => {
@@ -304,7 +304,7 @@ test("copied: the story confirms it, and the real clipboard holds the handoff (h
   await expect(card.getByRole("status")).toBeEmpty();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
-  await expect(card.getByRole("button", { name: "Copy for a human" })).toBeFocused();
+  await expect(card.getByRole("button", { name: "Copy for a person" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(card.getByRole("status").getByText(/^Copied/)).toBeVisible();
   const answer = recorded("halden-goods", "Do you price match other stores?");
@@ -326,7 +326,7 @@ test("copy blocked: the card says so and the text can be selected (error path)",
 test("copy blocked: so does a page with no clipboard at all", async ({ page, open }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
   const card = await open("escalated-no-clause");
-  await card.getByRole("button", { name: "Copy for a human" }).click();
+  await card.getByRole("button", { name: "Copy for a person" }).click();
   await expect(card.getByRole("status").getByText(/^Copying is blocked here/)).toBeVisible();
 });
 
@@ -338,7 +338,7 @@ for (const [outcome, message] of [["copied", /^Copied/], ["blocked", /^Copying i
     }, outcome === "copied");
     const card = await open("escalated-no-clause");
     const status = card.getByRole("status");
-    const button = card.getByRole("button", { name: "Copy for a human" });
+    const button = card.getByRole("button", { name: "Copy for a person" });
 
     // What this one region holds, frame by frame, each time it differs from the
     // frame before. A region that gets replaced would stop changing here.
@@ -375,7 +375,7 @@ for (const [slowPress, newest, message] of [
       Object.defineProperty(navigator, "clipboard", { value: { writeText } });
     });
     const card = await open("escalated-no-clause");
-    const button = card.getByRole("button", { name: "Copy for a human" });
+    const button = card.getByRole("button", { name: "Copy for a person" });
     const settle = (press: number, as: "copied" | "blocked") =>
       page.evaluate(
         ([i, how]) => (window as unknown as { __writes: Record<string, () => void>[] }).__writes[i]![how]!(),
@@ -404,7 +404,7 @@ for (const [slowPress, newest, message] of [
     }, slowPress);
     const card = await open("escalated-no-clause");
     // Both presses in one task: the first settles, then waits its turn to be shown while the second is pending.
-    await card.getByRole("button", { name: "Copy for a human" }).evaluate((el: HTMLElement) => {
+    await card.getByRole("button", { name: "Copy for a person" }).evaluate((el: HTMLElement) => {
       el.click();
       el.click();
     });
@@ -426,7 +426,7 @@ for (const width of [PHONE.width, 768, 1280]) {
     const before = await height();
     const status = card.getByRole("status");
     for (const message of [/^Copied/, /^Copying is blocked here/, /^Copied/]) {
-      await card.getByRole("button", { name: "Copy for a human" }).click();
+      await card.getByRole("button", { name: "Copy for a person" }).click();
       expect(await height()).toBe(before);
       await expect(status).toHaveText(message);
       expect(await height()).toBe(before);
@@ -437,7 +437,7 @@ for (const width of [PHONE.width, 768, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     for (const state of ["copied", "copy-blocked"] as const) {
       const card = await open(state);
-      await expect(card.locator("button.cds--btn")).toHaveText(["Copy for a human"]);
+      await expect(card.locator("button.cds--btn")).toHaveText(["Copy for a person"]);
       const [edge, button, message] = await Promise.all(
         [card, card.locator("button.cds--btn"), card.getByRole("status")].map(async (part) => (await part.boundingBox())!),
       );

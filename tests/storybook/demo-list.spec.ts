@@ -80,14 +80,14 @@ test("no state asks anyone to sign in, or says a question was used", async ({ op
 
 test("loading: says so, and shows no question", async ({ open }) => {
   const root = await open("loading");
-  await expect(root.getByText("Loading recorded questions")).toBeVisible();
+  await expect(root.getByText("Loading suggested questions")).toBeVisible();
   await expect(root.getByRole("button")).toHaveCount(0);
 });
 
 test("demo list: Halden's six, the same words on two dates side by side, then Show all", async ({ open }) => {
   const root = await open("first-six");
   await expectQuestions(root, HALDEN_SIX);
-  await expect(root.getByRole("list")).toHaveAccessibleName("Pick a recorded question");
+  await expect(root.getByRole("list")).toHaveAccessibleName("Pick a suggested question");
   await expect(root.getByText(/^As of January 10, 2026$/)).toBeVisible();
   await expect(root.getByText(/^As of November 22, 2026$/)).toBeVisible();
   await expect(showAll(root)).toBeVisible();
@@ -141,7 +141,7 @@ test("isolation check: labelled in words, and the Remote Work Policy and upgrade
 
 test("empty: says which company has none, and shows no list", async ({ open }) => {
   const root = await open("empty");
-  await expect(root.getByRole("paragraph")).toHaveText("There are no recorded questions to show for Halden Goods.");
+  await expect(root.getByRole("paragraph")).toHaveText("There are no suggested questions to show for Halden Goods.");
   await expect(root.getByRole("list")).toHaveCount(0);
   await expect(root.getByRole("button")).toHaveCount(0);
 });
@@ -178,13 +178,13 @@ test("disabled: no question can be pressed, and Show all still shows the rest", 
   await expect(showAll(root)).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(questions(root)).toHaveCount(25);
-  await expect(root.getByRole("group", { name: "Recorded questions" })).toBeFocused();
+  await expect(root.getByRole("group", { name: "Suggested questions" })).toBeFocused();
   for (const question of await questions(root).all()) await expect(question).toBeDisabled();
 });
 
 test("disabled while a question has the focus: the list takes it, with a ring, and it isn't a trap (F26)", async ({ page, open }) => {
   const root = await open("disabled-while-focused");
-  const group = root.getByRole("group", { name: "Recorded questions" });
+  const group = root.getByRole("group", { name: "Suggested questions" });
   await expect(group).toBeFocused();
   expect(await ring(group)).toBe("solid");
   await page.keyboard.press("Tab");
@@ -202,7 +202,7 @@ test("disabled by a late question after Show all: the list takes the focus witho
   const before = await scrolledTo(page);
   expect(before).toBeGreaterThan(0);
   await page.keyboard.press("Enter");
-  await expect(root.getByRole("group", { name: "Recorded questions" })).toBeFocused();
+  await expect(root.getByRole("group", { name: "Suggested questions" })).toBeFocused();
   expect(await scrolledTo(page)).toBe(before);
   await expect(late).toBeInViewport({ ratio: 1 });
 });
@@ -214,7 +214,7 @@ test("disabled: Show all gives the list the focus without scrolling", async ({ p
   await showAll(root).focus();
   const before = await scrolledTo(page);
   await page.keyboard.press("Enter");
-  await expect(root.getByRole("group", { name: "Recorded questions" })).toBeFocused();
+  await expect(root.getByRole("group", { name: "Suggested questions" })).toBeFocused();
   expect(await scrolledTo(page)).toBe(before);
 });
 
@@ -229,7 +229,7 @@ test("loading and empty start where the list's text does, so nothing jumps sidew
   test.setTimeout(90_000);
   for (const width of [PHONE.width, 768, 1280]) {
     await page.setViewportSize({ width, height: 800 });
-    const list = await textStart((await open("first-six")).getByText("Pick a recorded question"));
+    const list = await textStart((await open("first-six")).getByText("Pick a suggested question"));
     expect(await textStart((await open("loading")).locator(".cds--inline-loading")), `${width}`).toBe(list);
     expect(await textStart((await open("empty")).getByRole("paragraph")), `${width}`).toBe(list);
   }

@@ -140,7 +140,7 @@ export const DisabledWhileFocused: Story = {
     await userEvent.keyboard("{Enter}");
     await expect(buttonIn(first!)).toBeDisabled();
     await expect(args.onPick).toHaveBeenCalledTimes(1);
-    await expect(within(canvasElement).getByRole("group", { name: "Recorded questions" })).toHaveFocus();
+    await expect(within(canvasElement).getByRole("group", { name: "Suggested questions" })).toHaveFocus();
   },
 };
 
@@ -193,7 +193,7 @@ export const ALateReplyForAnotherCompany: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const switchTo = (id: string) => userEvent.click(canvas.getByRole("button", { name: company(id).name }));
-    await expect(await canvas.findByText("Loading recorded questions")).toBeVisible();
+    await expect(await canvas.findByText("Loading suggested questions")).toBeVisible();
     await switchTo(BRIGHTWATER);
     await canvas.findByRole("button", { name: /Remote Work Policy/ });
     releaseHalden();

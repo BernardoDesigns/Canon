@@ -1,6 +1,6 @@
 "use client";
 /**
- * A company's recorded questions in read-only demo mode: six first, then all of
+ * A company's suggested questions in read-only demo mode: six first, then all of
  * them, or why they didn't load. Picking one sends nothing: that is up to whoever
  * shows the list. How loading ends is announced, and doesn't move the focus, unless
  * "Load questions again" has it and goes because they loaded.
@@ -17,7 +17,7 @@ import styles from "./demo.module.scss";
 import { RELOAD, RetryButton, useAnnouncement } from "./RetryButton.tsx";
 
 const NOT_LOADED = "The questions didn't load";
-const noneToShow = (company: string) => `There are no recorded questions to show for ${company}.`;
+const noneToShow = (company: string) => `There are no suggested questions to show for ${company}.`;
 /** After the list's own announcement, so that why they didn't load is heard before how long to wait. */
 const BUTTON_ANNOUNCED_AFTER_MS = 200;
 
@@ -37,7 +37,7 @@ export function DemoList({ company, companies, disabled = false, onPick }: Props
   let message = "";
   if (failure) message = `${NOT_LOADED}. ${failure.why}`;
   else if (isEmpty) message = noneToShow(company.name);
-  else if (questions) message = "The recorded questions are here.";
+  else if (questions) message = "The suggested questions are here.";
   const status = useAnnouncement(loading ? "" : message, { emptyAtOnce: true });
 
   // "Load questions again" goes when they load, and would take the focus with it.
@@ -48,11 +48,11 @@ export function DemoList({ company, companies, disabled = false, onPick }: Props
   }, [failure]);
 
   return (
-    <div ref={group} className={styles.group} role="group" aria-label="Recorded questions" tabIndex={-1}>
+    <div ref={group} className={styles.group} role="group" aria-label="Suggested questions" tabIndex={-1}>
       <span role="status" className="cds--visually-hidden">
         {status}
       </span>
-      {!questions && !failure && <InlineLoading className={styles.loading} description="Loading recorded questions" />}
+      {!questions && !failure && <InlineLoading className={styles.loading} description="Loading suggested questions" />}
       {failure && <FailedList failure={failure} waiting={loading} onLoadAgain={loadAgain} buttonHadFocus={buttonHadFocus} />}
       {isEmpty && <p className={styles.empty}>{noneToShow(company.name)}</p>}
       {questions && !isEmpty && (
@@ -162,7 +162,7 @@ function QuestionList({ first, rest, group, otherCompanies, disabled, onPick }: 
 
   return (
     <>
-      <ContainedList className={styles.list} label="Pick a recorded question">
+      <ContainedList className={styles.list} label="Pick a suggested question">
         {(showAll ? all : first).map((question) => (
           <ContainedListItem
             key={`${question.as_of} ${question.question}`}

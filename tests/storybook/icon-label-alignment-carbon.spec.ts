@@ -20,7 +20,7 @@ const NOTE = { icon: ".cds--inline-notification__icon", label: ".cds--inline-not
 const SPINNER = { icon: ".cds--loading__svg", label: ".cds--inline-loading__text", edge: false, centre: true };
 const NAV = { icon: ".cds--side-nav__icon svg", label: ".cds--side-nav__link-text" };
 const SHELL = "shell-app-shell--side-nav-open-on-phone";
-const COPY_BUTTON = (p: Page) => p.getByRole("button", { name: "Copy for a human" });
+const COPY_BUTTON = (p: Page) => p.getByRole("button", { name: "Copy for a person" });
 const NOTIFICATION = (p: Page) => p.locator(".cds--inline-notification");
 const LOADING = (p: Page) => p.locator(".cds--inline-loading");
 const NAV_LINK = (p: Page) => p.locator("a.cds--side-nav__link:not(.cds--side-nav__link--current)").first();
@@ -40,8 +40,8 @@ const pair = (name: string, state: string, story: string, root: Pairing["root"],
   ({ name, state, story, root, parts, override });
 
 const PAIRINGS: Pairing[] = [
-  pair("4 Copy for a human, failed request", "error", "ask-failed-request--server-error", COPY_BUTTON, COPY),
-  pair("4 Copy for a human, live page", "error", "ask-live-page--too-long", COPY_BUTTON, COPY),
+  pair("4 Copy for a person, failed request", "error", "ask-failed-request--server-error", COPY_BUTTON, COPY),
+  pair("4 Copy for a person, live page", "error", "ask-live-page--too-long", COPY_BUTTON, COPY),
   pair("5 side nav link", "side nav", SHELL, NAV_LINK, { ...NAV, edge: false }),
   pair("5 side nav link, selected", "side nav", SHELL, NAV_CURRENT, { ...NAV, edge: true }),
   pair("6 notification, Sources disagree", "error", "answer-answer-card--answered-sources-disagree", NOTIFICATION, NOTE),

@@ -41,10 +41,10 @@ describe("dates", () => {
     expect(longDate("2026-12-31")).toBe("December 31, 2026");
   });
 
-  it("the date line says Today for today, and Answering as of for any other day, past or future", () => {
-    expect(asOfLabel("2026-01-10", "2026-11-22")).toBe("Answering as of January 10, 2026");
-    expect(asOfLabel("2027-03-01", "2026-11-22")).toBe("Answering as of March 1, 2027");
-    expect(asOfLabel("2026-11-22", "2026-11-22")).toBe("Today, November 22, 2026 (UTC)");
+  it("the date line says As of today for today, and As of with the date for any other day, past or future", () => {
+    expect(asOfLabel("2026-01-10", "2026-11-22")).toBe("As of January 10, 2026");
+    expect(asOfLabel("2027-03-01", "2026-11-22")).toBe("As of March 1, 2027");
+    expect(asOfLabel("2026-11-22", "2026-11-22")).toBe("As of today, November 22, 2026 (UTC)");
   });
 });
 
@@ -63,14 +63,14 @@ describe("clause names", () => {
 
 describe("policy age", () => {
   it("has its own wording for many days, one day and zero days", () => {
-    expect(policyAge("2026-04-10", "2026-11-22")).toEqual({ text: "Effective from April 10, 2026, 226 days old", old: false });
-    expect(policyAge("2026-11-21", "2026-11-22")).toEqual({ text: "Effective from November 21, 2026, 1 day old", old: false });
-    expect(policyAge("2026-11-22", "2026-11-22")).toEqual({ text: "First effective on November 22, 2026, the day this answer is for", old: false });
+    expect(policyAge("2026-04-10", "2026-11-22")).toEqual({ text: "Last updated April 10, 2026, 226 days old", old: false });
+    expect(policyAge("2026-11-21", "2026-11-22")).toEqual({ text: "Last updated November 21, 2026, 1 day old", old: false });
+    expect(policyAge("2026-11-22", "2026-11-22")).toEqual({ text: "Last updated November 22, 2026, the day this answer is for", old: false });
   });
 
   it("is old over 365 days, not at 365", () => {
     expect(policyAge("2025-11-22", "2026-11-22")).toMatchObject({ text: expect.stringContaining("365 days old"), old: false });
-    expect(policyAge("2025-11-21", "2026-11-22")).toEqual({ text: "Old policy: effective from November 21, 2025, 366 days old", old: true });
+    expect(policyAge("2025-11-21", "2026-11-22")).toEqual({ text: "Old policy: last updated November 21, 2025, 366 days old", old: true });
   });
 
   it("agrees with the engine's own age on every recorded answer", () => {

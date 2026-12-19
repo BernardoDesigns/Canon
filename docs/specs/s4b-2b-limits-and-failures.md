@@ -23,6 +23,7 @@ Promises:
 Daily limit (layout: opt-3 of the sketch)
 
 - [ ] When a question comes back as over the daily limit, no failure card shows. Above the button it says: "You've asked today's 25 questions. You can ask again at 7:00 PM your time (midnight UTC). Your question stays here until then." The time is midnight UTC in the reader's own time zone.
+- [ ] When that time falls on the reader's next day, the message says "You can ask again tomorrow at 7:00 PM your time (midnight UTC)." Once that day has begun on a page left open, "tomorrow" goes. The message isn't announced again for it. The owner ruled the wording on 2026-12-19.
 - [ ] It is announced once, after the focus has settled. "Copy for a person" is beside Ask.
 - [ ] Ask stays focusable with `aria-disabled`, and the message above is its description.
 - [ ] At midnight UTC the message goes and Ask enables itself. The question is still in the box and isn't sent. "You can ask again now." is announced once.
@@ -67,6 +68,7 @@ Everywhere
 - selected | does not apply: nothing on this page is selected
 - shortest content
 - daily limit reached
+- daily limit until tomorrow
 - daily limit over
 - server error
 - server error that isn't Canon's
@@ -82,7 +84,7 @@ Everywhere
 - Longest realistic string: the question, 1,000 characters, the server's cap (`MAX_QUESTION_CHARS` in `lib/kb/validate.ts`). Covered by "longest string"
 - Missing optional fields: a reply with no state or no message is an unknown error
 - No list is shown. The server sends no number of questions used, only that the limit of 25 was reached
-- Time zones: New York (7:00 PM), Kolkata (5:30 AM) and UTC (12:00 AM), in unit tests
+- Time zones: New York (7:00 PM), Kolkata (5:30 AM) and UTC (12:00 AM), in unit tests, with the limit reached on the same local day and on the day before
 - Fixture source: the gate's own replies in `auth/gate.ts` (429 limit_reached) and the replies in `stories/ask/LivePage.stories.tsx`
 
 ## Motion to cover

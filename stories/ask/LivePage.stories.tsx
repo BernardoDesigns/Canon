@@ -20,7 +20,6 @@ import { FIXTURE_TENANTS, fixtureClient, fixtures } from "../../lib/kb/fixtures/
 import type { Answer, ApiError, AskInput } from "../../lib/kb/types.ts";
 import { blockTabStorage, clearTabStorage } from "./tabStorage.ts";
 import { CLOCK_STOPPED_AT, setClock, stopClock } from "./stopClock.ts";
-
 const COMPANIES = FIXTURE_TENANTS.map((id) => fixtures(id).tenant);
 const HALDEN = "halden-goods";
 const BRIGHTWATER = "brightwater-labs";
@@ -34,12 +33,19 @@ const GIFT_CARD = "Can I return a gift card?";
 const SHIPPING = "Is shipping free?";
 
 type ApiFailure = { status: number } & ApiError;
-type Reply = ApiFailure | Answer | "nothing yet" | "late" | "connection lost";
+/** "held limit" comes back over the daily limit when `window.releaseHeldReply()` is called, which a test does. */
+type Reply = ApiFailure | Answer | "nothing yet" | "late" | "connection lost" | "held limit";
 
 const SERVER_ERROR: ApiFailure = { status: 502, state: "server_error", error: "Canon couldn't answer this question." };
 const RATE_LIMITED: ApiFailure = { status: 429, state: "rate_limited", error: "Too many requests.", retry_after_seconds: 42 };
 const SIGNED_OUT: ApiFailure = { status: 401, state: "signed_out", error: "Sign in to use live answers." };
 const NOT_ALLOWED: ApiFailure = { status: 403, state: "not_allowed", error: "This account isn't on the list for live answers." };
+/** The gate's own reply (auth/gate.ts). */
+const LIMIT_REACHED: ApiFailure = { status: 429, state: "limit_reached", error: "You've asked 25 questions today, the daily limit. It resets at midnight UTC." };
+/** What the API client makes of a reply that isn't Canon's. */
+const NOT_CANONS: ApiFailure = { status: 404, state: "bad_request", error: "Unexpected response (404)" };
+/** A reply with no state and no message. */
+const NO_STATE_OR_MESSAGE = { status: 404 } as ApiFailure;
 
 /** A recorded answer, by its question and the day it answers for. */
 function recorded(tenant: string, question: string, asOf = TODAY): Answer {
@@ -82,6 +88,11 @@ function scriptedClient(tenant: string, { replies, onAsk }: Args, left: Reply[])
       if (!reply) return answered(byDate(input));
       if (reply === "connection lost") return Promise.reject(new TypeError("Failed to fetch"));
       if (reply === "nothing yet") return new Promise(() => {});
+      if (reply === "held limit") {
+        return new Promise((resolve) => {
+          (window as unknown as { releaseHeldReply: () => void }).releaseHeldReply = () => resolve({ ok: false, ...LIMIT_REACHED });
+        });
+      }
       if (reply === "late") return new Promise((resolve) => setTimeout(() => resolve(answered(byDate(input))), LATE_MS));
       return "status" in reply ? Promise.resolve({ ok: false, ...reply }) : answered(reply);
     },
@@ -99,6 +110,8 @@ function LivePage(args: Args) {
   const left = useRef([...args.replies]);
   const clients = useRef(new Map<string, KbClient>());
   if (!clients.current.has(tenant)) clients.current.set(tenant, scriptedClient(tenant, args, left.current));
+  /** "Reload page" starts the page over, as a reload does, one tick after the press: its own handler keeps the question first. */
+  const reload = () => setTimeout(() => setVisit((was) => ({ ...was, count: was.count + 1 })));
   const followAuthLink = (e: MouseEvent<HTMLElement>) => {
     const link = (e.target as Element).closest<HTMLAnchorElement>("a[href^='/api/auth/']");
     if (!link) return;
@@ -119,6 +132,7 @@ function LivePage(args: Args) {
               today={args.today}
               stillWorkingAfterMs={args.stillWorkingAfterMs}
               signedIn={visit.signedIn}
+              reload={reload}
             />
           </div>
           {args.switcher && <Button onClick={() => setTenant(BRIGHTWATER)}>Switch company</Button>}
@@ -226,7 +240,11 @@ export const LongestString = at({ play: then(pasted(pastedOf(1000)), pressAsk, a
 
 export const Failed = at({ args: { replies: [SERVER_ERROR] }, play: then(typed(RETURNS), pressAsk, arrived) });
 
-export const NetworkError = at({ args: { replies: ["connection lost"] }, play: then(typed(RETURNS), pressAsk, arrived) });
+/** A host's timeout: a 5xx that isn't in Canon's words, so it may have counted. */
+const HOST_TIMEOUT: ApiFailure = { status: 504, state: "server_error", error: "Unexpected response (504)" };
+export const ServerErrorNotCanons = at({ args: { replies: [HOST_TIMEOUT] }, play: then(typed(RETURNS), pressAsk, arrived) });
+
+export const NetworkError =at({ args: { replies: ["connection lost"] }, play: then(typed(RETURNS), pressAsk, arrived) });
 
 export const TooManyRequests = at({ args: { replies: [RATE_LIMITED] }, beforeEach: stopClock, play: then(typed(RETURNS), pressAsk, arrived) });
 
@@ -270,6 +288,27 @@ export const SessionEndsOnFirstAsk = at({ args: { replies: [SIGNED_OUT] } });
 const lostThenStopped = (second: ApiFailure): Story => at({ args: { replies: ["connection lost", second] }, play: then(typed(RETURNS), picked("01/10/2026"), pressAsk, arrived) });
 export const LostThenSessionEnded = lostThenStopped(SIGNED_OUT);
 export const LostThenNotOnTheList = lostThenStopped(NOT_ALLOWED);
+
+/** The question was sent with a date and the connection lost; then the date field got text that can't be read, and "Ask again" came back signed out. */
+const unreadableDate = async (c: Context) => {
+  const field = await within(c.canvasElement).findByLabelText("Date");
+  await userEvent.clear(field);
+  await userEvent.type(field, "not a date");
+  await userEvent.tab();
+  await waitFor(() => expect(field).toBeInvalid());
+  await userEvent.click(await within(c.canvasElement).findByRole("button", { name: /^Ask again/ }));
+  await stopped("Sign in to get your answer")(c);
+};
+export const SessionEndedAfterAnUnreadableDate = at({
+  args: { replies: ["connection lost", SIGNED_OUT] },
+  play: then(typed(RETURNS), picked("01/10/2026"), pressAsk, arrived, unreadableDate),
+});
+
+/** The same, for a question sent with no date: it stays today. */
+export const SessionEndedAfterAnUnreadableDateNoneSent = at({
+  args: { replies: ["connection lost", SIGNED_OUT] },
+  play: then(typed(RETURNS), pressAsk, arrived, unreadableDate),
+});
 
 /** The box was edited after the failure, and "Ask again" came back signed out: the panel holds the edit. */
 export const SessionEndedAfterAnEdit = at({
@@ -392,6 +431,83 @@ export const Focus = at({
   play: then(typed(RETURNS), async (c) => {
     (await askButton(c)).focus();
     await expect(await askButton(c)).toHaveFocus();
+  }),
+});
+
+/** The daily limit (docs/specs/s4b-2b-limits-and-failures.md): no card, a message above a disabled Ask. */
+const limitMessage = (c: Context) => within(c.canvasElement).findByText("You've asked today's 25 questions.");
+const limited = async (c: Context) => {
+  await limitMessage(c);
+  await expect(await askButton(c)).toHaveAttribute("aria-disabled", "true");
+};
+const limitedFor = (steps: ((c: Context) => Promise<unknown>)[]): Story =>
+  at({ args: { replies: [LIMIT_REACHED] }, beforeEach: stopClock, play: then(...steps, pressAsk, limited) });
+
+export const DailyLimitReached = limitedFor([typed(RETURNS)]);
+
+export const DailyLimitLongestString = limitedFor([pasted(pastedOf(1000))]);
+
+export const DailyLimitShortestQuestion = limitedFor([typed("?")]);
+
+/** A lost connection, and then "Ask again" comes back over the limit: the card goes, and the focus goes to Ask. */
+export const LostThenDailyLimit = at({
+  args: { replies: ["connection lost", LIMIT_REACHED] },
+  beforeEach: stopClock,
+  play: then(typed(RETURNS), pressAsk, arrived),
+});
+
+/** The clock is 04:00 UTC, so the reset at midnight UTC is on the reader's next day in nearly every time zone. */
+export const DailyLimitUntilTomorrow = at({
+  args: { replies: [LIMIT_REACHED] },
+  beforeEach: () => {
+    const realNow = Date.now;
+    setClock(Date.parse("2026-11-22T04:00:00Z"));
+    return () => {
+      Date.now = realNow;
+    };
+  },
+  play: then(typed(RETURNS), pressAsk, limited),
+});
+
+/** "Ask again" is waiting for a reply that a test releases, over the limit, so the test can move the focus first. */
+export const LostThenDailyLimitHeld = at({
+  args: { replies: ["connection lost", "held limit"] },
+  beforeEach: stopClock,
+  play: then(typed(RETURNS), pressAsk, arrived),
+});
+
+/** Midnight UTC passes: the message goes, Ask enables itself, and the question is still in the box and not sent. */
+export const DailyLimitOver = at({
+  args: { replies: [LIMIT_REACHED] },
+  beforeEach: stopClock,
+  play: then(typed(RETURNS), pressAsk, limited, async (c) => {
+    setClock(Date.parse("2026-11-23T00:00:00Z"));
+    await waitFor(async () => expect(await askButton(c)).toHaveAttribute("aria-disabled", "false"));
+    await expect(within(c.canvasElement).queryByText("You've asked today's 25 questions.")).toBeNull();
+    await expect(await box(c)).toHaveValue(RETURNS);
+    await expect(c.args.onAsk).toHaveBeenCalledTimes(1);
+  }),
+});
+
+/** The whole page for the walk: the first Ask comes back over the daily limit. */
+export const DailyLimitOnFirstAsk = at({ args: { replies: [LIMIT_REACHED] } });
+
+/** A reply that isn't Canon's: Reload page, then Copy for a person, and no Ask again. */
+export const UnknownError = at({ args: { replies: [NOT_CANONS] }, play: then(typed(RETURNS), pressAsk, arrived) });
+
+export const MissingOptionalFields = at({ args: { replies: [NO_STATE_OR_MESSAGE] }, play: then(typed(RETURNS), pressAsk, arrived) });
+
+/** "Reload page" starts the page over (the story does it one tick later): the question and its date are back, and not sent. */
+export const ReloadedAfterUnknownError = at({
+  args: { replies: [NOT_CANONS] },
+  beforeEach: clearTabStorage,
+  play: then(typed(RETURNS), picked("01/10/2026"), pressAsk, arrived, async (c) => {
+    await userEvent.click(await within(c.canvasElement).findByRole("button", { name: "Reload page" }));
+    await inBox(c, RETURNS);
+    await expect(await within(c.canvasElement).findByLabelText("Date")).toHaveValue("01/10/2026");
+    await expect(within(c.canvasElement).queryByRole("group", { name: "Result" })).toBeNull();
+    await expect(kept()).toEqual([]);
+    await expect(c.args.onAsk).toHaveBeenCalledTimes(1);
   }),
 });
 

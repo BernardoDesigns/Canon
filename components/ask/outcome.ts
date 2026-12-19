@@ -7,7 +7,21 @@ import type { Answer, ApiError } from "../../lib/kb/types.ts";
 import { longDate } from "../answer/answer.ts";
 
 const DEFAULT_WAIT_SECONDS = 60;
+const DAY_MS = 86_400_000;
+const LOST = "The connection to Canon was lost.";
+const SERVER_ERROR = "Something went wrong on Canon's side.";
 const NOT_UNDERSTOOD = "Canon got a reply it didn't understand.";
+const MAY_COUNT = "This attempt may still count as a question.";
+/**
+ * What the live page adds to a failure that has no answer, about whether the attempt used a question.
+ * Only a server error in Canon's own words knows: the gate gives the question back before it replies. A lost
+ * connection, a reply that isn't Canon's and a 5xx that isn't Canon's (a host's timeout) are not known, so they say "may".
+ */
+const USED: Record<string, string> = {
+  [SERVER_ERROR]: "This attempt didn't use up a question.",
+  [LOST]: "If Canon had already answered, it may still count.",
+  [NOT_UNDERSTOOD]: MAY_COUNT,
+};
 
 /** Every state Canon's API replies with. A new one doesn't compile until it is listed here. */
 const CANON_STATES: Record<ApiError["state"], true> = {
@@ -35,6 +49,8 @@ export type Failure = {
   ended?: true;
   /** Canon's own reply said the session is over, or the account is not on the list. The page then asks for a sign-in. */
   signIn?: "signed_out" | "not_allowed";
+  /** Canon's daily limit was reached: the moment (epoch ms) the next UTC day starts and questions can be asked again. */
+  resetsAt?: number;
 };
 
 export type Outcome = { answer: Answer; failure?: undefined } | { failure: Failure; answer?: undefined };
@@ -49,7 +65,7 @@ export type FailureOf = (reply: Result<unknown> | null, at: number) => Failure;
 /** Why a reply is no use: there was none (null), it failed, or it isn't what was asked for. */
 export function failureOf(reply: Result<unknown> | null, at: number): Failure {
   const failed = (why: string, rest: Partial<Failure> = {}): Failure => ({ why, canAskAgain: true, at, waitSeconds: 0, ...rest });
-  if (!reply) return failed("The connection to Canon was lost.");
+  if (!reply) return failed(LOST);
   if (reply.ok) return failed(NOT_UNDERSTOOD, { canAskAgain: false });
   const fromCanon = isCanonError(reply);
   // Canon's own 429s say which limit it was. A host's don't.
@@ -58,9 +74,40 @@ export function failureOf(reply: Result<unknown> | null, at: number): Failure {
     const why = "Too many requests came from your network in the last minute. Other people on it count too.";
     return failed(why, { waitSeconds: given > 0 ? given : DEFAULT_WAIT_SECONDS });
   }
-  if (reply.state === "server_error" || reply.status >= 500) return failed("Something went wrong on Canon's side.");
+  if (reply.state === "server_error" || reply.status >= 500) return failed(SERVER_ERROR);
   const signIn = fromCanon && (reply.state === "signed_out" || reply.state === "not_allowed") ? { signIn: reply.state } : {};
   return failed(fromCanon ? oneSentence(reply.error) : NOT_UNDERSTOOD, { canAskAgain: false, ...signIn });
+}
+
+/**
+ * Why a reply is no use, as the live Ask page says it: whether the attempt used one of the day's
+ * questions, where that is known and "may" where it isn't, and the daily limit with its time.
+ * Pages that can't use up a question say none of this, and give `failureOf` to `useAsk`.
+ */
+export function liveFailureOf(reply: Result<unknown> | null, at: number): Failure {
+  const failure = failureOf(reply, at);
+  if (reply && !reply.ok && reply.state === "limit_reached" && isCanonError(reply)) {
+    const resetsAt = (Math.floor(at / DAY_MS) + 1) * DAY_MS;
+    return { ...failure, why: limitMessage(resetsAt, at).join(" "), resetsAt };
+  }
+  const notCanons = reply && !reply.ok && !isCanonError(reply);
+  const used = failure.why === SERVER_ERROR && notCanons ? MAY_COUNT : USED[failure.why];
+  if (!used) return failure;
+  // A reply that isn't Canon's can't be asked again: reloading the page is what is left, and it keeps the question.
+  return { ...failure, why: `${failure.why} ${used}`, ...(failure.canAskAgain ? {} : { ended: true as const }) };
+}
+
+/**
+ * The daily limit's message as its title and the rest, with the time in the reader's own time zone, and
+ * "tomorrow" when that time falls on the reader's next calendar day as of `now`. Days are compared by
+ * Intl in the zone, never by adding 24 hours, so a clock change can't move them.
+ */
+export function limitMessage(resetsAt: number, now: number, timeZone?: string): [title: string, rest: string] {
+  const day = (at: number) => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
+  // Newer engines put a narrow no-break space before AM and PM.
+  const time = new Intl.DateTimeFormat("en-US", { timeStyle: "short", timeZone }).format(resetsAt).replace(/\s/g, " ");
+  const when = day(resetsAt) > day(now) ? `tomorrow at ${time}` : `at ${time}`;
+  return ["You've asked today's 25 questions.", `You can ask again ${when} your time (midnight UTC). Your question stays here until then.`];
 }
 
 /** Whether it has the parts the answer card takes apart. A Wi-Fi sign-in page also says OK. */

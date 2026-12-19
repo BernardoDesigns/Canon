@@ -17,11 +17,15 @@ type Props = Pick<ReturnType<typeof useAsk>, "asked" | "askAgain"> & {
   note?: ReactNode;
   /** Called each time something comes back, once it is on the page. */
   onArrive?: (result: HTMLDivElement) => void;
+  /** What "Reload page" does, when the page keeps something through it. */
+  onReload?: () => void;
+  /** Called when a retry came back over the daily limit and took the keyboard's place with the card that went. */
+  onLimit?: () => void;
   /** Holds back the failure's alert so that the focus, which moves first, is heard before it. */
   alertAfterMs?: number;
 };
 
-export function AskOutcome({ asked, askAgain, today, note, onArrive, alertAfterMs }: Props) {
+export function AskOutcome({ asked, askAgain, today, note, onArrive, onReload, onLimit, alertAfterMs }: Props) {
   const outcome = asked?.outcome ?? null;
   const result = useRef<HTMLDivElement>(null);
   const before = useRef<Outcome | null>(null);
@@ -30,12 +34,18 @@ export function AskOutcome({ asked, askAgain, today, note, onArrive, alertAfterM
     // The pressed "Ask again" can go with the failure it was on, and take the
     // keyboard's place on the page with it.
     const cameAfterFailure = before.current?.failure && before.current !== outcome;
-    if (cameAfterFailure && document.activeElement === document.body) result.current?.focus();
+    const lostFocus = cameAfterFailure && document.activeElement === document.body;
+    if (lostFocus) {
+      // Over the daily limit there is no card to take it: the page says where it goes.
+      if (outcome?.failure?.resetsAt) onLimit?.();
+      else result.current?.focus();
+    }
     if (outcome && outcome !== before.current && result.current) onArrive?.(result.current);
     before.current = outcome;
   }, [outcome]);
 
-  if (!asked || !outcome) return null;
+  // The daily limit is about the day and not this question: the page says it at the box, with no card.
+  if (!asked || !outcome || outcome.failure?.resetsAt) return null;
   const { question, as_of } = asked.input;
   return (
     <div ref={result} className={styles.result} role="group" aria-label={outcome.answer ? answerName(question) : "Result"} tabIndex={-1}>
@@ -52,6 +62,7 @@ export function AskOutcome({ asked, askAgain, today, note, onArrive, alertAfterM
           failure={outcome.failure}
           waiting={asked.waiting}
           onAskAgain={askAgain}
+          onReload={onReload}
           alertAfterMs={alertAfterMs}
         />
       )}

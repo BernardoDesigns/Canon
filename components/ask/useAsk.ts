@@ -7,7 +7,7 @@ import { useRef, useState } from "react";
 import type { AskInput } from "../../lib/kb/types.ts";
 import type { KbClient } from "../../lib/kb/client.ts";
 import { useKbClient } from "../providers/KbClientProvider.tsx";
-import { outcomeOf, type FailureOf, type Outcome } from "./outcome.ts";
+import { liveFailureOf, outcomeOf, type FailureOf, type Outcome } from "./outcome.ts";
 
 type Asked = {
   /** The company's client the question went to. */
@@ -18,8 +18,8 @@ type Asked = {
   outcome: Outcome | null;
 };
 
-/** `failureFor` says why there's no answer, when the page says it differently. */
-export function useAsk(failureFor?: FailureOf) {
+/** `failureFor` says why there's no answer, when the page says it differently from the live page. */
+export function useAsk(failureFor: FailureOf = liveFailureOf) {
   const kb = useKbClient();
   const [asked, setAsked] = useState<Asked | null>(null);
   const latestAsk = useRef(0);

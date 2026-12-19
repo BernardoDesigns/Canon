@@ -97,6 +97,15 @@
   outline: var(--canon-space-hairline) solid var(--canon-color-error);
 }
 
+// The daily limit, above Ask: as wide as the box above it, like the message in a failure's card.
+.limit {
+  inline-size: 100%;
+
+  :global(.cds--inline-notification) {
+    inline-size: 100%;
+  }
+}
+
 // The count and the hint, a line each. Their space is held when they are empty, so the
 // box and Ask never move when one appears. The count may need two lines past the limit.
 .meta {

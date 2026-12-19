@@ -2,14 +2,16 @@
 
 ## Next
 
-S4b-2b is done, in pull requests 49, 50 and 51. Next is S4b-3, leaving and returning, from `docs/specs/s4b-3-leaving.md`. The owner reads that SPEC again first, since S4b-2b changed what is kept through signing in and "Reload page".
+S4b-2b is done, in pull requests 49, 50 and 51. First ticket: the fast clock at midnight UTC, listed under Owed. It needs a short SPEC, and the owner's OK before any protected server file changes.
+
+After it, S4b-3, leaving and returning, from `docs/specs/s4b-3-leaving.md`. That SPEC is older than S4b-2b and has to be updated first: the question is already kept through signing in, and "Reload page" keeps it too.
 
 ## Owed
 
 - The demo list's disabled questions use the real disabled attribute, against the host file's ruling. Carbon's list item passes nothing else, so it needs its own ticket. Owner: Builder, this lane.
 - An email sign-in link opens a new tab, where the question box is empty, and nothing says the question waits in the first tab. It is due before Canon sends real emails. Owner: Phase 4, this lane.
 - In development every page shows two errors, a script tag in `app/layout.tsx` and a header theme menu that doesn't match between server and browser. They need their own small fix. Owner: Builder, this lane.
-- A device clock that runs fast can block Ask for almost a day when the daily limit is reached just before midnight UTC. The fix is a reset time in the server's reply, which is a protected path. Owner: Bernardo, this lane.
+- A device clock that runs fast can block Ask for almost a day when the daily limit is reached just before midnight UTC. The fix is a reset time in the server's reply, which is protected code, so it needs the owner's OK. First ticket. Owner: Bernardo, this lane.
 - "Reload page" loses the question when the browser blocks storage, and nothing says so. Owner: Builder, this lane.
 - When "Ask again" comes back over the daily limit, a screen reader may say the message twice. It needs a check by ear. Owner: Bernardo, this lane.
 - "Copy for a person" takes the keyboard focus with it when a question over 1,000 characters is cut back under the limit. Owner: Builder, this lane.

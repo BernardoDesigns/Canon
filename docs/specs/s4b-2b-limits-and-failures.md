@@ -26,13 +26,16 @@ Daily limit (layout: opt-3 of the sketch)
 - [ ] It is announced once, after the focus has settled. "Copy for a person" is beside Ask.
 - [ ] Ask stays focusable with `aria-disabled`, and the message above is its description.
 - [ ] At midnight UTC the message goes and Ask enables itself. The question is still in the box and isn't sent. "You can ask again now." is announced once.
+- [ ] When the limit lifts, "Today" in the date field becomes the new UTC day, and "Copy for a person" gives that day too. A date the person picked stays. The owner ruled this on 2026-12-19.
+- [ ] When "Ask again" in a failure card comes back over the limit, the focus moves from the card, which goes, to Ask. It is never lost.
 - [ ] The core task's expected answer is the time in that message.
 
 Whether it used a question
 
-- [ ] A server error says: "Something went wrong on Canon's side. This attempt didn't use up a question."
+- [ ] A server error in Canon's own words says: "Something went wrong on Canon's side. This attempt didn't use up a question."
+- [ ] Any other reply with status 500 or above, such as a host's timeout, says: "Something went wrong on Canon's side. This attempt may still count as a question." Both keep "Ask again". The owner ruled this on 2026-12-19.
 - [ ] A lost connection says: "The connection to Canon was lost. If Canon had already answered, it may still count."
-- [ ] A reply that isn't Canon's says: "Canon got a reply it didn't understand. This attempt may still count as a question."
+- [ ] Any other reply that isn't Canon's, too many requests aside, says: "Canon got a reply it didn't understand. This attempt may still count as a question."
 - [ ] Too many requests says nothing about the count and keeps its countdown.
 
 Unknown error
@@ -66,6 +69,7 @@ Everywhere
 - daily limit reached
 - daily limit over
 - server error
+- server error that isn't Canon's
 - network error
 - unknown error
 - reloaded after unknown error

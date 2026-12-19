@@ -34,7 +34,7 @@ export function Scene({ reply, children }: { reply?: Failed; children?: ReactNod
   return (
     <KbClientProvider client={client}>
       <AppShell tenants={FIXTURE_TENANTS.map((id) => fixtures(id).tenant)} tenant={TENANT}>
-        <LiveAsk company={fixtures(TENANT).tenant} today={TODAY} />
+        <LiveAsk company={fixtures(TENANT).tenant} today={TODAY} signedIn />
         {children}
       </AppShell>
     </KbClientProvider>

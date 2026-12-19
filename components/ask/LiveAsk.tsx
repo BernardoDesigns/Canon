@@ -44,7 +44,7 @@ type Props = {
   /** Stories shorten it. */
   stillWorkingAfterMs?: number;
   /** False when nobody is signed in: the page opens on a panel to sign in and shows no box. */
-  signedIn?: boolean;
+  signedIn: boolean;
 };
 
 /** "2026-01-10" as the date field reads it. */
@@ -52,7 +52,7 @@ const fieldDay = (day: string) => `${day.slice(5, 7)}/${day.slice(8)}/${day.slic
 
 const bandOf = (count: number) => (count > MAX_QUESTION ? "over" : count >= COUNT_FROM ? "near" : "none");
 
-export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS, signedIn = true }: Props) {
+export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS, signedIn }: Props) {
   const { asked, ask, askAgain } = useAsk();
   const arrival = useArrival();
   const [value, setValue] = useState("");
@@ -66,7 +66,7 @@ export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS
   /** What was typed in the date field, which the picker clears when it can't read it. */
   const typedDate = useRef("");
   const [badDate, setBadDate] = useState(false);
-  /** A day kept through signing in, handed to the date field once. */
+  /** The day in the date field, as it reads there, from a day kept through signing in until the person changes it. */
   const [keptDate, setKeptDate] = useState<string>();
   const ids = { question: useId(), date: useId(), count: useId(), hint: useId() };
 
@@ -184,6 +184,9 @@ export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS
             value={keptDate}
             onChange={(picked: Date[]) => {
               setDate(picked[0] ? dayOf(picked[0]) : null);
+              // Carbon builds the picker again each time the box turns read-only, from this value: it follows the day
+              // in use, or it would put the kept day back. With no day kept it stays unset, as it always was.
+              setKeptDate((kept) => (kept && picked[0] ? fieldDay(dayOf(picked[0])) : undefined));
               // Text that was typed and then cleared wasn't read: say so, and don't ask as of today.
               setBadDate(!picked[0] && typedDate.current.trim() !== "");
             }}

@@ -81,6 +81,29 @@ test("Sign in keeps the question and its date in this tab, under its company, un
   expect(await page.evaluate(() => Object.keys(sessionStorage))).toEqual([]);
 });
 
+test("a day changed after signing in is the day the field keeps when Ask is pressed", async ({ open }) => {
+  const root = await open("question-kept-through-sign-in");
+  const date = root.getByLabel("Date");
+  await expect(date).toHaveValue("01/10/2026");
+  await date.fill("02/01/2026");
+  await date.press("Tab");
+  await root.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(root.getByRole("group", { name: /^Answer to/ })).toBeVisible();
+  // The press makes the box read-only for a moment and builds the picker again: it must not go back to the kept day.
+  await expect(date).toHaveValue("02/01/2026");
+});
+
+test("a day cleared after signing in stays cleared when Ask is pressed", async ({ open }) => {
+  const root = await open("question-kept-through-sign-in");
+  const date = root.getByLabel("Date");
+  await expect(date).toHaveValue("01/10/2026");
+  await date.fill("");
+  await date.press("Tab");
+  await root.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(root.getByRole("group", { name: /^Answer to/ })).toBeVisible();
+  await expect(date).toHaveValue("");
+});
+
 test("a copy kept for another company is not shown, and is left where it is", async ({ page, openStory }) => {
   await page.addInitScript(() => sessionStorage.setItem("canon:ask:kept:brightwater-labs", JSON.stringify({ question: "Not yours", date: null })));
   await openStory("ask-live-page--idle");

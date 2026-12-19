@@ -43,7 +43,14 @@ export function SignInPanel({ stop, company, asked, today, why = "" }: Props) {
   return (
     <Tile>
       {/* Focus lands on it, and its name and description are read once: no live region. */}
-      <div ref={panel} className={`${styles.card} ${styles.result}`} role="group" aria-labelledby={ids.title} aria-describedby={ids.text} tabIndex={-1}>
+      <div
+        ref={panel}
+        className={`${styles.card} ${styles.result}`}
+        role="group"
+        aria-labelledby={ids.title}
+        aria-describedby={ids.text}
+        tabIndex={-1}
+      >
         <div className={styles.head}>
           <h2 id={ids.title} className={styles.title}>{title}</h2>
           <p id={ids.text} className={styles.reading}>{text}</p>

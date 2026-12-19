@@ -160,3 +160,8 @@ Also:
 ## Open questions
 
 none
+
+Settled by the owner on 2026-12-19, both leaving the build as it is:
+
+- A very long question shows whole on a phone, even when that puts "Sign in" below the first screen.
+- If someone presses "Sign in" and walks away, the next person to sign in in that tab finds the question. It is rare, and closing the tab removes it.

@@ -24,3 +24,15 @@ Shared: an unknown error offers Reload page and Copy for a person, as the owner 
 - FailedRequest | from: components/ask/FailedRequest.tsx | states: server error, daily limit, unknown error
 - RetryButton | from: components/ask/RetryButton.tsx | states: Ask again, Reload page
 - CopyForHuman | from: components/answer/CopyForHuman.tsx | states: before copying
+
+## Pick
+
+- Pick: opt-3
+- Shot: opt-3-server-error-desktop.png
+- Shot: opt-3-server-error-phone.png
+- Shot: opt-3-daily-limit-desktop.png
+- Shot: opt-3-daily-limit-phone.png
+- Shot: opt-3-unknown-error-desktop.png
+- Shot: opt-3-unknown-error-phone.png
+- Source: stories/sketches/LimitsAndFailures.stories.tsx
+- Settings: none

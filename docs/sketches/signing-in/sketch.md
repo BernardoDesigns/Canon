@@ -23,3 +23,15 @@ Shared: the question and its date come back in the box after signing in, and are
 - LiveAsk | from: components/ask/LiveAsk.tsx | states: empty, question asked
 - FailedRequest | from: components/ask/FailedRequest.tsx | states: signed out, not on the list
 - CopyForHuman | from: components/answer/CopyForHuman.tsx | states: before copying
+
+## Pick
+
+- Pick: opt-1
+- Shot: opt-1-signed-out-desktop.png
+- Shot: opt-1-signed-out-phone.png
+- Shot: opt-1-session-ended-desktop.png
+- Shot: opt-1-session-ended-phone.png
+- Shot: opt-1-not-on-the-list-desktop.png
+- Shot: opt-1-not-on-the-list-phone.png
+- Source: stories/sketches/SigningIn.stories.tsx
+- Settings: none

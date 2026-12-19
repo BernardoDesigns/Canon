@@ -20,7 +20,7 @@ Promises:
 
 ## Acceptance criteria
 
-Daily limit (layout: opt-3 of the sketch, until the pick says otherwise)
+Daily limit (layout: opt-3 of the sketch)
 
 - [ ] When a question comes back as over the daily limit, no failure card shows. Above the button it says: "You've asked today's 25 questions. You can ask again at 7:00 PM your time (midnight UTC). Your question stays here until then." The time is midnight UTC in the reader's own time zone.
 - [ ] It is announced once, after the focus has settled. "Copy for a person" is beside Ask.
@@ -89,7 +89,7 @@ Sketch: docs/sketches/limits-and-failures/
 
 Out of scope:
 
-- Signing in and not on the list (`docs/specs/s4b-2b-signing-in.md`), which is built first. This one uses its message above the button and its kept question
+- Signing in and not on the list (`docs/specs/s4b-2b-signing-in.md`), which is built first. This one uses its kept question for "Reload page"
 - A running count of questions left, which the server doesn't send
 - The daily budget handoff, which the answer card already shows
 - A cap on failed attempts per person (before hosting)
@@ -122,7 +122,7 @@ Quality gates, by ID and name (see `quality.md`):
 - G10 Taste
 - G11 Motion
 
-G9: about 125 source lines (90 x 1.4). Stop and ask past 350.
+G9: about 155 source lines (110 x 1.4). Stop and ask past 350.
 
 Build-session artefacts the PR gate checks:
 
@@ -140,5 +140,4 @@ Also:
 
 ## Open questions
 
-- Which layout: opt-1, opt-2 or opt-3? Recommended: opt-3. Owner: Bernardo.
 - Does "Reload page" keep the question? Recommended: yes. Owner: Bernardo.

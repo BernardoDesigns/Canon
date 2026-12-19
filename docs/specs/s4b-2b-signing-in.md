@@ -23,32 +23,31 @@ Promises:
 
 ## Acceptance criteria
 
-Signed out when the page opens (layout: opt-2 of the sketch, until the pick says otherwise)
+Signed out when the page opens (layout: opt-1 of the sketch)
 
-- [ ] The box and the date show and can be filled in. In place of Ask there is "Sign in to ask".
-- [ ] Under the button it says: "You can type your question first. It will be here when you come back."
-- [ ] The question limit of 1,000 characters applies as before. "Sign in to ask" works with the box empty.
-- [ ] "Sign in to ask" opens Auth.js's own sign-in page, and signing in returns to the same company's Ask page.
+- [ ] Nobody sees the question box, the date or Ask before they sign in. The page opens with a panel in their place, and the box never flashes up first.
+- [ ] The panel says: "Sign in to ask", then "Live answers are for people on Canon's list. You'll come back to this page." Its one action is "Sign in".
+- [ ] "Sign in" opens Auth.js's own sign-in page, and signing in returns to the same company's Ask page.
 
 Session ended while asking
 
-- [ ] When a question comes back as signed out, the box keeps its text and the date keeps its day. No failure card shows.
-- [ ] Above the button it says: "You were signed out. Your question wasn't answered. It will be here when you come back." It is announced once, after the focus has settled.
-- [ ] The actions are "Sign in to ask", then "Copy for a person".
+- [ ] When a question comes back as signed out, the panel takes the place of the box, the date and Ask. No failure card shows.
+- [ ] The panel says: "Sign in to get your answer", then "You were signed out, so this wasn't answered. It will be in the box when you come back." The question shows under it, whole, with its date if one was picked.
+- [ ] The focus moves to the panel, and the panel's title and text are heard once.
+- [ ] The actions are "Sign in", then "Copy for a person".
 
 Not on the list
 
-- [ ] When a question comes back as not allowed, it says: "This account isn't on the list. Use an account that is, or pass your question to a person." It names no company.
+- [ ] When a question comes back as not allowed, the panel says: "This account isn't on the list", then "Use an account that is, or pass your question to a person." The question shows under it. It names no company.
 - [ ] The actions are "Use another account", then "Copy for a person".
-- [ ] "Use another account" opens Auth.js's own sign-out page, then returns to the same company's Ask page, signed out.
+- [ ] "Use another account" opens Auth.js's own sign-out page, then returns to the same company's Ask page, with the "Sign in to ask" panel.
 
 Keeping the question
 
-- [ ] Pressing "Sign in to ask" or "Use another account" keeps the question and its date in that browser tab only, under its company.
+- [ ] Pressing "Sign in" or "Use another account" with a question in the panel keeps the question and its date in that browser tab only, under its company.
 - [ ] Back on the same company's Ask page, both are in their fields, the focus is in the box, and the kept copy is removed from storage.
 - [ ] A kept question is never sent until Ask is pressed.
 - [ ] A question kept for one company never shows on another company's page.
-- [ ] An empty box keeps nothing.
 - [ ] With browser storage blocked, or a kept copy that can't be read, signing in still works and the box is empty. Nothing breaks and no error shows.
 - [ ] An email sign-in link that opens a new tab doesn't carry the question. It stays in the first tab.
 
@@ -72,8 +71,7 @@ Everywhere
 - least room
 - selected | does not apply: nothing on this page is selected
 - shortest content
-- signed out question typed
-- signed out date picked
+- signed out
 - session ended
 - session ended with a date
 - not on the list
@@ -136,7 +134,7 @@ Quality gates, by ID and name (see `quality.md`):
 - G10 Taste
 - G11 Motion
 
-G9: about 280 source lines (200 x 1.4). Stop and ask past 350.
+G9: about 320 source lines (230 x 1.4). Stop and ask past 350.
 
 Build-session artefacts the PR gate checks:
 
@@ -151,10 +149,9 @@ Also:
 - Mock mode only, no model calls
 - `npm test`, `npm run typecheck`, `npm run lint`, `npm run check:evals`, `bash tests/release-notes/check.sh`, `npm run build` and `npm run test:storybook` pass
 - `CHANGELOG.md` is updated under Unreleased
-- The walk: a story of the whole Ask page in the real shell, where "Sign in to ask" comes back signed in. The owner starts Storybook for it
-- By hand, in the real app in mock mode, before merging: the owner types a question signed out, signs in by email and finds it in the box. The sign-in link is printed in the server log and is pasted into the same tab. It needs `AUTH_SECRET` and `AUTH_ALLOWLIST` in `.env.local`, and both are there. Signing in with GitHub isn't checked: `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET` aren't set
+- The walk: a story of the whole Ask page in the real shell, where the session ends on the first Ask and "Sign in" comes back signed in. The owner starts Storybook for it
+- By hand, in the real app in mock mode, before merging: the owner signs in by email, types a question, signs out in a second tab, presses Ask, signs in again and finds the question in the box. The sign-in link is printed in the server log and is pasted into the same tab. It needs `AUTH_SECRET` and `AUTH_ALLOWLIST` in `.env.local`, and both are there. Signing in with GitHub isn't checked: `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET` aren't set
 
 ## Open questions
 
-- Which layout: opt-1, opt-2 or opt-3? Recommended: opt-2. Owner: Bernardo.
 - When someone presses "Use another account", does the question stay for whoever signs in next in that tab? Recommended: yes. Owner: Bernardo.

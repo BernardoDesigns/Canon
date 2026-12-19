@@ -85,7 +85,7 @@ test("answered: AI tile, one exact quote, and no tag, marker, label or date", as
   await expect(aiLabel(card)).toBeVisible();
   await expectQuotes(card, answer);
   await expect(quotes(card).getByText("Shipping costs, version 1")).toBeVisible();
-  await expect(card.getByText("Last updatedApril 10, 2026, 226 days old")).toBeVisible();
+  await expect(card.getByText("Last updated April 10, 2026, 226 days old")).toBeVisible();
   for (const absent of [/confidence$/, "Sources disagree", "Conflicting", /^As of (?!today)/, /^Old policy/]) await expect(card.getByText(absent)).toHaveCount(0);
   await expect(card.getByRole("link")).toHaveCount(0);
 });
@@ -177,7 +177,7 @@ test("answered old policy: old quotes get an icon and the word, newer ones don't
   await expectQuotes(card, recorded("halden-goods", "How many days do I have to return something?"));
   await expect(card.locator(".cds--icon-indicator")).toHaveText(Array(2).fill("Old policy: last updated June 1, 2025, 539 days old"));
   await expect(card.locator(".cds--icon-indicator svg")).toHaveCount(2);
-  await expect(card.getByText("Last updatedMarch 1, 2026, 266 days old")).toHaveCount(2);
+  await expect(card.getByText("Last updated March 1, 2026, 266 days old")).toHaveCount(2);
 });
 
 test("answered old policy: an old age reads in the quote's own color, an ordinary one stays muted", async ({ open }) => {
@@ -261,14 +261,14 @@ test.describe("touch", () => {
 
 test("as of past date: says which date", async ({ open }) => {
   const card = await open("as-of-past-date");
-  await expect(card.getByText("As ofJanuary 10, 2026")).toBeVisible();
+  await expect(card.getByText("As of January 10, 2026")).toBeVisible();
   await expectQuotes(card, recorded("halden-goods", "How many days do I have to return something?", "2026-01-10"));
 });
 
 test("as of future date: says which date, and ages follow it", async ({ open }) => {
   const card = await open("as-of-future-date");
-  await expect(card.getByText("As ofMarch 1, 2027")).toBeVisible();
-  await expect(card.getByText("Last updatedApril 10, 2026, 325 days old")).toBeVisible();
+  await expect(card.getByText("As of March 1, 2027")).toBeVisible();
+  await expect(card.getByText("Last updated April 10, 2026, 325 days old")).toBeVisible();
 });
 
 test("escalated no clause: the model's reason, with the AI label", async ({ open }) => {
@@ -281,7 +281,7 @@ test("escalated no clause: the model's reason, with the AI label", async ({ open
 
 test("escalated as of past date: says which date, like an answered card", async ({ open }) => {
   const card = await open("escalated-as-of-past-date");
-  await expectEscalated(card, "No clause settles this question", { modelWrote: true, asOf: "As ofJanuary 10, 2026" });
+  await expectEscalated(card, "No clause settles this question", { modelWrote: true, asOf: "As of January 10, 2026" });
   await expect(card.getByText(/^As of (?!today)/)).toBeVisible();
 });
 

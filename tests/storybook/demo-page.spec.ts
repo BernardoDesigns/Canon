@@ -55,7 +55,8 @@ test("no state asks anyone to sign in, or says a question was counted", async ({
 test("the recorded day comes under the card, after the date the answer applies to", async ({ open }) => {
   const root = await open("answered-past-date");
   const text = await result(root).innerText();
-  expect(text.indexOf("This answer was recorded on")).toBeGreaterThan(text.indexOf("As ofJanuary 10, 2026"));
+  expect(text).toContain("As of January 10, 2026");
+  expect(text.indexOf("This answer was recorded on")).toBeGreaterThan(text.indexOf("As of January 10, 2026"));
 });
 
 test("on the page, how loading the list ended is announced once, and doesn't move the focus", async ({ open }) => {
@@ -89,16 +90,16 @@ test("picking a question shows its recorded answer and the day it was recorded, 
 
 test("recorded on the day it answers for, but not today, the note says that day; on another day it names it", async ({ open }) => {
   const same = await open("recorded-same-day");
-  await expect(result(same)).toContainText("As ofNovember 22, 2026");
+  await expect(result(same)).toContainText("As of November 22, 2026");
   await expect(result(same)).toContainText("This answer was recorded that day.");
   const other = await open("recorded-on-another-day");
-  await expect(result(other)).toContainText("As ofJanuary 10, 2026");
+  await expect(result(other)).toContainText("As of January 10, 2026");
   await expect(result(other)).toContainText("This answer was recorded on November 22, 2026.");
 });
 
 test("a question about the past is sent with its own date and answers as of then", async ({ open }) => {
   const root = await open("answered-past-date");
-  await expect(result(root)).toContainText("As ofJanuary 10, 2026");
+  await expect(result(root)).toContainText("As of January 10, 2026");
 });
 
 test("a handoff and the other company's answer show their recorded cards too", async ({ open }) => {

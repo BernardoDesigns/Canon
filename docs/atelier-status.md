@@ -2,9 +2,7 @@
 
 ## Next
 
-S4b-2b is done, in pull requests 49, 50 and 51. First ticket: the fast clock at midnight UTC, listed under Owed. It needs a short SPEC, and the owner's OK before any protected server file changes.
-
-After it, S4b-3, leaving and returning, from `docs/specs/s4b-3-leaving.md`. That SPEC is older than S4b-2b and has to be updated first: the question is already kept through signing in, and "Reload page" keeps it too.
+S4b-2b is done. Next is the fast clock at midnight UTC, listed under Owed: a short SPEC first, then the owner's OK before any protected server file changes. S4b-3 follows it.
 
 ## Owed
 
@@ -15,6 +13,7 @@ After it, S4b-3, leaving and returning, from `docs/specs/s4b-3-leaving.md`. That
 - "Reload page" loses the question when the browser blocks storage, and nothing says so. Owner: Builder, this lane.
 - When "Ask again" comes back over the daily limit, a screen reader may say the message twice. It needs a check by ear. Owner: Bernardo, this lane.
 - "Copy for a person" takes the keyboard focus with it when a question over 1,000 characters is cut back under the limit. Owner: Builder, this lane.
+- `docs/specs/s4b-3-leaving.md` is older than S4b-2b and has to be updated before it is built: the question is already kept through signing in, "Reload page" keeps it too, and its size is over the stop line. Owner: Bernardo, this lane.
 
 ## Decisions
 

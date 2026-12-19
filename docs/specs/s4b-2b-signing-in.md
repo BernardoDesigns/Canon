@@ -40,6 +40,7 @@ Not on the list
 
 - [ ] When a question comes back as not allowed, the panel says: "This account isn't on the list", then "Use an account that is, or pass your question to a person." The question shows under it. It names no company.
 - [ ] The actions are "Use another account", then "Copy for a person".
+- [ ] Next to the actions the panel also says: "Switching accounts clears your question." Someone using a screen reader hears it with "Use another account". The owner ruled this on 2026-12-19.
 - [ ] "Use another account" opens Auth.js's own sign-out page, then returns to the same company's Ask page, with the "Sign in to ask" panel.
 
 Keeping the question

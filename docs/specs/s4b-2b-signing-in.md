@@ -46,6 +46,7 @@ Not on the list
 Keeping the question
 
 - [ ] Pressing "Sign in" with a question in the panel keeps the question and its date in that browser tab only, under its company.
+- [ ] If the question or date was changed after it was sent, the panel shows and keeps what is in the box now. If the box is empty, it keeps the question that was sent. The owner ruled this on 2026-12-19.
 - [ ] Pressing "Use another account" clears the question and its date, and removes every question Canon kept in that tab. Whoever signs in next finds an empty box. The owner ruled this on 2026-12-19, for privacy on shared computers.
 - [ ] Back on the same company's Ask page, both are in their fields, the focus is in the box, and the kept copy is removed from storage.
 - [ ] A kept question is never sent until Ask is pressed.
@@ -76,6 +77,7 @@ Everywhere
 - signed out
 - session ended
 - session ended with a date
+- session ended after an edit
 - not on the list
 - question kept through sign-in
 - question cleared by another account

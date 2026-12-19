@@ -29,7 +29,7 @@ const test = base.extend<{ open: (state: State) => Promise<Locator> }>({
   },
 });
 
-const questions = (root: Locator) => root.getByRole("group", { name: "Recorded questions" }).getByRole("listitem").getByRole("button");
+const questions = (root: Locator) => root.getByRole("group", { name: "Suggested questions" }).getByRole("listitem").getByRole("button");
 // An answer is named for its question, as on the live page. A failure is still "Result".
 const result = (root: Locator) => root.getByRole("group", { name: /^(Answer to|Result)/ });
 const headerBottom = (page: Page) => page.locator("header.cds--header").evaluate((el) => el.getBoundingClientRect().bottom);
@@ -55,13 +55,13 @@ test("no state asks anyone to sign in, or says a question was counted", async ({
 test("the recorded day comes under the card, after the date the answer applies to", async ({ open }) => {
   const root = await open("answered-past-date");
   const text = await result(root).innerText();
-  expect(text.indexOf("This answer was recorded on")).toBeGreaterThan(text.indexOf("Answering as of January 10, 2026"));
+  expect(text.indexOf("This answer was recorded on")).toBeGreaterThan(text.indexOf("As ofJanuary 10, 2026"));
 });
 
 test("on the page, how loading the list ended is announced once, and doesn't move the focus", async ({ open }) => {
-  for (const [state, said] of [["ready", "The recorded questions are here."], ["list-error", "The questions didn't load."]] as const) {
+  for (const [state, said] of [["ready", "The suggested questions are here."], ["list-error", "The questions didn't load."]] as const) {
     const root = await open(state);
-    const status = root.getByRole("group", { name: "Recorded questions" }).getByRole("status").first();
+    const status = root.getByRole("group", { name: "Suggested questions" }).getByRole("status").first();
     await expect(status, state).toContainText(said);
     await expect(root.getByText(said, { exact: false }).and(root.getByRole("status")), state).toHaveCount(1);
     expect(await root.evaluate(() => document.activeElement === document.body), state).toBe(true);
@@ -83,22 +83,22 @@ test("picking a question shows its recorded answer and the day it was recorded, 
   await expect(card.getByRole("heading", { name: REFUND })).toBeVisible();
   await expect(card).toContainText("This answer was recorded today.");
   // The date line says the day, so the note doesn't say it again.
-  await expect(card).toContainText("Today, November 22, 2026 (UTC)");
+  await expect(card).toContainText("As of today, November 22, 2026 (UTC)");
   await expect(card).not.toContainText("recorded on November 22");
 });
 
 test("recorded on the day it answers for, but not today, the note says that day; on another day it names it", async ({ open }) => {
   const same = await open("recorded-same-day");
-  await expect(result(same)).toContainText("Answering as of November 22, 2026");
+  await expect(result(same)).toContainText("As ofNovember 22, 2026");
   await expect(result(same)).toContainText("This answer was recorded that day.");
   const other = await open("recorded-on-another-day");
-  await expect(result(other)).toContainText("Answering as of January 10, 2026");
+  await expect(result(other)).toContainText("As ofJanuary 10, 2026");
   await expect(result(other)).toContainText("This answer was recorded on November 22, 2026.");
 });
 
 test("a question about the past is sent with its own date and answers as of then", async ({ open }) => {
   const root = await open("answered-past-date");
-  await expect(result(root)).toContainText("Answering as of January 10, 2026");
+  await expect(result(root)).toContainText("As ofJanuary 10, 2026");
 });
 
 test("a handoff and the other company's answer show their recorded cards too", async ({ open }) => {

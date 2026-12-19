@@ -141,7 +141,7 @@ const withClipboard = (writeText: () => Promise<void>) => () => {
 
 const pressCopy = async (canvasElement: HTMLElement, message: RegExp) => {
   const canvas = within(canvasElement);
-  canvas.getByRole("button", { name: "Copy for a human" }).click();
+  canvas.getByRole("button", { name: "Copy for a person" }).click();
   // Inside the status region: the card also holds unseen copies of both messages, for their height.
   await expect(await within(canvas.getByRole("status")).findByText(message)).toBeVisible();
 };

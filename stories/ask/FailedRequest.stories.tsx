@@ -161,7 +161,9 @@ export const AskedAgainAndAnswered: Story = {
   args: { replies: [SERVER_ERROR] },
   play: async ({ canvasElement, args }) => {
     await userEvent.click(await askAgain(canvasElement));
-    await expect(await within(canvasElement).findByText("Answering as of January 10, 2026")).toBeVisible();
+    // The failure has the same date line, so the answer is looked for by its name.
+    const answer = within(await within(canvasElement).findByRole("group", { name: /^Answer to: / }));
+    await expect(answer.getByText("As of January 10, 2026")).toBeVisible();
     await expect(args.onRequest).toHaveBeenCalledTimes(2);
     await expect(args.onRequest).toHaveBeenNthCalledWith(1, ASKED);
     await expect(args.onRequest).toHaveBeenNthCalledWith(2, ASKED);

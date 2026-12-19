@@ -48,7 +48,7 @@ export function CopyForHuman({ text, contents = "the question, the as-of date an
   return (
     <div className={styles.handoff}>
       <Button kind="tertiary" size="lg" renderIcon={Copy} onClick={copy}>
-        Copy for a human
+        Copy for a person
       </Button>
       <div className={styles.oneCell}>
         {/* Only about the text as it is now: "Copied" isn't true of a newer one. */}

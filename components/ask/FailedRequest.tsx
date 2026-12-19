@@ -5,7 +5,7 @@
  */
 import { InlineNotification } from "@carbon/react";
 import { useEffect, useId, useState } from "react";
-import { longDate } from "../answer/answer.ts";
+import { asOfLabel } from "../answer/answer.ts";
 import styles from "../answer/answer.module.scss";
 import { CopyForHuman } from "../answer/CopyForHuman.tsx";
 import { failureHandoff, type Failure } from "./outcome.ts";
@@ -14,6 +14,7 @@ import { RELOAD, RetryButton } from "./RetryButton.tsx";
 type Props = {
   question: string;
   asOf: string;
+  today: string;
   failure: Failure;
   /** The same question has been asked again and nothing has come back yet. */
   waiting: boolean;
@@ -22,7 +23,7 @@ type Props = {
   alertAfterMs?: number;
 };
 
-export function FailedRequest({ question, asOf, failure, waiting, onAskAgain, alertAfterMs = 0 }: Props) {
+export function FailedRequest({ question, asOf, today, failure, waiting, onAskAgain, alertAfterMs = 0 }: Props) {
   const titleId = useId();
   // Until then the notification is on the page without being an alert, and it is one afterwards.
   const [alerting, setAlerting] = useState(alertAfterMs === 0);
@@ -34,7 +35,7 @@ export function FailedRequest({ question, asOf, failure, waiting, onAskAgain, al
     <article className={styles.card} aria-labelledby={titleId}>
       <header className={styles.head}>
         <h2 id={titleId} className={styles.title}>{question}</h2>
-        <p className={styles.asOf}>As of {longDate(asOf)}</p>
+        <p className={styles.asOf}>{asOfLabel(asOf, today)}</p>
       </header>
       {/* A new one for each failure, so the same message is announced again. */}
       <InlineNotification

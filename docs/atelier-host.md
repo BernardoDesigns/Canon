@@ -62,7 +62,7 @@
 - As of | means: the date a question is asked for, which decides the clauses in force
 - Handoff | means: Canon passes the question to a person instead of answering; never "escalated" in the interface, though the code says escalate
 - Person | means: whoever takes a question Canon hands off; never "human" in the interface
-- Copy for a person | means: the button that copies the question, its date and the reason; the code still says "Copy for a human"
+- Copy for a person | means: the button that copies the question, its date and the reason, never "Copy for a human"
 - Grounding check | means: the code check that every quote matches its clause exactly
 - Conflict | means: two sources that disagree, always shown and never settled by Canon
 - Old policy | means: a clause more than 365 days old on the as-of date
@@ -82,7 +82,7 @@
 - Handoff or escalated | found: the interface says handoff in components/shell/sections.ts, the plan for the Evals screens tags a result "escalated" in docs/plans/phase-2.md | ruling: handoff everywhere, and the Evals plan's "escalated" is renamed
 - Recorded or suggested questions | found: "recorded questions" in components/ask/DemoList.tsx, "suggested questions" in lib/kb/demo.ts, which is locked | ruling: suggested, so the demo list's word changes
 - Override | found: "mark authoritative (override with expiry)" in docs/PLAN.md section 5, approve, reject or override with no expiry field in lib/kb/types.ts | ruling: overrides expire, as the plan says, and the code gains an expiry when that step is built
-- Where review status lives | found: a review field in page frontmatter in docs/PLAN.md section 3.2; only in review/(company)/decisions.jsonl in the plan's own decisions log (2026-11-22) and in CLAUDE.md, and npm run lint fails a page that has the field (engine/lint.ts, which is locked) | ruling: pending
+- Where review status lives | found: a review field in page frontmatter in docs/PLAN.md section 3.2; only in review/(company)/decisions.jsonl in the plan's own decisions log (2026-11-22) and in CLAUDE.md, and npm run lint fails a page that has the field (engine/lint.ts, which is locked) | ruling: the app's policy page shows everything about a policy, its review status included; each decision stays saved in review/(company)/decisions.jsonl, which the page reads, and never in frontmatter
 - Public or private repo | found: private until 1.0.0 in docs/PLAN.md and RELEASING.md, public until the demo is ready in README.md, and public on GitHub today | ruling: the repo stays public, and the private until 1.0.0 lines in the plan and release notes are out of date
 
 ## Review

@@ -133,7 +133,7 @@ Carbon doesn't use a `dark` class. Its themes are sets of CSS variables that you
 | S1 wiki page | Clause summaries are written by Claude at compile time, so they carry the AI label. The verbatim quote block does not |
 | S2 wiki navigator | **Tree view**, with Carbon search above it |
 | S5, S6 review | **Data table** for the queue, **Structured list** for the claim next to its source, **Tag** for status and type, **Notification** for results, errors and the "Review is local-only" note |
-| S7, S8 evals | **Data table** for runs and questions, **Structured list** for the scorecard, **Tag** for pass, fail and escalated, **Notification** for a regression or a failed leak test |
+| S7, S8 evals | **Data table** for runs and questions, **Structured list** for the scorecard, **Tag** for pass, fail and handoff, **Notification** for a regression or a failed leak test |
 
 ### S3 graph view: proposal (Carbon has no graph component)
 

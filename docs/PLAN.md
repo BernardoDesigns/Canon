@@ -97,9 +97,10 @@ effective_from: 2026-03-01
 effective_to: null      # null = currently in force
 supersedes: halden-goods/clauses/returns-window@v1
 status: active          # active | superseded | draft | needs-review
-review: approved        # approved | pending | rejected | overridden
 updated: 2026-11-20
 ```
+
+Review status is not in the frontmatter. Each decision is kept in `review/<tenant>/decisions.jsonl` (decisions log, 2026-11-22), and the app's policy page reads it from there and shows it with everything else about the policy. `npm run lint` fails a page that has a `review` field.
 
 **Clause pages hold the verbatim text** in a fenced quote block, plus a plain language summary underneath. This settles the tension in the Sane note: the wiki gives structure, links and conflict tracking, but answers quote the clause, never the summary.
 

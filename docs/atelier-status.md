@@ -2,11 +2,11 @@
 
 ## Next
 
-S4b-2b, signing in, "not on the list" and the daily limit's reset time: the owner starts its SPEC once Align-2 merges.
+S4b-2b, in three PRs: the wording rulings (quick fix), then signing in and "not on the list", then limits and failures. The last two start with a sketch round and one SPEC the owner approves.
 
 ## Owed
 
-none
+- The demo list's disabled questions use the real disabled attribute, against the host file's ruling. Carbon's list item passes nothing else, so it needs its own ticket. Owner: Builder.
 
 ## Decisions
 

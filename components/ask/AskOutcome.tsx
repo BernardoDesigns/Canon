@@ -48,6 +48,7 @@ export function AskOutcome({ asked, askAgain, today, note, onArrive, alertAfterM
         <FailedRequest
           question={question}
           asOf={as_of ?? today}
+          today={today}
           failure={outcome.failure}
           waiting={asked.waiting}
           onAskAgain={askAgain}

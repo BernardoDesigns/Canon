@@ -13,9 +13,9 @@ export function longDate(day: string): string {
   return new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" }).format(utc(day));
 }
 
-/** The date line: "Today, November 22, 2026 (UTC)" for today, "Answering as of January 10, 2026" for any other day, past or future. */
+/** The date line: "As of today, November 22, 2026 (UTC)" for today, "As of January 10, 2026" for any other day, past or future. */
 export function asOfLabel(asOf: string, today: string): string {
-  return asOf === today ? `Today, ${longDate(today)} (UTC)` : `Answering as of ${longDate(asOf)}`;
+  return asOf === today ? `As of today, ${longDate(today)} (UTC)` : `As of ${longDate(asOf)}`;
 }
 
 /** "halden-goods/clauses/returns-window@v2" as "Returns window, version 2". */
@@ -25,14 +25,14 @@ export function clauseName(id: string): string {
   return version ? `${name}, version ${version}` : name;
 }
 
-/** A clause's effective date and its age on the as-of date, as one sentence. */
+/** The day a clause's current version took effect, and its age on the as-of date, as one sentence. */
 export function policyAge(effectiveFrom: string, asOf: string): { text: string; old: boolean } {
   const days = Math.round((utc(asOf) - utc(effectiveFrom)) / MS_PER_DAY);
   const date = longDate(effectiveFrom);
   const old = days > OLD_POLICY_DAYS;
-  if (days === 0) return { text: `First effective on ${date}, the day this answer is for`, old };
-  if (days === 1) return { text: `Effective from ${date}, 1 day old`, old };
-  return { text: `${old ? "Old policy: effective" : "Effective"} from ${date}, ${days} days old`, old };
+  if (days === 0) return { text: `Last updated ${date}, the day this answer is for`, old };
+  if (days === 1) return { text: `Last updated ${date}, 1 day old`, old };
+  return { text: `${old ? "Old policy: last" : "Last"} updated ${date}, ${days} days old`, old };
 }
 
 /**
@@ -93,7 +93,7 @@ export function escalationReason({ escalate_reason }: Pick<Answer, "escalate_rea
   return escalate_reason || "No reason was given. A person needs to look at this one.";
 }
 
-/** What "Copy for a human" puts on the clipboard. */
+/** What "Copy for a person" puts on the clipboard. */
 export function handoffText(answer: Pick<Answer, "question" | "as_of" | "escalate_reason">): string {
   return `Question: ${answer.question}\nAs of: ${longDate(answer.as_of)}\nReason: ${escalationReason(answer)}`;
 }

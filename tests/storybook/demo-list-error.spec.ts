@@ -17,7 +17,7 @@ const WHY = {
   ended: "The demo has ended. Reload the page.",
   requests: "Too many requests came from your network in the last minute. Other people on it count too.",
 };
-const NONE = "There are no recorded questions to show for Halden Goods.";
+const NONE = "There are no suggested questions to show for Halden Goods.";
 const REASONS = {
   "server-error": WHY.server,
   "connection-lost": WHY.connection,
@@ -43,7 +43,7 @@ const test = base.extend<{ open: (state: State) => Promise<Locator> }>({
   open: async ({ page, openStory }, use) => {
     await use(async (state) => {
       await openStory(`ask-demo-list-error--${state}`);
-      return page.getByRole("group", { name: "Recorded questions" });
+      return page.getByRole("group", { name: "Suggested questions" });
     });
   },
 });
@@ -64,7 +64,7 @@ async function expectFailed(list: Locator, why: string) {
   await expect(notification(list)).toBeVisible();
   await expect(notification(list)).toContainText(TITLE);
   await expect(notification(list)).toContainText(why);
-  await expect(list.getByText("Loading recorded questions")).toHaveCount(0);
+  await expect(list.getByText("Loading suggested questions")).toHaveCount(0);
   await expect(list.getByRole("list")).toHaveCount(0);
 }
 
@@ -325,7 +325,7 @@ test("focus: the button takes the keyboard focus and shows it", async ({ open })
   expect(await button.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
 });
 
-const HERE = "The recorded questions are here.";
+const HERE = "The suggested questions are here.";
 
 /** How loading ended, as heard. The start, and what the button says, aren't it. */
 async function endings(page: Page) {
@@ -350,7 +350,7 @@ test.describe("how loading ends is announced once, in a region that was there be
       await untilCleared(page);
       expect(await endings(page)).toEqual([{ text, expected: true }]);
       // Cleared, so it isn't read when it's out of date (F37).
-      await expect(page.getByRole("group", { name: "Recorded questions" }).getByRole("status").first()).toBeEmpty();
+      await expect(page.getByRole("group", { name: "Suggested questions" }).getByRole("status").first()).toBeEmpty();
       expect(await focused(page)).toEqual([]);
     });
   }

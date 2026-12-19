@@ -79,7 +79,7 @@ function oneSentence(text: string): string {
   return /^.*?(?<!\.[a-z])[.!?](?=\s|$)/is.exec(text.trim())?.[0] ?? text;
 }
 
-/** What "Copy for a human" puts on the clipboard for a question that got no answer. */
+/** What "Copy for a person" puts on the clipboard for a question that got no answer. */
 export function failureHandoff(question: string, asOf: string, why: string): string {
   return `Question: ${question}\nAs of: ${longDate(asOf)}\nWhat happened: ${why}`;
 }

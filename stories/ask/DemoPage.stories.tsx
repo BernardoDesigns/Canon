@@ -194,7 +194,7 @@ export const DisabledWaitOver = at(HALDEN, {
   beforeEach: stopClock,
   play: async (context) => {
     await pick(REFUND)(context);
-    const questions = within(context.canvasElement).getByRole("group", { name: "Recorded questions" }).querySelectorAll("li button");
+    const questions = within(context.canvasElement).getByRole("group", { name: "Suggested questions" }).querySelectorAll("li button");
     await waitFor(() => expect(questions[0]).toBeDisabled());
     setClock(CLOCK_STOPPED_AT + (RATE_LIMITED.retry_after_seconds ?? 0) * 1000);
     await waitFor(() => expect(questions[0]).toBeEnabled());

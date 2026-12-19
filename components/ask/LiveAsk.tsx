@@ -3,8 +3,10 @@
  * The live Ask page (docs/specs/s4b-2a-live-asking.md): a question box, a date and Ask, then
  * the answer card or why there isn't one. Nobody signed in, a session that ended, or an account
  * off the list gets a panel to sign in instead of the box (docs/specs/s4b-2b-signing-in.md).
- * Data comes only through the KbClient provider. Leaving the page discards what is typed, on
- * purpose, until S4b-3; only pressing "Sign in" keeps it.
+ * The daily limit is said at the box, above a disabled Ask, and a reply Canon can't be asked
+ * again after offers "Reload page" (docs/specs/s4b-2b-limits-and-failures.md). Data comes only
+ * through the KbClient provider. Leaving the page discards what is typed, on purpose, until
+ * S4b-3; only pressing "Sign in" or "Reload page" keeps it.
  */
 import { Button, DatePicker, DatePickerInput, InlineLoading, TextArea } from "@carbon/react";
 import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
@@ -15,6 +17,7 @@ import type { TenantOption } from "../shell/TenantSwitcher.tsx";
 import { AskOutcome } from "./AskOutcome.tsx";
 import styles from "./live.module.scss";
 import {
+  ASK_AGAIN_NOW,
   answerName,
   ASKING,
   BACK_UNDER,
@@ -31,9 +34,10 @@ import {
   STILL_WORKING_MS,
   UNCHANGED,
 } from "./live.ts";
-import { takeKept } from "./kept.ts";
+import { keep, takeKept } from "./kept.ts";
+import { LimitNotice } from "./LimitNotice.tsx";
 import { failureHandoff } from "./outcome.ts";
-import { useAnnouncement, useSecondsLeft } from "./RetryButton.tsx";
+import { useAnnouncement, useReached, useSecondsLeft } from "./RetryButton.tsx";
 import type { Stop } from "./signIn.ts";
 import { SignInPanel } from "./SignInPanel.tsx";
 import { useArrival } from "./useArrival.ts";
@@ -47,6 +51,8 @@ type Props = {
   stillWorkingAfterMs?: number;
   /** False when nobody is signed in: the page opens on a panel to sign in and shows no box. */
   signedIn: boolean;
+  /** What "Reload page" does after the question is kept. Stories replace it, since they can't reload. */
+  reload?: () => void;
 };
 
 /** "2026-01-10" as the date field reads it. */
@@ -54,7 +60,7 @@ const fieldDay = (day: string) => `${day.slice(5, 7)}/${day.slice(8)}/${day.slic
 
 const bandOf = (count: number) => (count > MAX_QUESTION ? "over" : count >= COUNT_FROM ? "near" : "none");
 
-export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS, signedIn }: Props) {
+export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS, signedIn, reload = () => window.location.reload() }: Props) {
   const { asked, ask, askAgain } = useAsk();
   const arrival = useArrival();
   const [value, setValue] = useState("");
@@ -70,7 +76,7 @@ export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS
   const [badDate, setBadDate] = useState(false);
   /** The day in the date field, as it reads there, from a day kept through signing in until the person changes it. */
   const [keptDate, setKeptDate] = useState<string>();
-  const ids = { question: useId(), date: useId(), count: useId(), hint: useId() };
+  const ids = { question: useId(), date: useId(), count: useId(), hint: useId(), limit: useId() };
 
   const waiting = Boolean(asked?.waiting);
   const failure = asked?.outcome?.failure;
@@ -79,9 +85,19 @@ export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS
   const count = countOf(value);
   const over = count > MAX_QUESTION;
   const unchanged = Boolean(asked?.outcome?.answer) && sent?.value === value && sent.date === date;
-  const blocked = waiting || waitLeft > 0 || !value.trim() || over || unchanged || badDate;
+  // The daily limit holds until the next UTC day starts, which the failure says.
+  const limitReached = useReached(failure?.resetsAt ?? 0);
+  const limited = Boolean(failure?.resetsAt) && !limitReached;
+  const wasLimited = useRef(false);
+  const blocked = waiting || waitLeft > 0 || !value.trim() || over || unchanged || badDate || limited;
   const status = useAnnouncement(said);
   const stop: Stop | null = signedIn ? (failure?.signIn ?? null) : "start";
+  // What is in the box now, or the question that was sent when the box is empty. A date field holding text that
+  // can't be read gives the date the question was last sent with, which is today when it was sent with none. A
+  // field emptied on purpose is not that: it means today.
+  const lastAsked = asked?.input;
+  const heldDate = badDate ? (lastAsked?.as_of ?? null) : date;
+  const held = value.trim() ? { question: value, date: heldDate } : lastAsked && { question: lastAsked.question, date: lastAsked.as_of ?? null };
 
   // Back from signing in: what was kept is in its fields, with the focus in the box, and never sent.
   useEffect(() => {
@@ -104,6 +120,18 @@ export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS
     }, stillWorkingAfterMs);
     return () => clearTimeout(timer);
   }, [waiting, stillWorkingAfterMs]);
+
+  // The limit has no card to take the focus, so nothing waits for one. Its message is announced by its own alert.
+  useEffect(() => {
+    if (!failure?.resetsAt) return;
+    arrival.settle();
+    say("");
+  }, [failure]);
+
+  useEffect(() => {
+    if (wasLimited.current && !limited) say(ASK_AGAIN_NOW);
+    wasLimited.current = limited;
+  }, [limited]);
 
   // The question stays in the box, selected, so the next one can be typed over it.
   useEffect(() => {
@@ -142,16 +170,13 @@ export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS
     </header>
   );
   if (stop) {
-    // What is in the box now, or the question that was sent when the box is empty.
-    const lastAsked = asked?.input;
-    const held = value.trim() ? { question: value, date } : lastAsked && { question: lastAsked.question, date: lastAsked.as_of ?? null };
     return (
       <div className={styles.page}>
         {intro}
         <SignInPanel
           stop={stop}
           company={company.id}
-          asked={held}
+          held={held}
           today={today}
           why={failure?.why}
         />
@@ -209,20 +234,25 @@ export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS
             />
           </DatePicker>
         </div>
+        {limited && failure?.resetsAt && <LimitNotice id={ids.limit} resetsAt={failure.resetsAt} alertAfterMs={FOCUS_SETTLES_MS} />}
         <div className={answer.actions}>
           {/* Not the disabled attribute: that would drop the keyboard's place on the page. */}
           <Button
             size="lg"
             className={blocked ? `cds--btn--disabled ${answer.disabled}` : undefined}
             aria-disabled={blocked}
-            aria-describedby={unchanged ? ids.hint : badDate ? `${ids.date}-error-msg` : undefined}
+            aria-describedby={limited ? ids.limit : unchanged ? ids.hint : badDate ? `${ids.date}-error-msg` : undefined}
             onClick={press}
           >
             Ask
           </Button>
-          {over && (
+          {(over || limited) && (
             <CopyForHuman
-              text={failureHandoff(value, date ?? today, OVER_LIMIT)}
+              text={
+                over || !failure
+                  ? failureHandoff(value, date ?? today, OVER_LIMIT)
+                  : failureHandoff(held?.question ?? value, held?.date ?? today, failure.why)
+              }
               contents="the question, its date and what happened"
             />
           )}
@@ -247,6 +277,11 @@ export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS
         askAgain={askAgain}
         today={today}
         onArrive={arrive}
+        onReload={() => {
+          // Kept the way signing in keeps it: back in the box and the date field after the reload, and not sent.
+          if (held) keep(company.id, held);
+          reload();
+        }}
         alertAfterMs={FOCUS_SETTLES_MS}
       />
     </div>

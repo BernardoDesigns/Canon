@@ -4,12 +4,12 @@
  * like the answer card it stands in for.
  */
 import { InlineNotification } from "@carbon/react";
-import { useEffect, useId, useState } from "react";
+import { useId } from "react";
 import { asOfLabel } from "../answer/answer.ts";
 import styles from "../answer/answer.module.scss";
 import { CopyForHuman } from "../answer/CopyForHuman.tsx";
 import { failureHandoff, type Failure } from "./outcome.ts";
-import { RELOAD, RetryButton } from "./RetryButton.tsx";
+import { RELOAD, RetryButton, useAlerting } from "./RetryButton.tsx";
 
 type Props = {
   question: string;
@@ -19,18 +19,15 @@ type Props = {
   /** The same question has been asked again and nothing has come back yet. */
   waiting: boolean;
   onAskAgain: () => void;
+  /** What "Reload page" does, when the page keeps something through it. */
+  onReload?: () => void;
   /** How long the alert waits, so that the focus moving to the card is heard in full first. */
   alertAfterMs?: number;
 };
 
-export function FailedRequest({ question, asOf, today, failure, waiting, onAskAgain, alertAfterMs = 0 }: Props) {
+export function FailedRequest({ question, asOf, today, failure, waiting, onAskAgain, onReload = () => window.location.reload(), alertAfterMs = 0 }: Props) {
   const titleId = useId();
-  // Until then the notification is on the page without being an alert, and it is one afterwards.
-  const [alerting, setAlerting] = useState(alertAfterMs === 0);
-  useEffect(() => {
-    const timer = setTimeout(() => setAlerting(true), alertAfterMs);
-    return () => clearTimeout(timer);
-  }, [alertAfterMs]);
+  const alerting = useAlerting(alertAfterMs);
   return (
     <article className={styles.card} aria-labelledby={titleId}>
       <header className={styles.head}>
@@ -51,7 +48,7 @@ export function FailedRequest({ question, asOf, today, failure, waiting, onAskAg
       <div className={styles.actions}>
         {/* One button for both, so that it keeps the focus when asking again finds nothing more can be asked. */}
         {failure.ended ? (
-          <RetryButton failure={failure} waiting={waiting} onRetry={() => window.location.reload()} action={RELOAD} acting={RELOAD} />
+          <RetryButton failure={failure} waiting={waiting} onRetry={onReload} action={RELOAD} acting={RELOAD} />
         ) : (
           failure.canAskAgain && <RetryButton failure={failure} waiting={waiting} onRetry={onAskAgain} />
         )}

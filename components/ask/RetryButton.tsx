@@ -84,6 +84,28 @@ export function useAnnouncement(message: string, { afterMs = EMPTY_MS, emptyAtOn
   return announced;
 }
 
+/** False until `afterMs` has passed. A notification is on the page without being an alert until then, so that the focus is heard first. */
+export function useAlerting(afterMs: number): boolean {
+  const [alerting, setAlerting] = useState(afterMs === 0);
+  useEffect(() => {
+    const timer = setTimeout(() => setAlerting(true), afterMs);
+    return () => clearTimeout(timer);
+  }, [afterMs]);
+  return alerting;
+}
+
+/** Whether a moment (epoch ms) has passed. The page renders again once, when it does, and not before. */
+export function useReached(moment: number): boolean {
+  const [, render] = useReducer((renders: number) => renders + 1, 0);
+  const reached = Date.now() >= moment;
+  useEffect(() => {
+    if (reached) return;
+    const timer = setInterval(() => Date.now() >= moment && render(), TICK_MS);
+    return () => clearInterval(timer);
+  }, [reached, moment]);
+  return reached;
+}
+
 /** Whole seconds until a moment (epoch ms), counted down. */
 export function useSecondsLeft(until: number): number {
   const [, tick] = useReducer((ticks: number) => ticks + 1, 0);

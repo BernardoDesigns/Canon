@@ -32,6 +32,12 @@ export function useArrival() {
       window.addEventListener("pointerdown", (e) => e.target === document.documentElement && byHand(), { signal });
     },
 
+    /** Call when what came back has no result to go to, so nothing waits for one. */
+    settle() {
+      from.current = undefined;
+      stop.current?.abort();
+    },
+
     /** Call with the result once it is on the page. True when the focus went to it. */
     arrive(result: HTMLElement): boolean {
       const origin = from.current;

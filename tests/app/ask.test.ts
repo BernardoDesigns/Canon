@@ -6,7 +6,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { failureHandoff, inSeconds, outcomeOf } from "../../components/ask/outcome.ts";
+import { demoFailureOf } from "../../components/ask/demo.ts";
+import { failureHandoff, inSeconds, limitMessage, liveFailureOf, outcomeOf } from "../../components/ask/outcome.ts";
 import { kbClient, type Result } from "../../lib/kb/client.ts";
 import { FIXTURE_TENANTS, fixtures } from "../../lib/kb/fixtures/index.ts";
 import type { Answer, ApiError } from "../../lib/kb/types.ts";
@@ -173,6 +174,85 @@ describe("replies through the real API client", () => {
   it("Canon's rate limit is too many requests, with the wait in its header", async () => {
     const limit = { state: "rate_limited", error: "Too many requests from this address. Try again in a minute." };
     expect(await json(429, limit, { "retry-after": "42" })).toMatchObject({ why: TOO_MANY, waitSeconds: 42 });
+  });
+});
+
+describe("the live page says whether a question was used (docs/specs/s4b-2b-limits-and-failures.md)", () => {
+  const live = (reply: Result<Answer> | null, at = AT) => liveFailureOf(reply, at);
+  const foreign = [failed(400, "something_new"), failed(404, "bad_request", { error: "Unexpected response (404)" }), failed(404, "bad_request", { state: undefined, error: undefined })];
+
+  it("a server error says the attempt didn't use up a question, and can be asked again", () => {
+    for (const reply of [failed(502, "server_error"), failed(500, "server_error"), failed(503, "something_new")])
+      expect(live(reply)).toEqual({ why: `${SERVER_ERROR} This attempt didn't use up a question.`, canAskAgain: true, at: AT, waitSeconds: 0 });
+  });
+
+  it("a lost connection says it may still count, and can be asked again", () => {
+    expect(live(null)).toEqual({ why: "The connection to Canon was lost. If Canon had already answered, it may still count.", canAskAgain: true, at: AT, waitSeconds: 0 });
+  });
+
+  it("a reply that isn't Canon's says it may still count, and only reloading is left", () => {
+    const why = `${NOT_UNDERSTOOD} This attempt may still count as a question.`;
+    const nothingToAsk = { why, canAskAgain: false, at: AT, waitSeconds: 0, ended: true };
+    for (const reply of [...foreign, { ok: true, data: null } as unknown as Result<Answer>]) expect(live(reply)).toEqual(nothingToAsk);
+  });
+
+  it("a reply with no state or no message is a reply that isn't Canon's", () => {
+    for (const rest of [{ state: undefined }, { error: undefined }, { error: "" }]) expect(live(failed(404, "bad_request", rest)).why).toContain("may still count");
+  });
+
+  it("too many requests, and Canon's own words, say nothing about the count and keep their countdown", () => {
+    expect(live(failed(429, "rate_limited", { retry_after_seconds: 42 }))).toEqual({ why: TOO_MANY, canAskAgain: true, at: AT, waitSeconds: 42 });
+    expect(live(failed(400, "bad_request")).why).toBe("The API's own words.");
+    expect(live(failed(404, "unknown_tenant")).why).toBe("The API's own words.");
+  });
+
+  it("never says an attempt was free unless it was a server error", () => {
+    const replies = [null, ...foreign, failed(502, "server_error"), failed(503, "x"), failed(429, "rate_limited"), failed(429, "limit_reached"), failed(429, "x"), failed(401, "signed_out"), failed(403, "not_allowed"), failed(400, "bad_request"), failed(404, "unknown_tenant")];
+    for (const reply of replies) {
+      const free = /didn't use up/.test(live(reply).why);
+      expect(free, JSON.stringify(reply)).toBe(Boolean(reply && !reply.ok && (reply.state === "server_error" || reply.status >= 500)));
+    }
+  });
+
+  it("the daily limit waits for the next UTC midnight and names the time in the reader's zone", () => {
+    const at = Date.parse("2026-11-22T12:00:00Z");
+    const { why, resetsAt, canAskAgain } = live(failed(429, "limit_reached"), at);
+    expect(new Date(resetsAt!).toISOString()).toBe("2026-11-23T00:00:00.000Z");
+    expect(canAskAgain).toBe(false);
+    expect(why).toBe(limitMessage(resetsAt!).join(" "));
+    expect(live(failed(429, "limit_reached"), Date.parse("2026-11-22T23:59:59.999Z")).resetsAt).toBe(resetsAt);
+    expect(live(failed(429, "limit_reached"), Date.parse("2026-11-23T00:00:00Z")).resetsAt).toBe(Date.parse("2026-11-24T00:00:00Z"));
+  });
+
+  it("the daily limit only comes from Canon's own words", () => {
+    expect(live(failed(429, "limit_reached", { error: "" })).resetsAt).toBeUndefined();
+    expect(live(failed(429, "rate_limited")).resetsAt).toBeUndefined();
+  });
+
+  it.each([
+    ["America/New_York", "7:00 PM"],
+    ["Asia/Kolkata", "5:30 AM"],
+    ["UTC", "12:00 AM"],
+  ])("in %s the limit lifts at %s", (zone, time) => {
+    const [title, rest] = limitMessage(Date.parse("2026-11-23T00:00:00Z"), zone);
+    expect(`${title} ${rest}`).toBe(
+      `You've asked today's 25 questions. You can ask again at ${time} your time (midnight UTC). Your question stays here until then.`,
+    );
+  });
+
+  it("the read-only demo says nothing about a question being used, and has no daily limit", () => {
+    for (const reply of [null, failed(502, "server_error"), failed(404, "bad_request", { error: "Unexpected response (404)" }), failed(429, "limit_reached")]) {
+      const failure = demoFailureOf(reply, AT);
+      expect(failure.why, JSON.stringify(reply)).not.toMatch(/count|use up|used|25/);
+      expect(failure.resetsAt).toBeUndefined();
+    }
+  });
+
+  it("what is copied for a person names the same sentence the page shows", () => {
+    const { why } = live(failed(502, "server_error"));
+    expect(failureHandoff("Why?", "2026-01-10", why)).toContain(`What happened: ${SERVER_ERROR} This attempt didn't use up a question.`);
+    const limit = live(failed(429, "limit_reached"), AT);
+    expect(failureHandoff("Why?", "2026-01-10", limit.why)).toContain(`What happened: ${limitMessage(limit.resetsAt!).join(" ")}`);
   });
 });
 

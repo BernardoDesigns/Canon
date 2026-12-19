@@ -17,11 +17,13 @@ type Props = Pick<ReturnType<typeof useAsk>, "asked" | "askAgain"> & {
   note?: ReactNode;
   /** Called each time something comes back, once it is on the page. */
   onArrive?: (result: HTMLDivElement) => void;
+  /** What "Reload page" does, when the page keeps something through it. */
+  onReload?: () => void;
   /** Holds back the failure's alert so that the focus, which moves first, is heard before it. */
   alertAfterMs?: number;
 };
 
-export function AskOutcome({ asked, askAgain, today, note, onArrive, alertAfterMs }: Props) {
+export function AskOutcome({ asked, askAgain, today, note, onArrive, onReload, alertAfterMs }: Props) {
   const outcome = asked?.outcome ?? null;
   const result = useRef<HTMLDivElement>(null);
   const before = useRef<Outcome | null>(null);
@@ -35,7 +37,8 @@ export function AskOutcome({ asked, askAgain, today, note, onArrive, alertAfterM
     before.current = outcome;
   }, [outcome]);
 
-  if (!asked || !outcome) return null;
+  // The daily limit is about the day and not this question: the page says it at the box, with no card.
+  if (!asked || !outcome || outcome.failure?.resetsAt) return null;
   const { question, as_of } = asked.input;
   return (
     <div ref={result} className={styles.result} role="group" aria-label={outcome.answer ? answerName(question) : "Result"} tabIndex={-1}>
@@ -52,6 +55,7 @@ export function AskOutcome({ asked, askAgain, today, note, onArrive, alertAfterM
           failure={outcome.failure}
           waiting={asked.waiting}
           onAskAgain={askAgain}
+          onReload={onReload}
           alertAfterMs={alertAfterMs}
         />
       )}

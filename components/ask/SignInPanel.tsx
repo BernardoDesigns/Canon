@@ -18,14 +18,17 @@ type Props = {
   stop: Stop;
   /** The company's id: where signing in returns to, and which company's copy of the question is kept. */
   company: string;
-  /** The question that wasn't answered, with its date when one was picked. */
-  asked?: { question: string; date: string | null };
+  /**
+   * The question the panel holds, with its date when one was picked: what is in the box now, which can be an
+   * edit that was never asked, or the question that was sent when the box is empty.
+   */
+  held?: { question: string; date: string | null };
   today: string;
   /** What Canon said, for "Copy for a person". */
   why?: string;
 };
 
-export function SignInPanel({ stop, company, asked, today, why = "" }: Props) {
+export function SignInPanel({ stop, company, held, today, why = "" }: Props) {
   const { title, text, action, keeps, note } = PANELS[stop];
   const ids = { title: useId(), text: useId(), note: useId() };
   const panel = useRef<HTMLDivElement>(null);
@@ -37,7 +40,7 @@ export function SignInPanel({ stop, company, asked, today, why = "" }: Props) {
 
   function press() {
     if (!keeps) clearKept();
-    else if (asked) keep(company, asked);
+    else if (held) keep(company, held);
   }
 
   return (
@@ -55,11 +58,11 @@ export function SignInPanel({ stop, company, asked, today, why = "" }: Props) {
           <h2 id={ids.title} className={styles.title}>{title}</h2>
           <p id={ids.text} className={styles.reading}>{text}</p>
         </div>
-        {asked && (
+        {held && (
           <div>
             <p className={styles.label}>Your question</p>
-            <p className={styles.reading}>{asked.question}</p>
-            {asked.date && <p className={styles.asOf}>{asOfLabel(asked.date, today)}</p>}
+            <p className={styles.reading}>{held.question}</p>
+            {held.date && <p className={styles.asOf}>{asOfLabel(held.date, today)}</p>}
           </div>
         )}
         {/* Above the buttons, so it is read before the press it is about. */}
@@ -68,8 +71,8 @@ export function SignInPanel({ stop, company, asked, today, why = "" }: Props) {
           <Button size="lg" href={authHref(stop, company)} onClick={press} aria-describedby={note ? ids.note : undefined}>
             {action}
           </Button>
-          {asked && (
-            <CopyForHuman text={failureHandoff(asked.question, asked.date ?? today, why)} contents="the question, its date and what happened" />
+          {held && (
+            <CopyForHuman text={failureHandoff(held.question, held.date ?? today, why)} contents="the question, its date and what happened" />
           )}
         </div>
       </div>

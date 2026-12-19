@@ -22,3 +22,4 @@
 | When | What flipped | Caught at | Cost |
 |---|---|---|---|
 | 2026-12-19 | When a question is edited after it was sent, the sign-in panel kept the sent one. The owner picked what is in the box now | Critic review, before merge | one Builder pass, about 20 minutes |
+| 2026-12-19 | Every server error said the attempt was free. The owner ruled that only one in Canon's own words does, and any other says it may still count | Critic review, before merge | part of one Builder pass, about 14 minutes |

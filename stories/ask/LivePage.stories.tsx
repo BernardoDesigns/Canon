@@ -266,6 +266,22 @@ export const SessionEndedShortestQuestion = at({ args: { replies: [SIGNED_OUT] }
 /** The whole page for the walk: the session ends on the first Ask, and "Sign in" comes back signed in. */
 export const SessionEndsOnFirstAsk = at({ args: { replies: [SIGNED_OUT] } });
 
+/** A question asked for January 10 that the connection lost; the next press, "Ask again", comes back signed out or refused. */
+const lostThenStopped = (second: ApiFailure): Story => at({ args: { replies: ["connection lost", second] }, play: then(typed(RETURNS), picked("01/10/2026"), pressAsk, arrived) });
+export const LostThenSessionEnded = lostThenStopped(SIGNED_OUT);
+export const LostThenNotOnTheList = lostThenStopped(NOT_ALLOWED);
+
+/** The box was edited after the failure, and "Ask again" came back signed out: the panel holds the edit. */
+export const SessionEndedAfterAnEdit = at({
+  args: { replies: ["connection lost", SIGNED_OUT] },
+  play: then(typed(RETURNS), pressAsk, arrived, typed(" Thanks."), async (c) => {
+    await userEvent.click(await within(c.canvasElement).findByRole("button", { name: /^Ask again/ }));
+    const found = await panel(c, "Sign in to get your answer");
+    await waitFor(() => expect(found).toHaveFocus());
+    await expect(found).toHaveTextContent(`${RETURNS} Thanks.`);
+  }),
+});
+
 const inBox = async (c: Context, question: string) => {
   const found = await box(c);
   await waitFor(() => expect(found).toHaveValue(question));

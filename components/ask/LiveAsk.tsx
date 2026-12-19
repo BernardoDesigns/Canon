@@ -1,8 +1,10 @@
 "use client";
 /**
- * The Ask page for someone signed in (docs/specs/s4b-2a-live-asking.md): a question box,
- * a date and Ask, then the answer card or why there isn't one. Data comes only through
- * the KbClient provider. Leaving the page discards all of it, on purpose, until S4b-3.
+ * The live Ask page (docs/specs/s4b-2a-live-asking.md): a question box, a date and Ask, then
+ * the answer card or why there isn't one. Nobody signed in, a session that ended, or an account
+ * off the list gets a panel to sign in instead of the box (docs/specs/s4b-2b-signing-in.md).
+ * Data comes only through the KbClient provider. Leaving the page discards what is typed, on
+ * purpose, until S4b-3; only pressing "Sign in" keeps it.
  */
 import { Button, DatePicker, DatePickerInput, InlineLoading, TextArea } from "@carbon/react";
 import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
@@ -140,14 +142,16 @@ export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS
     </header>
   );
   if (stop) {
-    const input = asked?.input;
+    // What is in the box now, or the question that was sent when the box is empty.
+    const lastAsked = asked?.input;
+    const held = value.trim() ? { question: value, date } : lastAsked && { question: lastAsked.question, date: lastAsked.as_of ?? null };
     return (
       <div className={styles.page}>
         {intro}
         <SignInPanel
           stop={stop}
           company={company.id}
-          asked={input && { question: input.question, date: input.as_of ?? null }}
+          asked={held}
           today={today}
           why={failure?.why}
         />

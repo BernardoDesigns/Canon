@@ -104,6 +104,55 @@ test("a day cleared after signing in stays cleared when Ask is pressed", async (
   await expect(date).toHaveValue("");
 });
 
+/**
+ * A question that failed, then the box was edited, then "Ask again" came back signed out (or refused).
+ * The panel shows, keeps and copies what is in the box now. With the box empty, it is the question that was sent.
+ */
+for (const [story, title, again] of [
+  ["lost-then-session-ended", "Sign in to get your answer", "Sign in"],
+  ["lost-then-not-on-the-list", "This account isn't on the list", "Use another account"],
+] as const) {
+  const edit = async (root: Locator, change: (question: Locator, date: Locator) => Promise<void>) => {
+    const failed = root.getByRole("group", { name: "Result" });
+    await expect(failed).toBeVisible();
+    await change(root.getByRole("textbox", { name: "Your question" }), root.getByLabel("Date"));
+    await root.getByRole("button", { name: /^Ask again/ }).click();
+    return panel(root, title);
+  };
+  const cases: [string, (question: Locator, date: Locator) => Promise<void>, string, string][] = [
+    ["the question edited", (q) => q.fill("Can I return a gift card?"), "Can I return a gift card?", "As of January 10, 2026"],
+    ["only the date changed", async (_q, d) => { await d.fill("02/01/2026"); await d.press("Tab"); }, RETURNS, "As of February 1, 2026"],
+    ["the date cleared", async (_q, d) => { await d.fill(""); await d.press("Tab"); }, RETURNS, "As of"],
+    ["the box emptied", (q) => q.fill(""), RETURNS, "As of January 10, 2026"],
+    ["only spaces in the box", (q) => q.fill("   \n "), RETURNS, "As of January 10, 2026"],
+  ];
+  for (const [name, change, question, dateLine] of cases) {
+    test(`${story}: with ${name}, the panel shows the box's question, or the sent one if it is empty`, async ({ open, page }) => {
+      await page.addInitScript(() => {
+        (window as unknown as { copied: string[] }).copied = [];
+        Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text: string) => (window as unknown as { copied: string[] }).copied.push(text) } });
+      });
+      const root = await open(story);
+      const found = await edit(root, change);
+      await expect(found).toContainText(question);
+      if (dateLine === "As of") await expect(found).not.toContainText("As of");
+      else await expect(found).toContainText(dateLine);
+      // "Copy for a person" copies what the panel shows.
+      await root.getByRole("button", { name: "Copy for a person" }).click();
+      const copied = await page.evaluate(() => (window as unknown as { copied: string[] }).copied.at(-1));
+      expect(copied).toContain(`Question: ${question}`);
+      // And signing in again puts the same in the box, when the panel keeps it.
+      if (again === "Sign in") {
+        await root.getByRole("link", { name: again }).click();
+        await expect(root.getByRole("textbox", { name: "Your question" })).toHaveValue(question);
+        await expect(root.getByLabel("Date")).toHaveValue(
+          { "As of January 10, 2026": "01/10/2026", "As of February 1, 2026": "02/01/2026", "As of": "" }[dateLine]!,
+        );
+      }
+    });
+  }
+}
+
 test("a copy kept for another company is not shown, and is left where it is", async ({ page, openStory }) => {
   await page.addInitScript(() => sessionStorage.setItem("canon:ask:kept:brightwater-labs", JSON.stringify({ question: "Not yours", date: null })));
   await openStory("ask-live-page--idle");

@@ -40,6 +40,11 @@ Unknown error
 - [ ] The actions are "Reload page", then "Copy for a person". There is no "Ask again".
 - [ ] "Reload page" reloads the page, and the question and its date are back in their fields, not sent.
 
+A date that can't be read
+
+- [ ] When the date field holds text that can't be read as a date, and the sign-in panel or "Reload page" takes over, Canon uses the date the question was last sent with. The panel shows it, "Copy for a person" copies it, and it is in the date field afterwards. If the question was sent with no date, it stays today. The owner ruled this on 2026-12-19.
+- [ ] A date field the person emptied on purpose still means today.
+
 Everywhere
 
 - [ ] What "Copy for a person" copies names the reason, with the same sentence the page shows.
@@ -64,6 +69,7 @@ Everywhere
 - network error
 - unknown error
 - reloaded after unknown error
+- session ended after an unreadable date
 - longest string
 - missing optional fields
 
@@ -89,7 +95,7 @@ Sketch: docs/sketches/limits-and-failures/
 
 Out of scope:
 
-- Signing in and not on the list (`docs/specs/s4b-2b-signing-in.md`), which is built first. This one uses its kept question for "Reload page"
+- Signing in and not on the list (`docs/specs/s4b-2b-signing-in.md`), which is built first. This one uses its kept question for "Reload page", and changes only what its panel does with a date that can't be read
 - A running count of questions left, which the server doesn't send
 - The daily budget handoff, which the answer card already shows
 - A cap on failed attempts per person (before hosting)

@@ -44,7 +44,8 @@ Not on the list
 
 Keeping the question
 
-- [ ] Pressing "Sign in" or "Use another account" with a question in the panel keeps the question and its date in that browser tab only, under its company.
+- [ ] Pressing "Sign in" with a question in the panel keeps the question and its date in that browser tab only, under its company.
+- [ ] Pressing "Use another account" clears the question and its date, and removes every question Canon kept in that tab. Whoever signs in next finds an empty box. The owner ruled this on 2026-12-19, for privacy on shared computers.
 - [ ] Back on the same company's Ask page, both are in their fields, the focus is in the box, and the kept copy is removed from storage.
 - [ ] A kept question is never sent until Ask is pressed.
 - [ ] A question kept for one company never shows on another company's page.
@@ -76,6 +77,7 @@ Everywhere
 - session ended with a date
 - not on the list
 - question kept through sign-in
+- question cleared by another account
 - storage blocked
 - longest string
 - missing optional fields
@@ -154,4 +156,4 @@ Also:
 
 ## Open questions
 
-- When someone presses "Use another account", does the question stay for whoever signs in next in that tab? Recommended: yes. Owner: Bernardo.
+none

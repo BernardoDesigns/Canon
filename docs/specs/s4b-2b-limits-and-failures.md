@@ -140,4 +140,4 @@ Also:
 
 ## Open questions
 
-- Does "Reload page" keep the question? Recommended: yes. Owner: Bernardo.
+none

@@ -11,11 +11,16 @@ const DAY_MS = 86_400_000;
 const LOST = "The connection to Canon was lost.";
 const SERVER_ERROR = "Something went wrong on Canon's side.";
 const NOT_UNDERSTOOD = "Canon got a reply it didn't understand.";
-/** What the live page adds to a failure that has no answer, when it is known whether the attempt used a question. */
+const MAY_COUNT = "This attempt may still count as a question.";
+/**
+ * What the live page adds to a failure that has no answer, about whether the attempt used a question.
+ * Only a server error in Canon's own words knows: the gate gives the question back before it replies. A lost
+ * connection, a reply that isn't Canon's and a 5xx that isn't Canon's (a host's timeout) are not known, so they say "may".
+ */
 const USED: Record<string, string> = {
   [SERVER_ERROR]: "This attempt didn't use up a question.",
   [LOST]: "If Canon had already answered, it may still count.",
-  [NOT_UNDERSTOOD]: "This attempt may still count as a question.",
+  [NOT_UNDERSTOOD]: MAY_COUNT,
 };
 
 /** Every state Canon's API replies with. A new one doesn't compile until it is listed here. */
@@ -85,7 +90,8 @@ export function liveFailureOf(reply: Result<unknown> | null, at: number): Failur
     const resetsAt = (Math.floor(at / DAY_MS) + 1) * DAY_MS;
     return { ...failure, why: limitMessage(resetsAt).join(" "), resetsAt };
   }
-  const used = USED[failure.why];
+  const notCanons = reply && !reply.ok && !isCanonError(reply);
+  const used = failure.why === SERVER_ERROR && notCanons ? MAY_COUNT : USED[failure.why];
   if (!used) return failure;
   // A reply that isn't Canon's can't be asked again: reloading the page is what is left, and it keeps the question.
   return { ...failure, why: `${failure.why} ${used}`, ...(failure.canAskAgain ? {} : { ended: true as const }) };

@@ -181,9 +181,16 @@ describe("the live page says whether a question was used (docs/specs/s4b-2b-limi
   const live = (reply: Result<Answer> | null, at = AT) => liveFailureOf(reply, at);
   const foreign = [failed(400, "something_new"), failed(404, "bad_request", { error: "Unexpected response (404)" }), failed(404, "bad_request", { state: undefined, error: undefined })];
 
-  it("a server error says the attempt didn't use up a question, and can be asked again", () => {
-    for (const reply of [failed(502, "server_error"), failed(500, "server_error"), failed(503, "something_new")])
+  it("a server error in Canon's own words says the attempt didn't use up a question, and can be asked again", () => {
+    for (const reply of [failed(502, "server_error"), failed(500, "server_error")])
       expect(live(reply)).toEqual({ why: `${SERVER_ERROR} This attempt didn't use up a question.`, canAskAgain: true, at: AT, waitSeconds: 0 });
+  });
+
+  it("a 5xx that isn't in Canon's own words says it may still count, and can be asked again", () => {
+    const hostTimeout = failed(504, "server_error", { error: "Unexpected response (504)" });
+    const notCanons = [failed(503, "something_new"), failed(500, "server_error", { error: undefined }), failed(502, "server_error", { error: "" }), hostTimeout];
+    for (const reply of notCanons)
+      expect(live(reply), JSON.stringify(reply)).toEqual({ why: `${SERVER_ERROR} This attempt may still count as a question.`, canAskAgain: true, at: AT, waitSeconds: 0 });
   });
 
   it("a lost connection says it may still count, and can be asked again", () => {
@@ -206,11 +213,11 @@ describe("the live page says whether a question was used (docs/specs/s4b-2b-limi
     expect(live(failed(404, "unknown_tenant")).why).toBe("The API's own words.");
   });
 
-  it("never says an attempt was free unless it was a server error", () => {
-    const replies = [null, ...foreign, failed(502, "server_error"), failed(503, "x"), failed(429, "rate_limited"), failed(429, "limit_reached"), failed(429, "x"), failed(401, "signed_out"), failed(403, "not_allowed"), failed(400, "bad_request"), failed(404, "unknown_tenant")];
+  it("never says an attempt was free unless Canon's own words say it was a server error", () => {
+    const replies = [null, ...foreign, failed(502, "server_error"), failed(503, "x"), failed(500, "server_error", { error: undefined }), failed(504, "server_error", { error: "Unexpected response (504)" }), failed(429, "rate_limited"), failed(429, "limit_reached"), failed(429, "x"), failed(401, "signed_out"), failed(403, "not_allowed"), failed(400, "bad_request"), failed(404, "unknown_tenant")];
     for (const reply of replies) {
       const free = /didn't use up/.test(live(reply).why);
-      expect(free, JSON.stringify(reply)).toBe(Boolean(reply && !reply.ok && (reply.state === "server_error" || reply.status >= 500)));
+      expect(free, JSON.stringify(reply)).toBe(Boolean(reply && !reply.ok && reply.state === "server_error" && reply.error === "The API's own words."));
     }
   });
 
@@ -241,7 +248,7 @@ describe("the live page says whether a question was used (docs/specs/s4b-2b-limi
   });
 
   it("the read-only demo says nothing about a question being used, and has no daily limit", () => {
-    for (const reply of [null, failed(502, "server_error"), failed(404, "bad_request", { error: "Unexpected response (404)" }), failed(429, "limit_reached")]) {
+    for (const reply of [null, failed(502, "server_error"), failed(504, "server_error", { error: "Unexpected response (504)" }), failed(404, "bad_request", { error: "Unexpected response (404)" }), failed(429, "limit_reached")]) {
       const failure = demoFailureOf(reply, AT);
       expect(failure.why, JSON.stringify(reply)).not.toMatch(/count|use up|used|25/);
       expect(failure.resetsAt).toBeUndefined();

@@ -85,6 +85,22 @@ test.describe("the daily limit", () => {
     expect(text.split("What happened: ")[1]).toBe(shown);
   });
 
+  test("Ask again that comes back over the limit moves the keyboard's place from the card that goes to Ask", async ({ open, page }) => {
+    const root = await open("lost-then-daily-limit");
+    await expect(result(root)).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(root.getByRole("button", { name: "Ask again" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(root.locator("article")).toHaveCount(0);
+    await expect(alerts(root)).toContainText(TITLE);
+    await expect(ask(root)).toBeFocused();
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
+    // Said once, after the focus has settled, and Tab goes on to Copy for a person.
+    await expect(alerts(root)).toHaveCount(1);
+    await page.keyboard.press("Tab");
+    await expect(copy(root)).toBeFocused();
+  });
+
   test("with the box emptied, Copy for a person still has the question that was sent", async ({ open, page }) => {
     await recordCopies(page);
     const root = await open("daily-limit-reached");
@@ -110,6 +126,40 @@ test.describe("the daily limit", () => {
     await expect(root.getByRole("status").filter({ hasText: "You can ask again now." })).toHaveCount(1);
     await expect(root.locator("article")).toHaveCount(0);
     await expect(result(root)).toHaveCount(0);
+  });
+
+  test("when the limit lifts, Today becomes the new UTC day, in the field and in Copy for a person, and a picked date stays", async ({ open, page }) => {
+    await recordCopies(page);
+    const root = await open("daily-limit-reached");
+    await expect(root.getByLabel("Date")).toHaveAttribute("placeholder", "Today, November 22, 2026 (UTC)");
+    await page.evaluate(() => {
+      Date.now = () => Date.parse("2026-11-23T00:00:00Z");
+    });
+    await expect(root.getByLabel("Date")).toHaveAttribute("placeholder", "Today, November 23, 2026 (UTC)");
+    // Over the length limit, Copy for a person gives the new day.
+    await question(root).fill("x".repeat(1100));
+    await copy(root).click();
+    expect(await copied(page)).toContain("As of: November 23, 2026");
+  });
+
+  test("a tab that slept past midnight rolls over to the day it wakes on", async ({ open, page }) => {
+    const root = await open("daily-limit-reached");
+    await page.evaluate(() => {
+      Date.now = () => Date.parse("2026-11-24T10:30:00Z");
+    });
+    await expect(root.getByLabel("Date")).toHaveAttribute("placeholder", "Today, November 24, 2026 (UTC)");
+  });
+
+  test("a date the person picked stays when the limit lifts", async ({ open, page }) => {
+    const root = await open("daily-limit-reached");
+    const date = root.getByLabel("Date");
+    await date.fill("01/10/2026");
+    await date.press("Tab");
+    await page.evaluate(() => {
+      Date.now = () => Date.parse("2026-11-23T00:00:00Z");
+    });
+    await expect(ask(root)).toHaveAttribute("aria-disabled", "false");
+    await expect(date).toHaveValue("01/10/2026");
   });
 
   test("the same, with the story's own clock, shows no message and an enabled Ask", async ({ open }) => {
@@ -144,6 +194,14 @@ test.describe("whether an attempt used a question", () => {
     const root = await open("failed");
     await expect(alerts(root)).toContainText("Something went wrong on Canon's side. This attempt didn't use up a question.");
     await expect(root.getByRole("button", { name: "Ask again" })).toBeVisible();
+  });
+
+  test("a server error that isn't Canon's says it may still count, and keeps Ask again", async ({ open }) => {
+    const root = await open("server-error-not-canons");
+    await expect(alerts(root)).toContainText("Something went wrong on Canon's side. This attempt may still count as a question.");
+    await expect(alerts(root)).not.toContainText("didn't use up");
+    await expect(root.getByRole("button", { name: "Ask again" })).toBeVisible();
+    await expect(root.getByRole("button", { name: "Reload page" })).toHaveCount(0);
   });
 
   test("a lost connection says it may still count", async ({ open }) => {

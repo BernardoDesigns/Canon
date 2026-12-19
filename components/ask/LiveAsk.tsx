@@ -60,13 +60,16 @@ const fieldDay = (day: string) => `${day.slice(5, 7)}/${day.slice(8)}/${day.slic
 
 const bandOf = (count: number) => (count > MAX_QUESTION ? "over" : count >= COUNT_FROM ? "near" : "none");
 
-export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS, signedIn, reload = () => window.location.reload() }: Props) {
+export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_WORKING_MS, signedIn, reload = () => window.location.reload() }: Props) {
   const { asked, ask, askAgain } = useAsk();
   const arrival = useArrival();
   const [value, setValue] = useState("");
   const [date, setDate] = useState<string | null>(null);
   /** What the last press sent, so that asking the same thing again can wait for a change. */
-  const [sent, setSent] = useState<{ value: string; date: string | null } | null>(null);
+  const [sent, setSent] = useState<{ value: string; date: string | null; today: string } | null>(null);
+  /** The newest UTC day the page has seen the limit lift on, so that "today" follows it from then on. */
+  const rolledTo = useRef(loadedOn);
+  const askButton = useRef<HTMLButtonElement>(null);
   const [stillWorking, setStillWorking] = useState(false);
   const [said, say] = useState("");
   const box = useRef<HTMLTextAreaElement>(null);
@@ -88,6 +91,9 @@ export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS
   // The daily limit holds until the next UTC day starts, which the failure says.
   const limitReached = useReached(failure?.resetsAt ?? 0);
   const limited = Boolean(failure?.resetsAt) && !limitReached;
+  // When the limit lifts, "today" is the new UTC day, whether the page waited or the tab slept. Never back.
+  if (failure?.resetsAt && limitReached) rolledTo.current = new Date(Date.now()).toISOString().slice(0, 10);
+  const today = rolledTo.current > loadedOn ? rolledTo.current : loadedOn;
   const wasLimited = useRef(false);
   const blocked = waiting || waitLeft > 0 || !value.trim() || over || unchanged || badDate || limited;
   const status = useAnnouncement(said);
@@ -152,7 +158,7 @@ export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS
     if (blocked || pressing.current) return;
     pressing.current = true;
     arrival.sent();
-    setSent({ value, date });
+    setSent({ value, date, today });
     say(ASKING);
     ask({ question: value, ...(date ? { as_of: date } : {}) });
   }
@@ -238,6 +244,7 @@ export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS
         <div className={answer.actions}>
           {/* Not the disabled attribute: that would drop the keyboard's place on the page. */}
           <Button
+            ref={askButton}
             size="lg"
             className={blocked ? `cds--btn--disabled ${answer.disabled}` : undefined}
             aria-disabled={blocked}
@@ -275,8 +282,10 @@ export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS
       <AskOutcome
         asked={asked}
         askAgain={askAgain}
-        today={today}
+        // What is on the page keeps the day it was asked on.
+        today={sent?.today ?? today}
         onArrive={arrive}
+        onLimit={() => askButton.current?.focus()}
         onReload={() => {
           // Kept the way signing in keeps it: back in the box and the date field after the reload, and not sent.
           if (held) keep(company.id, held);

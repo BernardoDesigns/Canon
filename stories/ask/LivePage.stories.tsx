@@ -234,7 +234,11 @@ export const LongestString = at({ play: then(pasted(pastedOf(1000)), pressAsk, a
 
 export const Failed = at({ args: { replies: [SERVER_ERROR] }, play: then(typed(RETURNS), pressAsk, arrived) });
 
-export const NetworkError = at({ args: { replies: ["connection lost"] }, play: then(typed(RETURNS), pressAsk, arrived) });
+/** A host's timeout: a 5xx that isn't in Canon's words, so it may have counted. */
+const HOST_TIMEOUT: ApiFailure = { status: 504, state: "server_error", error: "Unexpected response (504)" };
+export const ServerErrorNotCanons = at({ args: { replies: [HOST_TIMEOUT] }, play: then(typed(RETURNS), pressAsk, arrived) });
+
+export const NetworkError =at({ args: { replies: ["connection lost"] }, play: then(typed(RETURNS), pressAsk, arrived) });
 
 export const TooManyRequests = at({ args: { replies: [RATE_LIMITED] }, beforeEach: stopClock, play: then(typed(RETURNS), pressAsk, arrived) });
 
@@ -438,6 +442,13 @@ export const DailyLimitReached = limitedFor([typed(RETURNS)]);
 export const DailyLimitLongestString = limitedFor([pasted(pastedOf(1000))]);
 
 export const DailyLimitShortestQuestion = limitedFor([typed("?")]);
+
+/** A lost connection, and then "Ask again" comes back over the limit: the card goes, and the focus goes to Ask. */
+export const LostThenDailyLimit = at({
+  args: { replies: ["connection lost", LIMIT_REACHED] },
+  beforeEach: stopClock,
+  play: then(typed(RETURNS), pressAsk, arrived),
+});
 
 /** Midnight UTC passes: the message goes, Ask enables itself, and the question is still in the box and not sent. */
 export const DailyLimitOver = at({

@@ -18,11 +18,11 @@ const PHONE = { width: 375, height: 667 };
 const QUESTION = "How many days do I have to return something?";
 const TITLE = "This question wasn't answered";
 const WHY = {
-  server: "Something went wrong on Canon's side.",
-  connection: "The connection to Canon was lost.",
+  server: "Something went wrong on Canon's side. This attempt didn't use up a question.",
+  connection: "The connection to Canon was lost. If Canon had already answered, it may still count.",
   requests: "Too many requests came from your network in the last minute. Other people on it count too.",
   unknown: "No such knowledge base.",
-  notCanons: "Canon got a reply it didn't understand.",
+  notCanons: "Canon got a reply it didn't understand. This attempt may still count as a question.",
 };
 const WIDTHS = [PHONE.width, 768, 1280];
 
@@ -111,7 +111,10 @@ test("unknown error that isn't Canon's: says so in Canon's words, and none of th
   const card = await open("unknown-error-not-canons");
   await expectFailed(card, WHY.notCanons);
   await expect(card).not.toContainText("Unexpected response");
-  await expect(card.getByRole("button")).toHaveCount(1);
+  // Reload page and Copy for a person, with no Ask again (docs/specs/s4b-2b-limits-and-failures.md).
+  await expect(card.getByRole("button")).toHaveCount(2);
+  await expect(card.getByRole("button").first()).toHaveAccessibleName("Reload page");
+  await expect(card.getByRole("button").last()).toHaveAccessibleName("Copy for a person");
 });
 
 for (const width of WIDTHS) {

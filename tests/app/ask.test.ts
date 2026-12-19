@@ -65,7 +65,9 @@ describe("what came back", () => {
   });
 
   it.each(OWN_WORDS)("%s isn't one it has words for, so it gives the API's own and can't be asked again", (state) => {
-    const failure = { why: "The API's own words.", canAskAgain: false, at: AT, waitSeconds: 0 };
+    // Canon's own signed out and not allowed also ask for a sign-in: the page shows a panel and not this failure.
+    const signIn = state === "signed_out" || state === "not_allowed" ? { signIn: state } : {};
+    const failure = { why: "The API's own words.", canAskAgain: false, at: AT, waitSeconds: 0, ...signIn };
     expect(outcomeOf(failed(400, state), AT)).toEqual({ failure });
   });
 

@@ -1,6 +1,7 @@
 // The live Ask page's form. Colors, spacing and type come only from Canon tokens
 // (theme/canon-tokens.css). The box, the date picker, the buttons and the spinner are Carbon's own.
 @use '@carbon/react/scss/breakpoint' as bp;
+@use '../type' as t;
 
 // "Still working" wraps to three lines at 375. Carbon centres its spinner on the block; the owner's
 // call (docs/specs/icon-label-alignment-carbon.md, criterion 6) pins it to line one, and on one line
@@ -38,10 +39,7 @@
 }
 
 .title {
-  font-size: var(--canon-type-page-title-font-size);
-  font-weight: var(--canon-type-page-title-font-weight);
-  line-height: var(--canon-type-page-title-line-height);
-  letter-spacing: var(--canon-type-page-title-letter-spacing);
+  @include t.type(page-title);
 }
 
 .lead, .meta {

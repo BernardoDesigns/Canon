@@ -33,6 +33,8 @@ export type Failure = {
   waitSeconds: number;
   /** Nothing more can be asked, so reloading the page is all that's left. */
   ended?: true;
+  /** Canon's own reply said the session is over, or the account is not on the list. The page then asks for a sign-in. */
+  signIn?: "signed_out" | "not_allowed";
 };
 
 export type Outcome = { answer: Answer; failure?: undefined } | { failure: Failure; answer?: undefined };
@@ -57,7 +59,8 @@ export function failureOf(reply: Result<unknown> | null, at: number): Failure {
     return failed(why, { waitSeconds: given > 0 ? given : DEFAULT_WAIT_SECONDS });
   }
   if (reply.state === "server_error" || reply.status >= 500) return failed("Something went wrong on Canon's side.");
-  return failed(fromCanon ? oneSentence(reply.error) : NOT_UNDERSTOOD, { canAskAgain: false });
+  const signIn = fromCanon && (reply.state === "signed_out" || reply.state === "not_allowed") ? { signIn: reply.state } : {};
+  return failed(fromCanon ? oneSentence(reply.error) : NOT_UNDERSTOOD, { canAskAgain: false, ...signIn });
 }
 
 /** Whether it has the parts the answer card takes apart. A Wi-Fi sign-in page also says OK. */

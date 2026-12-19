@@ -1,0 +1,8 @@
+// One text style from a Canon type role (theme/canon-tokens.css): size, weight, line height and letter spacing.
+// The page title of every page is `type(page-title)`.
+@mixin type($role) {
+  font-size: var(--canon-type-#{$role}-font-size);
+  font-weight: var(--canon-type-#{$role}-font-weight);
+  line-height: var(--canon-type-#{$role}-line-height);
+  letter-spacing: var(--canon-type-#{$role}-letter-spacing);
+}

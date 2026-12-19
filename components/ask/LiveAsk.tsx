@@ -1,8 +1,10 @@
 "use client";
 /**
- * The Ask page for someone signed in (docs/specs/s4b-2a-live-asking.md): a question box,
- * a date and Ask, then the answer card or why there isn't one. Data comes only through
- * the KbClient provider. Leaving the page discards all of it, on purpose, until S4b-3.
+ * The live Ask page (docs/specs/s4b-2a-live-asking.md): a question box, a date and Ask, then
+ * the answer card or why there isn't one. Nobody signed in, a session that ended, or an account
+ * off the list gets a panel to sign in instead of the box (docs/specs/s4b-2b-signing-in.md).
+ * Data comes only through the KbClient provider. Leaving the page discards what is typed, on
+ * purpose, until S4b-3; only pressing "Sign in" keeps it.
  */
 import { Button, DatePicker, DatePickerInput, InlineLoading, TextArea } from "@carbon/react";
 import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
@@ -29,8 +31,11 @@ import {
   STILL_WORKING_MS,
   UNCHANGED,
 } from "./live.ts";
+import { takeKept } from "./kept.ts";
 import { failureHandoff } from "./outcome.ts";
 import { useAnnouncement, useSecondsLeft } from "./RetryButton.tsx";
+import type { Stop } from "./signIn.ts";
+import { SignInPanel } from "./SignInPanel.tsx";
 import { useArrival } from "./useArrival.ts";
 import { useAsk } from "./useAsk.ts";
 
@@ -40,11 +45,16 @@ type Props = {
   today: string;
   /** Stories shorten it. */
   stillWorkingAfterMs?: number;
+  /** False when nobody is signed in: the page opens on a panel to sign in and shows no box. */
+  signedIn: boolean;
 };
+
+/** "2026-01-10" as the date field reads it. */
+const fieldDay = (day: string) => `${day.slice(5, 7)}/${day.slice(8)}/${day.slice(0, 4)}`;
 
 const bandOf = (count: number) => (count > MAX_QUESTION ? "over" : count >= COUNT_FROM ? "near" : "none");
 
-export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS }: Props) {
+export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS, signedIn }: Props) {
   const { asked, ask, askAgain } = useAsk();
   const arrival = useArrival();
   const [value, setValue] = useState("");
@@ -58,6 +68,8 @@ export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS
   /** What was typed in the date field, which the picker clears when it can't read it. */
   const typedDate = useRef("");
   const [badDate, setBadDate] = useState(false);
+  /** The day in the date field, as it reads there, from a day kept through signing in until the person changes it. */
+  const [keptDate, setKeptDate] = useState<string>();
   const ids = { question: useId(), date: useId(), count: useId(), hint: useId() };
 
   const waiting = Boolean(asked?.waiting);
@@ -69,6 +81,18 @@ export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS
   const unchanged = Boolean(asked?.outcome?.answer) && sent?.value === value && sent.date === date;
   const blocked = waiting || waitLeft > 0 || !value.trim() || over || unchanged || badDate;
   const status = useAnnouncement(said);
+  const stop: Stop | null = signedIn ? (failure?.signIn ?? null) : "start";
+
+  // Back from signing in: what was kept is in its fields, with the focus in the box, and never sent.
+  useEffect(() => {
+    if (!signedIn) return;
+    const kept = takeKept(company.id);
+    if (!kept) return;
+    setValue(kept.question);
+    setDate(kept.date);
+    setKeptDate(kept.date ? fieldDay(kept.date) : undefined);
+    box.current?.focus();
+  }, [signedIn, company.id]);
 
   useEffect(() => {
     if (!waiting) pressing.current = false;
@@ -111,12 +135,33 @@ export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS
     say(!moved && asked?.outcome?.answer ? answerName(asked.input.question) : "");
   }
 
+  const intro = (
+    <header className={styles.intro}>
+      <h1 className={styles.title}>Ask</h1>
+      <p className={styles.lead}>Ask {company.name} a question. Every answer quotes the policy it comes from.</p>
+    </header>
+  );
+  if (stop) {
+    // What is in the box now, or the question that was sent when the box is empty.
+    const lastAsked = asked?.input;
+    const held = value.trim() ? { question: value, date } : lastAsked && { question: lastAsked.question, date: lastAsked.as_of ?? null };
+    return (
+      <div className={styles.page}>
+        {intro}
+        <SignInPanel
+          stop={stop}
+          company={company.id}
+          asked={held}
+          today={today}
+          why={failure?.why}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className={styles.page}>
-      <header className={styles.intro}>
-        <h1 className={styles.title}>Ask</h1>
-        <p className={styles.lead}>Ask {company.name} a question. Every answer quotes the policy it comes from.</p>
-      </header>
+      {intro}
       <div className={styles.form}>
         <TextArea
           ref={box}
@@ -140,8 +185,12 @@ export function LiveAsk({ company, today, stillWorkingAfterMs = STILL_WORKING_MS
             datePickerType="single"
             dateFormat="m/d/Y"
             readOnly={waiting}
+            value={keptDate}
             onChange={(picked: Date[]) => {
               setDate(picked[0] ? dayOf(picked[0]) : null);
+              // Carbon builds the picker again each time the box turns read-only, from this value: it follows the day
+              // in use, or it would put the kept day back. With no day kept it stays unset, as it always was.
+              setKeptDate((kept) => (kept && picked[0] ? fieldDay(dayOf(picked[0])) : undefined));
               // Text that was typed and then cleared wasn't read: say so, and don't ask as of today.
               setBadDate(!picked[0] && typedDate.current.trim() !== "");
             }}

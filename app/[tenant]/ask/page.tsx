@@ -1,3 +1,4 @@
+import { auth } from "../../../auth/config.ts";
 import { demoMode } from "../../../auth/env.ts";
 import { DemoAsk } from "../../../components/ask/DemoAsk.tsx";
 import { LiveAsk } from "../../../components/ask/LiveAsk.tsx";
@@ -14,6 +15,10 @@ export default async function Page({ params }: { params: Promise<{ tenant: strin
   // The server's own day, so that "Today" says what the server answers as of.
   const today = new Date().toISOString().slice(0, 10);
   // Keyed by company, so that switching starts the page over: nothing typed or waiting carries across.
-  if (demoMode() !== "readonly") return <LiveAsk key={tenant.id} company={company} today={today} />;
+  if (demoMode() !== "readonly") {
+    // Signed out, the page opens on the panel to sign in, so the box is never sent to someone who can't use it.
+    const signedIn = Boolean((await auth())?.user?.email);
+    return <LiveAsk key={tenant.id} company={company} today={today} signedIn={signedIn} />;
+  }
   return <DemoAsk company={company} companies={tenantOptions()} today={today} />;
 }

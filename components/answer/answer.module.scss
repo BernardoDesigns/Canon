@@ -2,13 +2,7 @@
 // (theme/canon-tokens.css). The AI look and the warning look are Carbon's own.
 
 @use "alignment" as a;
-
-@mixin type($role) {
-  font-size: var(--canon-type-#{$role}-font-size);
-  font-weight: var(--canon-type-#{$role}-font-weight);
-  line-height: var(--canon-type-#{$role}-line-height);
-  letter-spacing: var(--canon-type-#{$role}-letter-spacing);
-}
+@use "../type" as t;
 
 .card, .head, .facts, .quotes, .source, .handoff {
   display: flex;
@@ -26,20 +20,20 @@
 }
 
 .title {
-  @include type(section-title);
+  @include t.type(section-title);
 }
 
 .reading {
-  @include type(reading);
+  @include t.type(reading);
   white-space: pre-wrap;
 }
 
 .label {
-  @include type(label);
+  @include t.type(label);
 }
 
 .asOf, .source {
-  @include type(ui);
+  @include t.type(ui);
 }
 
 // Carbon caps a notification's width. Here it lines up with the tile and quotes.
@@ -112,7 +106,7 @@
 }
 
 .quoteText {
-  @include type(clause-quote);
+  @include t.type(clause-quote);
   white-space: pre-wrap;
 }
 
@@ -126,7 +120,7 @@
 }
 
 .path {
-  @include type(source-path);
+  @include t.type(source-path);
   font-family: var(--canon-type-source-path-font-family);
 }
 

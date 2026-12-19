@@ -82,7 +82,7 @@
 - Handoff or escalated | found: the interface says handoff in components/shell/sections.ts, the plan for the Evals screens tags a result "escalated" in docs/plans/phase-2.md | ruling: handoff everywhere, and the Evals plan's "escalated" is renamed
 - Recorded or suggested questions | found: "recorded questions" in components/ask/DemoList.tsx, "suggested questions" in lib/kb/demo.ts, which is locked | ruling: suggested, so the demo list's word changes
 - Override | found: "mark authoritative (override with expiry)" in docs/PLAN.md section 5, approve, reject or override with no expiry field in lib/kb/types.ts | ruling: overrides expire, as the plan says, and the code gains an expiry when that step is built
-- Where review status lives | found: a review field in page frontmatter in docs/PLAN.md section 3.2, never in frontmatter and only in the decisions file in CLAUDE.md, and npm run lint fails a page that has it (engine/lint.ts, which is locked) | ruling: in frontmatter, as the plan says, and the CLAUDE.md rule gets rewritten
+- Where review status lives | found: a review field in page frontmatter in docs/PLAN.md section 3.2; only in review/(company)/decisions.jsonl in the plan's own decisions log (2026-11-22) and in CLAUDE.md, and npm run lint fails a page that has the field (engine/lint.ts, which is locked) | ruling: pending
 - Public or private repo | found: private until 1.0.0 in docs/PLAN.md and RELEASING.md, public until the demo is ready in README.md, and public on GitHub today | ruling: the repo stays public, and the private until 1.0.0 lines in the plan and release notes are out of date
 
 ## Review

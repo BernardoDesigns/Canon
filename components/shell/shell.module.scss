@@ -4,6 +4,7 @@
 // nothing here is a hand-typed layout number.
 @use '@carbon/react/scss/breakpoint' as bp;
 @use '@carbon/styles/scss/components/ui-shell/functions' as shell;
+@use '../type' as t;
 
 .productName {
   padding-inline-end: var(--canon-space-stack);
@@ -74,10 +75,7 @@
 }
 
 .emptyTitle {
-  font-size: var(--canon-type-page-title-font-size);
-  font-weight: var(--canon-type-page-title-font-weight);
-  line-height: var(--canon-type-page-title-line-height);
-  letter-spacing: var(--canon-type-page-title-letter-spacing);
+  @include t.type(page-title);
   color: var(--canon-color-text);
 }
 

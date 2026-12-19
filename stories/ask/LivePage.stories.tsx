@@ -9,7 +9,7 @@
  */
 import { Button } from "@carbon/react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useRef, useState } from "react";
+import { useRef, useState, type MouseEvent } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { LiveAsk } from "../../components/ask/LiveAsk.tsx";
 import { KbClientProvider } from "../../components/providers/KbClientProvider.tsx";
@@ -18,6 +18,7 @@ import { sectionHref } from "../../components/shell/sections.ts";
 import type { KbClient } from "../../lib/kb/client.ts";
 import { FIXTURE_TENANTS, fixtureClient, fixtures } from "../../lib/kb/fixtures/index.ts";
 import type { Answer, ApiError, AskInput } from "../../lib/kb/types.ts";
+import { blockTabStorage, clearTabStorage } from "./tabStorage.ts";
 import { CLOCK_STOPPED_AT, setClock, stopClock } from "./stopClock.ts";
 
 const COMPANIES = FIXTURE_TENANTS.map((id) => fixtures(id).tenant);
@@ -38,6 +39,7 @@ type Reply = ApiFailure | Answer | "nothing yet" | "late" | "connection lost";
 const SERVER_ERROR: ApiFailure = { status: 502, state: "server_error", error: "Canon couldn't answer this question." };
 const RATE_LIMITED: ApiFailure = { status: 429, state: "rate_limited", error: "Too many requests.", retry_after_seconds: 42 };
 const SIGNED_OUT: ApiFailure = { status: 401, state: "signed_out", error: "Sign in to use live answers." };
+const NOT_ALLOWED: ApiFailure = { status: 403, state: "not_allowed", error: "This account isn't on the list for live answers." };
 
 /** A recorded answer, by its question and the day it answers for. */
 function recorded(tenant: string, question: string, asOf = TODAY): Answer {
@@ -61,6 +63,8 @@ type Args = {
   stillWorkingAfterMs: number;
   /** A button that switches company without leaving the story: the shell's own list only navigates. */
   switcher: boolean;
+  /** False opens the page as someone who hasn't signed in. */
+  signedIn: boolean;
   onAsk: (input: AskInput) => void;
 };
 
@@ -84,20 +88,42 @@ function scriptedClient(tenant: string, { replies, onAsk }: Args, left: Reply[])
   };
 }
 
+/**
+ * Auth.js's pages aren't here, so the story answers the page's two links itself, the way a visit to
+ * them would end: "Sign in" comes back signed in, and "Use another account" comes back signed out.
+ * The page doesn't know: it only has its links, and the browser tab's own storage.
+ */
 function LivePage(args: Args) {
   const [tenant, setTenant] = useState(args.tenant);
+  const [visit, setVisit] = useState({ signedIn: args.signedIn, count: 0 });
   const left = useRef([...args.replies]);
   const clients = useRef(new Map<string, KbClient>());
   if (!clients.current.has(tenant)) clients.current.set(tenant, scriptedClient(tenant, args, left.current));
+  const followAuthLink = (e: MouseEvent<HTMLElement>) => {
+    const link = (e.target as Element).closest<HTMLAnchorElement>("a[href^='/api/auth/']");
+    if (!link) return;
+    e.preventDefault();
+    const back = new URL(link.href).pathname.endsWith("/signin");
+    // After the press has finished, as a real visit would be: the link's own handler keeps the question first.
+    setTimeout(() => setVisit(({ count }) => ({ signedIn: back, count: count + 1 })));
+  };
   return (
     <KbClientProvider client={clients.current.get(tenant)!}>
-      <AppShell tenants={COMPANIES} tenant={tenant}>
-        <div style={args.tall ? { minHeight: "150vh" } : undefined}>
-          {/* Keyed by company, as the page is: switching starts it over. */}
-          <LiveAsk key={tenant} company={fixtures(tenant).tenant} today={args.today} stillWorkingAfterMs={args.stillWorkingAfterMs} />
-        </div>
-        {args.switcher && <Button onClick={() => setTenant(BRIGHTWATER)}>Switch company</Button>}
-      </AppShell>
+      <div style={{ display: "contents" }} onClickCapture={followAuthLink}>
+        <AppShell tenants={COMPANIES} tenant={tenant}>
+          <div style={args.tall ? { minHeight: "150vh" } : undefined}>
+            {/* Keyed by company, as the page is: switching starts it over. A visit to Auth.js's pages loads it again. */}
+            <LiveAsk
+              key={`${tenant}${visit.count}`}
+              company={fixtures(tenant).tenant}
+              today={args.today}
+              stillWorkingAfterMs={args.stillWorkingAfterMs}
+              signedIn={visit.signedIn}
+            />
+          </div>
+          {args.switcher && <Button onClick={() => setTenant(BRIGHTWATER)}>Switch company</Button>}
+        </AppShell>
+      </div>
     </KbClientProvider>
   );
 }
@@ -105,7 +131,7 @@ function LivePage(args: Args) {
 const meta: Meta<Args> = {
   title: "Ask/Live page",
   parameters: { layout: "fullscreen" },
-  args: { tenant: HALDEN, replies: [], today: TODAY, tall: false, stillWorkingAfterMs: 10_000, switcher: false, onAsk: fn() },
+  args: { tenant: HALDEN, replies: [], today: TODAY, tall: false, stillWorkingAfterMs: 10_000, switcher: false, signedIn: true, onAsk: fn() },
   argTypes: { replies: { control: false } },
   render: (args) => <LivePage {...args} />,
 };
@@ -213,7 +239,93 @@ export const TooManyRequestsWaitOver = at({
   }),
 });
 
-export const SignedOut = at({ args: { replies: [SIGNED_OUT] }, play: then(typed(RETURNS), pressAsk, arrived) });
+const panel = (c: Context, name: string) => within(c.canvasElement).findByRole("group", { name });
+const press = async (c: Context, name: string) => userEvent.click(await within(c.canvasElement).findByRole("link", { name }));
+/** The panel has the focus, and is read once: by its name and description, with no live region. */
+const stopped = (name: string) => async (c: Context) => {
+  const found = await panel(c, name);
+  await waitFor(() => expect(found).toHaveFocus());
+};
+
+/** Nobody is signed in when the page opens: a panel, and no box. */
+export const SignedOut = at({ args: { signedIn: false } });
+
+export const SessionEnded = at({ args: { replies: [SIGNED_OUT] }, play: then(typed(RETURNS), pressAsk, stopped("Sign in to get your answer")) });
+
+export const SessionEndedWithDate = at({
+  args: { replies: [SIGNED_OUT] },
+  play: then(typed(RETURNS), picked("01/10/2026"), pressAsk, stopped("Sign in to get your answer")),
+});
+
+export const NotOnTheList = at({ args: { replies: [NOT_ALLOWED] }, play: then(typed(RETURNS), pressAsk, stopped("This account isn't on the list")) });
+
+export const SessionEndedLongestString = at({ args: { replies: [SIGNED_OUT] }, play: then(pasted(pastedOf(1000)), pressAsk, stopped("Sign in to get your answer")) });
+
+export const SessionEndedShortestQuestion = at({ args: { replies: [SIGNED_OUT] }, play: then(typed("?"), pressAsk, stopped("Sign in to get your answer")) });
+
+/** The whole page for the walk: the session ends on the first Ask, and "Sign in" comes back signed in. */
+export const SessionEndsOnFirstAsk = at({ args: { replies: [SIGNED_OUT] } });
+
+const inBox = async (c: Context, question: string) => {
+  const found = await box(c);
+  await waitFor(() => expect(found).toHaveValue(question));
+  await expect(found).toHaveFocus();
+};
+const kept = () => Object.keys(sessionStorage).filter((key) => key.startsWith("canon:ask:kept:"));
+
+/** Asked, signed out, signed in again: the question and its date are in their fields, are not sent, and are no longer kept. */
+export const QuestionKeptThroughSignIn = at({
+  args: { replies: [SIGNED_OUT] },
+  beforeEach: clearTabStorage,
+  play: then(typed(RETURNS), picked("01/10/2026"), pressAsk, stopped("Sign in to get your answer"), async (c) => {
+    await press(c, "Sign in");
+    await inBox(c, RETURNS);
+    await expect(await within(c.canvasElement).findByLabelText("Date")).toHaveValue("01/10/2026");
+    await expect(kept()).toEqual([]);
+    await expect(c.args.onAsk).toHaveBeenCalledTimes(1);
+  }),
+});
+
+/** No date was picked, so none comes back: the field reads today again. */
+export const QuestionKeptWithoutDate = at({
+  args: { replies: [SIGNED_OUT] },
+  beforeEach: clearTabStorage,
+  play: then(typed(RETURNS), pressAsk, stopped("Sign in to get your answer"), async (c) => {
+    await press(c, "Sign in");
+    await inBox(c, RETURNS);
+    await expect(await within(c.canvasElement).findByLabelText("Date")).toHaveValue("");
+  }),
+});
+
+/** "Use another account" takes the question with it: whoever signs in next finds an empty box. */
+export const QuestionClearedByAnotherAccount = at({
+  args: { replies: [NOT_ALLOWED] },
+  beforeEach: clearTabStorage,
+  play: then(typed(RETURNS), pressAsk, stopped("This account isn't on the list"), async (c) => {
+    // A question kept earlier in this tab goes too.
+    sessionStorage.setItem("canon:ask:kept:brightwater-labs", JSON.stringify({ question: "x", date: null }));
+    await press(c, "Use another account");
+    await panel(c, "Sign in to ask");
+    await expect(kept()).toEqual([]);
+    await press(c, "Sign in");
+    const found = await box(c);
+    await expect(found).toHaveValue("");
+    await expect(c.args.onAsk).toHaveBeenCalledTimes(1);
+  }),
+});
+
+/** The tab's storage refuses every call: signing in still works, with an empty box and no error. */
+export const StorageBlocked = at({
+  args: { replies: [SIGNED_OUT] },
+  beforeEach: blockTabStorage,
+  play: then(typed(RETURNS), pressAsk, stopped("Sign in to get your answer"), async (c) => {
+    await press(c, "Sign in");
+    await expect(await box(c)).toHaveValue("");
+    // Carbon's box keeps an empty alert of its own. An error would have words in it.
+    const alerts = [...c.canvasElement.querySelectorAll("[role=alert]")].filter((alert) => alert.textContent?.trim());
+    await expect(alerts).toHaveLength(0);
+  }),
+});
 
 /** The reader scrolls by hand while the answer is on its way, so it takes neither the focus nor the scroll. */
 export const ArrivedAfterScroll = at({

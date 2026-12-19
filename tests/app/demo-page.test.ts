@@ -3,7 +3,12 @@
  * what a question that gets no answer says in the demo. What it looks like and does
  * in a browser is checked by tests/storybook/demo-page.spec.ts.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+/** Who is signed in. Auth.js itself can't load here, and the page only reads the session. */
+const session = vi.hoisted(() => ({ user: null as { email: string } | null }));
+vi.mock("../../auth/config.ts", () => ({ auth: async () => (session.user ? { user: session.user } : null) }));
+
 import Page from "../../app/[tenant]/ask/page.tsx";
 import { DemoAsk } from "../../components/ask/DemoAsk.tsx";
 import { demoFailureOf } from "../../components/ask/demo.ts";
@@ -43,6 +48,7 @@ describe("a question in demo mode that gets no answer", () => {
 describe("the Ask page", () => {
   const saved = process.env.DEMO_MODE;
   afterEach(() => {
+    session.user = null;
     if (saved === undefined) delete process.env.DEMO_MODE;
     else process.env.DEMO_MODE = saved;
   });
@@ -54,6 +60,20 @@ describe("the Ask page", () => {
     expect(page.type).toBe(LiveAsk);
     expect(page.key).toBe("halden-goods");
     expect(page.props).toMatchObject({ company: { id: "halden-goods", name: "Halden Goods" }, today: new Date().toISOString().slice(0, 10) });
+  });
+
+  it("outside demo mode opens on the sign-in panel for nobody, and on the box for someone with a session", async () => {
+    delete process.env.DEMO_MODE;
+    expect((await open("halden-goods")).props.signedIn).toBe(false);
+    session.user = { email: "person@example.com" };
+    expect((await open("halden-goods")).props.signedIn).toBe(true);
+  });
+
+  it("in read-only demo mode never reads the session, and asks nobody to sign in", async () => {
+    process.env.DEMO_MODE = "readonly";
+    const page = await open("halden-goods");
+    expect(page.type).toBe(DemoAsk);
+    expect(page.props).not.toHaveProperty("signedIn");
   });
 
   it("in read-only demo mode shows the recorded questions, with every company and today's date in UTC", async () => {

@@ -1,0 +1,6 @@
+@use '../components/type' as t;
+
+// The page title is the same text style as every other page's.
+.title {
+  @include t.type(page-title);
+}

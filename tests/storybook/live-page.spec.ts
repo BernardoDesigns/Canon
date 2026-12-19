@@ -10,7 +10,8 @@ const STATES = [
   "idle", "question-typed", "near-the-length-limit", "too-long", "date-picked", "pending", "still-working", "answered-today",
   "answered-past-date", "low-confidence", "answered-question-edited", "answered-date-changed", "handed-off", "handoff-with-no-reason",
   "one-citation", "four-citations", "longest-string", "failed", "network-error", "too-many-requests", "too-many-requests-wait-over",
-  "signed-out", "arrived-after-scroll", "answer-late", "company-switched-while-pending", "double-click", "enter-held-down", "hover", "focus", "disabled",
+  "signed-out", "session-ended", "session-ended-with-date", "not-on-the-list", "session-ended-longest-string", "session-ended-shortest-question",
+  "question-kept-through-sign-in", "question-kept-without-date", "question-cleared-by-another-account", "storage-blocked", "arrived-after-scroll", "answer-late", "company-switched-while-pending", "double-click", "enter-held-down", "hover", "focus", "disabled",
 ] as const;
 type State = (typeof STATES)[number];
 
@@ -265,13 +266,6 @@ test("too many requests disables Ask and Ask again through the wait, and says wh
   await expect(ask(over)).toHaveAttribute("aria-disabled", "false");
   await expect(over.getByRole("button", { name: "Ask again" })).toHaveAttribute("aria-disabled", "false");
   await expect(over.getByRole("status").filter({ hasText: "You can ask again now." })).toHaveCount(1);
-});
-
-test("signed out shows Canon's own sentence and Copy for a person, and no Ask again", async ({ open }) => {
-  const root = await open("signed-out");
-  await expect(result(root).getByRole("alert")).toContainText("Sign in to use live answers.");
-  await expect(result(root).getByRole("button", { name: "Copy for a person" })).toBeVisible();
-  await expect(root.getByRole("button", { name: /Ask again/ })).toHaveCount(0);
 });
 
 test("one press sends one request, for a double click and for Enter held down", async ({ open }) => {

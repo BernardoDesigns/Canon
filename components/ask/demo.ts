@@ -133,7 +133,9 @@ const words = (text: string) => ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/g
 export function demoFailureOf(reply: Result<unknown> | null, at: number): DemoFailure {
   const failure = failureOf(reply, at);
   if (!reply || reply.ok || !ENDED_STATES.includes(reply.state)) return failure;
-  return { ...failure, why: "The demo has ended. Reload the page.", canAskAgain: false, waitSeconds: 0, ended: true };
+  // The demo has its own words for these, so the live page's panel never comes of them.
+  const { signIn: _, ...ended } = failure;
+  return { ...ended, why: "The demo has ended. Reload the page.", canAskAgain: false, waitSeconds: 0, ended: true };
 }
 
 const notChecked = (): { failure: Failure } => ({

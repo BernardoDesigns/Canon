@@ -1,6 +1,7 @@
 // Demo list and page styles. Colors, spacing and type come only from Canon tokens
 // (theme/canon-tokens.css). The list and its rows are Carbon's own.
 @use '@carbon/react/scss/breakpoint' as bp;
+@use '../type' as t;
 
 .page, .intro {
   display: flex;
@@ -16,10 +17,7 @@
 }
 
 .title {
-  font-size: var(--canon-type-page-title-font-size);
-  font-weight: var(--canon-type-page-title-font-weight);
-  line-height: var(--canon-type-page-title-line-height);
-  letter-spacing: var(--canon-type-page-title-letter-spacing);
+  @include t.type(page-title);
 }
 
 // The list above the answer on small screens, beside it from lg up.

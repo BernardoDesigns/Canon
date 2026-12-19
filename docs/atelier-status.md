@@ -9,6 +9,8 @@ S4b-2b, PR 3 of 3: limits and failures, from `docs/specs/s4b-2b-limits-and-failu
 - The demo list's disabled questions use the real disabled attribute, against the host file's ruling. Carbon's list item passes nothing else, so it needs its own ticket. Owner: Builder, this lane.
 - The comment on the `asked` prop in `components/ask/SignInPanel.tsx` is out of date: the prop can now hold an edit that was never asked. Owner: the limits and failures build, this lane.
 - An unreadable date typed after a failure comes back as today once signed in, with nothing saying so, and no test covers it. Owner: the limits and failures build, this lane.
+- An email sign-in link opens a new tab, where the question box is empty, and nothing says the question waits in the first tab. It is due before Canon sends real emails. Owner: Phase 4, this lane.
+- In development every page shows two errors, a script tag in `app/layout.tsx` and a header theme menu that doesn't match between server and browser. They need their own small fix. Owner: Builder, this lane.
 
 ## Decisions
 

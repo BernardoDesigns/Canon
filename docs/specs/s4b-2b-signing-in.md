@@ -1,5 +1,7 @@
 # SPEC: S4b-2b signing in
 
+Status: shipped 2026-12-19, PR #50
+
 ## Goal
 
 Someone who is signed out, or whose session ends while they ask, can sign in from the Ask page and carry on with the same question. Someone whose account isn't on the list learns that, and can still get the question to a person.

@@ -12,3 +12,4 @@
 
 | When | What flipped | Caught at | Cost |
 |---|---|---|---|
+| 2026-12-19 | When a question is edited after it was sent, the sign-in panel kept the sent one. The owner picked what is in the box now | Critic review, before merge | one Builder pass, about 20 minutes |

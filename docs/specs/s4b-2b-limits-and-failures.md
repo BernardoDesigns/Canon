@@ -1,5 +1,7 @@
 # SPEC: S4b-2b limits and failures
 
+Status: shipped 2026-12-19, PR #51
+
 ## Goal
 
 Someone who reaches the daily limit knows when they can ask again, in their own time. Someone whose question failed knows whether it used one of the day's 25 and what to do next.

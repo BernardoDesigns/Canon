@@ -2,7 +2,7 @@
 
 ## Next
 
-S4b-3, leaving and returning, from `docs/specs/s4b-3-leaving.md`. The owner reads that SPEC again first, since S4b-2b changed what is kept through signing in and "Reload page".
+S4b-2b is done, in pull requests 49, 50 and 51. Next is S4b-3, leaving and returning, from `docs/specs/s4b-3-leaving.md`. The owner reads that SPEC again first, since S4b-2b changed what is kept through signing in and "Reload page".
 
 ## Owed
 

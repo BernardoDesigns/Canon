@@ -94,6 +94,18 @@ export function useAlerting(afterMs: number): boolean {
   return alerting;
 }
 
+/** What `read` says now. It is read again every tick, and the page renders again only when it says something else. Empty reads nothing. */
+export function useWatched(read: () => string): string {
+  const [, render] = useReducer((renders: number) => renders + 1, 0);
+  const now = read();
+  useEffect(() => {
+    if (!now) return;
+    const timer = setInterval(() => read() !== now && render(), TICK_MS);
+    return () => clearInterval(timer);
+  });
+  return now;
+}
+
 /** Whether a moment (epoch ms) has passed. The page renders again once, when it does, and not before. */
 export function useReached(moment: number): boolean {
   const [, render] = useReducer((renders: number) => renders + 1, 0);

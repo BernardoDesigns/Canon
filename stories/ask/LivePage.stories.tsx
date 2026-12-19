@@ -33,7 +33,8 @@ const GIFT_CARD = "Can I return a gift card?";
 const SHIPPING = "Is shipping free?";
 
 type ApiFailure = { status: number } & ApiError;
-type Reply = ApiFailure | Answer | "nothing yet" | "late" | "connection lost";
+/** "held limit" comes back over the daily limit when `window.releaseHeldReply()` is called, which a test does. */
+type Reply = ApiFailure | Answer | "nothing yet" | "late" | "connection lost" | "held limit";
 
 const SERVER_ERROR: ApiFailure = { status: 502, state: "server_error", error: "Canon couldn't answer this question." };
 const RATE_LIMITED: ApiFailure = { status: 429, state: "rate_limited", error: "Too many requests.", retry_after_seconds: 42 };
@@ -87,6 +88,11 @@ function scriptedClient(tenant: string, { replies, onAsk }: Args, left: Reply[])
       if (!reply) return answered(byDate(input));
       if (reply === "connection lost") return Promise.reject(new TypeError("Failed to fetch"));
       if (reply === "nothing yet") return new Promise(() => {});
+      if (reply === "held limit") {
+        return new Promise((resolve) => {
+          (window as unknown as { releaseHeldReply: () => void }).releaseHeldReply = () => resolve({ ok: false, ...LIMIT_REACHED });
+        });
+      }
       if (reply === "late") return new Promise((resolve) => setTimeout(() => resolve(answered(byDate(input))), LATE_MS));
       return "status" in reply ? Promise.resolve({ ok: false, ...reply }) : answered(reply);
     },
@@ -446,6 +452,26 @@ export const DailyLimitShortestQuestion = limitedFor([typed("?")]);
 /** A lost connection, and then "Ask again" comes back over the limit: the card goes, and the focus goes to Ask. */
 export const LostThenDailyLimit = at({
   args: { replies: ["connection lost", LIMIT_REACHED] },
+  beforeEach: stopClock,
+  play: then(typed(RETURNS), pressAsk, arrived),
+});
+
+/** The clock is 04:00 UTC, so the reset at midnight UTC is on the reader's next day in nearly every time zone. */
+export const DailyLimitUntilTomorrow = at({
+  args: { replies: [LIMIT_REACHED] },
+  beforeEach: () => {
+    const realNow = Date.now;
+    setClock(Date.parse("2026-11-22T04:00:00Z"));
+    return () => {
+      Date.now = realNow;
+    };
+  },
+  play: then(typed(RETURNS), pressAsk, limited),
+});
+
+/** "Ask again" is waiting for a reply that a test releases, over the limit, so the test can move the focus first. */
+export const LostThenDailyLimitHeld = at({
+  args: { replies: ["connection lost", "held limit"] },
   beforeEach: stopClock,
   play: then(typed(RETURNS), pressAsk, arrived),
 });

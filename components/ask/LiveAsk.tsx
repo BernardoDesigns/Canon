@@ -36,8 +36,8 @@ import {
 } from "./live.ts";
 import { keep, takeKept } from "./kept.ts";
 import { LimitNotice } from "./LimitNotice.tsx";
-import { failureHandoff } from "./outcome.ts";
-import { useAnnouncement, useReached, useSecondsLeft } from "./RetryButton.tsx";
+import { failureHandoff, limitMessage } from "./outcome.ts";
+import { useAnnouncement, useReached, useSecondsLeft, useWatched } from "./RetryButton.tsx";
 import type { Stop } from "./signIn.ts";
 import { SignInPanel } from "./SignInPanel.tsx";
 import { useArrival } from "./useArrival.ts";
@@ -95,6 +95,11 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
   if (failure?.resetsAt && limitReached) rolledTo.current = new Date(Date.now()).toISOString().slice(0, 10);
   const today = rolledTo.current > loadedOn ? rolledTo.current : loadedOn;
   const wasLimited = useRef(false);
+  /** Whether the focus is on "Copy for a person", which goes when the limit lifts. */
+  const onCopy = useRef(false);
+  // What the message says now, which "Copy for a person" copies too: "tomorrow" goes when the reader's own day turns.
+  const [limitTitle, limitRest] = limited && failure?.resetsAt ? limitMessage(failure.resetsAt, Date.now()) : ["", ""];
+  useWatched(() => (limited && failure?.resetsAt ? limitMessage(failure.resetsAt, Date.now()).join(" ") : ""));
   const blocked = waiting || waitLeft > 0 || !value.trim() || over || unchanged || badDate || limited;
   const status = useAnnouncement(said);
   const stop: Stop | null = signedIn ? (failure?.signIn ?? null) : "start";
@@ -135,7 +140,12 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
   }, [failure]);
 
   useEffect(() => {
-    if (wasLimited.current && !limited) say(ASK_AGAIN_NOW);
+    if (wasLimited.current && !limited) {
+      say(ASK_AGAIN_NOW);
+      // The button that went took the focus with it: Ask is where it goes. Focus anywhere else stays.
+      if (onCopy.current && document.activeElement === document.body) askButton.current?.focus();
+      onCopy.current = false;
+    }
     wasLimited.current = limited;
   }, [limited]);
 
@@ -240,8 +250,12 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
             />
           </DatePicker>
         </div>
-        {limited && failure?.resetsAt && <LimitNotice id={ids.limit} resetsAt={failure.resetsAt} alertAfterMs={FOCUS_SETTLES_MS} />}
-        <div className={answer.actions}>
+        {limited && <LimitNotice id={ids.limit} title={limitTitle} rest={limitRest} alertAfterMs={FOCUS_SETTLES_MS} />}
+        <div
+          className={answer.actions}
+          onFocus={(e) => (onCopy.current = (e.target as Element) !== askButton.current)}
+          onBlur={(e) => e.relatedTarget && (onCopy.current = false)}
+        >
           {/* Not the disabled attribute: that would drop the keyboard's place on the page. */}
           <Button
             ref={askButton}
@@ -258,7 +272,7 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
               text={
                 over || !failure
                   ? failureHandoff(value, date ?? today, OVER_LIMIT)
-                  : failureHandoff(held?.question ?? value, held?.date ?? today, failure.why)
+                  : failureHandoff(held?.question ?? value, held?.date ?? today, `${limitTitle} ${limitRest}`)
               }
               contents="the question, its date and what happened"
             />

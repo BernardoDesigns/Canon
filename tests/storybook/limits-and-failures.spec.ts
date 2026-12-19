@@ -8,7 +8,7 @@ import { test as base } from "./fixtures.ts";
 
 const RETURNS = "How many days do I have to return something?";
 const TITLE = "You've asked today's 25 questions.";
-const REST = /You can ask again at \d{1,2}:\d{2} [AP]M your time \(midnight UTC\)\. Your question stays here until then\./;
+const REST = /You can ask again (tomorrow )?at \d{1,2}:\d{2} [AP]M your time \(midnight UTC\)\. Your question stays here until then\./;
 const PHONE = { width: 375, height: 667 };
 
 const test = base.extend<{ open: (state: string) => Promise<Locator> }>({
@@ -80,7 +80,7 @@ test.describe("the daily limit", () => {
     const text = (await copied(page))!;
     expect(text).toContain(`Question: ${RETURNS}`);
     expect(text).toContain("As of: November 22, 2026");
-    expect(text).toContain(`What happened: ${TITLE} You can ask again at`);
+    expect(text).toContain(`What happened: ${TITLE} You can ask again`);
     const shown = (await alerts(root).innerText()).replace(/\s+/g, " ");
     expect(text.split("What happened: ")[1]).toBe(shown);
   });
@@ -99,6 +99,45 @@ test.describe("the daily limit", () => {
     await expect(alerts(root)).toHaveCount(1);
     await page.keyboard.press("Tab");
     await expect(copy(root)).toBeFocused();
+  });
+
+  test("when the limit lifts with the focus on Copy for a person, which goes, the focus moves to Ask", async ({ open, page }) => {
+    const root = await open("daily-limit-reached");
+    await copy(root).focus();
+    await page.evaluate(() => {
+      Date.now = () => Date.parse("2026-11-23T00:00:00Z");
+    });
+    await expect(copy(root)).toHaveCount(0);
+    await expect(ask(root)).toBeFocused();
+    await expect(root.getByRole("status").filter({ hasText: "You can ask again now." })).toHaveCount(1);
+  });
+
+  for (const [where, find] of [
+    ["the question box", (root: Locator) => question(root)],
+    ["the date", (root: Locator) => root.getByLabel("Date")],
+    ["Ask", (root: Locator) => ask(root)],
+  ] as const) {
+    test(`when the limit lifts with the focus on ${where}, it stays there`, async ({ open, page }) => {
+      const root = await open("daily-limit-reached");
+      await find(root).focus();
+      await page.evaluate(() => {
+        Date.now = () => Date.parse("2026-11-23T00:00:00Z");
+      });
+      await expect(copy(root)).toHaveCount(0);
+      await expect(find(root)).toBeFocused();
+    });
+  }
+
+  test("during Ask again, a focus moved to the question box stays there when the reply comes back over the limit", async ({ open, page }) => {
+    const root = await open("lost-then-daily-limit-held");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await expect(root.getByRole("button", { name: /^Asking again/ })).toBeVisible();
+    await question(root).focus();
+    await page.evaluate(() => (window as unknown as { releaseHeldReply: () => void }).releaseHeldReply());
+    await expect(alerts(root)).toContainText(TITLE);
+    await expect(root.locator("article")).toHaveCount(0);
+    await expect(question(root)).toBeFocused();
   });
 
   test("with the box emptied, Copy for a person still has the question that was sent", async ({ open, page }) => {
@@ -169,15 +208,46 @@ test.describe("the daily limit", () => {
     await expect(question(root)).toHaveValue(RETURNS);
   });
 
-  for (const [timezoneId, time] of [["America/New_York", "7:00 PM"], ["Asia/Kolkata", "5:30 AM"], ["UTC", "12:00 AM"]] as const) {
+  // The stories' clock is noon UTC: the same day in New York, and the day before in Kolkata and UTC.
+  for (const [timezoneId, time, when] of [["America/New_York", "7:00 PM", "at"], ["Asia/Kolkata", "5:30 AM", "tomorrow at"], ["UTC", "12:00 AM", "tomorrow at"]] as const) {
     test.describe(`read in ${timezoneId}`, () => {
       test.use({ timezoneId });
-      test(`the time is ${time}`, async ({ open }) => {
+      test(`the time is ${time}, ${when === "at" ? "today" : "tomorrow"}`, async ({ open }) => {
         const root = await open("daily-limit-reached");
-        await expect(alerts(root)).toContainText(`You can ask again at ${time} your time (midnight UTC).`);
+        await expect(alerts(root)).toContainText(`You can ask again ${when} ${time} your time (midnight UTC).`);
       });
     });
   }
+
+  test.describe("tomorrow goes when the reader's own day turns", () => {
+    test.use({ timezoneId: "America/New_York" });
+    // The clock starts at 11 PM on the 21st in New York, and the reset is 7 PM on the 22nd.
+    test("the word goes, the copy follows, and nothing is announced again", async ({ open, page }) => {
+      await recordCopies(page);
+      const root = await open("daily-limit-until-tomorrow");
+      await expect(alerts(root)).toContainText("You can ask again tomorrow at 7:00 PM your time (midnight UTC).");
+      // Left live only long enough to be announced once.
+      await expect(page.locator("#storybook-root .cds--inline-notification")).toHaveAttribute("aria-live", "off");
+      await page.locator("#storybook-root .cds--inline-notification").evaluate((el) => el.setAttribute("data-same-node", "yes"));
+      await copy(root).click();
+      expect(await copied(page)).toContain("You can ask again tomorrow at 7:00 PM");
+      // Past midnight in New York (12:30 AM on the 22nd).
+      await page.evaluate(() => {
+        Date.now = () => Date.parse("2026-11-22T05:30:00Z");
+      });
+      const notice = page.locator("#storybook-root .cds--inline-notification");
+      await expect(notice).toContainText("You can ask again at 7:00 PM your time (midnight UTC).");
+      await expect(notice).not.toContainText("tomorrow");
+      // The same element, still not live: the change is not announced.
+      await expect(notice).toHaveAttribute("data-same-node", "yes");
+      await expect(notice).toHaveAttribute("aria-live", "off");
+      await expect(root.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
+      await copy(root).click();
+      const text = (await copied(page))!;
+      expect(text).toContain("You can ask again at 7:00 PM");
+      expect(text).not.toContain("tomorrow");
+    });
+  });
 
   test("a 1,000 character question and a one character question fit at 375px with no sideways scroll", async ({ open, page }) => {
     await page.setViewportSize(PHONE);

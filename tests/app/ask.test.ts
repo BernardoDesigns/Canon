@@ -226,7 +226,7 @@ describe("the live page says whether a question was used (docs/specs/s4b-2b-limi
     const { why, resetsAt, canAskAgain } = live(failed(429, "limit_reached"), at);
     expect(new Date(resetsAt!).toISOString()).toBe("2026-11-23T00:00:00.000Z");
     expect(canAskAgain).toBe(false);
-    expect(why).toBe(limitMessage(resetsAt!).join(" "));
+    expect(why).toBe(limitMessage(resetsAt!, at).join(" "));
     expect(live(failed(429, "limit_reached"), Date.parse("2026-11-22T23:59:59.999Z")).resetsAt).toBe(resetsAt);
     expect(live(failed(429, "limit_reached"), Date.parse("2026-11-23T00:00:00Z")).resetsAt).toBe(Date.parse("2026-11-24T00:00:00Z"));
   });
@@ -241,10 +241,35 @@ describe("the live page says whether a question was used (docs/specs/s4b-2b-limi
     ["Asia/Kolkata", "5:30 AM"],
     ["UTC", "12:00 AM"],
   ])("in %s the limit lifts at %s", (zone, time) => {
-    const [title, rest] = limitMessage(Date.parse("2026-11-23T00:00:00Z"), zone);
+    const [title, rest] = limitMessage(Date.parse("2026-11-23T00:00:00Z"), Date.parse("2026-11-22T12:00:00Z"), zone);
     expect(`${title} ${rest}`).toBe(
-      `You've asked today's 25 questions. You can ask again at ${time} your time (midnight UTC). Your question stays here until then.`,
+      `You've asked today's 25 questions. You can ask again ${zone === "America/New_York" ? "" : "tomorrow "}at ${time} your time (midnight UTC). Your question stays here until then.`,
     );
+  });
+
+  describe("'tomorrow' when the time falls on the reader's next day, judged against now", () => {
+    const said = (resetsAt: string, now: string, zone: string) => limitMessage(Date.parse(resetsAt), Date.parse(now), zone)[1];
+    const MIDNIGHT = "2026-11-23T00:00:00Z";
+    it.each([
+      // New York: 7:00 PM on the 22nd. Same day from 7 AM, the day before at 11 PM on the 21st.
+      ["America/New_York", MIDNIGHT, "2026-11-22T12:00:00Z", "You can ask again at 7:00 PM"],
+      ["America/New_York", MIDNIGHT, "2026-11-22T04:00:00Z", "You can ask again tomorrow at 7:00 PM"],
+      // Kolkata: 5:30 AM on the 23rd. Same day from 1:30 AM, the day before at 5:30 PM on the 22nd.
+      ["Asia/Kolkata", MIDNIGHT, "2026-11-22T20:00:00Z", "You can ask again at 5:30 AM"],
+      ["Asia/Kolkata", MIDNIGHT, "2026-11-22T12:00:00Z", "You can ask again tomorrow at 5:30 AM"],
+      // UTC: 12:00 AM on the 23rd is always the next day until it comes, and the day has begun at it.
+      ["UTC", MIDNIGHT, "2026-11-22T12:00:00Z", "You can ask again tomorrow at 12:00 AM"],
+      ["UTC", MIDNIGHT, "2026-11-22T23:59:59Z", "You can ask again tomorrow at 12:00 AM"],
+      ["UTC", MIDNIGHT, MIDNIGHT, "You can ask again at 12:00 AM"],
+      // Clock changes. New York fell back on Nov 1, 2026 (a 25 hour day) and springs forward on Mar 14, 2027.
+      ["America/New_York", "2026-11-02T00:00:00Z", "2026-11-01T03:00:00Z", "You can ask again tomorrow at 7:00 PM"],
+      ["America/New_York", "2026-11-02T00:00:00Z", "2026-11-01T05:30:00Z", "You can ask again at 7:00 PM"],
+      ["America/New_York", "2026-11-02T00:00:00Z", "2026-11-01T06:30:00Z", "You can ask again at 7:00 PM"],
+      ["America/New_York", "2027-03-15T00:00:00Z", "2027-03-14T03:00:00Z", "You can ask again tomorrow at 8:00 PM"],
+      ["America/New_York", "2027-03-15T00:00:00Z", "2027-03-14T12:00:00Z", "You can ask again at 8:00 PM"],
+    ])("in %s, reset %s, now %s: %s", (zone, resetsAt, now, start) => {
+      expect(said(resetsAt, now, zone).startsWith(`${start} your time (midnight UTC).`)).toBe(true);
+    });
   });
 
   it("the read-only demo says nothing about a question being used, and has no daily limit", () => {
@@ -259,7 +284,7 @@ describe("the live page says whether a question was used (docs/specs/s4b-2b-limi
     const { why } = live(failed(502, "server_error"));
     expect(failureHandoff("Why?", "2026-01-10", why)).toContain(`What happened: ${SERVER_ERROR} This attempt didn't use up a question.`);
     const limit = live(failed(429, "limit_reached"), AT);
-    expect(failureHandoff("Why?", "2026-01-10", limit.why)).toContain(`What happened: ${limitMessage(limit.resetsAt!).join(" ")}`);
+    expect(failureHandoff("Why?", "2026-01-10", limit.why)).toContain(`What happened: ${limitMessage(limit.resetsAt!, AT).join(" ")}`);
   });
 });
 

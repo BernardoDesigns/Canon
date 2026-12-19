@@ -88,7 +88,7 @@ export function liveFailureOf(reply: Result<unknown> | null, at: number): Failur
   const failure = failureOf(reply, at);
   if (reply && !reply.ok && reply.state === "limit_reached" && isCanonError(reply)) {
     const resetsAt = (Math.floor(at / DAY_MS) + 1) * DAY_MS;
-    return { ...failure, why: limitMessage(resetsAt).join(" "), resetsAt };
+    return { ...failure, why: limitMessage(resetsAt, at).join(" "), resetsAt };
   }
   const notCanons = reply && !reply.ok && !isCanonError(reply);
   const used = failure.why === SERVER_ERROR && notCanons ? MAY_COUNT : USED[failure.why];
@@ -97,11 +97,17 @@ export function liveFailureOf(reply: Result<unknown> | null, at: number): Failur
   return { ...failure, why: `${failure.why} ${used}`, ...(failure.canAskAgain ? {} : { ended: true as const }) };
 }
 
-/** The daily limit's message as its title and the rest, with the time in the reader's own time zone. */
-export function limitMessage(resetsAt: number, timeZone?: string): [title: string, rest: string] {
+/**
+ * The daily limit's message as its title and the rest, with the time in the reader's own time zone, and
+ * "tomorrow" when that time falls on the reader's next calendar day as of `now`. Days are compared by
+ * Intl in the zone, never by adding 24 hours, so a clock change can't move them.
+ */
+export function limitMessage(resetsAt: number, now: number, timeZone?: string): [title: string, rest: string] {
+  const day = (at: number) => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
   // Newer engines put a narrow no-break space before AM and PM.
   const time = new Intl.DateTimeFormat("en-US", { timeStyle: "short", timeZone }).format(resetsAt).replace(/\s/g, " ");
-  return ["You've asked today's 25 questions.", `You can ask again at ${time} your time (midnight UTC). Your question stays here until then.`];
+  const when = day(resetsAt) > day(now) ? `tomorrow at ${time}` : `at ${time}`;
+  return ["You've asked today's 25 questions.", `You can ask again ${when} your time (midnight UTC). Your question stays here until then.`];
 }
 
 /** Whether it has the parts the answer card takes apart. A Wi-Fi sign-in page also says OK. */

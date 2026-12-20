@@ -73,6 +73,13 @@ function valueRuns(text: string, conflict: string | null): Run[] {
  */
 export function markBoth(mine: string, theirs: string, conflict: string | null, relation: Other["relation"]): [Run[], Run[]] {
   if (relation === "disagrees") return [valueRuns(mine, conflict), valueRuns(theirs, conflict)];
-  const [a, b] = align(wordsOf(mine).map((w) => w.trim()), wordsOf(theirs).map((w) => w.trim()));
-  return [runsOf(mine, a), runsOf(theirs, b)];
+  // Always the older against the newer, so the tie-break gives the same marks from either version's page.
+  const words = (text: string) => wordsOf(text).map((w) => w.trim());
+  if (relation === "older") {
+    // The other wording is the older one.
+    const [older, newer] = align(words(theirs), words(mine));
+    return [runsOf(mine, newer), runsOf(theirs, older)];
+  }
+  const [older, newer] = align(words(mine), words(theirs));
+  return [runsOf(mine, older), runsOf(theirs, newer)];
 }

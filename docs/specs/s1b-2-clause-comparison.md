@@ -125,7 +125,7 @@ Quality gates, by ID and name (see `quality.md`):
 - G8 Readability
 - G9 PR hygiene
 - G10 Taste
-- G11 Motion
+- G11 Motion | exception: part 1's Carbon loading spinner still turns under reduced motion. This build doesn't touch it, and it is owed as its own fix.
 
 G9: about 300 source lines (214 x 1.4). Stop and ask past 350.
 

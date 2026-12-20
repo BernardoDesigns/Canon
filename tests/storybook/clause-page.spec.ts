@@ -148,6 +148,16 @@ test.describe("the other wording", () => {
     }
   });
 
+  test("the same two wordings are marked the same from either version's page", async ({ open }) => {
+    const marksOf = async (root: Locator, at: number) => quotes(root).nth(at).locator("mark").allInnerTexts();
+    const newest = await open("older-version-to-compare");
+    const [newMine, newTheirs] = [await marksOf(newest, 0), await marksOf(newest, 1)];
+    const oldest = await open("replaced-rule");
+    expect(await marksOf(oldest, 0)).toEqual(newTheirs);
+    expect(await marksOf(oldest, 1)).toEqual(newMine);
+    expect(newMine.length).toBeGreaterThan(0);
+  });
+
   test("a newer version is labelled with its date and linked", async ({ open }) => {
     const root = await open("replaced-rule");
     await expect(root.getByText(/^Newer version, from March 1, 2026$/)).toBeVisible();

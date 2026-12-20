@@ -62,6 +62,37 @@ export interface DemoQuestion {
   conflicts: number;
 }
 
+/** An answer as the API sends it, with the wiki's title for each clause it quotes, by clause id. */
+export type TitledAnswer = Answer & { clause_titles?: Record<string, string> };
+
+/** One wording of a rule: the exact words, when they hold, and the documents they are in. */
+export interface ClauseWording {
+  id: string;
+  title: string;
+  version: number;
+  /** Character for character from the source. */
+  quote: string;
+  effective_from: string;
+  /** The last day it held, or null while nothing has replaced it. */
+  effective_to: string | null;
+  /** Whether it holds today (UTC). */
+  in_force: boolean;
+  sources: { path: string; title: string }[];
+}
+
+/** A clause as someone checking an answer reads it. */
+export interface ClauseView extends ClauseWording {
+  /** The plain words, written by a model. `[Unverified]` and `[Inference]` are still in it. */
+  summary: string;
+  /** The policy's title. */
+  policy: string | null;
+  needs_review: boolean;
+  /** The title of the open conflict it is in, or null. */
+  conflict: string | null;
+  /** The wording to compare it with, or null when there is none: another source's, or another version of this clause. */
+  other: (ClauseWording & { relation: "disagrees" | "newer" | "older" }) | null;
+}
+
 /** Added to ask answers in read-only demo mode. */
 export interface ReplayInfo {
   /** True when this is a recorded answer; false when the question isn't in the replay set. */

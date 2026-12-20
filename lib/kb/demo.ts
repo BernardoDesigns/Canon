@@ -7,9 +7,11 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { AuthorizedTenant } from "../../auth/gate.ts";
 import { DEMO_FILE, type DemoResponses } from "../../engine/demo.ts";
+import { readIndex } from "../../engine/indexer.ts";
 import { ROOT } from "../../engine/paths.ts";
 import { normalize } from "../../engine/text.ts";
-import type { Answer, AskInput, DemoQuestion, ReplayInfo } from "./types.ts";
+import { clauseTitles } from "./clause.ts";
+import type { AskInput, DemoQuestion, ReplayInfo, TitledAnswer } from "./types.ts";
 
 const SUGGESTIONS = 5;
 const key = (q: string) => normalize(q).toLowerCase().replace(/[\s?.!]+$/, "");
@@ -31,10 +33,13 @@ export async function demoQuestions(t: AuthorizedTenant): Promise<DemoQuestion[]
  * The recorded answer for this tenant and question (and as-of date, when given),
  * or an escalation that says the question isn't in the replay set.
  */
-export async function replay(t: AuthorizedTenant, input: AskInput): Promise<Answer & { replay: ReplayInfo }> {
+export async function replay(t: AuthorizedTenant, input: AskInput): Promise<TitledAnswer & { replay: ReplayInfo }> {
   const mine = (await load()).entries.filter((e) => e.tenant === t.id);
   const hit = mine.find((e) => key(e.question) === key(input.question) && (!input.as_of || e.as_of === input.as_of));
-  if (hit) return { ...hit.answer, replay: { replayed: true, recorded_at: hit.recorded_at } };
+  if (hit) {
+    const { pages } = await readIndex(t.id, ROOT);
+    return { ...hit.answer, clause_titles: clauseTitles(pages, hit.answer), replay: { replayed: true, recorded_at: hit.recorded_at } };
+  }
   return {
     tenant: t.id,
     question: input.question,

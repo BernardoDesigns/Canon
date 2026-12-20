@@ -73,7 +73,7 @@ describe("fixtures (plan section 5)", () => {
         const ok = fixtureClient(tenant, "ok");
         const q = f.answers[0]!;
         const answered = await ok.ask({ question: q.question, as_of: q.as_of });
-        expect(answered.ok && answered.data).toEqual(q.answer);
+        expect(answered.ok && answered.data).toEqual({ ...q.answer, clause_titles: expect.any(Object) });
         const runs = await ok.evalRuns();
         expect(runs.ok && runs.data.length).toBe(f.evalRuns.length);
         const latestId = f.evalRuns.find((r) => r.started === f.latestRun.started)!.id;

@@ -10,13 +10,15 @@ import { existsSync } from "node:fs";
 import { appendFile, mkdir, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import type { AuthorizedTenant, GateUser } from "../../auth/gate.ts";
+import { openConflicts } from "../../engine/conflicts.ts";
 import type { EvalRun } from "../../engine/eval-run.ts";
 import { readIndex } from "../../engine/indexer.ts";
 import { ROOT } from "../../engine/paths.ts";
 import { respond } from "../../engine/respond.ts";
 import { inForce } from "../../engine/retrieve.ts";
 import { loadWiki } from "../../engine/wiki.ts";
-import type { Answer, AskInput, Decision, EvalRunSummary, IndexPage, ReviewInput, TenantIndex } from "./types.ts";
+import { clauseTitles, clauseView } from "./clause.ts";
+import type { AskInput, ClauseView, Decision, EvalRunSummary, IndexPage, ReviewInput, TenantIndex, TitledAnswer } from "./types.ts";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const RUN_ID = /^[0-9A-Za-z-]+$/;
@@ -38,9 +40,16 @@ export async function clausesInForce(t: AuthorizedTenant, asOf = today()): Promi
   return (await getIndex(t)).pages.filter((p) => live.has(p.id));
 }
 
+/** One clause by its name and version (`returns-window@v2`), with the wording to compare it with, or null. */
+export async function getClause(t: AuthorizedTenant, name: string): Promise<ClauseView | null> {
+  const [{ pages }, wiki] = await Promise.all([getIndex(t), loadWiki(t.id, ROOT)]);
+  return clauseView(pages, openConflicts(wiki.pages), `${t.id}/clauses/${name}`, today());
+}
+
 /** Answers through the responder: grounding check, retry limit, daily budget and dedupe all apply. */
-export async function ask(t: AuthorizedTenant, input: AskInput): Promise<Answer> {
-  return respond(t.id, input.question, input.as_of ?? today(), { root: ROOT });
+export async function ask(t: AuthorizedTenant, input: AskInput): Promise<TitledAnswer> {
+  const answer = await respond(t.id, input.question, input.as_of ?? today(), { root: ROOT });
+  return { ...answer, clause_titles: clauseTitles((await getIndex(t)).pages, answer) };
 }
 
 const decisionsFile = (t: AuthorizedTenant) => path.join(ROOT, "review", t.id, "decisions.jsonl");

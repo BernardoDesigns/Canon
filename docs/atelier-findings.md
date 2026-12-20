@@ -31,11 +31,16 @@
 - 2026-12-20, quick fix: a check tuned on a Mac failed on GitHub's Linux runner. WebKit put three icons 0.62 to 0.65px off there, over the 0.5px limit, so the 8 WebKit tests that measure them failed while 314 others passed. Instead: run WebKit on a Mac runner, since it stands in for Safari, and never loosen the limit to suit a system no user has.
 - 2026-12-20, quick fix: a unit test passed on two GitHub runs and failed on the third, with no code change between them. It gave up after 5,000 steps of fake time while the code under test read real files, so a slow disk could use the steps up. On this Mac the steps it needed varied from run to run. Instead: when a test fakes time but reads real files, limit its wait by the real clock, not by a count of steps.
 - 2026-12-20, wrap-up of PR 51 (S4b-2b, 3 of 3), a day after its merge: The owner marked A4 and A14 wrong and the other 15 of A1 to A17 right. Both wrong ones are the limit's end read from the device's clock, which PRs 52 and 53 had already fixed. Of the S4b-2b lessons in this file, v2.9.0 already covered all but three (F99 to F103, U42, U44 and the walk's cross-repo fix), so those three were offered and the owner kept them. Atelier's own files are changed from the Atelier project, not from here.
+- 2026-12-20, logic: A new API route passed 24 tests and the production build, and failed with a server error in the running app, which still held an old copy of a file the route had just started to use. Tests call the route's code directly, so they can't see that, and saving the file again didn't clear it. Instead: after adding a route, ask the running app for it once, signed in, before calling it done, and expect to need a restart.
 
 ## Reversals
 
 | When | What flipped | Caught at | Cost |
 |---|---|---|---|
+| 2026-12-20 | Claude recommended that the clause panel just appear. The owner chose a slide, because people blink and lose track when a layout jumps | sketch, before the SPEC | none |
+| 2026-12-20 | Two wordings were drawn side by side in a wider panel. The owner had them stacked, as on a phone, so the panel stays narrow | sketch, before the SPEC | one more set of stills |
+| 2026-12-20 | The read-only demo kept nothing when someone left it. Now it keeps its answer, like the live page | sketch, before the SPEC | none yet, it ships in S1b |
+| 2026-12-20 | A page for conflicts was planned in the first build of the wiki. It was dropped, since the panel shows both wordings | SPEC, before the build | none |
 | 2026-12-20 | The notice on switching company was agreed, sketched three ways and written as a SPEC. The owner asked who it was for, and it was dropped | SPEC, before merge | one sketch round and one SPEC, about 1 hour |
 | 2026-12-19 | When a question is edited after it was sent, the sign-in panel kept the sent one. The owner picked what is in the box now | Critic review, before merge | one Builder pass, about 20 minutes |
 | 2026-12-19 | Every server error said the attempt was free. The owner ruled that only one in Canon's own words does, and any other says it may still count | Critic review, before merge | part of one Builder pass, about 14 minutes |

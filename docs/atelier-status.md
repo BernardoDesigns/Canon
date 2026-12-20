@@ -2,7 +2,7 @@
 
 ## Next
 
-Claude sketches the wiki page (S1 in the plan), clause and conflict pages first, for someone checking an answer.
+Claude shows Bernardo the list for S1b, the clause page and the links to it from an answer's quotes, then writes its SPEC.
 
 ## Owed
 
@@ -41,7 +41,11 @@ Claude sketches the wiki page (S1 in the plan), clause and conflict pages first,
 2026-12-20 Protected edits go in their own pull request, merged before the build that needs them.
 2026-12-20 S4b-3a: on return the keyboard focus never moves, not even to the sign-in panel. Claude's call, on Bernardo's word that he takes its recommendations.
 2026-12-20 S4b-3b is dropped, not built: nobody was ever identified who switches company while asking. The switcher stays, to show isolation, and switching still clears the question. The sketches are kept in `docs/sketches/company-switch/`.
+2026-12-20 S1: a quote is checked in a panel beside the answer on desktop, and on the clause's own page below 66rem. Both wordings are stacked with the differences marked. No page for conflicts.
+2026-12-20 S1: the side panel is Canon's own component, with IBM's as a reference for how it behaves, not a dependency.
+2026-12-20 S1: the read-only demo keeps its answer when someone leaves and comes back.
 
 ## Splits
 
+2026-12-20 S1: S1a sends a clause to the browser, S1b is the clause page and the links to it, S1c is the panel beside the answer.
 2026-12-20 S4b-3: S4b-3a keeps the Ask page as it was, then S4b-3b is the notice on switching company (dropped the same day).

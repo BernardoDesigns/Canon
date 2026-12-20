@@ -1,5 +1,7 @@
 # SPEC: S1b the clause page
 
+Status: shipped 2026-12-20, PR #60
+
 ## Goal
 
 Someone who reads an answer can open any quote on it, see the exact words, whether the rule holds and what to compare it with, and come back to the answer where they left it.

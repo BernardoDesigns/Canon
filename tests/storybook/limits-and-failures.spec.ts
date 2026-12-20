@@ -208,6 +208,59 @@ test.describe("the daily limit", () => {
     await expect(question(root)).toHaveValue(RETURNS);
   });
 
+  // A wrong clock (docs/specs/daily-limit-wrong-clock.md): the limit was reached at 23:57 UTC and the reply says 180 seconds.
+  test.describe("on a wrong clock", () => {
+    test.use({ timezoneId: "America/New_York" });
+    const setNow = (page: Page, at: string) => page.evaluate((iso) => void (Date.now = () => Date.parse(iso)), at);
+    const TRUE_TIME = "You can ask again at 7:00 PM your time (midnight UTC).";
+
+    test("5 minutes fast: names 7:00 PM, enables 3 minutes later and not a day later, and says so once", async ({ open, page }) => {
+      const root = await open("daily-limit-fast-clock");
+      await expect(alerts(root)).toContainText(TRUE_TIME);
+      await expect(ask(root)).toHaveAttribute("aria-disabled", "true");
+      await setNow(page, "2026-11-23T00:04:59Z");
+      await page.waitForTimeout(800);
+      await expect(ask(root)).toHaveAttribute("aria-disabled", "true");
+      await setNow(page, "2026-11-23T00:05:00Z");
+      await expect(ask(root)).toHaveAttribute("aria-disabled", "false");
+      await expect(root.getByText(TITLE)).toHaveCount(0);
+      await expect(question(root)).toHaveValue(RETURNS);
+      await expect(root.getByRole("status").filter({ hasText: "You can ask again now." })).toHaveCount(1);
+    });
+
+    test("5 minutes slow: names 7:00 PM, and Ask doesn't enable before the server's midnight", async ({ open, page }) => {
+      const root = await open("daily-limit-slow-clock");
+      await expect(alerts(root)).toContainText(TRUE_TIME);
+      await setNow(page, "2026-11-22T23:54:59Z");
+      await page.waitForTimeout(800);
+      await expect(ask(root)).toHaveAttribute("aria-disabled", "true");
+      await setNow(page, "2026-11-22T23:55:00Z");
+      await expect(ask(root)).toHaveAttribute("aria-disabled", "false");
+      await expect(root.getByRole("status").filter({ hasText: "You can ask again now." })).toHaveCount(1);
+    });
+
+    test("on a slow clock, Today is the new UTC day when the limit lifts, though the device is still on the old one", async ({ open, page }) => {
+      const root = await open("daily-limit-slow-clock");
+      await expect(root.getByLabel("Date")).toHaveAttribute("placeholder", "Today, November 22, 2026 (UTC)");
+      await setNow(page, "2026-11-22T23:55:00Z");
+      await expect(root.getByLabel("Date")).toHaveAttribute("placeholder", "Today, November 23, 2026 (UTC)");
+    });
+
+    test("on a fast clock, with the focus on Copy for a person, which goes, the focus moves to Ask", async ({ open, page }) => {
+      const root = await open("daily-limit-fast-clock");
+      await copy(root).focus();
+      await setNow(page, "2026-11-23T00:05:00Z");
+      await expect(copy(root)).toHaveCount(0);
+      await expect(ask(root)).toBeFocused();
+    });
+
+    test("the story's own clock moves the same way, and ends with Ask enabled and the question unsent", async ({ open }) => {
+      const root = await open("daily-limit-over-fast-clock");
+      await expect(ask(root)).toHaveAttribute("aria-disabled", "false");
+      await expect(question(root)).toHaveValue(RETURNS);
+    });
+  });
+
   // The stories' clock is noon UTC: the same day in New York, and the day before in Kolkata and UTC.
   for (const [timezoneId, time, when] of [["America/New_York", "7:00 PM", "at"], ["Asia/Kolkata", "5:30 AM", "tomorrow at"], ["UTC", "12:00 AM", "tomorrow at"]] as const) {
     test.describe(`read in ${timezoneId}`, () => {

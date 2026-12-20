@@ -49,8 +49,10 @@ export type Failure = {
   ended?: true;
   /** Canon's own reply said the session is over, or the account is not on the list. The page then asks for a sign-in. */
   signIn?: "signed_out" | "not_allowed";
-  /** Canon's daily limit was reached: the moment (epoch ms) the next UTC day starts and questions can be asked again. */
+  /** Canon's daily limit was reached: the moment (epoch ms) the next UTC day starts, which the message names. */
   resetsAt?: number;
+  /** And when questions can be asked again on this device's clock, which a wrong clock moves away from `resetsAt`. */
+  liftsAt?: number;
 };
 
 export type Outcome = { answer: Answer; failure?: undefined } | { failure: Failure; answer?: undefined };
@@ -87,8 +89,13 @@ export function failureOf(reply: Result<unknown> | null, at: number): Failure {
 export function liveFailureOf(reply: Result<unknown> | null, at: number): Failure {
   const failure = failureOf(reply, at);
   if (reply && !reply.ok && reply.state === "limit_reached" && isCanonError(reply)) {
-    const resetsAt = (Math.floor(at / DAY_MS) + 1) * DAY_MS;
-    return { ...failure, why: limitMessage(resetsAt, at).join(" "), resetsAt };
+    // The server says how long the limit lasts, which holds on a clock that is wrong. The time shown is the
+    // midnight UTC nearest to when that is on this device's clock. With no usable wait, the device's own next midnight.
+    const wait = Number(reply.retry_after_seconds);
+    const usable = typeof reply.retry_after_seconds === "number" && wait > 0 && wait <= DAY_MS / 1000;
+    const liftsAt = usable ? at + wait * 1000 : (Math.floor(at / DAY_MS) + 1) * DAY_MS;
+    const resetsAt = usable ? Math.round(liftsAt / DAY_MS) * DAY_MS : liftsAt;
+    return { ...failure, why: limitMessage(resetsAt, at).join(" "), resetsAt, liftsAt };
   }
   const notCanons = reply && !reply.ok && !isCanonError(reply);
   const used = failure.why === SERVER_ERROR && notCanons ? MAY_COUNT : USED[failure.why];

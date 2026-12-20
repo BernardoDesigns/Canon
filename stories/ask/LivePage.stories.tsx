@@ -489,6 +489,38 @@ export const DailyLimitOver = at({
   }),
 });
 
+/**
+ * The daily limit on a wrong clock (docs/specs/daily-limit-wrong-clock.md): the limit was reached at 23:57 UTC, so the
+ * reply says 180 seconds. "No wait sent" is DailyLimitReached, which has no wait in its reply.
+ */
+const LIMIT_IN_3_MINUTES: ApiFailure = { ...LIMIT_REACHED, retry_after_seconds: 180 };
+const wrongClock = (deviceTime: string, ...after: ((c: Context) => Promise<unknown>)[]): Story =>
+  at({
+    args: { replies: [LIMIT_IN_3_MINUTES] },
+    beforeEach: () => {
+      const realNow = Date.now;
+      setClock(Date.parse(deviceTime));
+      return () => {
+        Date.now = realNow;
+      };
+    },
+    play: then(typed(RETURNS), pressAsk, limited, ...after),
+  });
+
+/** 5 minutes fast: the device reads 00:02 on the 23rd while the server is at 23:57 on the 22nd. */
+export const DailyLimitFastClock = wrongClock("2026-11-23T00:02:00Z");
+
+/** 5 minutes slow: the device reads 23:52 on the 22nd. */
+export const DailyLimitSlowClock = wrongClock("2026-11-22T23:52:00Z");
+
+/** The 3 minutes pass on the fast clock: Ask enables itself, with the question in the box and not sent a second time. */
+export const DailyLimitOverFastClock = wrongClock("2026-11-23T00:02:00Z", async (c) => {
+  setClock(Date.parse("2026-11-23T00:05:00Z"));
+  await waitFor(async () => expect(await askButton(c)).toHaveAttribute("aria-disabled", "false"));
+  await expect(await box(c)).toHaveValue(RETURNS);
+  await expect(c.args.onAsk).toHaveBeenCalledTimes(1);
+});
+
 /** The whole page for the walk: the first Ask comes back over the daily limit. */
 export const DailyLimitOnFirstAsk = at({ args: { replies: [LIMIT_REACHED] } });
 

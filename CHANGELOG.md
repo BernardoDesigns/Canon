@@ -60,6 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The daily limit on a wrong clock**. When the daily limit is reached, Canon's reply now says how many seconds are left until midnight UTC (a `Retry-After` header, rounded up, never 0 and never over a day). The Ask page uses it, so a device whose clock is fast no longer waits a day more, and one whose clock is slow doesn't enable Ask before the server's midnight. The message names the true midnight in the reader's time zone (7:00 PM in New York), and "Today" becomes the new UTC day when the limit lifts, on a slow clock too. With no usable wait in the reply, the page uses the device's clock as before.
 - "Copy for a human": a slow result from an older press no longer replaces a newer one, and the space for its message is held, so the card doesn't change height when a message comes or goes. The message goes away when the text it was about does.
 - A slow failure could remove a newer attempt at the same question from the 30-second cache, allowing an extra paid call.
 - The API client no longer calls a 5xx reply that isn't JSON a bad request.

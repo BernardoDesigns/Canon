@@ -231,6 +231,38 @@ describe("the live page says whether a question was used (docs/specs/s4b-2b-limi
     expect(live(failed(429, "limit_reached"), Date.parse("2026-11-23T00:00:00Z")).resetsAt).toBe(Date.parse("2026-11-24T00:00:00Z"));
   });
 
+  describe("the daily limit on a wrong clock", () => {
+    const TRUE_RESET = Date.parse("2026-11-23T00:00:00Z");
+    const MIN = 60_000;
+    const limit = (at: number, wait: unknown) => live(failed(429, "limit_reached", { retry_after_seconds: wait as number }), at);
+    it("a clock 5 minutes fast lifts 3 minutes later and names the true midnight", () => {
+      const at = TRUE_RESET + 2 * MIN;
+      expect(limit(at, 180)).toMatchObject({ resetsAt: TRUE_RESET, liftsAt: at + 3 * MIN });
+    });
+    it("a clock 5 minutes slow lifts at the server's midnight and names it", () => {
+      const at = TRUE_RESET - 8 * MIN;
+      expect(limit(at, 180)).toMatchObject({ resetsAt: TRUE_RESET, liftsAt: at + 3 * MIN });
+      expect(limit(at, 180).liftsAt).toBeLessThan(TRUE_RESET);
+    });
+    it("a right clock names the midnight it has always named", () => {
+      expect(limit(TRUE_RESET - 3 * MIN, 180)).toMatchObject({ resetsAt: TRUE_RESET, liftsAt: TRUE_RESET });
+    });
+    it("the message gives 7:00 PM in New York on both clocks", () => {
+      for (const at of [TRUE_RESET + 2 * MIN, TRUE_RESET - 8 * MIN]) {
+        const { resetsAt } = limit(at, 180);
+        expect(limitMessage(resetsAt!, at, "America/New_York")[1]).toContain("at 7:00 PM your time");
+      }
+    });
+    it.each([undefined, 0, -5, Number.NaN, "180", null, 86_401])("a wait of %s is no wait: the device's next midnight", (wait) => {
+      const at = Date.parse("2026-11-22T12:00:00Z");
+      expect(limit(at, wait)).toMatchObject({ resetsAt: TRUE_RESET, liftsAt: TRUE_RESET });
+      expect(limit(TRUE_RESET + 2 * MIN, wait).resetsAt).toBe(TRUE_RESET + 86_400_000);
+    });
+    it("a whole day's wait is accepted", () => {
+      expect(limit(TRUE_RESET, 86_400)).toMatchObject({ resetsAt: TRUE_RESET + 86_400_000 });
+    });
+  });
+
   it("the daily limit only comes from Canon's own words", () => {
     expect(live(failed(429, "limit_reached", { error: "" })).resetsAt).toBeUndefined();
     expect(live(failed(429, "rate_limited")).resetsAt).toBeUndefined();

@@ -89,10 +89,12 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
   const over = count > MAX_QUESTION;
   const unchanged = Boolean(asked?.outcome?.answer) && sent?.value === value && sent.date === date;
   // The daily limit holds until the next UTC day starts, which the failure says.
-  const limitReached = useReached(failure?.resetsAt ?? 0);
+  // It lifts when the device's clock reaches `liftsAt`, which a wrong clock puts away from the midnight the message names.
+  const limitReached = useReached(failure?.liftsAt ?? failure?.resetsAt ?? 0);
   const limited = Boolean(failure?.resetsAt) && !limitReached;
-  // When the limit lifts, "today" is the new UTC day, whether the page waited or the tab slept. Never back.
-  if (failure?.resetsAt && limitReached) rolledTo.current = new Date(Date.now()).toISOString().slice(0, 10);
+  // When the limit lifts, "today" is the new UTC day, whether the page waited or the tab slept. Never back: on a slow
+  // clock the device is still on the old day when the limit lifts, so the day it names is the later of the two.
+  if (failure?.resetsAt && limitReached) rolledTo.current = new Date(Math.max(Date.now(), failure.resetsAt)).toISOString().slice(0, 10);
   const today = rolledTo.current > loadedOn ? rolledTo.current : loadedOn;
   const wasLimited = useRef(false);
   /** Whether the focus is on "Copy for a person", which goes when the limit lifts. */

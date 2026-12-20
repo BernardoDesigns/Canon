@@ -2,10 +2,11 @@
 
 ## Next
 
-Bernardo gives PR 51's A1 to A17 a verdict each and picks its lessons, then says who the wiki page (S1 in the plan) is for.
+Claude sketches the wiki page (S1 in the plan), clause and conflict pages first, for someone checking an answer.
 
 ## Owed
 
+- Three S4b-2b lessons the owner kept, marked "Kept by the owner" in `docs/atelier-findings.md`, go to the Atelier project for its `failures.md`. Owner: Bernardo, this lane.
 - GitHub doesn't require the new checks yet, so a red pull request can still be merged. They are picked under Settings, Rules, after their first run. Owner: Bernardo, this lane.
 - The spacing check with `Parts prefix: cds--` hasn't had a real render yet. The next build with a screen gives it one. Owner: Builder, this lane.
 - The demo list's disabled questions use the real disabled attribute, against the host file's ruling. Carbon's list item passes nothing else, so it needs its own ticket. Owner: Builder, this lane.

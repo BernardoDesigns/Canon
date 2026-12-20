@@ -31,7 +31,7 @@ Promises:
 - [ ] If the device's clock is corrected while the page is open and the computer is awake, Ask still enables itself by the server's midnight. If the correction moves the clock forward, Ask may enable early. Asking then uses no question and shows the limit again.
 - [ ] The right day in "Today" and the message is promised for clocks less than 12 hours wrong.
 - [ ] If the clock is corrected during the wait and the computer also sleeps, before or after the correction, Ask can stay blocked past midnight UTC for as long as the clock was fast. Reloading the page clears it.
-- [ ] After a correction, "Today" can be a day off for up to as long as the clock was wrong. Reloading the page clears it.
+- [ ] After a correction, "Today" and the message's "tomorrow" can be a day off for up to as long as the clock was wrong. Reloading the page clears it.
 
 ## States to cover
 

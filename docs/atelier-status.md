@@ -2,10 +2,13 @@
 
 ## Next
 
-The wiki page view (S1 in the plan) is Claude's recommendation for the next ticket: Bernardo says yes or picks another.
+Claude sketches the wiki page (S1 in the plan), clause and conflict pages first, for someone checking an answer.
 
 ## Owed
 
+- Three S4b-2b lessons the owner kept, marked "Kept by the owner" in `docs/atelier-findings.md`, go to the Atelier project for its `failures.md`. Owner: Bernardo, this lane.
+- GitHub doesn't require the new checks yet, so a red pull request can still be merged. They are picked under Settings, Rules, after their first run. Owner: Bernardo, this lane.
+- The spacing check with `Parts prefix: cds--` hasn't had a real render yet. The next build with a screen gives it one. Owner: Builder, this lane.
 - The demo list's disabled questions use the real disabled attribute, against the host file's ruling. Carbon's list item passes nothing else, so it needs its own ticket. Owner: Builder, this lane.
 - An email sign-in link opens a new tab, where the question box is empty, and nothing says the question waits in the first tab. It is due before Canon sends real emails. Owner: Phase 4, this lane.
 - In development every page shows two errors, a script tag in `app/layout.tsx` and a header theme menu that doesn't match between server and browser. They need their own small fix. Owner: Builder, this lane.

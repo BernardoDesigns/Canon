@@ -1,0 +1,60 @@
+# Canon's own checks, beside Atelier's CI kit (checks.yml, paperwork.yml).
+# The kit builds Storybook but doesn't run the browser tests against it, and it
+# only knows the usual script names, so these three live here. The kit's
+# installer never touches this file.
+#
+# Mock mode only: no key is set here, so nothing can call a model.
+name: Gate e2e
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: gate-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  gate-e2e:
+    name: gate e2e (${{ matrix.browser }})
+    # WebKit stands in for Safari, so it runs on a Mac. On Linux it places text
+    # up to 0.65px differently, which fails the 0.5px alignment check.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chromium
+            os: ubuntu-latest
+          - browser: webkit
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      # The two steps of `npm run test:storybook`, one browser per runner.
+      - run: npm run build-storybook
+      - run: npx playwright test --project=${{ matrix.browser }}
+
+  content:
+    name: evals and release notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      - run: npm run check:evals
+      - run: bash tests/release-notes/check.sh

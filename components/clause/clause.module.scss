@@ -19,6 +19,11 @@
   gap: var(--canon-space-inline);
 }
 
+// The way back is as wide as its words, so a press beside it stays on the page.
+.way {
+  align-self: flex-start;
+}
+
 .title {
   @include t.type(page-title);
 

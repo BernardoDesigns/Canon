@@ -92,6 +92,17 @@ test("the versions are listed with their dates, this one marked and the others l
   const single = await open("nothing-to-compare");
   await expect(single.getByText("Version 1, this page")).toBeVisible();
   await expect(single.getByRole("link", { name: /^Version/ })).toHaveCount(0);
+  // The date is said in the status line and in Versions, never again under the quote.
+  await expect(single.locator("figcaption")).not.toContainText("since");
+});
+
+test("the tab names the clause, and the way back is only as wide as its words", async ({ page, open }) => {
+  const root = await open("older-version-to-compare");
+  await expect(page).toHaveTitle("Return window, version 2 · Canon");
+  const back = way(root, "Ask a question");
+  const link = (await back.boundingBox())!;
+  const column = (await root.locator("article").boundingBox())!;
+  expect(link.width).toBeLessThan(column.width / 2);
 });
 
 test("every state has one level-one heading, and signed out speaks of reading a clause", async ({ open }) => {

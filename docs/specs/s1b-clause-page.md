@@ -35,6 +35,7 @@ The owner's fourth promise, "I never see another company's rules", was proven ag
 
 - [ ] Each quote on an answer is named by its clause's real title and version, and that name is a link to the clause's page. This works in the demo too.
 - [ ] The page shows the exact quote first, then the plain words with the AI label, the dates, and the policy's name as plain text.
+- [ ] With no other wording, the page lists the clause's versions with their dates, this one marked and the other linked to its own page.
 - [ ] A warning above the quote says when the rule has ended, when another source disagrees, or when it needs review. "Unverified" is a small label before the sentence it applies to.
 - [ ] "Back to your answer" returns to the answer as you left it, at the same place, with the keyboard focus on the quote you opened.
 - [ ] Someone who opens the page from a shared link sees "Ask a question" instead, since there's no answer to go back to.

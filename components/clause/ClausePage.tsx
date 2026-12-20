@@ -65,7 +65,7 @@ export function ClausePage({ company, name }: { company: TenantOption; name: str
   }, [state.view, state.failure]);
 
   const way = (
-    <CarbonLink as={Link} href={sectionHref(company.id, "ask")} onClick={() => keep.opened && (keep.opened.back = true)}>
+    <CarbonLink as={Link} className={styles.way} href={sectionHref(company.id, "ask")} onClick={() => keep.opened && (keep.opened.back = true)}>
       {hasAnswer ? "Back to your answer" : "Ask a question"}
     </CarbonLink>
   );
@@ -111,6 +111,10 @@ function Clause({ view, company, way, title }: ClauseProps) {
   const { other } = view;
   // The data holds this version and the one beside it, never a third. Another source's wording is not a version.
   const versions = [view, ...(other && other.relation !== "disagrees" ? [other] : [])].sort((a, b) => b.version - a.version);
+  // The tab and the route announcement name the clause, so two open clauses can be told apart.
+  useEffect(() => {
+    document.title = `${view.title}, version ${view.version} · Canon`;
+  }, [view.title, view.version]);
   return (
     <article className={styles.page} aria-label={view.title}>
       {way}
@@ -138,7 +142,6 @@ function Clause({ view, company, way, title }: ClauseProps) {
         <blockquote className={answer.quoteText}>{view.quote}</blockquote>
         <figcaption className={answer.source}>
           <strong>Version {view.version}</strong>
-          <span className={answer.age}>{datesOf(view)}</span>
           {view.sources.map(({ path }) => (
             <span key={path} className={`${answer.path} ${styles.path}`}>{path}</span>
           ))}

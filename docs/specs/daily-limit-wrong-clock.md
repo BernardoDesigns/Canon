@@ -14,7 +14,7 @@ A support lead in the middle of a conversation with a customer. They need a time
 
 Promises:
 
-- a wrong clock never keeps me blocked after the limit has lifted
+- a clock that is wrong, and stays wrong, never keeps me blocked after the limit has lifted
   Check: `npm run test:storybook -- tests/storybook/limits-and-failures.spec.ts` | against: fake
   Kept when: "You can ask again now."
 
@@ -30,7 +30,8 @@ Promises:
 - [ ] The question stays in the box and isn't sent.
 - [ ] If the device's clock is corrected while the page is open and the computer is awake, Ask still enables itself by the server's midnight. If the correction moves the clock forward, Ask may enable early. Asking then uses no question and shows the limit again.
 - [ ] The right day in "Today" and the message is promised for clocks less than 12 hours wrong.
-- [ ] A clock corrected while the computer sleeps is not covered. Ask can then stay blocked past midnight UTC for as long as the clock was fast, and reloading the page clears it.
+- [ ] If the clock is corrected during the wait and the computer also sleeps, before or after the correction, Ask can stay blocked past midnight UTC for as long as the clock was fast. Reloading the page clears it.
+- [ ] After a correction, "Today" can be a day off for up to as long as the clock was wrong. Reloading the page clears it.
 
 ## States to cover
 

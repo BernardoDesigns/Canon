@@ -8,6 +8,7 @@
 import type { KbClient } from "../../lib/kb/client.ts";
 import type { AskInput } from "../../lib/kb/types.ts";
 import type { Outcome } from "./outcome.ts";
+import { newest, type Render } from "./serverRender.ts";
 
 export type Asked = {
   /** The company's client the question went to. */
@@ -37,8 +38,10 @@ export function createKeep() {
     seen: null as Outcome | null,
     /** One request at a time, from whichever page asked: the newest one is the one that counts. */
     latestAsk: 0,
-    /** The server render (`renderedAt`) the page last had its props from, so that a cached page coming back can be told from a fresh one. */
-    renderedAt: undefined as number | undefined,
+    /** The newest render of the page the server has made, so that an older copy of it, which Back brings, is never believed over it. */
+    render: undefined as Render | undefined,
+    /** Whether a check of the session is out, so that a page that is put up again meanwhile doesn't send a second one. */
+    checking: false,
     waiting: false,
     subscribe(listener: () => void) {
       listeners.add(listener);
@@ -49,13 +52,32 @@ export function createKeep() {
       listeners.forEach((listener) => listener());
     },
     /**
-     * The server says the person is signed in, on a page whose session had ended: they signed in elsewhere, so the box
-     * comes back with the question, not sent. True when it did.
+     * The page's render, from the server at `at`. It is believed if it is newer than any seen, and then it is the one kept.
+     * With no time to tell by, it is believed. True when it is.
      */
-    reopen(signedIn: boolean) {
-      if (!signedIn || keep.asked?.outcome?.failure?.signIn !== "signed_out") return false;
-      keep.setAsked(null);
-      return true;
+    accept(at: number | undefined, signedIn: boolean) {
+      if (at === undefined) return true;
+      const { render, isNew } = newest(keep.render, at, signedIn);
+      if (isNew) keep.render = render;
+      return isNew;
+    },
+    /** The session was over and the person is signed in again: the box comes back with the question, not sent. */
+    reopen() {
+      if (keep.asked?.outcome?.failure?.signIn === "signed_out") keep.setAsked(null);
+    },
+    /**
+     * Asks `check` whether the person is signed in now, once at a time. Only a clear yes changes anything, and then the
+     * session is taken as open until the server makes the page again. A no, an error and a slow answer leave it all as it is.
+     */
+    async confirmSignedIn(check: () => Promise<boolean>) {
+      if (keep.checking) return;
+      keep.checking = true;
+      const yes = await check().catch(() => false);
+      keep.checking = false;
+      if (!yes) return;
+      if (keep.render) keep.render = { ...keep.render, signedIn: true };
+      keep.reopen();
+      listeners.forEach((listener) => listener());
     },
   };
   return keep;

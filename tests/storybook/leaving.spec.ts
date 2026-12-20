@@ -1,9 +1,9 @@
 /**
  * Leaving the Ask page for another page of the company and coming back (docs/specs/s4b-3-leaving.md), on the built
- * Storybook. Run with `npm run test:storybook`. In the stories the shell's "Wiki" link stands in for any other page, and its
- * "Ask" link for the menu or the browser's Back button, which hands the page the old `today` and `signedIn` before the
- * server's. The stories stop the clock at noon UTC on
- * November 22, 2026. What is announced is counted here, in the browser, because a play function can't see it.
+ * Storybook. Run with `npm run test:storybook`. In the stories the shell's "Wiki" link stands in for any other page, its
+ * "Ask" link for the menu, which makes the page again on the server, and `page.goBack()` for the browser's Back button, which
+ * brings the page as it was left, with the day and the sign-in it had then. Stories made at noon UTC on November 22, 2026.
+ * What is announced is counted here, in the browser, because a play function can't see it.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 import { test as base } from "./fixtures.ts";
@@ -230,7 +230,21 @@ test.describe("the sign-in panel", () => {
   });
 });
 
-test.describe("coming back by the browser's Back button, which hands the page the old values first", () => {
+test.describe("coming back by the browser's Back button, which brings the page as it was left", () => {
+  const checks = (page: Page) => page.evaluate(() => (window as unknown as { signInChecks?: number }).signInChecks ?? 0);
+  const letGo = (page: Page, what: "releaseHeldReply" | "releaseSignInCheck") => page.evaluate((name) => (window as unknown as Record<string, () => void>)[name]!(), what);
+  const panel = (root: Locator, title = "Sign in to get your answer") => root.getByRole("group", { name: title });
+  /** Asked while signed in, the session ended on the press, and the page is left and brought back. */
+  const endedAndBack = async (root: Locator, page: Page) => {
+    await question(root).fill(RETURNS);
+    await date(root).pressSequentially("01/10/2026");
+    await page.keyboard.press("Tab");
+    await ask(root).click();
+    await expect(panel(root)).toBeFocused();
+    await leave(root);
+    await page.goBack();
+  };
+
   test("a session that is still ended keeps the panel, and the box never shows in between", async ({ open }) => {
     await open("back-while-still-signed-out");
   });
@@ -245,6 +259,113 @@ test.describe("coming back by the browser's Back button, which hands the page th
 
   test("the panel of an emptied box keeps the sent question for when the box is back", async ({ open }) => {
     await open("panel-of-emptied-box-kept");
+  });
+
+  test("typing straight after Back stays, with the focus, and nothing is asked of the server", async ({ open, page }) => {
+    const root = await open("leaving-check-held");
+    await question(root).fill(RETURNS);
+    await leave(root);
+    await page.goBack();
+    await expect(question(root)).toHaveValue(RETURNS);
+    await question(root).click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" XY");
+    // Long enough for anything that was asked of the server to have come back and put the page up again.
+    await page.waitForTimeout(2500);
+    await expect(question(root)).toHaveValue(`${RETURNS} XY`);
+    await expect(question(root)).toBeFocused();
+    expect(await checks(page)).toBe(0);
+  });
+
+  test("a failed sign-in check leaves the panel, with the question, exactly as it was", async ({ open, page }) => {
+    const root = await open("leaving-ended-check-fails");
+    await endedAndBack(root, page);
+    await expect(panel(root)).toContainText(RETURNS);
+    await page.waitForTimeout(1000);
+    expect(await checks(page)).toBe(1);
+    await expect(panel(root)).toContainText(RETURNS);
+    await expect(panel(root)).toContainText("January 10, 2026");
+    await expect(question(root)).toHaveCount(0);
+    await expect(panel(root)).not.toBeFocused();
+  });
+
+  test("a check that says no leaves the panel exactly as it was, and says nothing", async ({ open, page }) => {
+    const root = await open("leaving-ended-check-no");
+    await endedAndBack(root, page);
+    await expect(panel(root)).toContainText(RETURNS);
+    await page.waitForTimeout(1000);
+    expect(await checks(page)).toBe(1);
+    await expect(question(root)).toHaveCount(0);
+  });
+
+  test("a check still out leaves the panel, and a yes brings the box back with the question and its date, not sent", async ({ open, page }) => {
+    const root = await open("leaving-ended-check-held");
+    await endedAndBack(root, page);
+    await expect(panel(root)).toContainText(RETURNS);
+    expect(await checks(page)).toBe(1);
+    await page.waitForTimeout(500);
+    await expect(question(root)).toHaveCount(0);
+    await letGo(page, "releaseSignInCheck");
+    await expect(question(root)).toHaveValue(RETURNS);
+    await expect(date(root)).toHaveValue("01/10/2026");
+    await expect(panel(root)).toHaveCount(0);
+    await expect(result(root)).toHaveCount(0);
+    await expect(root.getByText("Asking…")).toHaveCount(0);
+    await expect(ask(root)).toHaveAttribute("aria-disabled", "false");
+    // Typed at once, it stays.
+    await question(root).click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" XY");
+    await page.waitForTimeout(1500);
+    await expect(question(root)).toHaveValue(`${RETURNS} XY`);
+  });
+
+  test("a copy older than the one the menu made moves nothing", async ({ open, page }) => {
+    const root = await open("leaving-older-copy");
+    await question(root).fill(RETURNS);
+    await leave(root);
+    await comeBack(root);
+    await expect(root.getByRole("group", { name: "Sign in to ask" })).toContainText(RETURNS);
+    await leave(root);
+    await page.goBack();
+    await expect(root.getByRole("group", { name: "Sign in to ask" })).toContainText(RETURNS);
+    await page.waitForTimeout(500);
+    await expect(question(root)).toHaveCount(0);
+  });
+
+  for (const [story, words] of [
+    ["leaving-held-error", "This question wasn't answered"],
+    ["leaving-held-limit", LIMIT],
+    ["leaving-held-wait", "Too many requests"],
+  ] as const) {
+    test(`a reply that came while away (${story}) is announced once after Back`, async ({ open, page }) => {
+      const root = await open(story);
+      await question(root).fill(RETURNS);
+      await ask(root).click();
+      await leave(root);
+      await letGo(page, "releaseHeldReply");
+      await page.goBack();
+      await expect(root.getByText(words).first()).toBeVisible();
+      // Long enough for anything that asks the server for the page again to have put it up a second time.
+      await page.waitForTimeout(3500);
+      expect((await said(page)).filter((text) => text.includes(words))).toHaveLength(1);
+      await expect(question(root)).toHaveValue(RETURNS);
+    });
+  }
+
+  test("a session that ended while away: the focus stays where it was, and the panel's title is said once", async ({ open, page }) => {
+    const root = await open("leaving-held-signed-out");
+    await question(root).fill(RETURNS);
+    await ask(root).click();
+    await leave(root);
+    await letGo(page, "releaseHeldReply");
+    await page.goBack();
+    await expect(panel(root)).toContainText(RETURNS);
+    await expect(panel(root)).not.toBeFocused();
+    await page.waitForTimeout(3500);
+    await expect(panel(root)).not.toBeFocused();
+    expect(await page.evaluate(() => document.activeElement === document.body || !document.querySelector("[role=group]")?.contains(document.activeElement))).toBe(true);
+    expect((await said(page)).filter((text) => text === "Sign in to get your answer")).toHaveLength(1);
   });
 });
 

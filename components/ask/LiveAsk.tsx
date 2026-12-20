@@ -10,12 +10,12 @@
  * A reload clears them; only "Sign in" and "Reload page" keep the question through one.
  */
 import { Button, DatePicker, DatePickerInput, InlineLoading, TextArea } from "@carbon/react";
-import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
 import { longDate } from "../answer/answer.ts";
 import answer from "../answer/answer.module.scss";
 import { CopyForHuman } from "../answer/CopyForHuman.tsx";
-import { useRouter } from "next/navigation.js";
 import { useAskKeep } from "../providers/AskKeepProvider.tsx";
+import { signedInNow } from "../providers/sessionCheck.ts";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
 import { AskOutcome } from "./AskOutcome.tsx";
 import styles from "./live.module.scss";
@@ -41,7 +41,8 @@ import { keep as keepThroughReload, takeKept } from "./kept.ts";
 import { LimitNotice } from "./LimitNotice.tsx";
 import { failureHandoff, limitLifted, limitMessage, serverNow } from "./outcome.ts";
 import { useAnnouncement, useReached, useSecondsLeft, useWatched } from "./RetryButton.tsx";
-import type { Stop } from "./signIn.ts";
+import { newest, serverDay } from "./serverRender.ts";
+import { PANELS, type Stop } from "./signIn.ts";
 import { SignInPanel } from "./SignInPanel.tsx";
 import { useArrival } from "./useArrival.ts";
 import { useAsk } from "./useAsk.ts";
@@ -57,12 +58,12 @@ type Props = {
   /** What "Reload page" does after the question is kept. Stories replace it, since they can't reload. */
   reload?: () => void;
   /**
-   * When the server made the page's props. The browser's Back brings a cached page back with old ones, and a refresh
-   * makes new ones: the page asks for them when it opens with the render it was left with, and follows them.
+   * When the server made this render of the page (epoch ms). The browser's Back brings back a copy with the `today` and `signedIn`
+   * it had, so the page believes only a render newer than any it has seen, and counts the day on from the newest.
    */
   renderedAt?: number;
-  /** What asks the server for the page again. Stories replace it, since they have no app router. */
-  refresh?: () => void;
+  /** Whether Auth.js's session says someone is signed in now. Asked once on a copy from the cache that shows the panel. Stories replace it. */
+  checkSignedIn?: () => Promise<boolean>;
 };
 
 /** "2026-01-10" as the date field reads it. */
@@ -70,20 +71,23 @@ const fieldDay = (day: string) => `${day.slice(5, 7)}/${day.slice(8)}/${day.slic
 
 const bandOf = (count: number) => (count > MAX_QUESTION ? "over" : count >= COUNT_FROM ? "near" : "none");
 
-export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_WORKING_MS, signedIn, reload = () => window.location.reload(), renderedAt, refresh }: Props) {
+export function LiveAsk({ company, today: renderedOn, stillWorkingAfterMs = STILL_WORKING_MS, signedIn: renderedSignedIn, reload = () => window.location.reload(), renderedAt, checkSignedIn = signedInNow }: Props) {
   const keep = useAskKeep();
-  const router = useRouter();
   const { asked, ask, askAgain } = useAsk(undefined, keep);
+  // The render to believe: the newest the server has made, which is not the copy Back brought when that is older.
+  const known = useSyncExternalStore(keep.subscribe, () => keep.render, () => undefined);
+  const render = renderedAt === undefined ? undefined : newest(known, renderedAt, renderedSignedIn).render;
+  const signedIn = render ? render.signedIn : renderedSignedIn;
+  // Read when the page opens, and not again as time passes.
+  const loadedOn = useMemo(() => (render ? serverDay(render) : renderedOn), [render, renderedOn]);
   const arrival = useArrival();
   // Back from another page: what was in the box and the date field is there, sent or not.
   const [value, setValue] = useState(keep.draft?.value ?? "");
   const [date, setDate] = useState<string | null>(keep.draft?.date ?? null);
   const [sent, setSent] = useState(keep.draft?.sent ?? null);
-  // What the person has been shown already is there again without being announced again.
+  // What the page showed when it was left comes back without being announced again: `quiet` while that outcome is the one on it.
   const [shown] = useState(() => (keep.seen && keep.seen === asked?.outcome ? keep.seen : null));
   const quiet = Boolean(shown) && shown === asked?.outcome;
-  // Opened with the render the page was left with, which Back takes from the cache: its props may be old until a refresh.
-  const stale = useRef(renderedAt !== undefined && renderedAt === keep.renderedAt && keep.draft !== null);
   /** The newest UTC day the page has seen the limit lift on, so that "today" follows it from then on. */
   const rolledTo = useRef(loadedOn);
   const askButton = useRef<HTMLButtonElement>(null);
@@ -140,32 +144,32 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
   const heldDate = badDate ? (lastAsked?.as_of ?? null) : date;
   const held = value.trim() ? { question: value, date: heldDate } : lastAsked && { question: lastAsked.question, date: lastAsked.as_of ?? null };
 
-  // Leaving the page keeps the box, the date and what was sent; the reply goes on arriving above the page. With the
-  // panel in place of the box it keeps what the panel holds, as "Sign in" does.
-  const leaving = useRef({ value, date: heldDate, sent });
-  leaving.current = stop && held ? { value: held.question, date: held.date, sent } : { value, date: heldDate, sent };
-  useEffect(() => () => void (keep.draft = leaving.current), [keep]);
-  // The browser's Back brings the page back with the values it had: it asks for the server's, and follows them when they
-  // come. A session that ended is dropped only when the server says it is signed in; typing after coming back stays.
-  // Props from a server render the page hasn't had yet are the server's own. The same render as when the page was left is
-  // the cache's. A refresh remounts the page under the shell, so what it has seen is kept above it, not here.
-  const opening = useRef(true);
+  // The box, the date and what was sent are kept above the page after every change, so that leaving it, or the shell putting
+  // it up again, loses nothing. With the panel in place of the box it keeps what the panel holds, as "Sign in" does.
   useEffect(() => {
-    const fresh = renderedAt !== keep.renderedAt;
-    keep.renderedAt = renderedAt;
-    if (fresh) {
-      stale.current = false;
-      if (keep.reopen(signedIn)) setSent(null);
-    } else if (opening.current && keep.draft && renderedAt !== undefined) {
-      (refresh ?? (() => router.refresh()))();
+    keep.draft = stop && held ? { value: held.question, date: held.date, sent } : { value, date: heldDate, sent };
+  });
+  // Seen once it is on the page: not while the panel to sign in hides it.
+  useEffect(() => {
+    if (asked?.outcome && (!stop || failure?.signIn)) keep.seen = asked.outcome;
+  }, [keep, asked?.outcome, stop]);
+
+  // When it opens, the render it comes from says what to believe. A newer one is the server's word, and a session that
+  // ended is over only if it says signed out. An older one is a copy from the cache and moves nothing: on the panel, Auth.js's
+  // session is asked once whether the person has signed in since, and a clear yes brings the box back with the question.
+  useEffect(() => {
+    if (keep.accept(renderedAt, renderedSignedIn)) {
+      if (renderedSignedIn) keep.reopen();
+    } else if (stop === "start" || stop === "signed_out") {
+      void keep.confirmSignedIn(checkSignedIn);
     }
-    opening.current = false;
-  }, [renderedAt, signedIn]);
-  // Seen once it is on the page: not while the panel to sign in hides it, and not while the props may be old, since
-  // the server may yet say the panel is what shows.
+  }, []);
+  // A panel the page opens on takes no focus, since the reader is where they were: its title is said instead.
+  const openedOnPanel = useRef(Boolean(stop));
   useEffect(() => {
-    if (asked?.outcome && !stale.current && (!stop || failure?.signIn)) keep.seen = asked.outcome;
-  }, [keep, asked?.outcome, stop, renderedAt]);
+    if (!stop) openedOnPanel.current = false;
+    else if (stop !== "start" && openedOnPanel.current && !quiet) say(PANELS[stop].title);
+  }, [stop]);
 
   // Back from signing in: what was kept is in its fields, with the focus in the box, and never sent.
   useEffect(() => {
@@ -237,8 +241,7 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
   }
 
   function arrive(result: HTMLDivElement) {
-    // Not named while the props may be old: the page may be about to show the panel, and then comes back to be named.
-    if (quiet || stale.current) return;
+    if (quiet) return;
     const moved = arrival.arrive(result);
     // The reader is elsewhere, so the answer is named where they are.
     say(!moved && asked?.outcome?.answer ? answerName(asked.input.question) : "");
@@ -250,17 +253,23 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
       <p className={styles.lead}>Ask {company.name} a question. Every answer quotes the policy it comes from.</p>
     </header>
   );
+  const statusRegion = (
+    <div role="status" className="cds--visually-hidden">
+      {status}
+    </div>
+  );
   if (stop) {
     return (
       <div className={styles.page}>
         {intro}
+        {statusRegion}
         <SignInPanel
           stop={stop}
           company={company.id}
           held={held}
           today={today}
           why={failure?.why}
-          quiet={quiet}
+          focus={!openedOnPanel.current}
         />
       </div>
     );
@@ -355,9 +364,7 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
             description={stillWorking ? STILL_WORKING : ASKING}
           />
         )}
-        <div role="status" className="cds--visually-hidden">
-          {status}
-        </div>
+        {statusRegion}
       </div>
       <AskOutcome
         asked={asked}

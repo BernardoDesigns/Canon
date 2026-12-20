@@ -30,6 +30,7 @@ Promises:
 - [ ] The question stays in the box and isn't sent.
 - [ ] If the device's clock is corrected while the page is open and the computer is awake, Ask still enables itself by the server's midnight. If the correction moves the clock forward, Ask may enable early. Asking then uses no question and shows the limit again.
 - [ ] The right day in "Today" and the message is promised for clocks less than 12 hours wrong.
+- [ ] A clock corrected while the computer sleeps is not covered. Ask can then stay blocked past midnight UTC for as long as the clock was fast, and reloading the page clears it.
 
 ## States to cover
 

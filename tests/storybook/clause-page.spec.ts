@@ -81,6 +81,16 @@ test.describe("the quote", () => {
     await expect(root.getByText("Source", { exact: true })).toBeVisible();
     await expect(root.getByText("Version 1, this page")).toBeVisible();
     await expect(root.getByRole("link", { name: /^Version/ })).toHaveCount(0);
+    // The caption names the version, and the date is said in the status line and in Versions, never again under the quote.
+    await expect(root.locator("figcaption")).toContainText("Version 1");
+    await expect(root.locator("figcaption")).not.toContainText(/since|Cookies/);
+  });
+
+  test("the link to the other wording is only as wide as its words", async ({ open }) => {
+    const root = await open("older-version-to-compare");
+    const link = (await way(root, "Version 1").boundingBox())!;
+    const caption = (await root.locator("figcaption").nth(1).boundingBox())!;
+    expect(link.width).toBeLessThan(caption.width / 2);
   });
 
   test("with another wording, the sources and versions are left out, and each wording has its dates and file", async ({ open }) => {
@@ -118,6 +128,24 @@ test.describe("the other wording", () => {
     await expect(marks(root).first()).toHaveCSS("text-decoration-line", "underline");
     const text = await root.locator("article").innerText();
     expect(text.indexOf("Quoted from source")).toBeLessThan(text.indexOf("Earlier version"));
+  });
+
+  test("both wordings mark one set of differences: the words left unmarked are the same, in the same order, on each side", async ({ open }) => {
+    for (const state of ["older-version-to-compare", "replaced-rule"]) {
+      const root = await open(state);
+      const kept = async (at: number) =>
+        (await quotes(root).nth(at).evaluate((el) => [...el.children].filter((c) => c.tagName !== "MARK").map((c) => c.textContent).join(" ")))
+          .toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, "").split(/\s+/).filter(Boolean);
+      const mine = await kept(0);
+      expect(mine.length, state).toBeGreaterThan(3);
+      expect(await kept(1), state).toEqual(mine);
+    }
+    // "may" and "items" are in both quotes: each is marked on both sides or on neither.
+    const root = await open("older-version-to-compare");
+    for (const word of ["may", "items"]) {
+      const marked = async (at: number) => (await quotes(root).nth(at).locator("mark").allInnerTexts()).join(" ").toLowerCase().includes(word);
+      expect(await marked(0), word).toBe(await marked(1));
+    }
   });
 
   test("a newer version is labelled with its date and linked", async ({ open }) => {

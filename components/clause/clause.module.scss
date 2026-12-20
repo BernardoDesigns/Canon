@@ -1,5 +1,6 @@
 // The clause page (docs/specs/s1b-clause-page.md). Colors, spacing and type come from Canon tokens
 // (theme/canon-tokens.css); the quotes, the AI label and the warnings are the answer card's own.
+@use '@carbon/react/scss/motion' as m;
 @use '../type' as t;
 
 .page, .head, .fact {
@@ -64,6 +65,11 @@
   text-underline-offset: var(--cds-spacing-02);
 }
 
+// A link in a caption is as wide as its words, so its ring and its press stay on them.
+.link {
+  align-self: flex-start;
+}
+
 .same {
   margin-block-start: var(--canon-space-control-gap);
 }
@@ -73,7 +79,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--canon-space-stack);
-  animation: rise 240ms cubic-bezier(0.2, 0, 0.38, 0.9) 150ms both;
+  animation: rise m.$duration-moderate-02 m.motion(standard, productive) m.$duration-moderate-01 both;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;

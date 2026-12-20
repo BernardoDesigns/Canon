@@ -8,21 +8,20 @@ import { longDate } from "../answer/answer.ts";
 import answer from "../answer/answer.module.scss";
 import { Link } from "../shell/link.ts";
 import { clauseHref, datesOf } from "./clause.ts";
-import { markRuns, wordingLabel } from "./compare.ts";
+import { markBoth, wordingLabel, type Run } from "./compare.ts";
 import styles from "./clause.module.scss";
 
-type Wording = Pick<ClauseView, "quote" | "version" | "title" | "effective_from" | "effective_to" | "sources">;
+type Wording = Pick<ClauseView, "version" | "title" | "effective_from" | "effective_to" | "sources">;
 
-function Quote({ label, wording, against, view, caption, children }: {
+/** One wording: its label, its quote in runs, its caption. With no other wording the caption has no dates, as the page says them. */
+function Quote({ label, runs, wording, caption, dated = true, children }: {
   label: string;
+  runs: Run[];
   wording: Wording;
-  /** The other quote to mark this one against, when there is one. */
-  against?: { quote: string; relation: NonNullable<ClauseView["other"]>["relation"] };
-  view: ClauseView;
   caption: React.ReactNode;
+  dated?: boolean;
   children?: React.ReactNode;
 }) {
-  const runs = against ? markRuns(wording.quote, against.quote, view.conflict, against.relation) : [{ text: wording.quote, marked: false }];
   return (
     <figure className={answer.quote}>
       <div className={answer.partHead}><span className={answer.label}>{label}</span></div>
@@ -31,7 +30,7 @@ function Quote({ label, wording, against, view, caption, children }: {
       </blockquote>
       <figcaption className={answer.source}>
         {caption}
-        <span className={answer.age}>{datesOf(wording)}</span>
+        {dated && <span className={answer.age}>{datesOf(wording)}</span>}
         {wording.sources.map(({ path }) => (
           <span key={path} className={`${answer.path} ${styles.path}`}>{path}</span>
         ))}
@@ -44,25 +43,25 @@ function Quote({ label, wording, against, view, caption, children }: {
 export function Evidence({ view, company }: { view: ClauseView; company: string }) {
   const { other } = view;
   const apart = other?.relation === "disagrees";
+  const [mine, theirs] = other ? markBoth(view.quote, other.quote, view.conflict, other.relation) : [[{ text: view.quote, marked: false }], []];
   return (
     <section className={styles.evidence}>
       <h2 className={answer.title}>The evidence</h2>
       <Quote
         label="Quoted from source"
+        runs={mine}
         wording={view}
-        view={view}
-        against={other ? { quote: other.quote, relation: other.relation } : undefined}
-        caption={<strong>{other && !apart ? `Version ${view.version}` : view.title}</strong>}
+        dated={Boolean(other)}
+        caption={<strong>{apart ? view.title : `Version ${view.version}`}</strong>}
       >
         {!other && <p className={`${answer.asOf} ${styles.same}`}>No change since {longDate(view.effective_from)}</p>}
       </Quote>
       {other && (
         <Quote
           label={wordingLabel(other)}
+          runs={theirs}
           wording={other}
-          view={view}
-          against={{ quote: view.quote, relation: other.relation }}
-          caption={<CarbonLink as={Link} href={clauseHref(company, other.id)}>{apart ? other.title : `Version ${other.version}`}</CarbonLink>}
+          caption={<CarbonLink as={Link} className={styles.link} href={clauseHref(company, other.id)}>{apart ? other.title : `Version ${other.version}`}</CarbonLink>}
         />
       )}
     </section>

@@ -17,52 +17,62 @@ export function wordingLabel(other: Other): string {
 
 const bare = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}-]/gu, "");
 
-/** Which words of `a` are not in `b` at the same place in the sentence (longest common run of words). */
-function changed(a: string[], b: string[]): boolean[] {
+/** One alignment of two sentences, word by word: which words of each are not in the other (a longest common run). */
+function align(a: string[], b: string[]): [boolean[], boolean[]] {
   const rest = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
   for (let i = a.length - 1; i >= 0; i--)
     for (let j = b.length - 1; j >= 0; j--)
       rest[i]![j] = bare(a[i]!) === bare(b[j]!) ? rest[i + 1]![j + 1]! + 1 : Math.max(rest[i + 1]![j]!, rest[i]![j + 1]!);
-  const out = a.map(() => true);
+  const outA = a.map(() => true);
+  const outB = b.map(() => true);
   for (let i = 0, j = 0; i < a.length && j < b.length; ) {
     if (bare(a[i]!) === bare(b[j]!)) {
-      out[i] = false;
+      outA[i] = false;
+      outB[j] = false;
       i++;
       j++;
     } else if (rest[i + 1]![j]! >= rest[i]![j + 1]!) i++;
     else j++;
   }
-  return out;
+  return [outA, outB];
 }
 
-/**
- * `text` in runs, the differing ones marked. Between two versions that is word by word against `other`. Between two
- * sources it is the one value the conflict's title names ("Refund timing: 10 business days vs 5 days") that this
- * quote holds, and nothing when none is found.
- */
-export function markRuns(text: string, other: string, conflict: string | null, relation: Other["relation"]): Run[] {
-  if (relation === "disagrees") {
-    const value = conflict?.split(":").slice(1).join(":").split(" vs ").map((v) => v.trim()).find((v) => v && text.includes(v));
-    if (!value) return [{ text, marked: false }];
-    const at = text.indexOf(value);
-    return [
-      { text: text.slice(0, at), marked: false },
-      { text: value, marked: true },
-      { text: text.slice(at + value.length), marked: false },
-    ].filter((run) => run.text);
-  }
-  // Split keeping each space with the word before it, so the runs join back to exactly the quote.
-  const words = text.match(/\S+\s*/g) ?? [];
-  const flags = changed(words.map((w) => w.trim()), other.split(/\s+/).filter(Boolean));
+/** The words of `text`, each with the space after it, so that the runs join back to exactly the quote. */
+const wordsOf = (text: string) => text.match(/\S+\s*/g) ?? [];
+
+/** `text` in runs, the words flagged marked. The space after a marked word stays outside its mark. */
+function runsOf(text: string, flags: boolean[]): Run[] {
   const runs: Run[] = [];
-  words.forEach((word, i) => {
+  wordsOf(text).forEach((word, i) => {
     const last = runs.at(-1);
     if (last && last.marked === flags[i]) last.text += word;
-    else runs.push({ text: word, marked: flags[i]! });
+    else runs.push({ text: word, marked: Boolean(flags[i]) });
   });
-  // The space after a marked word stays outside its mark, so the underline stops at the word.
   return runs.flatMap((run) => {
     const kept = run.text.trimEnd();
     return run.marked && kept.length < run.text.length ? [{ text: kept, marked: true }, { text: run.text.slice(kept.length), marked: false }] : [run];
   });
+}
+
+/** The conflict's title ("Refund timing: 10 business days vs 5 days") names two values. The one this quote holds, as runs. */
+function valueRuns(text: string, conflict: string | null): Run[] {
+  const value = conflict?.split(":").slice(1).join(":").split(" vs ").map((v) => v.trim()).find((v) => v && text.includes(v));
+  if (!value) return [{ text, marked: false }];
+  const at = text.indexOf(value);
+  return [
+    { text: text.slice(0, at), marked: false },
+    { text: value, marked: true },
+    { text: text.slice(at + value.length), marked: false },
+  ].filter((run) => run.text);
+}
+
+/**
+ * Both quotes in runs, the differing ones marked. Between two versions the two sides come from one alignment, so a
+ * word marked in one has its counterpart marked in the other. Between two sources each side marks the value the
+ * conflict names that it holds, and nothing when it holds none.
+ */
+export function markBoth(mine: string, theirs: string, conflict: string | null, relation: Other["relation"]): [Run[], Run[]] {
+  if (relation === "disagrees") return [valueRuns(mine, conflict), valueRuns(theirs, conflict)];
+  const [a, b] = align(wordsOf(mine).map((w) => w.trim()), wordsOf(theirs).map((w) => w.trim()));
+  return [runsOf(mine, a), runsOf(theirs, b)];
 }

@@ -1,5 +1,7 @@
 # SPEC: S4b-3a leaving and returning
 
+Status: shipped 2026-12-20, PR #55
+
 ## Goal
 
 Someone who leaves the Ask page for another of the company's pages finds it as they left it when they come back: what they typed, what they are waiting for, or what they were reading.
@@ -103,6 +105,8 @@ Out of scope:
 - Canon's own sign-in pages (their own ticket, before 1.0)
 - Conversation history, streaming, and a cancel button
 - New npm packages
+
+New components: allowed, the AskKeepProvider that holds the question above the page and draws nothing (approved by Bernardo, 2026-12-20)
 
 Protected paths. No file under these changes:
 

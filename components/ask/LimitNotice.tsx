@@ -18,9 +18,11 @@ type Props = {
   title: string;
   rest: string;
   alertAfterMs: number;
+  /** The person was shown it already and has come back to it: it is there, and not announced again. */
+  quiet?: boolean;
 };
 
-export function LimitNotice({ id, title, rest, alertAfterMs }: Props) {
+export function LimitNotice({ id, title, rest, alertAfterMs, quiet }: Props) {
   const alerting = useAlerting(alertAfterMs);
   const announced = useAlerting(alertAfterMs + ANNOUNCED_MS);
   return (
@@ -30,8 +32,8 @@ export function LimitNotice({ id, title, rest, alertAfterMs }: Props) {
         key={String(alerting)}
         className={answer.marker}
         kind="warning"
-        role={alerting && !announced ? "alert" : "log"}
-        aria-live={announced ? "off" : undefined}
+        role={alerting && !announced && !quiet ? "alert" : "log"}
+        aria-live={announced || quiet ? "off" : undefined}
         lowContrast
         hideCloseButton
         title={title}

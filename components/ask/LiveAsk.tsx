@@ -5,14 +5,17 @@
  * off the list gets a panel to sign in instead of the box (docs/specs/s4b-2b-signing-in.md).
  * The daily limit is said at the box, above a disabled Ask, and a reply Canon can't be asked
  * again after offers "Reload page" (docs/specs/s4b-2b-limits-and-failures.md). Data comes only
- * through the KbClient provider. Leaving the page discards what is typed, on purpose, until
- * S4b-3; only pressing "Sign in" or "Reload page" keeps it.
+ * through the KbClient provider. Leaving for another page of the company keeps what is typed and
+ * what was asked, above the page, and coming back finds it as it was (docs/specs/s4b-3-leaving.md).
+ * A reload clears them; only "Sign in" and "Reload page" keep the question through one.
  */
 import { Button, DatePicker, DatePickerInput, InlineLoading, TextArea } from "@carbon/react";
-import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
 import { longDate } from "../answer/answer.ts";
 import answer from "../answer/answer.module.scss";
 import { CopyForHuman } from "../answer/CopyForHuman.tsx";
+import { useAskKeep } from "../providers/AskKeepProvider.tsx";
+import { signedInNow } from "../providers/sessionCheck.ts";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
 import { AskOutcome } from "./AskOutcome.tsx";
 import styles from "./live.module.scss";
@@ -34,11 +37,12 @@ import {
   STILL_WORKING_MS,
   UNCHANGED,
 } from "./live.ts";
-import { keep, takeKept } from "./kept.ts";
+import { keep as keepThroughReload, takeKept } from "./kept.ts";
 import { LimitNotice } from "./LimitNotice.tsx";
 import { failureHandoff, limitLifted, limitMessage, serverNow } from "./outcome.ts";
 import { useAnnouncement, useReached, useSecondsLeft, useWatched } from "./RetryButton.tsx";
-import type { Stop } from "./signIn.ts";
+import { newest, serverDay } from "./serverRender.ts";
+import { PANELS, type Stop } from "./signIn.ts";
 import { SignInPanel } from "./SignInPanel.tsx";
 import { useArrival } from "./useArrival.ts";
 import { useAsk } from "./useAsk.ts";
@@ -53,6 +57,13 @@ type Props = {
   signedIn: boolean;
   /** What "Reload page" does after the question is kept. Stories replace it, since they can't reload. */
   reload?: () => void;
+  /**
+   * When the server made this render of the page (epoch ms). The browser's Back brings back a copy with the `today` and `signedIn`
+   * it had, so the page believes only a render newer than any it has seen, and counts the day on from the newest.
+   */
+  renderedAt?: number;
+  /** Whether Auth.js's session says someone is signed in now. Asked once on a copy from the cache that shows the panel. Stories replace it. */
+  checkSignedIn?: () => Promise<boolean>;
 };
 
 /** "2026-01-10" as the date field reads it. */
@@ -60,13 +71,31 @@ const fieldDay = (day: string) => `${day.slice(5, 7)}/${day.slice(8)}/${day.slic
 
 const bandOf = (count: number) => (count > MAX_QUESTION ? "over" : count >= COUNT_FROM ? "near" : "none");
 
-export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_WORKING_MS, signedIn, reload = () => window.location.reload() }: Props) {
-  const { asked, ask, askAgain } = useAsk();
+export function LiveAsk({
+  company,
+  today: renderedOn,
+  stillWorkingAfterMs = STILL_WORKING_MS,
+  signedIn: renderedSignedIn,
+  reload = () => window.location.reload(),
+  renderedAt,
+  checkSignedIn = signedInNow,
+}: Props) {
+  const keep = useAskKeep();
+  const { asked, ask, askAgain } = useAsk(undefined, keep);
+  // The render to believe: the newest the server has made, which is not the copy Back brought when that is older.
+  const known = useSyncExternalStore(keep.subscribe, () => keep.render, () => undefined);
+  const render = renderedAt === undefined ? undefined : newest(known, renderedAt, renderedSignedIn).render;
+  const signedIn = render ? render.signedIn : renderedSignedIn;
+  // Read when the page opens, and not again as time passes.
+  const loadedOn = useMemo(() => (render ? serverDay(render) : renderedOn), [render, renderedOn]);
   const arrival = useArrival();
-  const [value, setValue] = useState("");
-  const [date, setDate] = useState<string | null>(null);
-  /** What the last press sent, so that asking the same thing again can wait for a change. */
-  const [sent, setSent] = useState<{ value: string; date: string | null; today: string } | null>(null);
+  // Back from another page: what was in the box and the date field is there, sent or not.
+  const [value, setValue] = useState(keep.draft?.value ?? "");
+  const [date, setDate] = useState<string | null>(keep.draft?.date ?? null);
+  const [sent, setSent] = useState(keep.draft?.sent ?? null);
+  // What the page showed when it was left comes back without being announced again: `quiet` while that outcome is the one on it.
+  const [shown] = useState(() => (keep.seen && keep.seen === asked?.outcome ? keep.seen : null));
+  const quiet = Boolean(shown) && shown === asked?.outcome;
   /** The newest UTC day the page has seen the limit lift on, so that "today" follows it from then on. */
   const rolledTo = useRef(loadedOn);
   const askButton = useRef<HTMLButtonElement>(null);
@@ -78,7 +107,7 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
   const typedDate = useRef("");
   const [badDate, setBadDate] = useState(false);
   /** The day in the date field, as it reads there, from a day kept through signing in until the person changes it. */
-  const [keptDate, setKeptDate] = useState<string>();
+  const [keptDate, setKeptDate] = useState(keep.draft?.date ? fieldDay(keep.draft.date) : undefined);
   const ids = { question: useId(), date: useId(), count: useId(), hint: useId(), limit: useId() };
 
   const waiting = Boolean(asked?.waiting);
@@ -114,13 +143,41 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
   useWatched(() => (limited && failure?.resetsAt ? limitMessage(failure.resetsAt, serverNow(failure)).join(" ") : ""));
   const blocked = waiting || waitLeft > 0 || !value.trim() || over || unchanged || badDate || limited;
   const status = useAnnouncement(said);
-  const stop: Stop | null = signedIn ? (failure?.signIn ?? null) : "start";
+  // What Canon said stays said when the page is back, whatever was true on the way: a session that ended is still asked to sign in.
+  const stop: Stop | null = failure?.signIn ?? (signedIn ? null : "start");
   // What is in the box now, or the question that was sent when the box is empty. A date field holding text that
   // can't be read gives the date the question was last sent with, which is today when it was sent with none. A
   // field emptied on purpose is not that: it means today.
   const lastAsked = asked?.input;
   const heldDate = badDate ? (lastAsked?.as_of ?? null) : date;
   const held = value.trim() ? { question: value, date: heldDate } : lastAsked && { question: lastAsked.question, date: lastAsked.as_of ?? null };
+
+  // The box, the date and what was sent are kept above the page after every change, so that leaving it, or the shell putting
+  // it up again, loses nothing. With the panel in place of the box it keeps what the panel holds, as "Sign in" does.
+  useEffect(() => {
+    keep.draft = stop && held ? { value: held.question, date: held.date, sent } : { value, date: heldDate, sent };
+  });
+  // Seen once it is on the page: not while the panel to sign in hides it.
+  useEffect(() => {
+    if (asked?.outcome && (!stop || failure?.signIn)) keep.seen = asked.outcome;
+  }, [keep, asked?.outcome, stop]);
+
+  // When it opens, the render it comes from says what to believe. A newer one is the server's word, and a session that
+  // ended is over only if it says signed out. An older one is a copy from the cache and moves nothing: on the panel, Auth.js's
+  // session is asked once whether the person has signed in since, and a clear yes brings the box back with the question.
+  useEffect(() => {
+    if (keep.accept(renderedAt, renderedSignedIn)) {
+      if (renderedSignedIn) keep.reopen();
+    } else if (stop === "start" || stop === "signed_out") {
+      void keep.confirmSignedIn(checkSignedIn);
+    }
+  }, []);
+  // A panel the page opens on takes no focus, since the reader is where they were: its title is said instead.
+  const openedOnPanel = useRef(Boolean(stop));
+  useEffect(() => {
+    if (!stop) openedOnPanel.current = false;
+    else if (stop !== "start" && openedOnPanel.current && !quiet) say(PANELS[stop].title);
+  }, [stop]);
 
   // Back from signing in: what was kept is in its fields, with the focus in the box, and never sent.
   useEffect(() => {
@@ -133,16 +190,20 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
     box.current?.focus();
   }, [signedIn, company.id]);
 
+  // Counted from when the question was sent, which can be before the page came back.
+  const sentAt = asked?.at ?? 0;
   useEffect(() => {
     if (!waiting) pressing.current = false;
-    setStillWorking(false);
-    if (!waiting) return;
+    const left = stillWorkingAfterMs - (performance.now() - sentAt);
+    // Already past when the page came back: it says so, and doesn't announce it as news.
+    setStillWorking(waiting && left <= 0);
+    if (!waiting || left <= 0) return;
     const timer = setTimeout(() => {
       setStillWorking(true);
       say(STILL_WORKING);
-    }, stillWorkingAfterMs);
+    }, left);
     return () => clearTimeout(timer);
-  }, [waiting, stillWorkingAfterMs]);
+  }, [waiting, sentAt, stillWorkingAfterMs]);
 
   // The limit has no card to take the focus, so nothing waits for one. Its message is announced by its own alert.
   useEffect(() => {
@@ -162,8 +223,10 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
   }, [limited]);
 
   // The question stays in the box, selected, so the next one can be typed over it.
+  // Not over what was there when the page came back: an edit kept beside the answer stays where its cursor was left.
+  const outcomeOnOpening = useRef(asked?.outcome);
   useEffect(() => {
-    if (asked?.outcome?.answer) box.current?.setSelectionRange(0, box.current.value.length);
+    if (asked?.outcome?.answer && asked.outcome !== outcomeOnOpening.current) box.current?.setSelectionRange(0, box.current.value.length);
   }, [asked?.outcome]);
 
   function change(next: string) {
@@ -186,6 +249,7 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
   }
 
   function arrive(result: HTMLDivElement) {
+    if (quiet) return;
     const moved = arrival.arrive(result);
     // The reader is elsewhere, so the answer is named where they are.
     say(!moved && asked?.outcome?.answer ? answerName(asked.input.question) : "");
@@ -197,16 +261,23 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
       <p className={styles.lead}>Ask {company.name} a question. Every answer quotes the policy it comes from.</p>
     </header>
   );
+  const statusRegion = (
+    <div role="status" className="cds--visually-hidden">
+      {status}
+    </div>
+  );
   if (stop) {
     return (
       <div className={styles.page}>
         {intro}
+        {statusRegion}
         <SignInPanel
           stop={stop}
           company={company.id}
           held={held}
           today={today}
           why={failure?.why}
+          focus={!openedOnPanel.current}
         />
       </div>
     );
@@ -262,7 +333,7 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
             />
           </DatePicker>
         </div>
-        {limited && <LimitNotice id={ids.limit} title={limitTitle} rest={limitRest} alertAfterMs={FOCUS_SETTLES_MS} />}
+        {limited && <LimitNotice id={ids.limit} title={limitTitle} rest={limitRest} alertAfterMs={FOCUS_SETTLES_MS} quiet={quiet} />}
         <div
           className={answer.actions}
           onFocus={(e) => (onCopy.current = (e.target as Element) !== askButton.current)}
@@ -301,20 +372,19 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
             description={stillWorking ? STILL_WORKING : ASKING}
           />
         )}
-        <div role="status" className="cds--visually-hidden">
-          {status}
-        </div>
+        {statusRegion}
       </div>
       <AskOutcome
         asked={asked}
         askAgain={askAgain}
         // What is on the page keeps the day it was asked on.
         today={sent?.today ?? today}
+        quiet={quiet}
         onArrive={arrive}
         onLimit={() => askButton.current?.focus()}
         onReload={() => {
           // Kept the way signing in keeps it: back in the box and the date field after the reload, and not sent.
-          if (held) keep(company.id, held);
+          if (held) keepThroughReload(company.id, held);
           reload();
         }}
         alertAfterMs={FOCUS_SETTLES_MS}

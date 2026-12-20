@@ -26,16 +26,18 @@ type Props = {
   today: string;
   /** What Canon said, for "Copy for a person". */
   why?: string;
+  /** Whether it takes the focus, as it does when a press ended the session and took the box with it. A page that opens on it leaves the focus where it was. */
+  focus?: boolean;
 };
 
-export function SignInPanel({ stop, company, held, today, why = "" }: Props) {
+export function SignInPanel({ stop, company, held, today, why = "", focus }: Props) {
   const { title, text, action, keeps, note } = PANELS[stop];
   const ids = { title: useId(), text: useId(), note: useId() };
   const panel = useRef<HTMLDivElement>(null);
 
   // The press that got here took the box with it, and the focus too. Opening signed out moves nothing.
   useEffect(() => {
-    if (stop !== "start") panel.current?.focus({ preventScroll: true });
+    if (stop !== "start" && focus) panel.current?.focus({ preventScroll: true });
   }, [stop]);
 
   function press() {

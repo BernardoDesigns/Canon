@@ -5,7 +5,7 @@
  * end, not every second.
  */
 import { Button } from "@carbon/react";
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import styles from "../answer/answer.module.scss";
 import { inSeconds, type Failure } from "./outcome.ts";
 
@@ -26,17 +26,22 @@ type Props = {
   acting?: string;
   /** Longer than usual when something else has to be heard first. */
   announceAfterMs?: number;
+  /** Shown before and come back to: what it says on arriving is not announced again, only what changes after. */
+  quiet?: boolean;
 };
 
-export function RetryButton({ failure, waiting, onRetry, action = "Ask again", acting = "Asking again", announceAfterMs }: Props) {
+export function RetryButton({ failure, waiting, onRetry, action = "Ask again", acting = "Asking again", announceAfterMs, quiet }: Props) {
   const { at, waitSeconds } = failure;
   const secondsLeft = useSecondsLeft(at + waitSeconds * 1000);
+  // What is left when this failure is first shown, which is less than the whole wait when the reply came while the page was away.
+  const waitToSay = useMemo(() => secondsLeft, [at]);
   const youCan = `You can ${action.toLowerCase()}`;
   let message = "";
   if (waiting) message = `${acting}.`;
-  else if (secondsLeft > 0) message = `${youCan} ${inSeconds(waitSeconds)}.`;
+  else if (secondsLeft > 0) message = `${youCan} ${inSeconds(waitToSay)}.`;
   else if (waitSeconds > 0) message = `${youCan} now.`;
-  const status = useAnnouncement(message, { afterMs: announceAfterMs });
+  const [onArriving] = useState(message);
+  const status = useAnnouncement(quiet && message === onArriving ? "" : message, { afterMs: announceAfterMs });
 
   // Not the disabled attribute: that would drop the keyboard's place on the page.
   const disabled = waiting || secondsLeft > 0;

@@ -9,9 +9,10 @@
  */
 import { Button } from "@carbon/react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { LiveAsk } from "../../components/ask/LiveAsk.tsx";
+import { AskKeepProvider } from "../../components/providers/AskKeepProvider.tsx";
 import { KbClientProvider } from "../../components/providers/KbClientProvider.tsx";
 import { AppShell } from "../../components/shell/AppShell.tsx";
 import { sectionHref } from "../../components/shell/sections.ts";
@@ -33,8 +34,16 @@ const GIFT_CARD = "Can I return a gift card?";
 const SHIPPING = "Is shipping free?";
 
 type ApiFailure = { status: number } & ApiError;
-/** "held limit" comes back over the daily limit when `window.releaseHeldReply()` is called, which a test does. */
-type Reply = ApiFailure | Answer | "nothing yet" | "late" | "connection lost" | "held limit";
+/** The "held" ones come back when `window.releaseHeldReply()` is called, which a test does: over the daily limit, as a server error, too many requests, signed out, or as the recorded answer. */
+type Held = "held limit" | "held error" | "held wait" | "held signed out" | "held answer";
+type Reply = ApiFailure | Answer | "nothing yet" | "late" | "connection lost" | Held;
+const isHeld = (reply: Reply): reply is Held => typeof reply === "string" && reply.startsWith("held ");
+const HELD: Partial<Record<Held, ApiFailure>> = {
+  "held limit": { status: 429, state: "limit_reached", error: "You've asked 25 questions today, the daily limit. It resets at midnight UTC." },
+  "held error": { status: 502, state: "server_error", error: "Canon couldn't answer this question." },
+  "held wait": { status: 429, state: "rate_limited", error: "Too many requests.", retry_after_seconds: 42 },
+  "held signed out": { status: 401, state: "signed_out", error: "Sign in to use live answers." },
+};
 
 const SERVER_ERROR: ApiFailure = { status: 502, state: "server_error", error: "Canon couldn't answer this question." };
 const RATE_LIMITED: ApiFailure = { status: 429, state: "rate_limited", error: "Too many requests.", retry_after_seconds: 42 };
@@ -69,6 +78,16 @@ type Args = {
   stillWorkingAfterMs: number;
   /** A button that switches company without leaving the story: the shell's own list only navigates. */
   switcher: boolean;
+  /** The shell's Wiki link leaves the page for a stub, and its Ask link comes back: the page is left and returned to. */
+  pages: boolean;
+  /** What the server says about the session when the page is made again, by the menu: false for a session that ended while it was away. */
+  signedInOnReturn: boolean;
+  /** What Auth.js's session answers when the page asks, after the browser's Back: yes, no, an error, or nothing until a test calls `window.releaseSignInCheck()`. */
+  signInCheck: "yes" | "no" | "error" | "held";
+  /** The page is first made a tenth of a second before midnight UTC, so that it is the next day soon after. */
+  lateInDay: boolean;
+  /** The browser's Back brings the copy from the first visit, which a router that kept an old one would. */
+  backGivesFirst: boolean;
   /** False opens the page as someone who hasn't signed in. */
   signedIn: boolean;
   onAsk: (input: AskInput) => void;
@@ -88,9 +107,11 @@ function scriptedClient(tenant: string, { replies, onAsk }: Args, left: Reply[])
       if (!reply) return answered(byDate(input));
       if (reply === "connection lost") return Promise.reject(new TypeError("Failed to fetch"));
       if (reply === "nothing yet") return new Promise(() => {});
-      if (reply === "held limit") {
+      if (isHeld(reply)) {
+        const failure = HELD[reply];
+        const result = failure ? { ok: false as const, ...failure } : { ok: true as const, data: byDate(input) };
         return new Promise((resolve) => {
-          (window as unknown as { releaseHeldReply: () => void }).releaseHeldReply = () => resolve({ ok: false, ...LIMIT_REACHED });
+          (window as unknown as { releaseHeldReply: () => void }).releaseHeldReply = () => resolve(result);
         });
       }
       if (reply === "late") return new Promise((resolve) => setTimeout(() => resolve(answered(byDate(input))), LATE_MS));
@@ -106,7 +127,20 @@ function scriptedClient(tenant: string, { replies, onAsk }: Args, left: Reply[])
  */
 function LivePage(args: Args) {
   const [tenant, setTenant] = useState(args.tenant);
-  const [visit, setVisit] = useState({ signedIn: args.signedIn, count: 0 });
+  /** The server's render of the page: what it said and when. The menu makes a new one, and the browser's Back brings the one it kept. */
+  const base = Date.parse(`${args.today}T${args.lateInDay ? "23:59:59.900" : "12:00:00.000"}Z`);
+  const opened = useRef(Date.now());
+  const [visit, setVisit] = useState({ signedIn: args.signedIn, count: 0, at: base });
+  const cached = useRef(visit);
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const back = () => {
+      setVisit((was) => ({ ...cached.current, count: was.count }));
+      setAway(false);
+    };
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
   const left = useRef([...args.replies]);
   const clients = useRef(new Map<string, KbClient>());
   if (!clients.current.has(tenant)) clients.current.set(tenant, scriptedClient(tenant, args, left.current));
@@ -118,26 +152,60 @@ function LivePage(args: Args) {
     e.preventDefault();
     const back = new URL(link.href).pathname.endsWith("/signin");
     // After the press has finished, as a real visit would be: the link's own handler keeps the question first.
-    setTimeout(() => setVisit(({ count }) => ({ signedIn: back, count: count + 1 })));
+    setTimeout(() => setVisit((was) => ({ ...was, signedIn: back, count: was.count + 1 })));
+  };
+  /**
+   * The shell's own links to the company's other pages: Wiki leaves the page, and Ask comes back to it as a new render, with the
+   * server's time (the story's own clock moved on by the device's) and what it says of the session. The browser's Back is
+   * `history.back()`: it brings the render that was left, as it was.
+   */
+  const followSectionLink = (e: MouseEvent<HTMLElement>) => {
+    const link = args.pages ? (e.target as Element).closest<HTMLAnchorElement>("a[href$='/wiki'], a[href$='/ask']") : null;
+    if (!link) return;
+    e.preventDefault();
+    if (link.pathname.endsWith("/wiki")) {
+      if (!args.backGivesFirst) cached.current = visit;
+      history.pushState({}, "");
+    } else {
+      setVisit((was) => ({ ...was, signedIn: args.signedInOnReturn, at: Math.max(base + Date.now() - opened.current, was.at + 1) }));
+    }
+    setAway(link.pathname.endsWith("/wiki"));
+  };
+  /** The page asks Auth.js's session whether the person is signed in now. */
+  const checkSignedIn = () => {
+    const w = window as unknown as { signInChecks?: number; releaseSignInCheck?: () => void };
+    w.signInChecks = (w.signInChecks ?? 0) + 1;
+    if (args.signInCheck === "error") return Promise.reject(new TypeError("Failed to fetch"));
+    if (args.signInCheck === "held") return new Promise<boolean>((resolve) => void (w.releaseSignInCheck = () => resolve(true)));
+    return Promise.resolve(args.signInCheck === "yes");
   };
   return (
     <KbClientProvider client={clients.current.get(tenant)!}>
-      <div style={{ display: "contents" }} onClickCapture={followAuthLink}>
-        <AppShell tenants={COMPANIES} tenant={tenant}>
-          <div style={args.tall ? { minHeight: "150vh" } : undefined}>
-            {/* Keyed by company, as the page is: switching starts it over. A visit to Auth.js's pages loads it again. */}
-            <LiveAsk
-              key={`${tenant}${visit.count}`}
-              company={fixtures(tenant).tenant}
-              today={args.today}
-              stillWorkingAfterMs={args.stillWorkingAfterMs}
-              signedIn={visit.signedIn}
-              reload={reload}
-            />
-          </div>
-          {args.switcher && <Button onClick={() => setTenant(BRIGHTWATER)}>Switch company</Button>}
-        </AppShell>
-      </div>
+      {/* What the layout does: one for each company, and a visit to Auth.js's pages or a reload loads it all again. */}
+      <AskKeepProvider company={`${tenant}${visit.count}`}>
+        <div style={{ display: "contents" }} onClickCapture={(e) => (followAuthLink(e), followSectionLink(e))}>
+          <AppShell tenants={COMPANIES} tenant={tenant}>
+            <div style={args.tall ? { minHeight: "150vh" } : undefined}>
+              {away ? (
+                <h1>Wiki</h1>
+              ) : (
+                /* Keyed by company, as the page is: switching starts it over. */
+                <LiveAsk
+                  key={`${tenant}${visit.count}`}
+                  company={fixtures(tenant).tenant}
+                  today={args.today}
+                  renderedAt={visit.at}
+                  stillWorkingAfterMs={args.stillWorkingAfterMs}
+                  signedIn={visit.signedIn}
+                  reload={reload}
+                  checkSignedIn={checkSignedIn}
+                />
+              )}
+            </div>
+            {args.switcher && <Button onClick={() => setTenant((now) => (now === BRIGHTWATER ? HALDEN : BRIGHTWATER))}>Switch company</Button>}
+          </AppShell>
+        </div>
+      </AskKeepProvider>
     </KbClientProvider>
   );
 }
@@ -145,7 +213,7 @@ function LivePage(args: Args) {
 const meta: Meta<Args> = {
   title: "Ask/Live page",
   parameters: { layout: "fullscreen" },
-  args: { tenant: HALDEN, replies: [], today: TODAY, tall: false, stillWorkingAfterMs: 10_000, switcher: false, signedIn: true, onAsk: fn() },
+  args: { tenant: HALDEN, replies: [], today: TODAY, tall: false, stillWorkingAfterMs: 10_000, switcher: false, pages: false, signedInOnReturn: true, signInCheck: "no", lateInDay: false, backGivesFirst: false, signedIn: true, onAsk: fn() },
   argTypes: { replies: { control: false } },
   render: (args) => <LivePage {...args} />,
 };
@@ -562,4 +630,295 @@ export const Disabled = at({
     await expect(ask).toHaveAttribute("aria-disabled", "true");
     await expect(ask).toHaveFocus();
   },
+});
+
+/**
+ * Leaving for another page of the company and coming back (docs/specs/s4b-3-leaving.md): the shell's "Wiki" link leaves
+ * for a stub, and its "Ask" link comes back, as the menu does, with a new render from the server. `back` is the browser's Back
+ * button: it brings the render that was left, with the day and the sign-in it had then. At a phone's width the menu is shut,
+ * so the play functions press its links with `click()`. The reply a "held" story waits for is released by `release`.
+ */
+const leaving = (story: Story): Story => at({ ...story, args: { pages: true, ...story.args } });
+const navLink = async (c: Context, name: string) => (await within(c.canvasElement).findByRole("link", { name, hidden: true })).click();
+const leave = (c: Context) => navLink(c, "Wiki");
+const comeBack = (c: Context) => navLink(c, "Ask");
+const back = async (c: Context) => {
+  history.back();
+  await waitFor(() => expect(within(c.canvasElement).queryByRole("heading", { name: "Wiki" })).toBeNull());
+};
+const release = async () => (window as unknown as { releaseHeldReply: () => void }).releaseHeldReply();
+const dateField = (c: Context) => within(c.canvasElement).findByLabelText("Date");
+const result = (c: Context, name: RegExp | string = /^(Answer to|Result)/) => within(c.canvasElement).findByRole("group", { name });
+/** The page, left and back. */
+const awayAndBack = then(leave, comeBack);
+const nothingSentAgain = (c: Context) => expect(c.args.onAsk).toHaveBeenCalledTimes(1);
+const NEXT_DAY = Date.parse("2026-11-23T00:00:00Z");
+
+/** The whole page for the walk, and for the specs that leave and come back themselves. */
+export const LeavingIdle = leaving({});
+
+/** The first Ask comes back over the daily limit, and a test moves the clock while the page is away. */
+export const LeavingDailyLimit = leaving({ args: { replies: [LIMIT_REACHED] }, beforeEach: stopClock });
+
+/** The first Ask comes back as a server error. */
+export const LeavingFailed = leaving({ args: { replies: [SERVER_ERROR] } });
+
+/** The whole page with a button to switch company, for a test that types, switches and looks. */
+export const CompanySwitcher = leaving({ args: { switcher: true } });
+
+export const TypedQuestionKept = leaving({
+  play: then(typed(RETURNS), picked("01/10/2026"), awayAndBack, async (c) => {
+    await expect(await box(c)).toHaveValue(RETURNS);
+    await expect(await dateField(c)).toHaveValue("01/10/2026");
+    await expect(within(c.canvasElement).queryByRole("group", { name: /^(Answer to|Result)/ })).toBeNull();
+    await expect(c.args.onAsk).not.toHaveBeenCalled();
+  }),
+});
+
+export const NothingTypedKept = leaving({
+  play: then(awayAndBack, async (c) => {
+    await expect(await box(c)).toHaveValue("");
+    await expect(await dateField(c)).toHaveValue("");
+  }),
+});
+
+/** No date was picked, so the field still says today, by the day the person came back. */
+export const NoDateKept = leaving({
+  play: then(typed(RETURNS), awayAndBack, async (c) => {
+    await expect(await box(c)).toHaveValue(RETURNS);
+    await expect(await dateField(c)).toHaveAttribute("placeholder", expect.stringMatching(/^Today, /));
+  }),
+});
+
+export const ShortestQuestionKept = leaving({ play: then(typed("?"), awayAndBack, async (c) => expect(await box(c)).toHaveValue("?")) });
+
+export const LongestStringKept = leaving({
+  play: then(pasted(pastedOf(1000)), awayAndBack, async (c) => expect((await box(c)) as HTMLTextAreaElement).toHaveValue(pastedOf(1000))),
+});
+
+/** Sent, and the page was left before anything came back: it still waits, and nothing was sent a second time. */
+export const StillWaitingOnReturn = leaving({
+  args: { replies: ["nothing yet"] },
+  play: then(typed(RETURNS), pressAsk, awayAndBack, async (c) => {
+    await within(c.canvasElement).findByText("Asking…");
+    await expect(await box(c)).toHaveAttribute("readonly");
+    await nothingSentAgain(c);
+  }),
+});
+
+/** Sent 0.1 seconds before the page was left, and 0.3 seconds had passed when it was back: "Still working" counts from the press. */
+export const StillWorkingOnReturn = leaving({
+  args: { replies: ["nothing yet"], stillWorkingAfterMs: 200 },
+  play: then(typed(RETURNS), pressAsk, leave, () => new Promise((resolve) => setTimeout(resolve, 400)), comeBack, async (c) => {
+    await expect(await within(c.canvasElement).findByText(/^Still working/)).toBeVisible();
+    await nothingSentAgain(c);
+  }),
+});
+
+/** The reply is held until the page is left, then let go: the answer is there when the page is back. */
+export const AnswerArrivedWhileAway = leaving({
+  args: { replies: ["held answer"] },
+  play: then(typed(RETURNS), pressAsk, leave, release, comeBack, async (c) => {
+    await expect(await result(c, `Answer to: ${RETURNS}`)).toBeVisible();
+    await nothingSentAgain(c);
+  }),
+});
+
+export const FailedWhileAway = leaving({
+  args: { replies: ["held error"] },
+  play: then(typed(RETURNS), pressAsk, leave, release, comeBack, async (c) => {
+    await expect(await result(c, "Result")).toBeVisible();
+    await within(c.canvasElement).findByRole("button", { name: "Ask again" });
+    await nothingSentAgain(c);
+  }),
+});
+
+/** Asked, answered and read, then away and back: the answer is there, and asking the same thing waits for a change. */
+export const AnswerKept = leaving({
+  play: then(typed(RETURNS), pressAsk, arrived, awayAndBack, async (c) => {
+    await expect(await result(c, `Answer to: ${RETURNS}`)).toBeVisible();
+    await expect(await askButton(c)).toHaveAttribute("aria-disabled", "true");
+    await within(c.canvasElement).findByText("Change the question or date to ask again.");
+    await nothingSentAgain(c);
+  }),
+});
+
+export const FailureKept = leaving({
+  args: { replies: [SERVER_ERROR] },
+  play: then(typed(RETURNS), pressAsk, arrived, awayAndBack, async (c) => {
+    await expect(await result(c, "Result")).toBeVisible();
+    await within(c.canvasElement).findByRole("button", { name: "Ask again" });
+    await nothingSentAgain(c);
+  }),
+});
+
+/** The wait after too many requests goes on counting while the page is away. */
+export const WaitKept = leaving({
+  args: { replies: [RATE_LIMITED] },
+  play: then(typed(RETURNS), pressAsk, arrived, awayAndBack, async (c) => {
+    await expect(await within(c.canvasElement).findByRole("button", { name: /^Ask again/ })).toHaveAttribute("aria-disabled", "true");
+  }),
+});
+
+export const DailyLimitKept = leaving({
+  args: { replies: [LIMIT_REACHED] },
+  beforeEach: stopClock,
+  play: then(typed(RETURNS), pressAsk, limited, awayAndBack, limited, async (c) => {
+    await expect(await box(c)).toHaveValue(RETURNS);
+    await within(c.canvasElement).findByRole("button", { name: "Copy for a person" });
+    await nothingSentAgain(c);
+  }),
+});
+
+/** Midnight UTC passes while the page is away: no message, Ask works, the question is in the box, and "Today" is the new day. */
+export const DailyLimitLiftedWhileAway = leaving({
+  args: { replies: [LIMIT_REACHED] },
+  beforeEach: stopClock,
+  play: then(typed(RETURNS), pressAsk, limited, leave, async () => setClock(NEXT_DAY), comeBack, async (c) => {
+    await waitFor(async () => expect(await askButton(c)).toHaveAttribute("aria-disabled", "false"));
+    await expect(within(c.canvasElement).queryByText("You've asked today's 25 questions.")).toBeNull();
+    await expect(await box(c)).toHaveValue(RETURNS);
+    await expect(await dateField(c)).toHaveAttribute("placeholder", "Today, November 23, 2026 (UTC)");
+    await nothingSentAgain(c);
+  }),
+});
+
+/** The session ended on the press, and it is still ended on return: the panel is there with the question in it. */
+export const SignInPanelKept = leaving({
+  args: { replies: [SIGNED_OUT], signedInOnReturn: false },
+  play: then(typed(RETURNS), picked("01/10/2026"), pressAsk, stopped("Sign in to get your answer"), awayAndBack, async (c) => {
+    const found = await panel(c, "Sign in to get your answer");
+    await expect(found).toHaveTextContent(RETURNS);
+    await expect(found).not.toHaveFocus();
+    await nothingSentAgain(c);
+  }),
+});
+
+/** Signed in from another tab meanwhile: the box is back with the question and its date, and nothing was sent. */
+export const SignedInElsewhere = leaving({
+  args: { replies: [SIGNED_OUT] },
+  play: then(typed(RETURNS), picked("01/10/2026"), pressAsk, stopped("Sign in to get your answer"), awayAndBack, async (c) => {
+    await expect(await box(c)).toHaveValue(RETURNS);
+    await expect(await dateField(c)).toHaveValue("01/10/2026");
+    await nothingSentAgain(c);
+  }),
+});
+
+/**
+ * Back (the browser's cached copy, with the day and the sign-in it had): the session ended on a press and Auth.js says it still
+ * is. The panel is there at once and stays, and the box never shows in between.
+ */
+export const BackWhileStillSignedOut = leaving({
+  args: { replies: [SIGNED_OUT], signInCheck: "no" },
+  play: then(typed(RETURNS), pressAsk, stopped("Sign in to get your answer"), leave, back, async (c) => {
+    await expect(within(c.canvasElement).queryByRole("textbox", { name: "Your question" })).toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await expect(await panel(c, "Sign in to get your answer")).toHaveTextContent(RETURNS);
+    await expect(within(c.canvasElement).queryByRole("textbox", { name: "Your question" })).toBeNull();
+  }),
+});
+
+/** The page is first made just before midnight UTC: when it is back a moment later, "Today" is the next day, with nobody asked. */
+export const BackAfterMidnight = leaving({
+  args: { lateInDay: true },
+  play: then(typed(RETURNS), leave, () => new Promise((resolve) => setTimeout(resolve, 300)), back, async (c) => {
+    await waitFor(async () => expect(await dateField(c)).toHaveAttribute("placeholder", "Today, November 23, 2026 (UTC)"));
+    await expect(await box(c)).toHaveValue(RETURNS);
+  }),
+});
+
+/** The page opened signed out and the person signed in from another tab: Back asks Auth.js's session, and the box is back. */
+export const BackSignedInFromAnotherTab = leaving({
+  args: { signedIn: false, signInCheck: "yes" },
+  play: then(async (c) => panel(c, "Sign in to ask"), leave, back, async (c) => expect(await box(c)).toBeVisible()),
+});
+
+/** Just the page, for specs that press the shell's links and Back themselves, with the answer to "signed in now?" held until a test lets it go. */
+export const LeavingCheckHeld = leaving({ args: { signInCheck: "held" } });
+
+/** The session ended on a press. Back asks Auth.js's session, which answers each way the spec needs. */
+const endedOnPress = (signInCheck: Args["signInCheck"]) => leaving({ args: { replies: [SIGNED_OUT], signInCheck } });
+export const LeavingEndedCheckFails = endedOnPress("error");
+export const LeavingEndedCheckNo = endedOnPress("no");
+export const LeavingEndedCheckYes = endedOnPress("yes");
+export const LeavingEndedCheckHeld = endedOnPress("held");
+
+/** A reply held until a test lets it go, which comes while the page is away. */
+export const LeavingHeldError = leaving({ args: { replies: ["held error"] } });
+export const LeavingHeldWait = leaving({ args: { replies: ["held wait"] } });
+export const LeavingHeldLimit = leaving({ args: { replies: ["held limit"] }, beforeEach: stopClock });
+export const LeavingHeldSignedOut = leaving({ args: { replies: ["held signed out"] } });
+
+/** The copy Back brings is the first render, which says signed in, and the one the menu made since says the session ended. */
+export const LeavingOlderCopy = leaving({ args: { signedInOnReturn: false, backGivesFirst: true } });
+
+/** Sent, the box emptied, "Ask again" came back signed out: the panel holds the sent question, and so does the box when it is back. */
+export const PanelOfEmptiedBoxKept = leaving({
+  args: { replies: ["connection lost", SIGNED_OUT] },
+  play: then(typed(RETURNS), pressAsk, arrived, async (c) => userEvent.clear(await box(c)), async (c) => {
+    await userEvent.click(await within(c.canvasElement).findByRole("button", { name: /^Ask again/ }));
+    await stopped("Sign in to get your answer")(c);
+  }, leave, comeBack, async (c) => {
+    await waitFor(async () => expect(await box(c)).toHaveValue(RETURNS));
+    await expect(c.args.onAsk).toHaveBeenCalledTimes(2);
+  }),
+});
+
+/** An edit beside an answer comes back where the person left it, not selected over. */
+export const EditBesideAnswerKept = leaving({
+  play: then(typed(RETURNS), pressAsk, arrived, typed(" Thanks."), awayAndBack, async (c) => {
+    const found = (await box(c)) as HTMLTextAreaElement;
+    await expect(found).toHaveValue(`${RETURNS} Thanks.`);
+    await expect(found.selectionEnd - found.selectionStart).toBe(0);
+  }),
+});
+
+/** Text the date field can't read, after a question was sent with a date: the date is the one it was sent with. */
+export const UnreadableDateKept = leaving({
+  play: then(typed(RETURNS), picked("01/10/2026"), pressAsk, arrived, async (c) => {
+    const field = await dateField(c);
+    await userEvent.clear(field);
+    await userEvent.type(field, "not a date");
+    await userEvent.tab();
+    await waitFor(() => expect(field).toBeInvalid());
+  }, awayAndBack, async (c) => {
+    await expect(await dateField(c)).toHaveValue("01/10/2026");
+    await expect(await dateField(c)).toBeValid();
+  }),
+});
+
+/** The same, never sent: the date is today. */
+export const UnreadableDateNeverSentKept = leaving({
+  play: then(typed(RETURNS), async (c) => {
+    const field = await dateField(c);
+    await userEvent.type(field, "not a date");
+    await userEvent.tab();
+    await waitFor(() => expect(field).toBeInvalid());
+  }, awayAndBack, async (c) => {
+    await expect(await dateField(c)).toHaveValue("");
+    await expect(await dateField(c)).toHaveAttribute("placeholder", expect.stringMatching(/^Today, /));
+    await expect(await box(c)).toHaveValue(RETURNS);
+  }),
+});
+
+/** The answer comes while the page is away, and the person comes back to the sign-in panel, then again once signed in. */
+export const AnswerArrivedBehindPanel = leaving({
+  args: { replies: ["held answer"], signedInOnReturn: false, signInCheck: "yes" },
+  play: then(typed(RETURNS), pressAsk, leave, release, comeBack, async (c) => {
+    await panel(c, "Sign in to ask");
+  }, leave, back, async (c) => expect(await result(c, `Answer to: ${RETURNS}`)).toBeVisible()),
+});
+
+/** Typed, then another company: its page starts empty, and so does this one when switched back to. */
+export const CompanySwitchedAfterTyping = leaving({
+  args: { switcher: true },
+  play: then(typed(RETURNS), async (c) => {
+    const switcher = await within(c.canvasElement).findByRole("button", { name: "Switch company" });
+    await userEvent.click(switcher);
+    await within(c.canvasElement).findByText(/Ask Brightwater Labs a question\./);
+    await expect(await box(c)).toHaveValue("");
+    await userEvent.click(switcher);
+    await within(c.canvasElement).findByText(/Ask Halden Goods a question\./);
+    await expect(await box(c)).toHaveValue("");
+  }),
 });

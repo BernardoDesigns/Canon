@@ -1,0 +1,86 @@
+/**
+ * What the Ask page holds above the page itself (docs/specs/s4b-3-leaving.md), so that leaving it for
+ * another page of the company loses nothing: the question that was sent and its reply, which can still
+ * arrive while the page is away, and what was in the box and the date field. It lives as long as the
+ * company's pages do: a reload, a closed tab and a switch of company start it over. Nothing is saved
+ * in browser storage. No React.
+ */
+import type { KbClient } from "../../lib/kb/client.ts";
+import type { AskInput } from "../../lib/kb/types.ts";
+import type { Outcome } from "./outcome.ts";
+import { newest, type Render } from "./serverRender.ts";
+
+export type Asked = {
+  /** The company's client the question went to. */
+  client: KbClient;
+  input: AskInput;
+  waiting: boolean;
+  /** What came back. A failure is kept while the same question is asked again. */
+  outcome: Outcome | null;
+  /** When it was sent, on the browser's own timer (`performance.now()`), which no clock setting moves. */
+  at: number;
+};
+
+/** The box and the date field as they were left. `date` is the day they hold, which is the last one sent when the field held text it couldn't read. */
+type Draft = {
+  value: string;
+  date: string | null;
+  /** What the last press sent, so that asking the same thing again can wait for a change. */
+  sent: { value: string; date: string | null; today: string } | null;
+};
+
+export function createKeep() {
+  const listeners = new Set<() => void>();
+  const keep = {
+    asked: null as Asked | null,
+    draft: null as Draft | null,
+    /** The outcome the person has already been shown, so that coming back does not announce it again. */
+    seen: null as Outcome | null,
+    /** One request at a time, from whichever page asked: the newest one is the one that counts. */
+    latestAsk: 0,
+    /** The newest render of the page the server has made, so that an older copy of it, which Back brings, is never believed over it. */
+    render: undefined as Render | undefined,
+    /** Whether a check of the session is out, so that a page that is put up again meanwhile doesn't send a second one. */
+    checking: false,
+    waiting: false,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    setAsked(next: Asked | null) {
+      keep.asked = next;
+      listeners.forEach((listener) => listener());
+    },
+    /**
+     * The page's render, from the server at `at`. It is believed if it is newer than any seen, and then it is the one kept.
+     * With no time to tell by, it is believed. True when it is.
+     */
+    accept(at: number | undefined, signedIn: boolean) {
+      if (at === undefined) return true;
+      const { render, isNew } = newest(keep.render, at, signedIn);
+      if (isNew) keep.render = render;
+      return isNew;
+    },
+    /** The session was over and the person is signed in again: the box comes back with the question, not sent. */
+    reopen() {
+      if (keep.asked?.outcome?.failure?.signIn === "signed_out") keep.setAsked(null);
+    },
+    /**
+     * Asks `check` whether the person is signed in now, once at a time. Only a clear yes changes anything, and then the
+     * session is taken as open until the server makes the page again. A no, an error and a slow answer leave it all as it is.
+     */
+    async confirmSignedIn(check: () => Promise<boolean>) {
+      if (keep.checking) return;
+      keep.checking = true;
+      const yes = await check().catch(() => false);
+      keep.checking = false;
+      if (!yes) return;
+      if (keep.render) keep.render = { ...keep.render, signedIn: true };
+      keep.reopen();
+      listeners.forEach((listener) => listener());
+    },
+  };
+  return keep;
+}
+
+export type AskKeep = ReturnType<typeof createKeep>;

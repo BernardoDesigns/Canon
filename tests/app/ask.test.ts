@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { demoFailureOf } from "../../components/ask/demo.ts";
-import { failureHandoff, inSeconds, limitMessage, liveFailureOf, outcomeOf } from "../../components/ask/outcome.ts";
+import { failureHandoff, inSeconds, limitLifted, limitMessage, liveFailureOf, outcomeOf, serverNow } from "../../components/ask/outcome.ts";
 import { kbClient, type Result } from "../../lib/kb/client.ts";
 import { FIXTURE_TENANTS, fixtures } from "../../lib/kb/fixtures/index.ts";
 import type { Answer, ApiError } from "../../lib/kb/types.ts";
@@ -229,6 +229,77 @@ describe("the live page says whether a question was used (docs/specs/s4b-2b-limi
     expect(why).toBe(limitMessage(resetsAt!, at).join(" "));
     expect(live(failed(429, "limit_reached"), Date.parse("2026-11-22T23:59:59.999Z")).resetsAt).toBe(resetsAt);
     expect(live(failed(429, "limit_reached"), Date.parse("2026-11-23T00:00:00Z")).resetsAt).toBe(Date.parse("2026-11-24T00:00:00Z"));
+  });
+
+  describe("the daily limit on a wrong clock", () => {
+    const TRUE_RESET = Date.parse("2026-11-23T00:00:00Z");
+    const MIN = 60_000;
+    const limit = (at: number, wait: unknown) => live(failed(429, "limit_reached", { retry_after_seconds: wait as number }), at);
+    it("a clock 5 minutes fast lifts 3 minutes later and names the true midnight", () => {
+      const at = TRUE_RESET + 2 * MIN;
+      expect(limit(at, 180)).toMatchObject({ resetsAt: TRUE_RESET, liftsAt: at + 3 * MIN });
+    });
+    it("a clock 5 minutes slow lifts at the server's midnight and names it", () => {
+      const at = TRUE_RESET - 8 * MIN;
+      expect(limit(at, 180)).toMatchObject({ resetsAt: TRUE_RESET, liftsAt: at + 3 * MIN });
+      expect(limit(at, 180).liftsAt).toBeLessThan(TRUE_RESET);
+    });
+    it("a right clock names the midnight it has always named", () => {
+      expect(limit(TRUE_RESET - 3 * MIN, 180)).toMatchObject({ resetsAt: TRUE_RESET, liftsAt: TRUE_RESET });
+    });
+    it("the message gives 7:00 PM in New York on both clocks", () => {
+      for (const at of [TRUE_RESET + 2 * MIN, TRUE_RESET - 8 * MIN]) {
+        const { resetsAt } = limit(at, 180);
+        expect(limitMessage(resetsAt!, at, "America/New_York")[1]).toContain("at 7:00 PM your time");
+      }
+    });
+    it.each([undefined, 0, -5, Number.NaN, "180", null, 86_401])("a wait of %s is no wait: the device's next midnight", (wait) => {
+      const at = Date.parse("2026-11-22T12:00:00Z");
+      expect(limit(at, wait)).toMatchObject({ resetsAt: TRUE_RESET, liftsAt: TRUE_RESET });
+      expect(limit(TRUE_RESET + 2 * MIN, wait).resetsAt).toBe(TRUE_RESET + 86_400_000);
+    });
+    it("names the true midnight just inside 12 hours either way, and the time of day stays right beyond", () => {
+      const HOUR = 60 * MIN;
+      const reached = TRUE_RESET - 3 * MIN;
+      for (const error of [11 * HOUR + 59 * MIN, -(11 * HOUR + 59 * MIN)]) expect(limit(reached + error, 180).resetsAt, String(error)).toBe(TRUE_RESET);
+      // 12 hours out the day is wrong, and the time of day is not.
+      expect((limit(reached + 12 * HOUR, 180).resetsAt! - TRUE_RESET) % 86_400_000).toBe(0);
+    });
+    it("counts the wait on the timer as well, which a clock set right can't hold back", () => {
+      // 3 hours fast, the limit reached at 12:00 UTC (15:00 on the device), a 12 hour wait: 03:00 on that clock.
+      const at = Date.parse("2026-11-22T15:00:00Z");
+      const failure = limit(at, 43_200);
+      expect(failure.liftsAt).toBe(Date.parse("2026-11-23T03:00:00Z"));
+      const heard = failure.heardAt!;
+      // The clock is set right, so at the server's midnight it reads 00:00: the timer says the wait has passed.
+      expect(limitLifted(failure, TRUE_RESET, heard + 43_199_999)).toBe(false);
+      expect(limitLifted(failure, TRUE_RESET, heard + 43_200_000)).toBe(true);
+      // A slow clock moved forward lifts early by the clock alone, and a plain wait with no timer count is the clock's.
+      expect(limitLifted(failure, failure.liftsAt!, heard)).toBe(true);
+      expect(limitLifted({ ...failure, heardAt: undefined }, TRUE_RESET, heard + 43_200_000)).toBe(false);
+      expect(limit(at, undefined).heardAt).toBeUndefined();
+    });
+    it("the server's time is the device's less the clock's error, which is 0 with no wait", () => {
+      const fast = limit(Date.parse("2026-11-22T15:00:00Z"), 43_200);
+      expect(new Date(serverNow(fast, Date.parse("2026-11-24T00:30:00Z"))).toISOString()).toBe("2026-11-23T21:30:00.000Z");
+      const slow = limit(Date.parse("2026-11-22T10:00:00Z"), 43_200);
+      expect(new Date(serverNow(slow, Date.parse("2026-11-23T22:05:00Z"))).toISOString()).toBe("2026-11-24T00:05:00.000Z");
+      const right = limit(Date.parse("2026-11-22T12:00:00Z"), undefined);
+      expect(serverNow(right, 5_000)).toBe(5_000);
+    });
+    it("the message judges \"tomorrow\" by the server's time, not the device's", () => {
+      const HOUR = 60 * MIN;
+      // 5 minutes fast at 23:57 UTC, 3 hours fast at 10:00 PM in New York, and 1 hour slow at 12:30 AM there.
+      for (const [server, error] of [["2026-11-22T23:57:00Z", 5 * MIN], ["2026-11-22T03:00:00Z", 3 * HOUR], ["2026-11-22T05:30:00Z", -HOUR]] as const) {
+        const now = Date.parse(server);
+        const failure = limit(now + error, (TRUE_RESET - now) / 1000);
+        expect(failure.resetsAt, server).toBe(TRUE_RESET);
+        expect(failure.why, server).toBe(limitMessage(TRUE_RESET, now).join(" "));
+      }
+    });
+    it("a whole day's wait is accepted", () => {
+      expect(limit(TRUE_RESET, 86_400)).toMatchObject({ resetsAt: TRUE_RESET + 86_400_000 });
+    });
   });
 
   it("the daily limit only comes from Canon's own words", () => {

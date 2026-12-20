@@ -49,9 +49,30 @@ export type Failure = {
   ended?: true;
   /** Canon's own reply said the session is over, or the account is not on the list. The page then asks for a sign-in. */
   signIn?: "signed_out" | "not_allowed";
-  /** Canon's daily limit was reached: the moment (epoch ms) the next UTC day starts and questions can be asked again. */
+  /** Canon's daily limit was reached: the moment (epoch ms) the next UTC day starts, which the message names. */
   resetsAt?: number;
+  /** And when questions can be asked again on this device's clock, which a wrong clock moves away from `resetsAt`. */
+  liftsAt?: number;
+  /** When the reply came, on the browser's own timer (`performance.now()`), which no clock setting moves. Set only with a wait. */
+  heardAt?: number;
 };
+
+/**
+ * Whether the daily limit has lifted: the device's clock reached `liftsAt`, or the wait the server gave has passed on the
+ * timer, which a clock corrected meanwhile can't hold back. The timer can pause when a computer sleeps, so the clock stays.
+ */
+export function limitLifted(failure: Failure, now = Date.now(), timer = performance.now()): boolean {
+  const reached = now >= (failure.liftsAt ?? 0);
+  return reached || (failure.heardAt !== undefined && timer - failure.heardAt >= (failure.liftsAt ?? 0) - failure.at);
+}
+
+/**
+ * The server's time (epoch ms), as far as a failure can tell: the device's, less the clock's error that the reply showed
+ * (`liftsAt` less `resetsAt`, which is 0 with no usable wait). A clock corrected after the reply makes that error out of date.
+ */
+export function serverNow(failure: Failure, now = Date.now()): number {
+  return now - ((failure.liftsAt ?? 0) - (failure.resetsAt ?? 0));
+}
 
 export type Outcome = { answer: Answer; failure?: undefined } | { failure: Failure; answer?: undefined };
 
@@ -87,8 +108,16 @@ export function failureOf(reply: Result<unknown> | null, at: number): Failure {
 export function liveFailureOf(reply: Result<unknown> | null, at: number): Failure {
   const failure = failureOf(reply, at);
   if (reply && !reply.ok && reply.state === "limit_reached" && isCanonError(reply)) {
-    const resetsAt = (Math.floor(at / DAY_MS) + 1) * DAY_MS;
-    return { ...failure, why: limitMessage(resetsAt, at).join(" "), resetsAt };
+    // The server says how long the limit lasts, which holds on a clock that is wrong. The time shown is the
+    // midnight UTC nearest to when that is on this device's clock, which is the right one only while the clock is less
+    // than 12 hours wrong (the time of day stays right whatever the error). With no usable wait, the device's own next midnight.
+    const wait = reply.retry_after_seconds;
+    const usable = typeof wait === "number" && wait > 0 && wait <= DAY_MS / 1000;
+    const liftsAt = usable ? at + wait * 1000 : (Math.floor(at / DAY_MS) + 1) * DAY_MS;
+    const resetsAt = usable ? Math.round(liftsAt / DAY_MS) * DAY_MS : liftsAt;
+    // `heardAt` starts a second count of the wait that a clock set right or wrong can't move.
+    const limit: Failure = { ...failure, resetsAt, liftsAt, ...(usable ? { heardAt: performance.now() } : {}) };
+    return { ...limit, why: limitMessage(resetsAt, serverNow(limit, at)).join(" ") };
   }
   const notCanons = reply && !reply.ok && !isCanonError(reply);
   const used = failure.why === SERVER_ERROR && notCanons ? MAY_COUNT : USED[failure.why];

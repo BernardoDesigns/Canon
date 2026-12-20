@@ -5,7 +5,7 @@
  * end, not every second.
  */
 import { Button } from "@carbon/react";
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import styles from "../answer/answer.module.scss";
 import { inSeconds, type Failure } from "./outcome.ts";
 
@@ -106,15 +106,17 @@ export function useWatched(read: () => string): string {
   return now;
 }
 
-/** Whether a moment (epoch ms) has passed. The page renders again once, when it does, and not before. */
-export function useReached(moment: number): boolean {
+/** Whether `isReached` says so. It is asked again every tick, and the page renders again once, when it does, and not before. */
+export function useReached(isReached: () => boolean): boolean {
   const [, render] = useReducer((renders: number) => renders + 1, 0);
-  const reached = Date.now() >= moment;
+  const latest = useRef(isReached);
+  latest.current = isReached;
+  const reached = isReached();
   useEffect(() => {
     if (reached) return;
-    const timer = setInterval(() => Date.now() >= moment && render(), TICK_MS);
+    const timer = setInterval(() => latest.current() && render(), TICK_MS);
     return () => clearInterval(timer);
-  }, [reached, moment]);
+  }, [reached]);
   return reached;
 }
 

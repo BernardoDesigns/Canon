@@ -36,7 +36,7 @@ import {
 } from "./live.ts";
 import { keep, takeKept } from "./kept.ts";
 import { LimitNotice } from "./LimitNotice.tsx";
-import { failureHandoff, limitMessage } from "./outcome.ts";
+import { failureHandoff, limitLifted, limitMessage, serverNow } from "./outcome.ts";
 import { useAnnouncement, useReached, useSecondsLeft, useWatched } from "./RetryButton.tsx";
 import type { Stop } from "./signIn.ts";
 import { SignInPanel } from "./SignInPanel.tsx";
@@ -84,22 +84,34 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
   const waiting = Boolean(asked?.waiting);
   const failure = asked?.outcome?.failure;
   // After too many requests, Ask can't get around the wait.
-  const waitLeft = useSecondsLeft(failure ? failure.at + failure.waitSeconds * 1000 : 0);
+  // A failure with no wait has none to count, which a clock set back from when it happened must not make one.
+  const waitLeft = useSecondsLeft(failure?.waitSeconds ? failure.at + failure.waitSeconds * 1000 : 0);
   const count = countOf(value);
   const over = count > MAX_QUESTION;
   const unchanged = Boolean(asked?.outcome?.answer) && sent?.value === value && sent.date === date;
   // The daily limit holds until the next UTC day starts, which the failure says.
-  const limitReached = useReached(failure?.resetsAt ?? 0);
+  // It lifts when the device's clock reaches `liftsAt`, which a wrong clock puts away from the midnight the message names.
+  // Or when the wait has passed on the browser's timer, so that a clock corrected meanwhile doesn't hold it back.
+  const reachedNow = useReached(() => !failure || limitLifted(failure));
+  // Once lifted it stays lifted for that failure, whatever the clock does after.
+  const liftedFailure = useRef<unknown>(null);
+  if (failure && reachedNow) liftedFailure.current = failure;
+  const limitReached = reachedNow || (Boolean(failure) && liftedFailure.current === failure);
   const limited = Boolean(failure?.resetsAt) && !limitReached;
-  // When the limit lifts, "today" is the new UTC day, whether the page waited or the tab slept. Never back.
-  if (failure?.resetsAt && limitReached) rolledTo.current = new Date(Date.now()).toISOString().slice(0, 10);
+  // When the limit lifts, "today" is the new UTC day, whether the page waited or the tab slept. Never back, and never
+  // earlier than the day the limit lifts on: the server's time is the device's less the clock's error as the reply showed it.
+  if (failure?.resetsAt && limitReached) {
+    const day = new Date(Math.max(serverNow(failure), failure.resetsAt)).toISOString().slice(0, 10);
+    if (day > rolledTo.current) rolledTo.current = day;
+  }
   const today = rolledTo.current > loadedOn ? rolledTo.current : loadedOn;
   const wasLimited = useRef(false);
   /** Whether the focus is on "Copy for a person", which goes when the limit lifts. */
   const onCopy = useRef(false);
-  // What the message says now, which "Copy for a person" copies too: "tomorrow" goes when the reader's own day turns.
-  const [limitTitle, limitRest] = limited && failure?.resetsAt ? limitMessage(failure.resetsAt, Date.now()) : ["", ""];
-  useWatched(() => (limited && failure?.resetsAt ? limitMessage(failure.resetsAt, Date.now()).join(" ") : ""));
+  // What the message says now, which "Copy for a person" copies too: "tomorrow" goes when the reader's own day turns, by
+  // the server's time, so a wrong clock doesn't move it.
+  const [limitTitle, limitRest] = limited && failure?.resetsAt ? limitMessage(failure.resetsAt, serverNow(failure)) : ["", ""];
+  useWatched(() => (limited && failure?.resetsAt ? limitMessage(failure.resetsAt, serverNow(failure)).join(" ") : ""));
   const blocked = waiting || waitLeft > 0 || !value.trim() || over || unchanged || badDate || limited;
   const status = useAnnouncement(said);
   const stop: Stop | null = signedIn ? (failure?.signIn ?? null) : "start";

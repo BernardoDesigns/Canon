@@ -1,5 +1,7 @@
 # SPEC: S4b-3a leaving and returning
 
+Status: shipped 2026-12-20, PR #55
+
 ## Goal
 
 Someone who leaves the Ask page for another of the company's pages finds it as they left it when they come back: what they typed, what they are waiting for, or what they were reading.

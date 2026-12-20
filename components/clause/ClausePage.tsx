@@ -1,7 +1,8 @@
 "use client";
 /**
- * One clause, for someone checking an answer (docs/specs/s1b-clause-page.md): the exact quote first,
- * then the plain words, the policy, its source and any warning. The data comes only through the KbClient provider. It can't use up a question.
+ * One clause, for someone checking an answer (docs/specs/s1b-clause-page.md, s1b-2-clause-comparison.md): the plain
+ * words, any warning, then the evidence, the exact quote with the other wording under it. The data comes only through
+ * the KbClient provider. It can't use up a question.
  */
 import { AILabel, AILabelContent, Button, InlineLoading, InlineNotification, Link as CarbonLink, Tag } from "@carbon/react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -16,7 +17,8 @@ import { useKbClient } from "../providers/KbClientProvider.tsx";
 import { sectionHref } from "../shell/sections.ts";
 import { Link } from "../shell/link.ts";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
-import { clauseHref, clausePath, datesOf, sentences } from "./clause.ts";
+import { clausePath, datesOf, sentences } from "./clause.ts";
+import { Evidence } from "./Evidence.tsx";
 import styles from "./clause.module.scss";
 
 export const NOT_FOUND = "No such clause for this company.";
@@ -109,8 +111,6 @@ type ClauseProps = { view: ClauseView; company: string; way: React.ReactNode; ti
 
 function Clause({ view, company, way, title }: ClauseProps) {
   const { other } = view;
-  // The data holds this version and the one beside it, never a third. Another source's wording is not a version.
-  const versions = [view, ...(other && other.relation !== "disagrees" ? [other] : [])].sort((a, b) => b.version - a.version);
   // The tab and the route announcement name the clause, so two open clauses can be told apart.
   useEffect(() => {
     document.title = `${view.title}, version ${view.version} · Canon`;
@@ -125,6 +125,23 @@ function Clause({ view, company, way, title }: ClauseProps) {
           {view.effective_to ? `Ended ${longDate(view.effective_to)}` : `Since ${longDate(view.effective_from)}`}
         </span>
       </header>
+      {/* The meaning leads, then any warning, then the evidence one scroll below. */}
+      <section className={styles.lead}>
+        <div className={answer.partHead}>
+          <span className={answer.label}>In plain words</span>
+          <AILabel className={answer.aiLabel} textLabel="How this was made" align="bottom-end" autoAlign={false} size="mini">
+            <AILabelContent><p>Written by AI from the quote.</p></AILabelContent>
+          </AILabel>
+        </div>
+        <p className={`${answer.reading} ${styles.plain}`}>
+          {sentences(view.summary).map(({ label, text }, i) => (
+            <span key={i}>
+              {label && <Tag size="sm" type="outline" className={styles.sentence}>{label}</Tag>}
+              {text}
+            </span>
+          ))}
+        </p>
+      </section>
       {view.effective_to && !view.in_force && (
         <InlineNotification
           className={answer.marker}
@@ -137,49 +154,25 @@ function Clause({ view, company, way, title }: ClauseProps) {
       )}
       {view.conflict && <InlineNotification className={answer.marker} kind="warning" lowContrast hideCloseButton title="Another source disagrees" subtitle={view.conflict} />}
       {view.needs_review && <InlineNotification className={answer.marker} kind="warning" lowContrast hideCloseButton title="This clause needs review" subtitle="A person has yet to check it." />}
-      <figure className={answer.quote}>
-        <div className={answer.partHead}><span className={answer.label}>Quoted from source</span></div>
-        <blockquote className={answer.quoteText}>{view.quote}</blockquote>
-        <figcaption className={answer.source}>
-          <strong>Version {view.version}</strong>
-          {view.sources.map(({ path }) => (
-            <span key={path} className={`${answer.path} ${styles.path}`}>{path}</span>
-          ))}
-        </figcaption>
-      </figure>
-      <section>
-        <div className={answer.partHead}>
-          <span className={answer.label}>In plain words</span>
-          <AILabel className={answer.aiLabel} textLabel="How this was made" align="bottom-end" autoAlign={false} size="mini">
-            <AILabelContent><p>Written by AI from the quote.</p></AILabelContent>
-          </AILabel>
-        </div>
-        <p className={answer.reading}>
-          {sentences(view.summary).map(({ label, text }, i) => (
-            <span key={i}>
-              {label && <Tag size="sm" type="outline" className={styles.sentence}>{label}</Tag>}
-              {text}
+      <Evidence view={view} company={company} />
+      {!other && (
+        <>
+          <div className={styles.fact}>
+            <span className={answer.label}>{view.sources.length > 1 ? "Sources" : "Source"}</span>
+            {view.sources.map(({ path, title: name }) => (
+              <span key={path} className={answer.asOf}>{name}</span>
+            ))}
+          </div>
+          <div className={styles.fact}>
+            <span className={answer.label}>Versions</span>
+            <span className={answer.asOf}>
+              <strong>Version {view.version}, this page</strong>
+              <br />
+              <span className={answer.age}>{datesOf(view)}</span>
             </span>
-          ))}
-        </p>
-      </section>
-      <div className={styles.fact}>
-        <span className={answer.label}>{view.sources.length > 1 ? "Sources" : "Source"}</span>
-        {view.sources.map(({ path, title: name }) => (
-          <span key={path} className={answer.asOf}>{name}</span>
-        ))}
-      </div>
-      {/* Part 1 shows no other wording, so the versions are listed here. */}
-      <div className={styles.fact}>
-        <span className={answer.label}>Versions</span>
-        {versions.map((v) => (
-          <span key={v.id} className={answer.asOf}>
-            {v.id === view.id ? <strong>Version {v.version}, this page</strong> : <CarbonLink as={Link} href={clauseHref(company, v.id)}>Version {v.version}</CarbonLink>}
-            <br />
-            <span className={answer.age}>{datesOf(v)}</span>
-          </span>
-        ))}
-      </div>
+          </div>
+        </>
+      )}
       {view.policy && (
         <div className={styles.fact}>
           <span className={answer.label}>Policy</span>

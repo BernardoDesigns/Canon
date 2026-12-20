@@ -104,6 +104,8 @@ Out of scope:
 - Conversation history, streaming, and a cancel button
 - New npm packages
 
+New components: allowed, the AskKeepProvider that holds the question above the page and draws nothing (approved by Bernardo, 2026-12-20)
+
 Protected paths. No file under these changes:
 
 - `auth/`

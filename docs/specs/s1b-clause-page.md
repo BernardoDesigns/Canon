@@ -5,7 +5,7 @@
 Someone who reads an answer can open any quote on it, see the exact words, whether the rule holds and what to compare it with, and come back to the answer where they left it.
 
 Core task: Canon has told you how many days customers have to return something. Check the exact words of the rule it quoted, and whether it is still in force.
-Core task done when: "Items may be returned within 14 days of delivery"
+Core task done when: "Back to your answer"
 Form after an edit: none, this page has no form, and the question box on Ask already keeps what is typed
 Focus when gone: Try again goes when the clause loads, focus lands on the clause's title
 Button version: opening a clause is a plain link to a page. Model needed for: nothing, build the button

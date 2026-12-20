@@ -20,8 +20,18 @@ permissions:
 
 jobs:
   gate-e2e:
-    name: gate e2e
-    runs-on: ubuntu-latest
+    name: gate e2e (${{ matrix.browser }})
+    # WebKit stands in for Safari, so it runs on a Mac. On Linux it places text
+    # up to 0.65px differently, which fails the 0.5px alignment check.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chromium
+            os: ubuntu-latest
+          - browser: webkit
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -30,9 +40,10 @@ jobs:
           node-version-file: package.json
           cache: npm
       - run: npm ci
-      # WebKit needs system libraries the runner doesn't have.
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npm run test:storybook
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      # The two steps of `npm run test:storybook`, one browser per runner.
+      - run: npm run build-storybook
+      - run: npx playwright test --project=${{ matrix.browser }}
 
   content:
     name: evals and release notes

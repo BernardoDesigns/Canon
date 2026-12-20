@@ -55,7 +55,11 @@ test.describe("the quote", () => {
     const root = await open("default");
     const text = await root.locator("article").innerText();
     expect(text.indexOf("Quoted from source")).toBeLessThan(text.indexOf("In plain words"));
-    expect(text.indexOf("In plain words")).toBeLessThan(text.indexOf("\nPolicy\n"));
+    const at = (label: RegExp) => text.search(label);
+    expect(at(/In plain words/)).toBeGreaterThan(at(/Quoted from source/));
+    expect(at(/\nSources?\n/)).toBeGreaterThan(at(/In plain words/));
+    expect(at(/\nVersions\n/)).toBeGreaterThan(at(/\nSources?\n/));
+    expect(at(/\nPolicy\n/)).toBeGreaterThan(at(/\nVersions\n/));
     await expect(root.getByRole("button", { name: /How this was made/ })).toBeVisible();
     await expect(root.getByRole("link", { name: "Returns" })).toHaveCount(0);
   });
@@ -75,6 +79,28 @@ test.describe("the quote", () => {
     const long = await open("longest-string");
     expect((await quotes(long).first().innerText()).length).toBe(250);
   });
+});
+
+test("the versions are listed with their dates, this one marked and the others linked, and the status line has the dates", async ({ open }) => {
+  const old = await open("replaced-rule");
+  await expect(old.getByText("Version 1, this page")).toBeVisible();
+  await expect(way(old, "Version 2")).toHaveAttribute("href", "/halden-goods/clauses/returns-window%40v2");
+  await expect(old.locator("article header")).toContainText("Not in force Ended February 28, 2026");
+  const current = await open("older-version-to-compare");
+  await expect(way(current, "Version 1")).toHaveAttribute("href", "/halden-goods/clauses/returns-window%40v1");
+  await expect(current.locator("article header")).toContainText("In force Since March 1, 2026");
+  const single = await open("nothing-to-compare");
+  await expect(single.getByText("Version 1, this page")).toBeVisible();
+  await expect(single.getByRole("link", { name: /^Version/ })).toHaveCount(0);
+});
+
+test("every state has one level-one heading, and signed out speaks of reading a clause", async ({ open }) => {
+  for (const state of ["loading", "cant-load", "too-many-requests", "signed-out", "not-on-the-list", "no-such-clause"]) {
+    await expect(title(await open(state)), state).toHaveCount(1);
+  }
+  const out = await open("signed-out");
+  await expect(out).not.toContainText("live answers");
+  await expect(out.getByText("Clauses are for people on Canon's list.")).toBeVisible();
 });
 
 test.describe("a rule that is no longer in force, or that another source disagrees with", () => {

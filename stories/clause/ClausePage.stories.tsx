@@ -134,7 +134,7 @@ export const TryAgain = at("returns-window@v2", {
   args: { replies: [SERVER_ERROR, "late"] },
   play: async ({ canvasElement }) => {
     await userEvent.click(await within(canvasElement).findByRole("button", { name: "Try again" }));
-    const title = await within(canvasElement).findByRole("heading", { level: 1 }, { timeout: 3000 });
+    const title = await within(canvasElement).findByRole("heading", { level: 1, name: "Return window" }, { timeout: 3000 });
     await waitFor(() => expect(title).toHaveFocus());
   },
 });

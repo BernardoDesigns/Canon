@@ -9,7 +9,8 @@
  * returns another tenant's content.
  */
 import type { KbClient, Result } from "../client.ts";
-import type { Answer, ApiError, AskInput, Decision, DemoQuestion, EvalRun, EvalRunSummary, ReviewInput } from "../types.ts";
+import { clauseTitles, clauseView } from "../clause.ts";
+import type { ApiError, AskInput, ClauseView, Decision, DemoQuestion, EvalRun, EvalRunSummary, ReviewInput, TitledAnswer } from "../types.ts";
 import brightwater from "./brightwater-labs.ts";
 import halden from "./halden-goods.ts";
 import type { TenantFixture } from "./types.ts";
@@ -55,11 +56,20 @@ export function fixtureClient(tenant: string, scenario: Scenario = "ok", error: 
 
   return {
     ask: (input: AskInput) =>
-      respond<Answer>(() => {
+      respond<TitledAnswer>(() => {
         const hit = empty
           ? undefined
           : data.answers.find((e) => key(e.question) === key(input.question) && (!input.as_of || e.as_of === input.as_of));
-        return hit ? { ok: true, data: hit.answer } : notFound(`the question "${input.question}"`);
+        return hit
+          ? { ok: true, data: { ...hit.answer, clause_titles: clauseTitles(data.index.pages, hit.answer) } }
+          : notFound(`the question "${input.question}"`);
+      }),
+    clause: (name: string) =>
+      respond<ClauseView>(() => {
+        // The pages don't say which conflicts are open. The recorded answers list the ones that are.
+        const conflicts = data.answers.flatMap((e) => e.answer.conflicts);
+        const view = empty ? null : clauseView(data.index.pages, conflicts, `${tenant}/clauses/${name}`, new Date().toISOString().slice(0, 10));
+        return view ? { ok: true, data: view } : { ok: false, status: 404, state: "not_found", error: "No such clause for this company." };
       }),
     demoQuestions: () =>
       respond<DemoQuestion[]>(() => ({

@@ -20,12 +20,16 @@ describe("lib/kb browser client", () => {
     await c.decisions();
     await c.evalRuns();
     await c.evalRun("../other");
+    await c.clause("returns-window@v2");
+    await c.clause("../other");
     await c.review({ target: "acme/clauses/a@v1", decision: "approve" });
     expect(f.mock.calls.map(([u, i]) => `${i?.method ?? "GET"} ${u}`)).toEqual([
       "GET https://x.test/api/acme/ask",
       "GET https://x.test/api/acme/review",
       "GET https://x.test/api/acme/eval-runs",
       "GET https://x.test/api/acme/eval-runs/..%2Fother",
+      "GET https://x.test/api/acme/clauses/returns-window%40v2",
+      "GET https://x.test/api/acme/clauses/..%2Fother",
       "POST https://x.test/api/acme/review",
     ]);
   });

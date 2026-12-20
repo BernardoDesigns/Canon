@@ -35,6 +35,7 @@
 
 - Unit: px
 - Scale: 0, 2, 4, 8, 12, 16, 24, 32, 40, 48, 64, 80, 96, 160
+- Parts prefix: cds--
 - Source: theme/figma-snapshot.json
 
 ## Protected paths

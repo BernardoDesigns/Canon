@@ -1,0 +1,49 @@
+# Canon's own checks, beside Atelier's CI kit (checks.yml, paperwork.yml).
+# The kit builds Storybook but doesn't run the browser tests against it, and it
+# only knows the usual script names, so these three live here. The kit's
+# installer never touches this file.
+#
+# Mock mode only: no key is set here, so nothing can call a model.
+name: Gate e2e
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: gate-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  gate-e2e:
+    name: gate e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      # WebKit needs system libraries the runner doesn't have.
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:storybook
+
+  content:
+    name: evals and release notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      - run: npm run check:evals
+      - run: bash tests/release-notes/check.sh

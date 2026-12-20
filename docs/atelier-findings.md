@@ -27,6 +27,7 @@
 - 2026-12-20, sketch first, heavy: A play function that throws doesn't fail its Storybook story, so a broken story passed. Instead: have the browser test fail on any error in the console.
 - 2026-12-20, sketch round: The owner picked a sketch twice in plain words, "opt-1 it is" and "I picked opt-1 becasue ...", and the pick recorder refused both, the second over "picked" and a typo in "because". Claude can't edit the owner's words, so the owner had to send the same pick a third time. Instead: when asking for a pick, put the exact line to send in the message, and have the recorder read "I picked" and a misspelt "because".
 - 2026-12-20, sketch round: The SPEC for a notice on switching company named its user as "a support lead who works for two companies". Claude made that person up, and nobody had asked who switches company, through a decision, three sketches and a SPEC. The owner's question ended the piece. Instead: before a sketch round, name the user and say where they come from (the plan, research or the owner), and when nobody has, ask that first.
+- 2026-12-20, quick fix: Atelier's CI kit knows five script names, so on Canon it builds Storybook but never runs the browser tests, the repo's gate e2e, although `docs/atelier-host.md` names the command under `- E2E:`. "checks ok" would have been green without them. It also installs Chromium for a unit test script that opens no browser. Instead: have the installer read the Commands section of the host file, and say which of them no check runs.
 
 ## Reversals
 

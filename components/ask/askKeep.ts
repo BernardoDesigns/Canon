@@ -36,6 +36,10 @@ export function createKeep() {
     draft: null as Draft | null,
     /** The outcome the person has already been shown, so that coming back does not announce it again. */
     seen: null as Outcome | null,
+    /** The recorded question picked from the list, whose answer `asked` holds. */
+    picked: null as { question: string; as_of: string; recorded_at: string } | null,
+    /** The quote opened from the answer, and how far below the top of the screen it stood. `back` is set by "Back to your answer", the only way back that moves the focus. */
+    opened: null as { clause: string; top: number; back: boolean } | null,
     /** One request at a time, from whichever page asked: the newest one is the one that counts. */
     latestAsk: 0,
     /** The newest render of the page the server has made, so that an older copy of it, which Back brings, is never believed over it. */

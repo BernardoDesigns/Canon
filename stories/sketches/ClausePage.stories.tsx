@@ -12,6 +12,7 @@ import { longDate } from "../../components/answer/answer.ts";
 import answerStyles from "../../components/answer/answer.module.scss";
 import { DemoAsk } from "../../components/ask/DemoAsk.tsx";
 import demoStyles from "../../components/ask/demo.module.scss";
+import { AskKeepProvider } from "../../components/providers/AskKeepProvider.tsx";
 import { AppShell } from "../../components/shell/AppShell.tsx";
 import { sectionHref } from "../../components/shell/sections.ts";
 import shellStyles from "../../components/shell/shell.module.scss";
@@ -311,7 +312,9 @@ function OnDemo({ list }: { list: "squeeze" | "hide" }) {
         .sk-under { margin-inline-end: 30rem; }
         ${list === "hide" ? `.sk-under .${demoStyles.columns} { grid-template-columns: minmax(0, 1fr); } .sk-under .${demoStyles.columns} > :first-child { display: none; }` : ""}
       `}</style>
-      <div className="sk-under"><DemoAsk company={DATA.tenant} companies={COMPANIES} today={TODAY} /></div>
+      <div className="sk-under">
+        <AskKeepProvider company="halden-goods"><DemoAsk company={DATA.tenant} companies={COMPANIES} today={TODAY} /></AskKeepProvider>
+      </div>
       <aside className="sk-panel" aria-label={clause.title} style={column}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
           <Title clause={clause} as="h2" />

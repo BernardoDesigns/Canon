@@ -5,8 +5,10 @@
  * with its own date. Nothing here can ask a question of its own.
  */
 import { InlineLoading } from "@carbon/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { DemoQuestion } from "../../lib/kb/types.ts";
+import { useQuoteLinks } from "../clause/useQuoteLinks.ts";
+import { useAskKeep } from "../providers/AskKeepProvider.tsx";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
 import { AskOutcome } from "./AskOutcome.tsx";
 import { demoFailureOf, recordedNote } from "./demo.ts";
@@ -26,8 +28,17 @@ type Props = {
 };
 
 export function DemoAsk({ company, companies, today }: Props) {
-  const { asked, ask, askAgain } = useAsk(demoFailureOf);
-  const [picked, setPicked] = useState<DemoQuestion | null>(null);
+  // Held above the page, so that opening a quote and coming back finds the question picked and its answer.
+  const keep = useAskKeep();
+  const { asked, ask, askAgain } = useAsk(demoFailureOf, keep);
+  const links = useQuoteLinks(company.id);
+  const picked = asked ? keep.picked : null;
+  // What was shown when the page was left comes back without being announced or scrolled to again.
+  const [shown] = useState(() => (keep.seen && keep.seen === asked?.outcome ? keep.seen : null));
+  const quiet = Boolean(shown) && shown === asked?.outcome;
+  useEffect(() => {
+    if (asked?.outcome) keep.seen = asked.outcome;
+  }, [keep, asked?.outcome]);
   const arrival = useArrival();
 
   // After too many requests, no question can be picked until "Ask again" can be pressed.
@@ -38,13 +49,14 @@ export function DemoAsk({ company, companies, today }: Props) {
   const [said, say] = useState("");
   const status = useAnnouncement(said);
   function arrive(result: HTMLDivElement) {
+    if (quiet) return;
     const moved = arrival.arrive(result);
     say(!moved && asked?.outcome?.answer ? answerName(asked.input.question) : "");
   }
 
   function pick(question: DemoQuestion) {
     arrival.sent();
-    setPicked(question);
+    keep.picked = question;
     ask({ question: question.question, as_of: question.as_of });
   }
 
@@ -68,7 +80,7 @@ export function DemoAsk({ company, companies, today }: Props) {
           {asked?.waiting && !asked.outcome && (
             <InlineLoading className={styles.loading} description="Loading the recorded answer" />
           )}
-          <AskOutcome asked={asked} askAgain={askAgain} today={today} note={recorded} onArrive={arrive} />
+          <AskOutcome asked={asked} askAgain={askAgain} today={today} note={recorded} onArrive={arrive} quiet={quiet} links={links} />
           <div role="status" className="cds--visually-hidden">
             {status}
           </div>

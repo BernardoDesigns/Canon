@@ -2,7 +2,7 @@
 
 ## Next
 
-Claude shows Bernardo the list for S1b, the clause page and the links to it from an answer's quotes, then writes its SPEC.
+Claude writes the SPEC for S1b part 2, the other wording under the quote with the differences marked, with Bernardo, after part 1 merges.
 
 ## Owed
 
@@ -22,6 +22,10 @@ Claude shows Bernardo the list for S1b, the clause page and the links to it from
 - The shell puts the page up again on every menu press, so the pressed link loses the keyboard focus. It was so before this build and needs its own small fix. Owner: Builder, this lane.
 - After Back, the sign-in panel can give way to the box while the focus is on one of its buttons, and the focus is lost. Owner: Builder, this lane.
 - A person told "This account isn't on the list" who then signs in from another tab with an account that is on it still sees that message on return. Owner: Bernardo, this lane.
+- Two S1b part 1 lessons the owner kept, marked "Kept by the owner" in `docs/atelier-findings.md`, go to the Atelier project for its `failures.md`. Owner: Bernardo, this lane.
+- "Checking a quote never loses my answer or my place": only checked against a fake and in the read-only demo, so on the signed-in live page ask, open a quote, press "Back to your answer" and see the same quote with the focus on it. Owner: Bernardo, this lane.
+- The SPEC for S1b part 2 lists the plain words' AI states, saying which do not apply to a compiled summary (finding 5 of the S1b part 1 review). Owner: Claude, this lane.
+- A clause with three or more versions lists only two on its page, because the clause data sends one other version. It needs a change to the locked `lib/kb/` and its own ticket. Owner: Bernardo, this lane.
 
 ## Decisions
 
@@ -44,8 +48,11 @@ Claude shows Bernardo the list for S1b, the clause page and the links to it from
 2026-12-20 S1: a quote is checked in a panel beside the answer on desktop, and on the clause's own page below 66rem. Both wordings are stacked with the differences marked. No page for conflicts.
 2026-12-20 S1: the side panel is Canon's own component, with IBM's as a reference for how it behaves, not a dependency.
 2026-12-20 S1: the read-only demo keeps its answer when someone leaves and comes back.
+2026-12-20 S1b part 1: with no other wording to compare, the clause page lists its versions with their dates, this one marked and the other linked.
+2026-12-20 S1b part 1: the blind walk runs in read-only demo mode, the way a visitor arrives, and ends on "Back to your answer".
 
 ## Splits
 
 2026-12-20 S1: S1a sends a clause to the browser, S1b is the clause page and the links to it, S1c is the panel beside the answer.
+2026-12-20 S1b: part 1 is the page, the links, the warnings and the way back; part 2 is the other wording with the differences marked, and its link. Bernardo's pick, split B.
 2026-12-20 S4b-3: S4b-3a keeps the Ask page as it was, then S4b-3b is the notice on switching company (dropped the same day).

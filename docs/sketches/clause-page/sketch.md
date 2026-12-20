@@ -2,6 +2,8 @@
 
 ## Inputs
 
+- User: someone who just got an answer and wants to check it before relying on it
+- Arrives from: a quote on an answer, signed in as for asking, or with no sign-in in the read-only demo
 - Options: 5
 - Finish: polished
 - Surface: the clause page someone opens from a quote on an answer, to check it
@@ -18,6 +20,8 @@
 - opt-4 | structure: opt-3's panel on a wide screen and opt-2's page on a phone, drawn after the owner asked for that mix | assumes: the same clause has an address of its own, which the phone opens; the panel's source is settled in the SPEC
 - opt-5 | structure: opt-4, with the wording to compare against in full under the quote, the other source's or the version before or after | assumes: one other wording is enough; the conflict page may then not be needed
 Shared: the content and its words, a warning above the quote when the rule ended or another source disagrees, and an AI label on the plain words
+
+The User and Arrives from lines were agreed on 2026-12-20, before the first sketch, and written here after the round, when Atelier began to ask for them (U49).
 
 ## Existing UI
 

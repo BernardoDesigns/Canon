@@ -6,7 +6,8 @@
  */
 import { InlineNotification, Tag, Tile } from "@carbon/react";
 import { useId, type ReactNode } from "react";
-import type { Answer } from "../../lib/kb/types.ts";
+import type { Answer, TitledAnswer } from "../../lib/kb/types.ts";
+import type { QuoteLinks } from "../clause/useQuoteLinks.ts";
 import * as logic from "./answer.ts";
 import styles from "./answer.module.scss";
 import { AnswerExplanation } from "./AnswerExplanation.tsx";
@@ -15,7 +16,7 @@ import { Quotes } from "./Quotes.tsx";
 
 const CONFIDENCE_LABELS = { high: null, medium: "Medium confidence", low: "Low confidence" } as const;
 
-export function AnswerCard({ answer, today }: { answer: Answer; today: string }) {
+export function AnswerCard({ answer, today, links }: { answer: TitledAnswer; today: string; links?: QuoteLinks }) {
   const titleId = useId();
   const asOf = logic.asOfLabel(answer.as_of, today);
   return (
@@ -27,12 +28,12 @@ export function AnswerCard({ answer, today }: { answer: Answer; today: string })
         {answer.escalate && <p className={styles.reading}>{answer.question}</p>}
         <p className={styles.asOf}>{asOf}</p>
       </header>
-      {answer.escalate ? <Escalation answer={answer} /> : <Answered answer={answer} />}
+      {answer.escalate ? <Escalation answer={answer} /> : <Answered answer={answer} links={links} />}
     </article>
   );
 }
 
-function Answered({ answer }: { answer: Answer }) {
+function Answered({ answer, links }: { answer: TitledAnswer; links?: QuoteLinks }) {
   const confidence = CONFIDENCE_LABELS[answer.confidence];
   return (
     <>
@@ -53,7 +54,7 @@ function Answered({ answer }: { answer: Answer }) {
       <Tile decorator={<AnswerExplanation answer={answer} />}>
         <Part label="Answer" tag={confidence && <Tag type="gray" className={styles.confidenceTag}>{confidence}</Tag>} text={answer.answer} />
       </Tile>
-      <Quotes citations={answer.citations} asOf={answer.as_of} conflicts={answer.conflicts} />
+      <Quotes citations={answer.citations} asOf={answer.as_of} conflicts={answer.conflicts} titles={answer.clause_titles} links={links} />
     </>
   );
 }

@@ -1,0 +1,47 @@
+// The clause page (docs/specs/s1b-clause-page.md). Colors, spacing and type come from Canon tokens
+// (theme/canon-tokens.css); the quotes, the AI label and the warnings are the answer card's own.
+@use '../type' as t;
+
+.page, .head, .fact {
+  display: flex;
+  flex-direction: column;
+}
+
+.page {
+  gap: var(--canon-space-block);
+  max-inline-size: 40rem;
+  color: var(--canon-color-text);
+  overflow-wrap: anywhere;
+}
+
+.head, .fact {
+  align-items: flex-start;
+  gap: var(--canon-space-inline);
+}
+
+// The way back is as wide as its words, so a press beside it stays on the page.
+.way {
+  align-self: flex-start;
+}
+
+.title {
+  @include t.type(page-title);
+
+  // It takes the focus only when the button that had it is gone, so it has no ring.
+  &:focus {
+    outline: none;
+  }
+}
+
+.status :global(.cds--tag) {
+  margin-inline-start: 0;
+}
+
+// An unverified sentence's label stands before it, in the line of text.
+.sentence {
+  margin-inline-end: var(--canon-space-inline);
+}
+
+.path {
+  overflow-wrap: anywhere;
+}

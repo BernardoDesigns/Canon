@@ -3,7 +3,7 @@
  * person who asked. No React, no fetching.
  */
 import type { Result } from "../../lib/kb/client.ts";
-import type { Answer, ApiError } from "../../lib/kb/types.ts";
+import type { ApiError, TitledAnswer } from "../../lib/kb/types.ts";
 import { longDate } from "../answer/answer.ts";
 
 const DEFAULT_WAIT_SECONDS = 60;
@@ -74,10 +74,10 @@ export function serverNow(failure: Failure, now = Date.now()): number {
   return now - ((failure.liftsAt ?? 0) - (failure.resetsAt ?? 0));
 }
 
-export type Outcome = { answer: Answer; failure?: undefined } | { failure: Failure; answer?: undefined };
+export type Outcome = { answer: TitledAnswer; failure?: undefined } | { failure: Failure; answer?: undefined };
 
 /** `reply` is null when the connection was lost. */
-export function outcomeOf(reply: Result<Answer> | null, at: number, failureFor: FailureOf = failureOf): Outcome {
+export function outcomeOf(reply: Result<TitledAnswer> | null, at: number, failureFor: FailureOf = failureOf): Outcome {
   return reply?.ok && isAnswer(reply.data) ? { answer: reply.data } : { failure: failureFor(reply, at) };
 }
 
@@ -140,7 +140,7 @@ export function limitMessage(resetsAt: number, now: number, timeZone?: string): 
 }
 
 /** Whether it has the parts the answer card takes apart. A Wi-Fi sign-in page also says OK. */
-function isAnswer(data: Partial<Answer> | null | undefined): data is Answer {
+function isAnswer(data: Partial<TitledAnswer> | null | undefined): data is TitledAnswer {
   const isObject = (part: unknown) => typeof part === "object" && part !== null && !Array.isArray(part);
   return Array.isArray(data?.citations) && Array.isArray(data.conflicts) && isObject(data.grounding) && isObject(data.usage);
 }

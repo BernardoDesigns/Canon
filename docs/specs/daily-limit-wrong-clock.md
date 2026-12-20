@@ -28,6 +28,8 @@ Promises:
 - [ ] If the reply has no usable wait, the page uses the device's clock, as it does now.
 - [ ] When the limit lifts | announced: "You can ask again now.", once | focus: stays where it is, or lands on Ask if it was on Copy for a person.
 - [ ] The question stays in the box and isn't sent.
+- [ ] If the device's clock is corrected while the page is open and the computer is awake, Ask still enables itself by the server's midnight. If the correction moves the clock forward, Ask may enable early. Asking then uses no question and shows the limit again.
+- [ ] The right day in "Today" and the message is promised for clocks less than 12 hours wrong.
 
 ## States to cover
 

@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { demoFailureOf } from "../../components/ask/demo.ts";
-import { failureHandoff, inSeconds, limitLifted, limitMessage, liveFailureOf, outcomeOf } from "../../components/ask/outcome.ts";
+import { failureHandoff, inSeconds, limitLifted, limitMessage, liveFailureOf, outcomeOf, serverNow } from "../../components/ask/outcome.ts";
 import { kbClient, type Result } from "../../lib/kb/client.ts";
 import { FIXTURE_TENANTS, fixtures } from "../../lib/kb/fixtures/index.ts";
 import type { Answer, ApiError } from "../../lib/kb/types.ts";
@@ -278,6 +278,14 @@ describe("the live page says whether a question was used (docs/specs/s4b-2b-limi
       expect(limitLifted(failure, failure.liftsAt!, heard)).toBe(true);
       expect(limitLifted({ ...failure, heardAt: undefined }, TRUE_RESET, heard + 43_200_000)).toBe(false);
       expect(limit(at, undefined).heardAt).toBeUndefined();
+    });
+    it("the server's time is the device's less the clock's error, which is 0 with no wait", () => {
+      const fast = limit(Date.parse("2026-11-22T15:00:00Z"), 43_200);
+      expect(new Date(serverNow(fast, Date.parse("2026-11-24T00:30:00Z"))).toISOString()).toBe("2026-11-23T21:30:00.000Z");
+      const slow = limit(Date.parse("2026-11-22T10:00:00Z"), 43_200);
+      expect(new Date(serverNow(slow, Date.parse("2026-11-23T22:05:00Z"))).toISOString()).toBe("2026-11-24T00:05:00.000Z");
+      const right = limit(Date.parse("2026-11-22T12:00:00Z"), undefined);
+      expect(serverNow(right, 5_000)).toBe(5_000);
     });
     it("a whole day's wait is accepted", () => {
       expect(limit(TRUE_RESET, 86_400)).toMatchObject({ resetsAt: TRUE_RESET + 86_400_000 });

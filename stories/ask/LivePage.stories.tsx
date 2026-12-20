@@ -526,6 +526,9 @@ export const DailyLimitOverFastClock = wrongClock("2026-11-23T00:02:00Z", async 
 /** 3 hours fast, the limit reached at 12:00 UTC (the device reads 15:00), so the reply says 12 hours. A test then corrects the clock. */
 export const DailyLimitFastClockThreeHours = wrongClockWith([{ ...LIMIT_REACHED, retry_after_seconds: 43_200 }], "2026-11-22T15:00:00Z");
 
+/** 2 hours slow, the limit reached at 12:00 UTC (the device reads 10:00), so the reply says 12 hours. A test then wakes the page late. */
+export const DailyLimitSlowClockTwoHours = wrongClockWith([{ ...LIMIT_REACHED, retry_after_seconds: 43_200 }], "2026-11-22T10:00:00Z");
+
 /** 5 minutes slow, and the second Ask comes back over the limit too, for a test that moves the clock forward. */
 export const DailyLimitSlowClockTwice = wrongClockWith([LIMIT_IN_3_MINUTES, LIMIT_IN_3_MINUTES], "2026-11-22T23:52:00Z");
 

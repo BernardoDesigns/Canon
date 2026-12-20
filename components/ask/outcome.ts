@@ -66,6 +66,14 @@ export function limitLifted(failure: Failure, now = Date.now(), timer = performa
   return reached || (failure.heardAt !== undefined && timer - failure.heardAt >= (failure.liftsAt ?? 0) - failure.at);
 }
 
+/**
+ * The server's time (epoch ms), as far as a failure can tell: the device's, less the clock's error that the reply showed
+ * (`liftsAt` less `resetsAt`, which is 0 with no usable wait). A clock corrected after the reply makes that error out of date.
+ */
+export function serverNow(failure: Failure, now = Date.now()): number {
+  return now - ((failure.liftsAt ?? 0) - (failure.resetsAt ?? 0));
+}
+
 export type Outcome = { answer: Answer; failure?: undefined } | { failure: Failure; answer?: undefined };
 
 /** `reply` is null when the connection was lost. */

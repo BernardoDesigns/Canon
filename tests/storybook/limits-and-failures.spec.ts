@@ -275,10 +275,26 @@ test.describe("the daily limit", () => {
       const root = await open("daily-limit-slow-clock-twice");
       await setNow(page, "2026-11-23T00:30:00Z");
       await expect(ask(root)).toHaveAttribute("aria-disabled", "false");
+      // A known limit: the early lift also rolls "Today" early, to the day the limit was to lift on, and it doesn't go back.
+      await expect(root.getByLabel("Date")).toHaveAttribute("placeholder", "Today, November 23, 2026 (UTC)");
       await ask(root).click();
       await expect(alerts(root)).toContainText(TITLE);
       await expect(ask(root)).toHaveAttribute("aria-disabled", "true");
       await expect(question(root)).toHaveValue(RETURNS);
+    });
+
+    test("3 hours fast, woken at 21:30 UTC on the 23rd (the clock reads 00:30 on the 24th): Today is the 23rd", async ({ open, page }) => {
+      const root = await open("daily-limit-fast-clock-three-hours");
+      await setNow(page, "2026-11-24T00:30:00Z");
+      await expect(ask(root)).toHaveAttribute("aria-disabled", "false");
+      await expect(root.getByLabel("Date")).toHaveAttribute("placeholder", "Today, November 23, 2026 (UTC)");
+    });
+
+    test("2 hours slow, just after the next midnight UTC (the clock reads 22:05 on the 23rd): Today is the 24th", async ({ open, page }) => {
+      const root = await open("daily-limit-slow-clock-two-hours");
+      await setNow(page, "2026-11-23T22:05:00Z");
+      await expect(ask(root)).toHaveAttribute("aria-disabled", "false");
+      await expect(root.getByLabel("Date")).toHaveAttribute("placeholder", "Today, November 24, 2026 (UTC)");
     });
 
     test("a lifted limit stays lifted when the clock is set back, and Today does not go back", async ({ open, page }) => {

@@ -25,6 +25,7 @@
 - 2026-12-20, sketch first, heavy: Carbon's HeaderContainer uses its `render` prop as a component, so an inline function there puts the whole page up again each time the shell renders, and the focus is lost. Instead: give it a function that stays the same between renders, and save what a person types as it changes, never only when the page goes.
 - 2026-12-20, sketch first, heavy: A message that says how long is left was written when a card always appeared the moment its reply came. Once the card could appear later, a screen reader heard the whole wait while the button showed what was left. Instead: when something can now show up late, read every message it says on arriving and check the numbers in it.
 - 2026-12-20, sketch first, heavy: A play function that throws doesn't fail its Storybook story, so a broken story passed. Instead: have the browser test fail on any error in the console.
+- 2026-12-20, sketch round: The owner picked a sketch twice in plain words, "opt-1 it is" and "I picked opt-1 becasue ...", and the pick recorder refused both, the second over "picked" and a typo in "because". Claude can't edit the owner's words, so the owner had to send the same pick a third time. Instead: when asking for a pick, put the exact line to send in the message, and have the recorder read "I picked" and a misspelt "because".
 
 ## Reversals
 

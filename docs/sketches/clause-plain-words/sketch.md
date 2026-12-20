@@ -33,3 +33,4 @@ Shared: the same title, status, quote, other wording with its marks, and policy
 - Source: stories/sketches/PlainWords.stories.tsx
 - Setting: plain words = the lead, larger text, with a blue edge and the AI label
 - Setting: order = title and status, plain words, any warning, then "The evidence" with the quote and the other wording
+- Setting: motion = opt-m3, the evidence rises in under the plain words: 240ms, after 150ms, 16px, cubic-bezier(0.2, 0, 0.38, 0.9), off for reduced motion

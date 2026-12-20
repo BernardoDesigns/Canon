@@ -1,5 +1,7 @@
 # Sketch: company-switch
 
+Not built. Dropped on 2026-12-20, after the pick: nobody was identified who switches company while asking. `docs/PLAN.md` says why.
+
 ## Inputs
 
 - Options: 3
@@ -33,5 +35,5 @@ Shared: the words, agreed on 2026-12-20, and at most one notice, announced once
 - Shot: opt-1-waiting-phone.png
 - Shot: opt-1-wiki-desktop.png
 - Shot: opt-1-wiki-phone.png
-- Source: stories/sketches/CompanySwitch.stories.tsx
+- Source: sheet-desktop.png
 - Settings: none

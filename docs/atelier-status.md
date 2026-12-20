@@ -2,7 +2,7 @@
 
 ## Next
 
-S4b-3b, the notice on switching company: Claude builds `docs/specs/s4b-3b-company-switch.md` once its pull request is merged.
+The wiki page view (S1 in the plan) is Claude's recommendation for the next ticket: Bernardo says yes or picks another.
 
 ## Owed
 
@@ -13,7 +13,6 @@ S4b-3b, the notice on switching company: Claude builds `docs/specs/s4b-3b-compan
 - "Reload page" loses the question when the browser blocks storage, and nothing says so. Owner: Builder, this lane.
 - When "Ask again" comes back over the daily limit, a screen reader may say the message twice. It needs a check by ear. Owner: Bernardo, this lane.
 - "Copy for a person" takes the keyboard focus with it when a question over 1,000 characters is cut back under the limit. Owner: Builder, this lane.
-- Switching company clears an unanswered question and nothing says so yet. Owner: S4b-3b, this lane.
 - "a typed question is still there when I come back": only checked against a fake, so type one on the real page, open Wiki and come back. Owner: Bernardo, this lane.
 - "leaving and returning never asks twice": only checked against a fake, so ask on the real page, open Wiki and come back while it waits. Owner: Bernardo, this lane.
 - "one company's question never shows under another": only checked against a fake, so type a question on the real page and switch company. Owner: Bernardo, this lane.
@@ -38,8 +37,8 @@ S4b-3b, the notice on switching company: Claude builds `docs/specs/s4b-3b-compan
 2026-12-20 Daily limit on a wrong clock: a clock corrected during the wait while the computer also sleeps is a known limit, and reloading clears it. The right day is promised for clocks less than 12 hours wrong.
 2026-12-20 Protected edits go in their own pull request, merged before the build that needs them.
 2026-12-20 S4b-3a: on return the keyboard focus never moves, not even to the sign-in panel. Claude's call, on Bernardo's word that he takes its recommendations.
-2026-12-20 S4b-3b: the notice on switching company is a line at the top of the page, above its title. Bernardo's pick of three sketches.
+2026-12-20 S4b-3b is dropped, not built: nobody was ever identified who switches company while asking. The switcher stays, to show isolation, and switching still clears the question. The sketches are kept in `docs/sketches/company-switch/`.
 
 ## Splits
 
-2026-12-20 S4b-3: S4b-3a keeps the Ask page as it was, then S4b-3b is the notice on switching company.
+2026-12-20 S4b-3: S4b-3a keeps the Ask page as it was, then S4b-3b is the notice on switching company (dropped the same day).

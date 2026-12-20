@@ -26,11 +26,13 @@
 - 2026-12-20, sketch first, heavy: A message that says how long is left was written when a card always appeared the moment its reply came. Once the card could appear later, a screen reader heard the whole wait while the button showed what was left. Instead: when something can now show up late, read every message it says on arriving and check the numbers in it.
 - 2026-12-20, sketch first, heavy: A play function that throws doesn't fail its Storybook story, so a broken story passed. Instead: have the browser test fail on any error in the console.
 - 2026-12-20, sketch round: The owner picked a sketch twice in plain words, "opt-1 it is" and "I picked opt-1 becasue ...", and the pick recorder refused both, the second over "picked" and a typo in "because". Claude can't edit the owner's words, so the owner had to send the same pick a third time. Instead: when asking for a pick, put the exact line to send in the message, and have the recorder read "I picked" and a misspelt "because".
+- 2026-12-20, sketch round: The SPEC for a notice on switching company named its user as "a support lead who works for two companies". Claude made that person up, and nobody had asked who switches company, through a decision, three sketches and a SPEC. The owner's question ended the piece. Instead: before a sketch round, name the user and say where they come from (the plan, research or the owner), and when nobody has, ask that first.
 
 ## Reversals
 
 | When | What flipped | Caught at | Cost |
 |---|---|---|---|
+| 2026-12-20 | The notice on switching company was agreed, sketched three ways and written as a SPEC. The owner asked who it was for, and it was dropped | SPEC, before merge | one sketch round and one SPEC, about 1 hour |
 | 2026-12-19 | When a question is edited after it was sent, the sign-in panel kept the sent one. The owner picked what is in the box now | Critic review, before merge | one Builder pass, about 20 minutes |
 | 2026-12-19 | Every server error said the attempt was free. The owner ruled that only one in Canon's own words does, and any other says it may still count | Critic review, before merge | part of one Builder pass, about 14 minutes |
 | 2026-12-20 | The protected edits and the page change were planned as one pull request. They became two, with the server half merged first | build, before merge | about 30 minutes |

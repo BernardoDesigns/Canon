@@ -84,7 +84,8 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
   const waiting = Boolean(asked?.waiting);
   const failure = asked?.outcome?.failure;
   // After too many requests, Ask can't get around the wait.
-  const waitLeft = useSecondsLeft(failure ? failure.at + failure.waitSeconds * 1000 : 0);
+  // A failure with no wait has none to count, which a clock set back from when it happened must not make one.
+  const waitLeft = useSecondsLeft(failure?.waitSeconds ? failure.at + failure.waitSeconds * 1000 : 0);
   const count = countOf(value);
   const over = count > MAX_QUESTION;
   const unchanged = Boolean(asked?.outcome?.answer) && sent?.value === value && sent.date === date;

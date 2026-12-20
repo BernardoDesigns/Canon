@@ -36,7 +36,7 @@ import {
 } from "./live.ts";
 import { keep, takeKept } from "./kept.ts";
 import { LimitNotice } from "./LimitNotice.tsx";
-import { failureHandoff, limitMessage } from "./outcome.ts";
+import { failureHandoff, limitLifted, limitMessage } from "./outcome.ts";
 import { useAnnouncement, useReached, useSecondsLeft, useWatched } from "./RetryButton.tsx";
 import type { Stop } from "./signIn.ts";
 import { SignInPanel } from "./SignInPanel.tsx";
@@ -90,11 +90,19 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
   const unchanged = Boolean(asked?.outcome?.answer) && sent?.value === value && sent.date === date;
   // The daily limit holds until the next UTC day starts, which the failure says.
   // It lifts when the device's clock reaches `liftsAt`, which a wrong clock puts away from the midnight the message names.
-  const limitReached = useReached(failure?.liftsAt ?? failure?.resetsAt ?? 0);
+  // Or when the wait has passed on the browser's timer, so that a clock corrected meanwhile doesn't hold it back.
+  const reachedNow = useReached(failure?.liftsAt ?? 0, () => Boolean(failure && limitLifted(failure)));
+  // Once lifted it stays lifted for that failure, whatever the clock does after.
+  const liftedFailure = useRef<unknown>(null);
+  if (failure && reachedNow) liftedFailure.current = failure;
+  const limitReached = reachedNow || (Boolean(failure) && liftedFailure.current === failure);
   const limited = Boolean(failure?.resetsAt) && !limitReached;
   // When the limit lifts, "today" is the new UTC day, whether the page waited or the tab slept. Never back: on a slow
   // clock the device is still on the old day when the limit lifts, so the day it names is the later of the two.
-  if (failure?.resetsAt && limitReached) rolledTo.current = new Date(Math.max(Date.now(), failure.resetsAt)).toISOString().slice(0, 10);
+  if (failure?.resetsAt && limitReached) {
+    const day = new Date(Math.max(Date.now(), failure.resetsAt)).toISOString().slice(0, 10);
+    if (day > rolledTo.current) rolledTo.current = day;
+  }
   const today = rolledTo.current > loadedOn ? rolledTo.current : loadedOn;
   const wasLimited = useRef(false);
   /** Whether the focus is on "Copy for a person", which goes when the limit lifts. */

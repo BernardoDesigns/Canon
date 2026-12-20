@@ -495,8 +495,10 @@ export const DailyLimitOver = at({
  */
 const LIMIT_IN_3_MINUTES: ApiFailure = { ...LIMIT_REACHED, retry_after_seconds: 180 };
 const wrongClock = (deviceTime: string, ...after: ((c: Context) => Promise<unknown>)[]): Story =>
+  wrongClockWith([LIMIT_IN_3_MINUTES], deviceTime, ...after);
+const wrongClockWith = (replies: Reply[], deviceTime: string, ...after: ((c: Context) => Promise<unknown>)[]): Story =>
   at({
-    args: { replies: [LIMIT_IN_3_MINUTES] },
+    args: { replies },
     beforeEach: () => {
       const realNow = Date.now;
       setClock(Date.parse(deviceTime));
@@ -520,6 +522,12 @@ export const DailyLimitOverFastClock = wrongClock("2026-11-23T00:02:00Z", async 
   await expect(await box(c)).toHaveValue(RETURNS);
   await expect(c.args.onAsk).toHaveBeenCalledTimes(1);
 });
+
+/** 3 hours fast, the limit reached at 12:00 UTC (the device reads 15:00), so the reply says 12 hours. A test then corrects the clock. */
+export const DailyLimitFastClockThreeHours = wrongClockWith([{ ...LIMIT_REACHED, retry_after_seconds: 43_200 }], "2026-11-22T15:00:00Z");
+
+/** 5 minutes slow, and the second Ask comes back over the limit too, for a test that moves the clock forward. */
+export const DailyLimitSlowClockTwice = wrongClockWith([LIMIT_IN_3_MINUTES, LIMIT_IN_3_MINUTES], "2026-11-22T23:52:00Z");
 
 /** The whole page for the walk: the first Ask comes back over the daily limit. */
 export const DailyLimitOnFirstAsk = at({ args: { replies: [LIMIT_REACHED] } });

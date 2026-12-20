@@ -213,7 +213,6 @@ test.describe("the daily limit", () => {
     test.use({ timezoneId: "America/New_York" });
     const setNow = (page: Page, at: string) => page.evaluate((iso) => void (Date.now = () => Date.parse(iso)), at);
     const TRUE_TIME = "You can ask again at 7:00 PM your time (midnight UTC).";
-
     test("5 minutes fast: names 7:00 PM, enables 3 minutes later and not a day later, and says so once", async ({ open, page }) => {
       const root = await open("daily-limit-fast-clock");
       await expect(alerts(root)).toContainText(TRUE_TIME);
@@ -252,6 +251,48 @@ test.describe("the daily limit", () => {
       await setNow(page, "2026-11-23T00:05:00Z");
       await expect(copy(root)).toHaveCount(0);
       await expect(ask(root)).toBeFocused();
+    });
+
+    // Both clocks are controlled: Date.now by `setNow`, and performance.now, which counts real time, by adding what has "passed".
+    const passTime = (page: Page, ms: number) =>
+      page.evaluate((add) => {
+        const was = performance.now.bind(performance);
+        performance.now = () => was() + add;
+      }, ms);
+
+    test("a clock corrected during the wait lifts the limit at the server's midnight, not 3 hours after", async ({ open, page }) => {
+      // 3 hours fast, the limit reached at 12:00 UTC, a 12 hour wait. The clock is set right and the 12 hours have passed.
+      const root = await open("daily-limit-fast-clock-three-hours");
+      await expect(alerts(root)).toContainText(TRUE_TIME);
+      await setNow(page, "2026-11-23T00:00:00Z");
+      await passTime(page, 43_200_000);
+      await expect(ask(root)).toHaveAttribute("aria-disabled", "false");
+      await expect(root.getByText(TITLE)).toHaveCount(0);
+      await expect(root.getByRole("status").filter({ hasText: "You can ask again now." })).toHaveCount(1);
+    });
+
+    test("a slow clock moved forward lifts early, and asking then shows the limit again with the question kept", async ({ open, page }) => {
+      const root = await open("daily-limit-slow-clock-twice");
+      await setNow(page, "2026-11-23T00:30:00Z");
+      await expect(ask(root)).toHaveAttribute("aria-disabled", "false");
+      await ask(root).click();
+      await expect(alerts(root)).toContainText(TITLE);
+      await expect(ask(root)).toHaveAttribute("aria-disabled", "true");
+      await expect(question(root)).toHaveValue(RETURNS);
+    });
+
+    test("a lifted limit stays lifted when the clock is set back, and Today does not go back", async ({ open, page }) => {
+      const root = await open("daily-limit-slow-clock");
+      await setNow(page, "2026-11-22T23:55:00Z");
+      await expect(ask(root)).toHaveAttribute("aria-disabled", "false");
+      await expect(root.getByLabel("Date")).toHaveAttribute("placeholder", "Today, November 23, 2026 (UTC)");
+      await setNow(page, "2026-11-22T23:40:00Z");
+      // Typing renders the page again, as any later change does.
+      await question(root).fill(`${RETURNS} Please.`);
+      await page.waitForTimeout(600);
+      await expect(ask(root)).toHaveAttribute("aria-disabled", "false");
+      await expect(root.getByText(TITLE)).toHaveCount(0);
+      await expect(root.getByLabel("Date")).toHaveAttribute("placeholder", "Today, November 23, 2026 (UTC)");
     });
 
     test("the story's own clock moves the same way, and ends with Ask enabled and the question unsent", async ({ open }) => {

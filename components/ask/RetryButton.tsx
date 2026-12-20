@@ -106,13 +106,13 @@ export function useWatched(read: () => string): string {
   return now;
 }
 
-/** Whether a moment (epoch ms) has passed. The page renders again once, when it does, and not before. */
-export function useReached(moment: number): boolean {
+/** Whether a moment (epoch ms) has passed, or `instead` says so. The page renders again once, when it does, and not before. */
+export function useReached(moment: number, instead: () => boolean = () => false): boolean {
   const [, render] = useReducer((renders: number) => renders + 1, 0);
-  const reached = Date.now() >= moment;
+  const reached = Date.now() >= moment || instead();
   useEffect(() => {
     if (reached) return;
-    const timer = setInterval(() => Date.now() >= moment && render(), TICK_MS);
+    const timer = setInterval(() => (Date.now() >= moment || instead()) && render(), TICK_MS);
     return () => clearInterval(timer);
   }, [reached, moment]);
   return reached;

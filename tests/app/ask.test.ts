@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { demoFailureOf } from "../../components/ask/demo.ts";
-import { failureHandoff, inSeconds, limitMessage, liveFailureOf, outcomeOf } from "../../components/ask/outcome.ts";
+import { failureHandoff, inSeconds, limitLifted, limitMessage, liveFailureOf, outcomeOf } from "../../components/ask/outcome.ts";
 import { kbClient, type Result } from "../../lib/kb/client.ts";
 import { FIXTURE_TENANTS, fixtures } from "../../lib/kb/fixtures/index.ts";
 import type { Answer, ApiError } from "../../lib/kb/types.ts";
@@ -257,6 +257,27 @@ describe("the live page says whether a question was used (docs/specs/s4b-2b-limi
       const at = Date.parse("2026-11-22T12:00:00Z");
       expect(limit(at, wait)).toMatchObject({ resetsAt: TRUE_RESET, liftsAt: TRUE_RESET });
       expect(limit(TRUE_RESET + 2 * MIN, wait).resetsAt).toBe(TRUE_RESET + 86_400_000);
+    });
+    it("names the true midnight just inside 12 hours either way, and the time of day stays right beyond", () => {
+      const HOUR = 60 * MIN;
+      const reached = TRUE_RESET - 3 * MIN;
+      for (const error of [11 * HOUR + 59 * MIN, -(11 * HOUR + 59 * MIN)]) expect(limit(reached + error, 180).resetsAt, String(error)).toBe(TRUE_RESET);
+      // 12 hours out the day is wrong, and the time of day is not.
+      expect((limit(reached + 12 * HOUR, 180).resetsAt! - TRUE_RESET) % 86_400_000).toBe(0);
+    });
+    it("counts the wait on the timer as well, which a clock set right can't hold back", () => {
+      // 3 hours fast, the limit reached at 12:00 UTC (15:00 on the device), a 12 hour wait: 03:00 on that clock.
+      const at = Date.parse("2026-11-22T15:00:00Z");
+      const failure = limit(at, 43_200);
+      expect(failure.liftsAt).toBe(Date.parse("2026-11-23T03:00:00Z"));
+      const heard = failure.heardAt!;
+      // The clock is set right, so at the server's midnight it reads 00:00: the timer says the wait has passed.
+      expect(limitLifted(failure, TRUE_RESET, heard + 43_199_999)).toBe(false);
+      expect(limitLifted(failure, TRUE_RESET, heard + 43_200_000)).toBe(true);
+      // A slow clock moved forward lifts early by the clock alone, and a plain wait with no timer count is the clock's.
+      expect(limitLifted(failure, failure.liftsAt!, heard)).toBe(true);
+      expect(limitLifted({ ...failure, heardAt: undefined }, TRUE_RESET, heard + 43_200_000)).toBe(false);
+      expect(limit(at, undefined).heardAt).toBeUndefined();
     });
     it("a whole day's wait is accepted", () => {
       expect(limit(TRUE_RESET, 86_400)).toMatchObject({ resetsAt: TRUE_RESET + 86_400_000 });

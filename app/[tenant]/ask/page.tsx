@@ -18,7 +18,7 @@ export default async function Page({ params }: { params: Promise<{ tenant: strin
   if (demoMode() !== "readonly") {
     // Signed out, the page opens on the panel to sign in, so the box is never sent to someone who can't use it.
     const signedIn = Boolean((await auth())?.user?.email);
-    return <LiveAsk key={tenant.id} company={company} today={today} signedIn={signedIn} />;
+    return <LiveAsk key={tenant.id} company={company} today={today} signedIn={signedIn} renderedAt={Date.now()} />;
   }
   return <DemoAsk company={company} companies={tenantOptions()} today={today} />;
 }

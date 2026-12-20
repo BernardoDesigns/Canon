@@ -1,7 +1,8 @@
 /**
  * Leaving the Ask page for another page of the company and coming back (docs/specs/s4b-3-leaving.md), on the built
- * Storybook. Run with `npm run test:storybook`. In the stories "Open Wiki" stands in for any other page, and
- * "Back to Ask" for the menu or the browser's Back button. The stories stop the clock at noon UTC on
+ * Storybook. Run with `npm run test:storybook`. In the stories the shell's "Wiki" link stands in for any other page, and its
+ * "Ask" link for the menu or the browser's Back button, which hands the page the old `today` and `signedIn` before the
+ * server's. The stories stop the clock at noon UTC on
  * November 22, 2026. What is announced is counted here, in the browser, because a play function can't see it.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -26,8 +27,12 @@ const test = base.extend<{ open: (state: string) => Promise<Locator> }>({
         }
       }).observe(document, { subtree: true, childList: true, characterData: true });
     });
+    // A play function that throws is logged and the story still finishes, so the fixture's own wait would pass: read the log.
+    const played: string[] = [];
+    page.on("console", (message) => message.type() === "error" && !/^Failed to load resource/.test(message.text()) && played.push(message.text()));
     await use(async (state) => {
       await openStory(`ask-live-page--${state}`);
+      expect(played, `the ${state} story's play function`).toEqual([]);
       return page.locator("#storybook-root");
     });
   },
@@ -37,8 +42,9 @@ const question = (root: Locator) => root.getByRole("textbox", { name: "Your ques
 const date = (root: Locator) => root.getByLabel("Date");
 const ask = (root: Locator) => root.getByRole("button", { name: "Ask", exact: true });
 const result = (root: Locator) => root.getByRole("group", { name: /^(Answer to|Result)/ });
-const leave = (root: Locator) => root.getByRole("button", { name: "Open Wiki" }).click();
-const comeBack = (root: Locator) => root.getByRole("button", { name: "Back to Ask" }).click();
+/** The shell's own links, as the menu has them: Wiki leaves the page, Ask comes back to it. */
+const leave = (root: Locator) => root.getByRole("link", { name: "Wiki", exact: true }).click();
+const comeBack = (root: Locator) => root.getByRole("link", { name: "Ask", exact: true }).click();
 const said = (page: Page) => page.evaluate(() => (window as unknown as { said: string[] }).said);
 const setClock = (page: Page, at: number) => page.evaluate((now) => void (Date.now = () => now), at);
 /** Long enough for an announcement that waits half a second to have been made. */
@@ -152,6 +158,14 @@ test.describe("an answer or a failure that came while I was away", () => {
     await expect(root.getByRole("button", { name: "Ask again" })).toBeVisible();
     await settle(page);
     expect((await said(page)).filter((text) => text.includes("This question wasn't answered"))).toHaveLength(1);
+    // And no polite live region holds it: a card that comes back is not a region that is read again.
+    await expect(root.locator("[role=log]:not([aria-live=off]), [aria-live=polite]", { hasText: "This question wasn't answered" })).toHaveCount(0);
+  });
+
+  test("an answer that came while the sign-in panel was showing is announced when it is first shown", async ({ open, page }) => {
+    await open("answer-arrived-behind-panel");
+    await settle(page);
+    expect((await said(page)).filter((text) => text === `Answer to: ${RETURNS}`)).toHaveLength(1);
   });
 
   test("the wait after too many requests has kept counting", async ({ open }) => {
@@ -216,20 +230,50 @@ test.describe("the sign-in panel", () => {
   });
 });
 
+test.describe("coming back by the browser's Back button, which hands the page the old values first", () => {
+  test("a session that is still ended keeps the panel, and the box never shows in between", async ({ open }) => {
+    await open("back-while-still-signed-out");
+  });
+
+  test("after midnight UTC, Today is the new day", async ({ open }) => {
+    await open("back-after-midnight");
+  });
+
+  test("signed in from another tab, the box is back", async ({ open }) => {
+    await open("back-signed-in-from-another-tab");
+  });
+
+  test("the panel of an emptied box keeps the sent question for when the box is back", async ({ open }) => {
+    await open("panel-of-emptied-box-kept");
+  });
+});
+
+test.describe("what was left in the fields", () => {
+  test("an edit beside an answer is not selected over", async ({ open }) => {
+    await open("edit-beside-answer-kept");
+  });
+
+  test("text the date field can't read leaves the last sent date, or today when none was sent", async ({ open }) => {
+    await open("unreadable-date-kept");
+    await open("unreadable-date-never-sent-kept");
+  });
+});
+
 test.describe("by keyboard and on a phone", () => {
   test("leaving and coming back by keyboard alone keeps the question, with no sideways scroll at 375px", async ({ open, page }) => {
-    await page.setViewportSize({ width: 375, height: 667 });
     const root = await open("leaving-idle");
     await question(root).focus();
     await page.keyboard.type(RETURNS);
-    await root.getByRole("button", { name: "Open Wiki" }).focus();
+    await root.getByRole("link", { name: "Wiki", exact: true }).focus();
     await page.keyboard.press("Enter");
-    await root.getByRole("button", { name: "Back to Ask" }).focus();
+    await root.getByRole("link", { name: "Ask", exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect(question(root)).toHaveValue(RETURNS);
     await question(root).focus();
     await page.keyboard.press("Tab");
     await expect(date(root)).toBeFocused();
+    await page.setViewportSize({ width: 375, height: 667 });
+    await open("typed-question-kept");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   });
 });

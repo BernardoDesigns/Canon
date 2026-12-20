@@ -14,6 +14,7 @@ import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import { longDate } from "../answer/answer.ts";
 import answer from "../answer/answer.module.scss";
 import { CopyForHuman } from "../answer/CopyForHuman.tsx";
+import { useRouter } from "next/navigation.js";
 import { useAskKeep } from "../providers/AskKeepProvider.tsx";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
 import { AskOutcome } from "./AskOutcome.tsx";
@@ -55,6 +56,13 @@ type Props = {
   signedIn: boolean;
   /** What "Reload page" does after the question is kept. Stories replace it, since they can't reload. */
   reload?: () => void;
+  /**
+   * When the server made the page's props. The browser's Back brings a cached page back with old ones, and a refresh
+   * makes new ones: the page asks for them when it opens with the render it was left with, and follows them.
+   */
+  renderedAt?: number;
+  /** What asks the server for the page again. Stories replace it, since they have no app router. */
+  refresh?: () => void;
 };
 
 /** "2026-01-10" as the date field reads it. */
@@ -62,10 +70,9 @@ const fieldDay = (day: string) => `${day.slice(5, 7)}/${day.slice(8)}/${day.slic
 
 const bandOf = (count: number) => (count > MAX_QUESTION ? "over" : count >= COUNT_FROM ? "near" : "none");
 
-export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_WORKING_MS, signedIn, reload = () => window.location.reload() }: Props) {
+export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_WORKING_MS, signedIn, reload = () => window.location.reload(), renderedAt, refresh }: Props) {
   const keep = useAskKeep();
-  // Signed in again from another tab while the page was away: the box comes back with the question, not sent.
-  useState(() => keep.reopen(signedIn));
+  const router = useRouter();
   const { asked, ask, askAgain } = useAsk(undefined, keep);
   const arrival = useArrival();
   // Back from another page: what was in the box and the date field is there, sent or not.
@@ -75,6 +82,8 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
   // What the person has been shown already is there again without being announced again.
   const [shown] = useState(() => (keep.seen && keep.seen === asked?.outcome ? keep.seen : null));
   const quiet = Boolean(shown) && shown === asked?.outcome;
+  // Opened with the render the page was left with, which Back takes from the cache: its props may be old until a refresh.
+  const stale = useRef(renderedAt !== undefined && renderedAt === keep.renderedAt && keep.draft !== null);
   /** The newest UTC day the page has seen the limit lift on, so that "today" follows it from then on. */
   const rolledTo = useRef(loadedOn);
   const askButton = useRef<HTMLButtonElement>(null);
@@ -131,13 +140,32 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
   const heldDate = badDate ? (lastAsked?.as_of ?? null) : date;
   const held = value.trim() ? { question: value, date: heldDate } : lastAsked && { question: lastAsked.question, date: lastAsked.as_of ?? null };
 
-  // Leaving the page keeps the box, the date and what was sent; the reply goes on arriving above the page.
+  // Leaving the page keeps the box, the date and what was sent; the reply goes on arriving above the page. With the
+  // panel in place of the box it keeps what the panel holds, as "Sign in" does.
   const leaving = useRef({ value, date: heldDate, sent });
-  leaving.current = { value, date: heldDate, sent };
+  leaving.current = stop && held ? { value: held.question, date: held.date, sent } : { value, date: heldDate, sent };
   useEffect(() => () => void (keep.draft = leaving.current), [keep]);
+  // The browser's Back brings the page back with the values it had: it asks for the server's, and follows them when they
+  // come. A session that ended is dropped only when the server says it is signed in; typing after coming back stays.
+  // Props from a server render the page hasn't had yet are the server's own. The same render as when the page was left is
+  // the cache's. A refresh remounts the page under the shell, so what it has seen is kept above it, not here.
+  const opening = useRef(true);
   useEffect(() => {
-    if (asked?.outcome) keep.seen = asked.outcome;
-  }, [keep, asked?.outcome]);
+    const fresh = renderedAt !== keep.renderedAt;
+    keep.renderedAt = renderedAt;
+    if (fresh) {
+      stale.current = false;
+      if (keep.reopen(signedIn)) setSent(null);
+    } else if (opening.current && keep.draft && renderedAt !== undefined) {
+      (refresh ?? (() => router.refresh()))();
+    }
+    opening.current = false;
+  }, [renderedAt, signedIn]);
+  // Seen once it is on the page: not while the panel to sign in hides it, and not while the props may be old, since
+  // the server may yet say the panel is what shows.
+  useEffect(() => {
+    if (asked?.outcome && !stale.current && (!stop || failure?.signIn)) keep.seen = asked.outcome;
+  }, [keep, asked?.outcome, stop, renderedAt]);
 
   // Back from signing in: what was kept is in its fields, with the focus in the box, and never sent.
   useEffect(() => {
@@ -183,8 +211,10 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
   }, [limited]);
 
   // The question stays in the box, selected, so the next one can be typed over it.
+  // Not over what was there when the page came back: an edit kept beside the answer stays where its cursor was left.
+  const outcomeOnOpening = useRef(asked?.outcome);
   useEffect(() => {
-    if (asked?.outcome?.answer) box.current?.setSelectionRange(0, box.current.value.length);
+    if (asked?.outcome?.answer && asked.outcome !== outcomeOnOpening.current) box.current?.setSelectionRange(0, box.current.value.length);
   }, [asked?.outcome]);
 
   function change(next: string) {
@@ -207,7 +237,8 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
   }
 
   function arrive(result: HTMLDivElement) {
-    if (quiet) return;
+    // Not named while the props may be old: the page may be about to show the panel, and then comes back to be named.
+    if (quiet || stale.current) return;
     const moved = arrival.arrive(result);
     // The reader is elsewhere, so the answer is named where they are.
     say(!moved && asked?.outcome?.answer ? answerName(asked.input.question) : "");

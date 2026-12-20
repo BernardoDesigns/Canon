@@ -38,7 +38,8 @@ export function FailedRequest({ question, asOf, today, failure, waiting, onAskAg
       </header>
       {/* A new one for each failure, so the same message is announced again. */}
       <InlineNotification
-        key={`${failure.at}${alerting}`}
+        key={`${failure.at}${alerting && !quiet}`}
+        aria-live={quiet ? "off" : undefined}
         className={styles.marker}
         kind={failure.waitSeconds > 0 ? "warning" : "error"}
         role={alerting && !quiet ? "alert" : "log"}

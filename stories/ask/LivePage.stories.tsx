@@ -70,10 +70,12 @@ type Args = {
   stillWorkingAfterMs: number;
   /** A button that switches company without leaving the story: the shell's own list only navigates. */
   switcher: boolean;
-  /** A button to open the company's Wiki in place of the page, and one to come back: the page is left and returned to. */
+  /** The shell's Wiki link leaves the page for a stub, and its Ask link comes back: the page is left and returned to. */
   pages: boolean;
   /** Whether the person is signed in when the page is back: false for a session that ended while it was away. */
-  signedInOnReturn: boolean;
+  signedInOnReturn: boolean | boolean[];
+  /** The day the server says when the page is back, when it isn't the day it was opened on. */
+  todayOnReturn?: string;
   /** False opens the page as someone who hasn't signed in. */
   signedIn: boolean;
   onAsk: (input: AskInput) => void;
@@ -112,7 +114,8 @@ function scriptedClient(tenant: string, { replies, onAsk }: Args, left: Reply[])
  */
 function LivePage(args: Args) {
   const [tenant, setTenant] = useState(args.tenant);
-  const [visit, setVisit] = useState({ signedIn: args.signedIn, count: 0 });
+  /** What the server last said: the page's props, which a refresh replaces and the browser's Back leaves old. */
+  const [visit, setVisit] = useState({ signedIn: args.signedIn, count: 0, today: args.today, at: 1 });
   const [away, setAway] = useState(false);
   const left = useRef([...args.replies]);
   const clients = useRef(new Map<string, KbClient>());
@@ -125,40 +128,45 @@ function LivePage(args: Args) {
     e.preventDefault();
     const back = new URL(link.href).pathname.endsWith("/signin");
     // After the press has finished, as a real visit would be: the link's own handler keeps the question first.
-    setTimeout(() => setVisit(({ count }) => ({ signedIn: back, count: count + 1 })));
+    setTimeout(() => setVisit((was) => ({ ...was, signedIn: back, count: was.count + 1 })));
+  };
+  /** The page asks for what the server says now when it opens again on a page that was left: Back gave it the old ones. */
+  const returns = useRef(0);
+  const refresh = () => {
+    const each = [args.signedInOnReturn].flat();
+    const signedIn = each[Math.min(returns.current++, each.length - 1)] ?? true;
+    setTimeout(() => setVisit((was) => ({ ...was, signedIn, today: args.todayOnReturn ?? args.today, at: was.at + 1 })));
+  };
+  /** The shell's own links to the company's other pages: Wiki leaves the page, Ask comes back to it, as in the app. */
+  const followSectionLink = (e: MouseEvent<HTMLElement>) => {
+    const link = args.pages ? (e.target as Element).closest<HTMLAnchorElement>("a[href$='/wiki'], a[href$='/ask']") : null;
+    if (!link) return;
+    e.preventDefault();
+    setAway(link.pathname.endsWith("/wiki"));
   };
   return (
     <KbClientProvider client={clients.current.get(tenant)!}>
       {/* What the layout does: one for each company, and a visit to Auth.js's pages or a reload loads it all again. */}
       <AskKeepProvider company={`${tenant}${visit.count}`}>
-        <div style={{ display: "contents" }} onClickCapture={followAuthLink}>
+        <div style={{ display: "contents" }} onClickCapture={(e) => (followAuthLink(e), followSectionLink(e))}>
           <AppShell tenants={COMPANIES} tenant={tenant}>
             <div style={args.tall ? { minHeight: "150vh" } : undefined}>
               {away ? (
-                <>
-                  <h1>Wiki</h1>
-                  <Button
-                    onClick={() => {
-                      setVisit((was) => ({ ...was, signedIn: args.signedInOnReturn }));
-                      setAway(false);
-                    }}
-                  >
-                    Back to Ask
-                  </Button>
-                </>
+                <h1>Wiki</h1>
               ) : (
                 /* Keyed by company, as the page is: switching starts it over. */
                 <LiveAsk
                   key={`${tenant}${visit.count}`}
                   company={fixtures(tenant).tenant}
-                  today={args.today}
+                  today={visit.today}
+                  renderedAt={visit.at}
                   stillWorkingAfterMs={args.stillWorkingAfterMs}
                   signedIn={visit.signedIn}
                   reload={reload}
+                  refresh={refresh}
                 />
               )}
             </div>
-            {args.pages && !away && <Button kind="tertiary" onClick={() => setAway(true)}>Open Wiki</Button>}
             {args.switcher && <Button onClick={() => setTenant((now) => (now === BRIGHTWATER ? HALDEN : BRIGHTWATER))}>Switch company</Button>}
           </AppShell>
         </div>
@@ -590,12 +598,19 @@ export const Disabled = at({
 });
 
 /**
- * Leaving for another page of the company and coming back (docs/specs/s4b-3-leaving.md). "Open Wiki" stands in for any
- * page, and "Back to Ask" for the menu or the Back button. The reply a "held" story waits for is released by `leaving`.
+ * Leaving for another page of the company and coming back (docs/specs/s4b-3-leaving.md): the shell's "Wiki" link leaves
+ * for a stub, and its "Ask" link comes back, as the menu does. Coming back hands the page the old `today` and `signedIn`
+ * first, as the browser's Back does, and the new ones once the page asks for them. At a phone's width the menu is shut, so
+ * the play functions press its links with `click()`. The reply a "held" story waits for is released by `release`.
  */
 const leaving = (story: Story): Story => at({ ...story, args: { pages: true, ...story.args } });
-const leave = async (c: Context) => userEvent.click(await within(c.canvasElement).findByRole("button", { name: "Open Wiki" }));
-const comeBack = async (c: Context) => userEvent.click(await within(c.canvasElement).findByRole("button", { name: "Back to Ask" }));
+const navLink = async (c: Context, name: string) => (await within(c.canvasElement).findByRole("link", { name, hidden: true })).click();
+const leave = (c: Context) => navLink(c, "Wiki");
+/** The page asks for the server's props as it opens, and the shell puts it up again when they come: let that settle. */
+const comeBack = async (c: Context) => {
+  await navLink(c, "Ask");
+  await new Promise((resolve) => setTimeout(resolve, 150));
+};
 const release = async () => (window as unknown as { releaseHeldReply: () => void }).releaseHeldReply();
 const dateField = (c: Context) => within(c.canvasElement).findByLabelText("Date");
 const result = (c: Context, name: RegExp | string = /^(Answer to|Result)/) => within(c.canvasElement).findByRole("group", { name });
@@ -752,6 +767,93 @@ export const SignedInElsewhere = leaving({
     await expect(await dateField(c)).toHaveValue("01/10/2026");
     await nothingSentAgain(c);
   }),
+});
+
+/**
+ * Back (the page comes back with the old `today` and `signedIn`, and gets the new ones when it asks): the session ended on a
+ * press and still is. The panel is there at once and stays, and the box never shows in between.
+ */
+export const BackWhileStillSignedOut = leaving({
+  args: { replies: [SIGNED_OUT], signedInOnReturn: false },
+  play: then(typed(RETURNS), pressAsk, stopped("Sign in to get your answer"), leave, (c) => navLink(c, "Ask"), async (c) => {
+    // At once, before the server's props are back.
+    await expect(within(c.canvasElement).queryByRole("textbox", { name: "Your question" })).toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await expect(await panel(c, "Sign in to get your answer")).toHaveTextContent(RETURNS);
+    await expect(within(c.canvasElement).queryByRole("textbox", { name: "Your question" })).toBeNull();
+  }),
+});
+
+/** Back after midnight UTC: the server says it is the 23rd, and "Today" says so. */
+export const BackAfterMidnight = leaving({
+  args: { todayOnReturn: "2026-11-23" },
+  play: then(typed(RETURNS), leave, comeBack, async (c) => {
+    await waitFor(async () => expect(await dateField(c)).toHaveAttribute("placeholder", "Today, November 23, 2026 (UTC)"));
+    await expect(await box(c)).toHaveValue(RETURNS);
+  }),
+});
+
+/** The page opened signed out and the person signed in from another tab: Back gives the box. */
+export const BackSignedInFromAnotherTab = leaving({
+  args: { signedIn: false, signedInOnReturn: true },
+  play: then(async (c) => panel(c, "Sign in to ask"), leave, comeBack, async (c) => expect(await box(c)).toBeVisible()),
+});
+
+/** Sent, the box emptied, "Ask again" came back signed out: the panel holds the sent question, and so does the box when it is back. */
+export const PanelOfEmptiedBoxKept = leaving({
+  args: { replies: ["connection lost", SIGNED_OUT] },
+  play: then(typed(RETURNS), pressAsk, arrived, async (c) => userEvent.clear(await box(c)), async (c) => {
+    await userEvent.click(await within(c.canvasElement).findByRole("button", { name: /^Ask again/ }));
+    await stopped("Sign in to get your answer")(c);
+  }, leave, comeBack, async (c) => {
+    await waitFor(async () => expect(await box(c)).toHaveValue(RETURNS));
+    await expect(c.args.onAsk).toHaveBeenCalledTimes(2);
+  }),
+});
+
+/** An edit beside an answer comes back where the person left it, not selected over. */
+export const EditBesideAnswerKept = leaving({
+  play: then(typed(RETURNS), pressAsk, arrived, typed(" Thanks."), awayAndBack, async (c) => {
+    const found = (await box(c)) as HTMLTextAreaElement;
+    await expect(found).toHaveValue(`${RETURNS} Thanks.`);
+    await expect(found.selectionEnd - found.selectionStart).toBe(0);
+  }),
+});
+
+/** Text the date field can't read, after a question was sent with a date: the date is the one it was sent with. */
+export const UnreadableDateKept = leaving({
+  play: then(typed(RETURNS), picked("01/10/2026"), pressAsk, arrived, async (c) => {
+    const field = await dateField(c);
+    await userEvent.clear(field);
+    await userEvent.type(field, "not a date");
+    await userEvent.tab();
+    await waitFor(() => expect(field).toBeInvalid());
+  }, awayAndBack, async (c) => {
+    await expect(await dateField(c)).toHaveValue("01/10/2026");
+    await expect(await dateField(c)).toBeValid();
+  }),
+});
+
+/** The same, never sent: the date is today. */
+export const UnreadableDateNeverSentKept = leaving({
+  play: then(typed(RETURNS), async (c) => {
+    const field = await dateField(c);
+    await userEvent.type(field, "not a date");
+    await userEvent.tab();
+    await waitFor(() => expect(field).toBeInvalid());
+  }, awayAndBack, async (c) => {
+    await expect(await dateField(c)).toHaveValue("");
+    await expect(await dateField(c)).toHaveAttribute("placeholder", expect.stringMatching(/^Today, /));
+    await expect(await box(c)).toHaveValue(RETURNS);
+  }),
+});
+
+/** The answer comes while the page is away, and the person comes back to the sign-in panel, then again once signed in. */
+export const AnswerArrivedBehindPanel = leaving({
+  args: { replies: ["held answer"], signedInOnReturn: [false, true] },
+  play: then(typed(RETURNS), pressAsk, leave, release, comeBack, async (c) => {
+    await panel(c, "Sign in to ask");
+  }, awayAndBack, async (c) => expect(await result(c, `Answer to: ${RETURNS}`)).toBeVisible()),
 });
 
 /** Typed, then another company: its page starts empty, and so does this one when switched back to. */

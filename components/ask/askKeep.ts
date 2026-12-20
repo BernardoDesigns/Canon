@@ -21,7 +21,7 @@ export type Asked = {
 };
 
 /** The box and the date field as they were left. `date` is the day they hold, which is the last one sent when the field held text it couldn't read. */
-export type Draft = {
+type Draft = {
   value: string;
   date: string | null;
   /** What the last press sent, so that asking the same thing again can wait for a change. */
@@ -37,6 +37,8 @@ export function createKeep() {
     seen: null as Outcome | null,
     /** One request at a time, from whichever page asked: the newest one is the one that counts. */
     latestAsk: 0,
+    /** The server render (`renderedAt`) the page last had its props from, so that a cached page coming back can be told from a fresh one. */
+    renderedAt: undefined as number | undefined,
     waiting: false,
     subscribe(listener: () => void) {
       listeners.add(listener);
@@ -46,11 +48,14 @@ export function createKeep() {
       keep.asked = next;
       listeners.forEach((listener) => listener());
     },
-    /** The page opens signed in on a session that had ended: they signed in elsewhere, so the box comes back with the question, not sent. */
+    /**
+     * The server says the person is signed in, on a page whose session had ended: they signed in elsewhere, so the box
+     * comes back with the question, not sent. True when it did.
+     */
     reopen(signedIn: boolean) {
-      if (!signedIn || keep.asked?.outcome?.failure?.signIn !== "signed_out") return;
-      keep.asked = null;
-      if (keep.draft) keep.draft = { ...keep.draft, sent: null };
+      if (!signedIn || keep.asked?.outcome?.failure?.signIn !== "signed_out") return false;
+      keep.setAsked(null);
+      return true;
     },
   };
   return keep;

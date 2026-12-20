@@ -6,6 +6,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import styles from "../answer/answer.module.scss";
 import { AnswerCard } from "../answer/AnswerCard.tsx";
+import type { QuoteLinks } from "../clause/useQuoteLinks.ts";
 import { FailedRequest } from "./FailedRequest.tsx";
 import { answerName } from "./live.ts";
 import type { Outcome } from "./outcome.ts";
@@ -25,9 +26,11 @@ type Props = Pick<ReturnType<typeof useAsk>, "asked" | "askAgain"> & {
   alertAfterMs?: number;
   /** What is shown was shown before, and the person has come back to it: it is there and nothing is announced again. */
   quiet?: boolean;
+  /** Where each quote of the answer opens. */
+  links?: QuoteLinks;
 };
 
-export function AskOutcome({ asked, askAgain, today, note, onArrive, onReload, onLimit, alertAfterMs, quiet }: Props) {
+export function AskOutcome({ asked, askAgain, today, note, onArrive, onReload, onLimit, alertAfterMs, quiet, links }: Props) {
   const outcome = asked?.outcome ?? null;
   const result = useRef<HTMLDivElement>(null);
   const before = useRef<Outcome | null>(null);
@@ -53,7 +56,7 @@ export function AskOutcome({ asked, askAgain, today, note, onArrive, onReload, o
     <div ref={result} className={styles.result} role="group" aria-label={outcome.answer ? answerName(question) : "Result"} tabIndex={-1}>
       {outcome.answer ? (
         <>
-          <AnswerCard answer={outcome.answer} today={today} />
+          <AnswerCard answer={outcome.answer} today={today} links={links} />
           {note}
         </>
       ) : (

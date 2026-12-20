@@ -36,8 +36,6 @@ The owner's fourth promise, "I never see another company's rules", was proven ag
 - [ ] Each quote on an answer is named by its clause's real title and version, and that name is a link to the clause's page. This works in the demo too.
 - [ ] The page shows the exact quote first, then the plain words with the AI label, the dates, and the policy's name as plain text.
 - [ ] A warning above the quote says when the rule has ended, when another source disagrees, or when it needs review. "Unverified" is a small label before the sentence it applies to.
-- [ ] When there's another wording, it sits under the quote with the differences marked. When there isn't, the page shows the source instead.
-- [ ] The other wording links to its own page.
 - [ ] "Back to your answer" returns to the answer as you left it, at the same place, with the keyboard focus on the quote you opened.
 - [ ] Someone who opens the page from a shared link sees "Ask a question" instead, since there's no answer to go back to.
 - [ ] The demo keeps its picked question and answer when you leave and come back. A reload clears them.
@@ -93,6 +91,7 @@ Sketch: docs/sketches/clause-page/
 
 Out of scope:
 
+- Two criteria of the approved list, moved to S1b part 2 by the owner's split (split B, 2026-12-20), word for word: "When there's another wording, it sits under the quote with the differences marked. When there isn't, the page shows the source instead." and "The other wording links to its own page." Until then the page shows the source for every clause
 - The panel beside the answer and its slide (S1c). Until then quotes open this page on desktop too
 - A page for conflicts (dropped by the owner, 2026-12-20)
 - Policy, topic and source pages, search and a list of clauses (S2)
@@ -128,12 +127,12 @@ Quality gates, by ID and name (see `quality.md`):
 - G6 Visual
 - G7 Lane
 - G8 Readability
-- G9 PR hygiene
+- G9 PR hygiene | exception: the owner chose split B on 2026-12-20, knowing it puts part 1 at about 370 source lines, so stop and ask past 400
 - G10 Taste
 - G11 Motion
 
-G9: about 330 source lines (236 x 1.4). Stop and ask past 350.
-Split: PR 1 send one clause to the browser (S1a); PR 2 the clause page and its links (S1b); PR 3 the panel beside the answer (S1c)
+G9: about 370 source lines (264 x 1.4). Stop and ask past 350.
+Split: PR 1 the clause page, its links, its warnings and the return to the same quote (S1b part 1); PR 2 the other wording, its link and the marked differences (S1b part 2); PR 3 the panel beside the answer (S1c)
 Riskiest slice: coming back to the same quote on the answer. Why riskiest: if the place can't be kept, checking a quote costs the reader their answer, and the page defeats its purpose.
 
 Build-session artefacts the PR gate checks:

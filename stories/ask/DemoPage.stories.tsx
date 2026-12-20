@@ -7,6 +7,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { DemoAsk } from "../../components/ask/DemoAsk.tsx";
+import { AskKeepProvider } from "../../components/providers/AskKeepProvider.tsx";
 import { KbClientProvider } from "../../components/providers/KbClientProvider.tsx";
 import { AppShell } from "../../components/shell/AppShell.tsx";
 import { sectionHref } from "../../components/shell/sections.ts";
@@ -83,9 +84,11 @@ function DemoPage(args: Args) {
   const company = fixtures(args.tenant).tenant;
   return (
     <KbClientProvider client={client}>
-      <AppShell tenants={COMPANIES} tenant={args.tenant}>
-        <DemoAsk company={company} companies={COMPANIES} today={args.today ?? TODAY} />
-      </AppShell>
+      <AskKeepProvider company={args.tenant}>
+        <AppShell tenants={COMPANIES} tenant={args.tenant}>
+          <DemoAsk company={company} companies={COMPANIES} today={args.today ?? TODAY} />
+        </AppShell>
+      </AskKeepProvider>
     </KbClientProvider>
   );
 }

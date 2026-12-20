@@ -14,6 +14,7 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type
 import { longDate } from "../answer/answer.ts";
 import answer from "../answer/answer.module.scss";
 import { CopyForHuman } from "../answer/CopyForHuman.tsx";
+import { useQuoteLinks } from "../clause/useQuoteLinks.ts";
 import { useAskKeep } from "../providers/AskKeepProvider.tsx";
 import { signedInNow } from "../providers/sessionCheck.ts";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
@@ -82,6 +83,7 @@ export function LiveAsk({
 }: Props) {
   const keep = useAskKeep();
   const { asked, ask, askAgain } = useAsk(undefined, keep);
+  const links = useQuoteLinks(company.id);
   // The render to believe: the newest the server has made, which is not the copy Back brought when that is older.
   const known = useSyncExternalStore(keep.subscribe, () => keep.render, () => undefined);
   const render = renderedAt === undefined ? undefined : newest(known, renderedAt, renderedSignedIn).render;
@@ -388,6 +390,7 @@ export function LiveAsk({
           reload();
         }}
         alertAfterMs={FOCUS_SETTLES_MS}
+        links={links}
       />
     </div>
   );

@@ -40,8 +40,8 @@ export const PANELS: Record<Stop, Panel> = {
   },
 };
 
-/** Auth.js's sign-in page, or its sign-out page for another account, then back to this company's Ask page. */
-export function authHref(stop: Stop, company: string): string {
-  const back = encodeURIComponent(sectionHref(company, "ask"));
+/** Auth.js's sign-in page, or its sign-out page for another account, then back to this company's Ask page, or to `to`. */
+export function authHref(stop: Stop, company: string, to = sectionHref(company, "ask")): string {
+  const back = encodeURIComponent(to);
   return `/api/auth/${stop === "not_allowed" ? "signout" : "signin"}?callbackUrl=${back}`;
 }

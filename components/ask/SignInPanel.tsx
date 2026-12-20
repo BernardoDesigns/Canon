@@ -26,16 +26,18 @@ type Props = {
   today: string;
   /** What Canon said, for "Copy for a person". */
   why?: string;
+  /** Shown before and come back to: it is there, and the focus is left where it is. */
+  quiet?: boolean;
 };
 
-export function SignInPanel({ stop, company, held, today, why = "" }: Props) {
+export function SignInPanel({ stop, company, held, today, why = "", quiet }: Props) {
   const { title, text, action, keeps, note } = PANELS[stop];
   const ids = { title: useId(), text: useId(), note: useId() };
   const panel = useRef<HTMLDivElement>(null);
 
   // The press that got here took the box with it, and the focus too. Opening signed out moves nothing.
   useEffect(() => {
-    if (stop !== "start") panel.current?.focus({ preventScroll: true });
+    if (stop !== "start" && !quiet) panel.current?.focus({ preventScroll: true });
   }, [stop]);
 
   function press() {

@@ -23,9 +23,11 @@ type Props = Pick<ReturnType<typeof useAsk>, "asked" | "askAgain"> & {
   onLimit?: () => void;
   /** Holds back the failure's alert so that the focus, which moves first, is heard before it. */
   alertAfterMs?: number;
+  /** What is shown was shown before, and the person has come back to it: it is there and nothing is announced again. */
+  quiet?: boolean;
 };
 
-export function AskOutcome({ asked, askAgain, today, note, onArrive, onReload, onLimit, alertAfterMs }: Props) {
+export function AskOutcome({ asked, askAgain, today, note, onArrive, onReload, onLimit, alertAfterMs, quiet }: Props) {
   const outcome = asked?.outcome ?? null;
   const result = useRef<HTMLDivElement>(null);
   const before = useRef<Outcome | null>(null);
@@ -64,6 +66,7 @@ export function AskOutcome({ asked, askAgain, today, note, onArrive, onReload, o
           onAskAgain={askAgain}
           onReload={onReload}
           alertAfterMs={alertAfterMs}
+          quiet={quiet}
         />
       )}
     </div>

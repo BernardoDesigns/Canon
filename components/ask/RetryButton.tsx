@@ -26,9 +26,11 @@ type Props = {
   acting?: string;
   /** Longer than usual when something else has to be heard first. */
   announceAfterMs?: number;
+  /** Shown before and come back to: what it says on arriving is not announced again, only what changes after. */
+  quiet?: boolean;
 };
 
-export function RetryButton({ failure, waiting, onRetry, action = "Ask again", acting = "Asking again", announceAfterMs }: Props) {
+export function RetryButton({ failure, waiting, onRetry, action = "Ask again", acting = "Asking again", announceAfterMs, quiet }: Props) {
   const { at, waitSeconds } = failure;
   const secondsLeft = useSecondsLeft(at + waitSeconds * 1000);
   const youCan = `You can ${action.toLowerCase()}`;
@@ -36,7 +38,8 @@ export function RetryButton({ failure, waiting, onRetry, action = "Ask again", a
   if (waiting) message = `${acting}.`;
   else if (secondsLeft > 0) message = `${youCan} ${inSeconds(waitSeconds)}.`;
   else if (waitSeconds > 0) message = `${youCan} now.`;
-  const status = useAnnouncement(message, { afterMs: announceAfterMs });
+  const [onArriving] = useState(message);
+  const status = useAnnouncement(quiet && message === onArriving ? "" : message, { afterMs: announceAfterMs });
 
   // Not the disabled attribute: that would drop the keyboard's place on the page.
   const disabled = waiting || secondsLeft > 0;

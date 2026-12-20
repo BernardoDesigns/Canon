@@ -23,9 +23,11 @@ type Props = {
   onReload?: () => void;
   /** How long the alert waits, so that the focus moving to the card is heard in full first. */
   alertAfterMs?: number;
+  /** Shown before and come back to: there, and not announced again. */
+  quiet?: boolean;
 };
 
-export function FailedRequest({ question, asOf, today, failure, waiting, onAskAgain, onReload = () => window.location.reload(), alertAfterMs = 0 }: Props) {
+export function FailedRequest({ question, asOf, today, failure, waiting, onAskAgain, onReload = () => window.location.reload(), alertAfterMs = 0, quiet }: Props) {
   const titleId = useId();
   const alerting = useAlerting(alertAfterMs);
   return (
@@ -39,7 +41,7 @@ export function FailedRequest({ question, asOf, today, failure, waiting, onAskAg
         key={`${failure.at}${alerting}`}
         className={styles.marker}
         kind={failure.waitSeconds > 0 ? "warning" : "error"}
-        role={alerting ? "alert" : "log"}
+        role={alerting && !quiet ? "alert" : "log"}
         lowContrast
         hideCloseButton
         title="This question wasn't answered"
@@ -48,9 +50,9 @@ export function FailedRequest({ question, asOf, today, failure, waiting, onAskAg
       <div className={styles.actions}>
         {/* One button for both, so that it keeps the focus when asking again finds nothing more can be asked. */}
         {failure.ended ? (
-          <RetryButton failure={failure} waiting={waiting} onRetry={onReload} action={RELOAD} acting={RELOAD} />
+          <RetryButton failure={failure} waiting={waiting} onRetry={onReload} action={RELOAD} acting={RELOAD} quiet={quiet} />
         ) : (
-          failure.canAskAgain && <RetryButton failure={failure} waiting={waiting} onRetry={onAskAgain} />
+          failure.canAskAgain && <RetryButton failure={failure} waiting={waiting} onRetry={onAskAgain} quiet={quiet} />
         )}
         <CopyForHuman
           text={failureHandoff(question, asOf, failure.why)}

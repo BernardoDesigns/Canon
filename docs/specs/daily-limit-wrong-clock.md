@@ -1,5 +1,7 @@
 # SPEC: Daily limit on a wrong clock
 
+Status: shipped 2026-12-20, PR #53
+
 ## Goal
 
 Someone who reaches the daily limit can ask again when the day really turns at midnight UTC, even if their device's clock is wrong.

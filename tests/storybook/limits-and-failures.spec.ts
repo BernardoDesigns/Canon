@@ -311,6 +311,28 @@ test.describe("the daily limit", () => {
       await expect(root.getByLabel("Date")).toHaveAttribute("placeholder", "Today, November 23, 2026 (UTC)");
     });
 
+    test.describe("read in UTC", () => {
+      test.use({ timezoneId: "UTC" });
+      test("5 minutes fast, the clock already past midnight: the message still says tomorrow, and so does the copy", async ({ open, page }) => {
+        await recordCopies(page);
+        const root = await open("daily-limit-fast-clock");
+        await expect(alerts(root)).toContainText("You can ask again tomorrow at 12:00 AM your time (midnight UTC).");
+        await copy(root).click();
+        await expect.poll(() => copied(page)).toContain("You can ask again tomorrow at 12:00 AM");
+      });
+    });
+
+    test.describe("read in Asia/Kolkata", () => {
+      test.use({ timezoneId: "Asia/Kolkata" });
+      test("2 hours slow: tomorrow goes when the reader's day really turns, not 2 hours later", async ({ open, page }) => {
+        const root = await open("daily-limit-slow-clock-two-hours");
+        await expect(alerts(root)).toContainText("You can ask again tomorrow at 5:30 AM your time (midnight UTC).");
+        // 00:30 on the 23rd in Kolkata, while the device still reads 22:30 on the 22nd.
+        await setNow(page, "2026-11-22T17:00:00Z");
+        await expect(root.getByText("You can ask again at 5:30 AM your time (midnight UTC).")).toBeVisible();
+      });
+    });
+
     test("the story's own clock moves the same way, and ends with Ask enabled and the question unsent", async ({ open }) => {
       const root = await open("daily-limit-over-fast-clock");
       await expect(ask(root)).toHaveAttribute("aria-disabled", "false");

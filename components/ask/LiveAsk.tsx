@@ -108,9 +108,10 @@ export function LiveAsk({ company, today: loadedOn, stillWorkingAfterMs = STILL_
   const wasLimited = useRef(false);
   /** Whether the focus is on "Copy for a person", which goes when the limit lifts. */
   const onCopy = useRef(false);
-  // What the message says now, which "Copy for a person" copies too: "tomorrow" goes when the reader's own day turns.
-  const [limitTitle, limitRest] = limited && failure?.resetsAt ? limitMessage(failure.resetsAt, Date.now()) : ["", ""];
-  useWatched(() => (limited && failure?.resetsAt ? limitMessage(failure.resetsAt, Date.now()).join(" ") : ""));
+  // What the message says now, which "Copy for a person" copies too: "tomorrow" goes when the reader's own day turns, by
+  // the server's time, so a wrong clock doesn't move it.
+  const [limitTitle, limitRest] = limited && failure?.resetsAt ? limitMessage(failure.resetsAt, serverNow(failure)) : ["", ""];
+  useWatched(() => (limited && failure?.resetsAt ? limitMessage(failure.resetsAt, serverNow(failure)).join(" ") : ""));
   const blocked = waiting || waitLeft > 0 || !value.trim() || over || unchanged || badDate || limited;
   const status = useAnnouncement(said);
   const stop: Stop | null = signedIn ? (failure?.signIn ?? null) : "start";

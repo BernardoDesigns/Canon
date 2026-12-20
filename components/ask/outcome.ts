@@ -116,7 +116,8 @@ export function liveFailureOf(reply: Result<unknown> | null, at: number): Failur
     const liftsAt = usable ? at + wait * 1000 : (Math.floor(at / DAY_MS) + 1) * DAY_MS;
     const resetsAt = usable ? Math.round(liftsAt / DAY_MS) * DAY_MS : liftsAt;
     // `heardAt` starts a second count of the wait that a clock set right or wrong can't move.
-    return { ...failure, why: limitMessage(resetsAt, at).join(" "), resetsAt, liftsAt, ...(usable ? { heardAt: performance.now() } : {}) };
+    const limit: Failure = { ...failure, resetsAt, liftsAt, ...(usable ? { heardAt: performance.now() } : {}) };
+    return { ...limit, why: limitMessage(resetsAt, serverNow(limit, at)).join(" ") };
   }
   const notCanons = reply && !reply.ok && !isCanonError(reply);
   const used = failure.why === SERVER_ERROR && notCanons ? MAY_COUNT : USED[failure.why];

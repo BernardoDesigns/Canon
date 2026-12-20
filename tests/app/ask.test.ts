@@ -287,6 +287,16 @@ describe("the live page says whether a question was used (docs/specs/s4b-2b-limi
       const right = limit(Date.parse("2026-11-22T12:00:00Z"), undefined);
       expect(serverNow(right, 5_000)).toBe(5_000);
     });
+    it("the message judges \"tomorrow\" by the server's time, not the device's", () => {
+      const HOUR = 60 * MIN;
+      // 5 minutes fast at 23:57 UTC, 3 hours fast at 10:00 PM in New York, and 1 hour slow at 12:30 AM there.
+      for (const [server, error] of [["2026-11-22T23:57:00Z", 5 * MIN], ["2026-11-22T03:00:00Z", 3 * HOUR], ["2026-11-22T05:30:00Z", -HOUR]] as const) {
+        const now = Date.parse(server);
+        const failure = limit(now + error, (TRUE_RESET - now) / 1000);
+        expect(failure.resetsAt, server).toBe(TRUE_RESET);
+        expect(failure.why, server).toBe(limitMessage(TRUE_RESET, now).join(" "));
+      }
+    });
     it("a whole day's wait is accepted", () => {
       expect(limit(TRUE_RESET, 86_400)).toMatchObject({ resetsAt: TRUE_RESET + 86_400_000 });
     });

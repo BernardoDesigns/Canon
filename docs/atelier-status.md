@@ -2,7 +2,7 @@
 
 ## Next
 
-S4b-3a, leaving and returning: Claude builds `docs/specs/s4b-3-leaving.md` once its pull request is merged.
+S4b-3b, the notice on switching company: Claude makes the sketches, then Bernardo picks one and approves its SPEC.
 
 ## Owed
 
@@ -14,6 +14,12 @@ S4b-3a, leaving and returning: Claude builds `docs/specs/s4b-3-leaving.md` once 
 - When "Ask again" comes back over the daily limit, a screen reader may say the message twice. It needs a check by ear. Owner: Bernardo, this lane.
 - "Copy for a person" takes the keyboard focus with it when a question over 1,000 characters is cut back under the limit. Owner: Builder, this lane.
 - The notice on switching company needs a sketch round and its own SPEC after S4b-3a. The agreed rules are in the plan's decisions. Owner: S4b-3b, this lane.
+- "a typed question is still there when I come back": only checked against a fake, so type one on the real page, open Wiki and come back. Owner: Bernardo, this lane.
+- "leaving and returning never asks twice": only checked against a fake, so ask on the real page, open Wiki and come back while it waits. Owner: Bernardo, this lane.
+- "one company's question never shows under another": only checked against a fake, so type a question on the real page and switch company. Owner: Bernardo, this lane.
+- The shell puts the page up again on every menu press, so the pressed link loses the keyboard focus. It was so before this build and needs its own small fix. Owner: Builder, this lane.
+- After Back, the sign-in panel can give way to the box while the focus is on one of its buttons, and the focus is lost. Owner: Builder, this lane.
+- A person told "This account isn't on the list" who then signs in from another tab with an account that is on it still sees that message on return. Owner: Bernardo, this lane.
 
 ## Decisions
 
@@ -31,6 +37,7 @@ S4b-3a, leaving and returning: Claude builds `docs/specs/s4b-3-leaving.md` once 
 2026-12-20 Daily limit on a wrong clock: the server says how long is left, and the page counts that instead of trusting the device's clock.
 2026-12-20 Daily limit on a wrong clock: a clock corrected during the wait while the computer also sleeps is a known limit, and reloading clears it. The right day is promised for clocks less than 12 hours wrong.
 2026-12-20 Protected edits go in their own pull request, merged before the build that needs them.
+2026-12-20 S4b-3a: on return the keyboard focus never moves, not even to the sign-in panel. Claude's call, on Bernardo's word that he takes its recommendations.
 
 ## Splits
 

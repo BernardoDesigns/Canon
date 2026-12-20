@@ -23,3 +23,15 @@ Shared: the words, agreed on 2026-12-20, and at most one notice, announced once
 - TenantSwitcher | from: components/shell/TenantSwitcher.tsx | states: closed, just after the switch
 - LiveAsk | from: components/ask/LiveAsk.tsx | states: empty
 - EmptyState | from: components/shell/EmptyState.tsx | states: Wiki
+
+## Pick
+
+- Pick: opt-1
+- Shot: opt-1-typed-desktop.png
+- Shot: opt-1-typed-phone.png
+- Shot: opt-1-waiting-desktop.png
+- Shot: opt-1-waiting-phone.png
+- Shot: opt-1-wiki-desktop.png
+- Shot: opt-1-wiki-phone.png
+- Source: stories/sketches/CompanySwitch.stories.tsx
+- Settings: none

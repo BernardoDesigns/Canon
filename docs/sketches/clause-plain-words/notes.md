@@ -1,0 +1,6 @@
+# Notes on the plain-words round
+
+- Round 1 (round-1-desktop.png, round-1-phone.png) drew four places for the plain words: after both wordings, with the quote (opt-2), one under each wording, and folded. The owner liked opt-2 but asked for the plain words to be seen first, then the evidence. Round 2 drew that as opt-5 and opt-6, with opt-2 beside them.
+- The User and Arrives from lines are carried over from docs/sketches/clause-page/sketch.md.
+- The clause page's own parts (title, status, warnings, quote, plain words, policy) are drawn from the same Carbon components and the clause and answer styles that components/clause/ClausePage.tsx uses, because the page had to be re-ordered and ClausePage can't be.
+- The pick reverses the core tension agreed earlier in the S1b part 2 interview ("the quote stays first"). The SPEC says the plain words lead and the evidence follows.

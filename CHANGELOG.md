@@ -63,6 +63,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Copy for a human": a slow result from an older press no longer replaces a newer one, and the space for its message is held, so the card doesn't change height when a message comes or goes. The message goes away when the text it was about does.
 - A slow failure could remove a newer attempt at the same question from the 30-second cache, allowing an extra paid call.
 - The API client no longer calls a 5xx reply that isn't JSON a bad request.
+- The "limit reached" reply now says how many seconds are left until midnight UTC, in a `Retry-After` header. The Ask page doesn't use it yet. The next change makes it lift the daily limit on time when the device's clock is wrong.
 - A model sometimes ends an escalation reason with a stray `}` inside the text. It is trimmed and logged each time, for new answers and in the demo rebuild. The log line leaves out the question and the reason. Answers, quotes and recorded eval runs are not changed.
 
 ## [0.3.0] - 2026-11-23

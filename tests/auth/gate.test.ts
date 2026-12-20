@@ -59,6 +59,21 @@ describe("withAuthorizedTenant (plan 7.2)", () => {
     expect(await res.json()).toMatchObject({ state: "limit_reached" });
     expect(handler).toHaveBeenCalledTimes(QUESTIONS_PER_USER_PER_DAY);
   });
+
+  it("the limit reply says how many seconds are left until midnight UTC, rounded up, never 0, never over a day", async () => {
+    const wait = async (at: string) => {
+      clock = Date.parse(at);
+      const { ask } = setup({ email: ALLOWED });
+      for (let i = 0; i < QUESTIONS_PER_USER_PER_DAY; i++) await ask(req(`198.51.100.${i}`), route());
+      const res = await ask(req("198.51.100.250"), route());
+      expect(res.status).toBe(429);
+      return res.headers.get("Retry-After");
+    };
+    expect(await wait("2026-11-22T23:57:00Z")).toBe("180");
+    expect(await wait("2026-11-22T23:57:00.500Z")).toBe("180");
+    expect(await wait("2026-11-22T23:59:59.999Z")).toBe("1");
+    expect(await wait("2026-11-23T00:00:00Z")).toBe("86400");
+  });
 });
 
 describe("the gate, further", () => {

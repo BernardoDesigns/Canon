@@ -59,8 +59,13 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs();
 async function idle() {
   for (let i = 0; i < 50; i++) await new Promise((r) => setImmediate(r));
 }
+/** True until 4 real seconds pass, inside vitest's own 5. Real files are read here, so counting fake steps gives up early on a slow machine. */
+function patience() {
+  const start = performance.now(); // never faked in this file
+  return () => performance.now() - start < 4_000;
+}
 async function firstRequest() {
-  for (let i = 0; !sent.length && i < 50; i++) await idle();
+  for (const waiting = patience(); !sent.length && waiting(); ) await idle();
   await idle();
   expect(sent).toHaveLength(1);
 }
@@ -70,7 +75,7 @@ async function settle<T>(p: Promise<T>): Promise<T | Error> {
   let out: T | Error | undefined;
   let done = false;
   const end = p.then((v) => { out = v; done = true; }, (e: Error) => { out = e; done = true; });
-  for (let i = 0; !done && i < 5_000; i++) await vi.advanceTimersByTimeAsync(5_000);
+  for (const waiting = patience(); !done && waiting(); ) await vi.advanceTimersByTimeAsync(5_000);
   if (!done) throw new Error("never settled");
   await end;
   return out!;

@@ -131,7 +131,7 @@ export function makeGate(deps: GateDeps) {
         const asked = await deps.store.incr(counter, 26 * 3_600_000);
         if (asked > QUESTIONS_PER_USER_PER_DAY) {
           await deps.store.decr(counter);
-          return deny(429, "limit_reached", `You've asked ${QUESTIONS_PER_USER_PER_DAY} questions today, the daily limit. It resets at midnight UTC.`);
+          return deny(429, "limit_reached", `You've asked ${QUESTIONS_PER_USER_PER_DAY} questions today, the daily limit. It resets at midnight UTC.`, { "Retry-After": String(Math.ceil((86_400_000 - (t % 86_400_000)) / 1000)) });
         }
         try {
           const res = await run();

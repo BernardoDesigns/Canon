@@ -2,7 +2,7 @@
 
 ## Next
 
-S4b-3, leaving and returning. Claude updates `docs/specs/s4b-3-leaving.md` with the owner first, then builds it.
+S4b-3a, leaving and returning: Claude builds `docs/specs/s4b-3-leaving.md` once its pull request is merged.
 
 ## Owed
 
@@ -13,7 +13,7 @@ S4b-3, leaving and returning. Claude updates `docs/specs/s4b-3-leaving.md` with 
 - "Reload page" loses the question when the browser blocks storage, and nothing says so. Owner: Builder, this lane.
 - When "Ask again" comes back over the daily limit, a screen reader may say the message twice. It needs a check by ear. Owner: Bernardo, this lane.
 - "Copy for a person" takes the keyboard focus with it when a question over 1,000 characters is cut back under the limit. Owner: Builder, this lane.
-- `docs/specs/s4b-3-leaving.md` is older than S4b-2b and has to be updated before it is built: the question is already kept through signing in, "Reload page" keeps it too, and its size is over the stop line. Owner: Bernardo, this lane.
+- The notice on switching company needs a sketch round and its own SPEC after S4b-3a. The agreed rules are in the plan's decisions. Owner: S4b-3b, this lane.
 
 ## Decisions
 
@@ -34,4 +34,4 @@ S4b-3, leaving and returning. Claude updates `docs/specs/s4b-3-leaving.md` with 
 
 ## Splits
 
-none
+2026-12-20 S4b-3: S4b-3a keeps the Ask page as it was, then S4b-3b is the notice on switching company.

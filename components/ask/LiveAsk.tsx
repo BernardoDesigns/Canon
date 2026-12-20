@@ -71,7 +71,15 @@ const fieldDay = (day: string) => `${day.slice(5, 7)}/${day.slice(8)}/${day.slic
 
 const bandOf = (count: number) => (count > MAX_QUESTION ? "over" : count >= COUNT_FROM ? "near" : "none");
 
-export function LiveAsk({ company, today: renderedOn, stillWorkingAfterMs = STILL_WORKING_MS, signedIn: renderedSignedIn, reload = () => window.location.reload(), renderedAt, checkSignedIn = signedInNow }: Props) {
+export function LiveAsk({
+  company,
+  today: renderedOn,
+  stillWorkingAfterMs = STILL_WORKING_MS,
+  signedIn: renderedSignedIn,
+  reload = () => window.location.reload(),
+  renderedAt,
+  checkSignedIn = signedInNow,
+}: Props) {
   const keep = useAskKeep();
   const { asked, ask, askAgain } = useAsk(undefined, keep);
   // The render to believe: the newest the server has made, which is not the copy Back brought when that is older.

@@ -64,7 +64,7 @@ test.describe("a typed question", () => {
     await expect(result(root)).toHaveCount(0);
     await expect(root.getByText("Asking…")).toHaveCount(0);
     await expect(ask(root)).toHaveAttribute("aria-disabled", "false");
-    // Nothing new moved the focus, and nothing was announced.
+    // The focus isn't sent to the box, and nothing was announced. The shell drops the link's own focus, which is its own follow-up.
     await expect(question(root)).not.toBeFocused();
     expect(await said(page)).toEqual([]);
   });
@@ -352,6 +352,22 @@ test.describe("coming back by the browser's Back button, which brings the page a
       await expect(question(root)).toHaveValue(RETURNS);
     });
   }
+
+  test("a wait that began while I was away is announced with the seconds that are left, as the button shows them", async ({ open, page }) => {
+    const root = await open("leaving-held-wait");
+    await question(root).fill(RETURNS);
+    await ask(root).click();
+    await leave(root);
+    await letGo(page, "releaseHeldReply");
+    await page.waitForTimeout(3000);
+    await page.goBack();
+    await expect(root.getByRole("button", { name: "Ask again" })).toBeVisible();
+    await settle(page);
+    const waits = (await said(page)).filter((text) => text.startsWith("You can ask again in"));
+    expect(waits).toHaveLength(1);
+    // 42 seconds when the reply came, and at least three of them have passed.
+    expect(Number(waits[0]?.match(/\d+/)?.[0])).toBeLessThanOrEqual(39);
+  });
 
   test("a session that ended while away: the focus stays where it was, and the panel's title is said once", async ({ open, page }) => {
     const root = await open("leaving-held-signed-out");

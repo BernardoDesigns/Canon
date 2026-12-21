@@ -207,9 +207,10 @@ function TwoPanes({ w, tenant, query, setQuery, policy }: { w: Wiki; tenant: str
       <div style={{ maxInlineSize: "40rem" }}><SearchBox query={query} setQuery={setQuery} /></div>
       <div className="sk-panes">
         <nav aria-label="Policies" className="sk-left" data-hidden={chosen ? "phone" : undefined}>
+          {query.trim() && !w.policies.some((p) => hits(p)) && <div className="sk-phone-only"><NoResults q={query} /></div>}
           <ContainedList label="Policies" kind="on-page" size="md">
             {w.policies.map((p) => (
-              <ContainedListItem key={p.id} onClick={() => setOpen(p.id)} renderIcon={ChevronRight} aria-current={p.id === open || undefined}>
+              <ContainedListItem key={p.id} onClick={() => setOpen(p.id)} renderIcon={ChevronRight} aria-current={p.id === open || undefined} className={query.trim() && hits(p) ? "sk-hit" : undefined}>
                 <span style={{ display: "flex", justifyContent: "space-between", gap: "var(--cds-spacing-04)", fontWeight: p.id === open ? 600 : undefined }}>
                   {p.title}
                   <span className={answerStyles.asOf}>{hits(p)}</span>
@@ -327,7 +328,11 @@ function Sketch({ option, tenant, query: start, policy }: Args) {
         .sk-panes { display: grid; grid-template-columns: minmax(14rem, 18rem) minmax(0, 40rem); gap: var(--canon-space-section); align-items: start; }
         .sk-right { display: flex; flex-direction: column; gap: var(--canon-space-inline); }
         .sk-back { display: none; }
+        .sk-phone-only { display: none; }
         @media (max-width: 41.98rem) {
+          .sk-phone-only { display: block; margin-block-end: var(--canon-space-block); }
+          /* Owner's call on opt-2: on a phone, a search marks the policies that have matches in the light blue of the marks. */
+          .sk-hit { background: var(--cds-highlight); }
           .sk-panes { grid-template-columns: minmax(0, 1fr); }
           [data-hidden="phone"] { display: none; }
           .sk-back { display: inline-flex; }

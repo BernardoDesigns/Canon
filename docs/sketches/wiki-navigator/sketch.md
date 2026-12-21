@@ -23,7 +23,23 @@ Shared: the same title, the count of policies and rules in force, the search ove
 ## Existing UI
 
 - AppShell | from: components/shell/AppShell.tsx | states: Wiki open, desktop and phone
+- Carbon Search | from: node_modules/@carbon/react | states: empty, with a query
+- ContainedList | from: node_modules/@carbon/react | states: default, one item current
+- DataTable | from: node_modules/@carbon/react | states: with rows, empty
+- Tag | from: node_modules/@carbon/react | states: warm gray, outline, gray as a button
+- Link | from: node_modules/@carbon/react | states: default
+- Dropdown | from: node_modules/@carbon/react | states: inline, closed
 
 ## Pick
 
-- Pick: open
+- Pick: opt-2
+- Shot: opt-2-default-desktop.png
+- Shot: opt-2-default-phone.png
+- Shot: opt-2-searching-desktop.png
+- Shot: opt-2-searching-phone.png
+- Shot: opt-2-none-desktop.png
+- Shot: opt-2-none-phone.png
+- Source: stories/sketches/WikiNavigator.stories.tsx
+- Setting: layout = policies on the left with a count each, the chosen policy's rules on the right; from 42rem up the first policy is open, on a phone the list comes first and a policy opens on its own with "All policies" to go back
+- Setting: search on a phone = the policies with matches are highlighted in the light blue of the marks (--cds-highlight); on desktop the counts change and the right pane lists the matches
+- Setting: no results on a phone = the "No rule mentions" message above the list

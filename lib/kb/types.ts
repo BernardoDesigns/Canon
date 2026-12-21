@@ -93,6 +93,15 @@ export interface ClauseView extends ClauseWording {
   other: (ClauseWording & { relation: "disagrees" | "newer" | "older" }) | null;
 }
 
+/**
+ * One rule in force today, as the Wiki page lists it. The name its clause page opens by is the end of `id`.
+ * `conflict` says sources disagree, `needs_review` that a person still has to check it.
+ */
+export type WikiRule = ClauseView & {
+  /** True when an earlier version of the same rule exists. */
+  changed: boolean;
+};
+
 /** Added to ask answers in read-only demo mode. */
 export interface ReplayInfo {
   /** True when this is a recorded answer; false when the question isn't in the replay set. */

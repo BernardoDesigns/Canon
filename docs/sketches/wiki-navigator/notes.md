@@ -1,0 +1,6 @@
+# Notes on the Wiki navigator round
+
+- The owner picked opt-2 on 2026-12-21, in two messages: "I like opt 2 but for mobile we need to use the light blue to highlight the rows that contain matches" and "My choice is opt-2 with using color for search matches on mobile and the two panes allow users to scan the entire wiki quicker". Neither fits the kill-line grammar, so the first record (kill-lines-round-1.md) has every option undecided. A third message asked to log "my choice is opt-2 because the two panes allow users to scan the entire wiki quicker", after "Yes to the Spec interview and let's log in the sketch wording -" on the same line. The parser reads one pick per line, so the reply was given to it split at the dash, every word unchanged, and kill-lines.md is that record.
+- The light blue highlight on a phone was drawn after the first message (opt-2-searching-phone.png). The owner kept it to phones; desktop shows counts and the matches in the right pane.
+- The "No rule mentions" message above the policy list on a phone was added by Claude with the highlight, because the first draw showed only a column of zeros.
+- Halden's brand voice guide has no rules in force, so it is left out of the list in every option.

@@ -35,6 +35,7 @@ Bernardo does his urgent item first and says when to go on. Then Claude makes th
 - Two S1b part 2 lessons, marked "Kept by the owner" in `docs/atelier-findings.md`, go to the Atelier project for its `failures.md`. Owner: Bernardo, this lane.
 - S1c "Checking a quote never loses my answer or my place": only checked against a fake and in the read-only demo, so on the signed-in live page at desktop width open a quote in the panel, press Close and see the same quote with the focus on it. Owner: Bernardo, this lane.
 - S1c "The quote I'm reading is exactly what the source says": only checked against a fake, so on the signed-in live page open Return window version 2 in the panel and compare its quote with the source. Owner: Bernardo, this lane.
+- In the panel the Versions row still says "Version 1, this page", though the panel isn't a page (S1c finding 1, deferred). Owner: Builder, this lane.
 - The panel closes when a new question replaces its answer, and it leaves the tab's title alone. No S1c criterion covers either, so the next SPEC that touches the panel should say so. Owner: Claude, this lane.
 
 ## Decisions

@@ -1,5 +1,7 @@
 # SPEC: S1b part 2, the other wording on the clause page
 
+Status: shipped 2026-12-20, PR #62
+
 ## Goal
 
 Someone checking a quote sees the other wording under it, the version before or after or the source that disagrees, with what differs marked, and can open it.

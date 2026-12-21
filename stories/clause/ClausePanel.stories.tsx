@@ -102,7 +102,7 @@ export const LongestString = at({ args: { question: REFUNDS, quote: "Refund timi
 export const LeastRoom = at({ args: { question: REFUNDS, quote: "Refund timing (Terms of Service), version 1" } });
 
 /**
- * The same page in a frame exactly 66rem wide (Carbon's lg), the least room the panel has, whatever the screen: the render
+ * The same page in a frame exactly 66rem wide (Carbon's lg), the least room the panel has, whatever the screen: the
  * render tool takes 375, 768 and 1280 only. A frame has its own viewport, so the page's media queries and the fixed panel
  * answer to its width. It carries the page's theme.
  */

@@ -1,5 +1,7 @@
 # SPEC: S2a wiki data
 
+Status: shipped 2026-12-21, PR #68
+
 ## Goal
 
 The browser can ask Canon for a company's whole wiki in one call: every rule in force today, each with what the Wiki page needs to list it under its policy, search it and flag it. Nothing on screen changes until S2b uses it.

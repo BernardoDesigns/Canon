@@ -40,6 +40,7 @@
 - 2026-12-21, quick fix: Carbon's side nav is 16rem wide by default, but Canon's four section names end about 104px in, so over half the nav was empty space taken from the page. Instead: measure the longest label before keeping a library's default width for a nav with few short items.
 - 2026-12-21, quick fix: the narrower side nav was set only from 66rem up, so below that the menu still opened it at Carbon's 16rem, wider than on desktop. Instead: when a component's size changes, check every state and breakpoint it shows in, and test the narrow one too.
 - 2026-12-21, sketch round: the kill-line parser refused both of the owner's picks of the Wiki navigator. "I like opt 2 but…" starts with no phrase it knows, and "My choice is opt-2 with using color for search matches on mobile and the two panes allow users to scan the entire wiki quicker" has no "because", so it read no reason. The owner's meaning was plain and they felt they had followed the format, and the round ended with every option undecided. Instead: accept a pick that names one option and gives a reason in any words, and show the owner the exact line it would record before refusing.
+- 2026-12-21, logic: a new list of the rules in force wrote its own date check instead of calling the engine's, which also leaves out drafts, so the Wiki could list a rule Ask never answers from. Today's data has no draft, so every count passed. Instead: when a second screen needs "which rules apply", call the function the first one uses, and test that the two give the same ids.
 
 ## Reversals
 
@@ -63,3 +64,4 @@
 | 2026-12-21 | The demo page's two columns stacked while the clause panel was open. Now they keep their places and the answer narrows in place | Critic review, before merge | one Builder pass |
 | 2026-12-21 | G11's layout-shift ceiling held for the panel's slide. The owner made the answer narrowing an exception, since the person's own press starts it | Critic review, before merge | one SPEC line |
 | 2026-12-21 | The side nav stayed full width beside the panel, leaving the answer 154px at 66rem. The owner chose to fold it to its icons while the panel is open | Critic review, before merge | one Builder pass |
+| 2026-12-21 | The Wiki decided "in force" by dates only, its own check. Now it uses the engine's rule, which also leaves out drafts, so it lists exactly what Ask answers from | Critic review, before merge | one Builder pass |

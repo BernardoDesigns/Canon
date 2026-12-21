@@ -2,7 +2,7 @@
 
 ## Next
 
-Bernardo does his urgent item first and says when to go on. Then Claude makes the side nav narrower by default, as its own small change, then S2, the Wiki navigator and search.
+Claude writes the S2b SPEC with Bernardo: the Wiki page in two panes, built on the list S2a sends.
 
 ## Owed
 
@@ -37,12 +37,10 @@ Bernardo does his urgent item first and says when to go on. Then Claude makes th
 - S1c "The quote I'm reading is exactly what the source says": only checked against a fake, so on the signed-in live page open Return window version 2 in the panel and compare its quote with the source. Owner: Bernardo, this lane.
 - In the panel the Versions row still says "Version 1, this page", though the panel isn't a page (S1c finding 1, deferred). Owner: Builder, this lane.
 - The panel closes when a new question replaces its answer, and it leaves the tab's title alone. No S1c criterion covers either, so the next SPEC that touches the panel should say so. Owner: Claude, this lane.
+- Each Wiki request reads the index and the wiki pages twice, because `getWiki` reads them and then calls `clausesInForce`, which reads them again (S2a finding 2, deferred). It needs the locked `lib/kb/`, so it waits for the next locked change. Owner: Builder, this lane.
 
 ## Decisions
 
-2026-12-07 Align-2: Carbon's pairings 4, 5, 6, 7 (one line) and 8 stay as Carbon draws them. One override: "Still working" on the live page sits beside line one when its label wraps.
-2026-12-07 Align-2: one Builder pass past the 3-pass limit, scoped to the pass-3 findings, as an owner exception.
-2026-12-07 Atelier's spec gate stays as it is: a SPEC with no Core task line is still valid (R5 finding 27, an idea for later).
 2026-12-19 S4b-2b: when someone has to sign in, a panel takes the place of the question box. The daily limit's message sits at the box.
 2026-12-19 S4b-2b: the newest words in the box survive signing in. The sent question is kept only when the box is empty.
 2026-12-19 S4b-2b: "Use another account" clears the question, and the panel says so first.
@@ -65,9 +63,12 @@ Bernardo does his urgent item first and says when to go on. Then Claude makes th
 2026-12-21 S1b part 2: it ships without a desktop film of the evidence's rise, owed until a film run isn't limited.
 2026-12-21 S1c: the answer column narrowing as the panel opens is an exception to G11's layout-shift check, because the person's own press starts it.
 2026-12-21 S1c: while the panel is open the side nav folds to its icons, so the answer keeps room at 66rem. The nav gets narrower by default too, as its own change after S1c.
+2026-12-21 S2: the Wiki is two panes, policies on the left and the chosen policy's rules on the right (opt-2). On a phone the list comes first, and a search highlights the policies with matches in light blue.
+2026-12-21 S2a: the Wiki lists exactly the rules Ask answers from, by the engine's own in-force rule.
 
 ## Splits
 
 2026-12-20 S1: S1a sends a clause to the browser, S1b is the clause page and the links to it, S1c is the panel beside the answer.
 2026-12-20 S1b: part 1 is the page, the links, the warnings and the way back; part 2 is the other wording with the differences marked, and its link. Bernardo's pick, split B.
+2026-12-21 S2: S2a sends the wiki's rules in force to the browser through five locked files, then S2b is the Wiki page.
 2026-12-20 S4b-3: S4b-3a keeps the Ask page as it was, then S4b-3b is the notice on switching company (dropped the same day).

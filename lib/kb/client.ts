@@ -2,7 +2,7 @@
  * The typed browser client for the API routes. The tenant goes in the URL only;
  * the server resolves and checks it again on every request.
  */
-import type { ApiError, AskInput, ClauseView, Decision, DemoQuestion, EvalRun, EvalRunSummary, ReviewInput, TitledAnswer } from "./types.ts";
+import type { ApiError, AskInput, ClauseView, Decision, DemoQuestion, EvalRun, EvalRunSummary, ReviewInput, TitledAnswer, WikiRule } from "./types.ts";
 
 export type KbClient = ReturnType<typeof kbClient>;
 
@@ -22,6 +22,8 @@ export function kbClient(tenant: string, opts: { fetch?: typeof fetch; base?: st
     ask: (input: AskInput) => call<TitledAnswer>("/ask", { method: "POST", body: JSON.stringify(input) }),
     /** One clause by its name and version, such as `returns-window@v2`. */
     clause: (name: string) => call<ClauseView>(`/clauses/${encodeURIComponent(name)}`),
+    /** Every rule in force today, each with what the Wiki page lists it by. */
+    wiki: () => call<WikiRule[]>("/wiki"),
     /** The questions read-only demo mode can answer. Empty outside demo mode. */
     demoQuestions: () => call<DemoQuestion[]>("/ask"),
     review: (input: ReviewInput) => call<Decision>("/review", { method: "POST", body: JSON.stringify(input) }),

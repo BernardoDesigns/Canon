@@ -2,7 +2,7 @@
 
 ## Next
 
-Claude clears the two focus bugs still owed, each as a quick fix, then builds S2b, the Wiki page, from its merged SPEC.
+Claude clears the last focus bug still owed, "Copy for a person", as a quick fix, then builds S2b, the Wiki page, from its merged SPEC.
 
 ## Owed
 
@@ -18,7 +18,6 @@ Claude clears the two focus bugs still owed, each as a quick fix, then builds S2
 - "a typed question is still there when I come back": only checked against a fake, so type one on the real page, open Wiki and come back. Owner: Bernardo, this lane.
 - "leaving and returning never asks twice": only checked against a fake, so ask on the real page, open Wiki and come back while it waits. Owner: Bernardo, this lane.
 - "one company's question never shows under another": only checked against a fake, so type a question on the real page and switch company. Owner: Bernardo, this lane.
-- After Back, the sign-in panel can give way to the box while the focus is on one of its buttons, and the focus is lost. Owner: Builder, this lane.
 - A person told "This account isn't on the list" who then signs in from another tab with an account that is on it still sees that message on return. Owner: Bernardo, this lane.
 - "Checking a quote never loses my answer or my place": only checked against a fake and in the read-only demo, so on the signed-in live page ask, open a quote, press "Back to your answer" and see the same quote with the focus on it. Owner: Bernardo, this lane.
 - A clause with three or more versions lists only two on its page, because the clause data sends one other version. It needs a change to the locked `lib/kb/` and its own ticket. Owner: Bernardo, this lane.

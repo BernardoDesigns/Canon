@@ -2,7 +2,7 @@
 
 ## Next
 
-Claude clears the last focus bug still owed, "Copy for a person", as a quick fix, then builds S2b, the Wiki page, from its merged SPEC.
+Claude builds S2b, the Wiki page, from its merged SPEC.
 
 ## Owed
 
@@ -14,7 +14,6 @@ Claude clears the last focus bug still owed, "Copy for a person", as a quick fix
 - "a clock that is wrong, and stays wrong, never keeps me blocked after the limit has lifted": only checked against a fake clock, so see Ask enable itself on the real page at midnight UTC (7:00 PM in New York). Owner: Bernardo, this lane.
 - "Reload page" loses the question when the browser blocks storage, and nothing says so. Owner: Builder, this lane.
 - When "Ask again" comes back over the daily limit, a screen reader may say the message twice. It needs a check by ear. Owner: Bernardo, this lane.
-- "Copy for a person" takes the keyboard focus with it when a question over 1,000 characters is cut back under the limit. Owner: Builder, this lane.
 - "a typed question is still there when I come back": only checked against a fake, so type one on the real page, open Wiki and come back. Owner: Bernardo, this lane.
 - "leaving and returning never asks twice": only checked against a fake, so ask on the real page, open Wiki and come back while it waits. Owner: Bernardo, this lane.
 - "one company's question never shows under another": only checked against a fake, so type a question on the real page and switch company. Owner: Bernardo, this lane.

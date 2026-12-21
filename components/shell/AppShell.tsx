@@ -31,50 +31,54 @@ import { ThemeSwitch } from "./ThemeSwitch.tsx";
 
 export const MAIN_ID = "main-content";
 
-export function AppShell({ tenants, tenant, children }: { tenants: TenantOption[]; tenant: string; children: ReactNode }) {
+type ShellProps = { tenants: TenantOption[]; tenant: string; children: ReactNode };
+
+export function AppShell(props: ShellProps) {
+  // HeaderContainer draws `render` as a component, so it must be the same one on every render: a new function each time
+  // would put the whole page up again and lose the focus. Its other props reach Frame as they are.
+  return <HeaderContainer render={Frame} {...props} />;
+}
+
+function Frame({ tenants, tenant, children, isSideNavExpanded, onClickSideNavExpand }: ShellProps & { isSideNavExpanded: boolean; onClickSideNavExpand: () => void }) {
   const pathname = usePathname();
   const active = sectionFromPath(pathname, tenant);
   return (
-    <HeaderContainer
-      render={({ isSideNavExpanded, onClickSideNavExpand }) => (
-        <>
-          <Header aria-label="Canon">
-            <SkipToContent href={`#${MAIN_ID}`} />
-            <HeaderMenuButton
-              aria-label={isSideNavExpanded ? "Close menu" : "Open menu"}
-              onClick={onClickSideNavExpand}
-              isActive={isSideNavExpanded}
-              aria-expanded={isSideNavExpanded}
-            />
-            <HeaderName href={sectionHref(tenant, "wiki")} prefix="" element={Link} className={styles.productName}>
-              Canon
-            </HeaderName>
-            <TenantSwitcher tenants={tenants} current={tenant} />
-            <HeaderGlobalBar>
-              <ThemeSwitch />
-            </HeaderGlobalBar>
-            <SideNav aria-label="Sections" expanded={isSideNavExpanded} onSideNavBlur={onClickSideNavExpand} href="#" isPersistent className={styles.nav}>
-              <SideNavItems>
-                {SECTIONS.map((s) => (
-                  <SideNavLink
-                    key={s.id}
-                    as={Link}
-                    href={sectionHref(tenant, s.id)}
-                    renderIcon={s.icon}
-                    isActive={active === s.id}
-                    aria-current={active === s.id ? "page" : undefined}
-                  >
-                    {s.label}
-                  </SideNavLink>
-                ))}
-              </SideNavItems>
-            </SideNav>
-          </Header>
-          <Content id={MAIN_ID} tabIndex={-1} className={styles.content}>
-            {children}
-          </Content>
-        </>
-      )}
-    />
+    <>
+      <Header aria-label="Canon">
+        <SkipToContent href={`#${MAIN_ID}`} />
+        <HeaderMenuButton
+          aria-label={isSideNavExpanded ? "Close menu" : "Open menu"}
+          onClick={onClickSideNavExpand}
+          isActive={isSideNavExpanded}
+          aria-expanded={isSideNavExpanded}
+        />
+        <HeaderName href={sectionHref(tenant, "wiki")} prefix="" element={Link} className={styles.productName}>
+          Canon
+        </HeaderName>
+        <TenantSwitcher tenants={tenants} current={tenant} />
+        <HeaderGlobalBar>
+          <ThemeSwitch />
+        </HeaderGlobalBar>
+        <SideNav aria-label="Sections" expanded={isSideNavExpanded} onSideNavBlur={onClickSideNavExpand} href="#" isPersistent className={styles.nav}>
+          <SideNavItems>
+            {SECTIONS.map((s) => (
+              <SideNavLink
+                key={s.id}
+                as={Link}
+                href={sectionHref(tenant, s.id)}
+                renderIcon={s.icon}
+                isActive={active === s.id}
+                aria-current={active === s.id ? "page" : undefined}
+              >
+                {s.label}
+              </SideNavLink>
+            ))}
+          </SideNavItems>
+        </SideNav>
+      </Header>
+      <Content id={MAIN_ID} tabIndex={-1} className={styles.content}>
+        {children}
+      </Content>
+    </>
   );
 }

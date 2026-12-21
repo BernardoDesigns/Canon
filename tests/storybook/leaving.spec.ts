@@ -397,6 +397,15 @@ test.describe("what was left in the fields", () => {
 });
 
 test.describe("by keyboard and on a phone", () => {
+  test("the menu link I press keeps the focus when the page changes", async ({ open, page }) => {
+    const root = await open("leaving-idle");
+    const wiki = root.getByRole("link", { name: "Wiki", exact: true });
+    await wiki.focus();
+    await page.keyboard.press("Enter");
+    await expect(root.getByRole("heading", { name: "Wiki" })).toBeVisible();
+    await expect(wiki).toBeFocused();
+  });
+
   test("leaving and coming back by keyboard alone keeps the question, with no sideways scroll at 375px", async ({ open, page }) => {
     const root = await open("leaving-idle");
     await question(root).focus();

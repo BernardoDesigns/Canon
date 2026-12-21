@@ -2,11 +2,10 @@
 
 ## Next
 
-Claude writes the S2b SPEC with Bernardo: the Wiki page in two panes, built on the list S2a sends.
+Claude clears the two focus bugs still owed, each as a quick fix, then builds S2b, the Wiki page, from its merged SPEC.
 
 ## Owed
 
-- Three S4b-2b lessons the owner kept, marked "Kept by the owner" in `docs/atelier-findings.md`, go to the Atelier project for its `failures.md`. Owner: Bernardo, this lane.
 - GitHub doesn't require the new checks yet, so a red pull request can still be merged. They are picked under Settings, Rules, after their first run. Owner: Bernardo, this lane.
 - The spacing check with `Parts prefix: cds--` hasn't had a real render yet. The next build with a screen gives it one. Owner: Builder, this lane.
 - The demo list's disabled questions use the real disabled attribute, against the host file's ruling. Carbon's list item passes nothing else, so it needs its own ticket. Owner: Builder, this lane.
@@ -19,10 +18,8 @@ Claude writes the S2b SPEC with Bernardo: the Wiki page in two panes, built on t
 - "a typed question is still there when I come back": only checked against a fake, so type one on the real page, open Wiki and come back. Owner: Bernardo, this lane.
 - "leaving and returning never asks twice": only checked against a fake, so ask on the real page, open Wiki and come back while it waits. Owner: Bernardo, this lane.
 - "one company's question never shows under another": only checked against a fake, so type a question on the real page and switch company. Owner: Bernardo, this lane.
-- The shell puts the page up again on every menu press, so the pressed link loses the keyboard focus. It was so before this build and needs its own small fix. Owner: Builder, this lane.
 - After Back, the sign-in panel can give way to the box while the focus is on one of its buttons, and the focus is lost. Owner: Builder, this lane.
 - A person told "This account isn't on the list" who then signs in from another tab with an account that is on it still sees that message on return. Owner: Bernardo, this lane.
-- Two S1b part 1 lessons the owner kept, marked "Kept by the owner" in `docs/atelier-findings.md`, go to the Atelier project for its `failures.md`. Owner: Bernardo, this lane.
 - "Checking a quote never loses my answer or my place": only checked against a fake and in the read-only demo, so on the signed-in live page ask, open a quote, press "Back to your answer" and see the same quote with the focus on it. Owner: Bernardo, this lane.
 - A clause with three or more versions lists only two on its page, because the clause data sends one other version. It needs a change to the locked `lib/kb/` and its own ticket. Owner: Bernardo, this lane.
 - "the real judgement comes from the evidence a user can see side by side": only checked against a fake and in the read-only demo, so on the signed-in live page open Return window version 2 and see "Earlier version" with "30" marked. Owner: Bernardo, this lane.
@@ -32,7 +29,6 @@ Claude writes the S2b SPEC with Bernardo: the Wiki page in two panes, built on t
 - Part 1's Carbon loading spinner still turns under reduced motion, which the S1b part 2 SPEC excepts. Owner: Builder, this lane.
 - On the narrowest screen, Carbon's "Another source disagrees" warning is 288px wide in a 256px column, so it sticks out past the quotes (S1b part 2 finding 1, deferred). Owner: Builder, this lane.
 - The blind walk's browser never loads the Ask page's suggested questions, and the app's log shows it never asks for them, so S1b part 2 wasn't walked. Owner: Bernardo, this lane.
-- Two S1b part 2 lessons, marked "Kept by the owner" in `docs/atelier-findings.md`, go to the Atelier project for its `failures.md`. Owner: Bernardo, this lane.
 - S1c "Checking a quote never loses my answer or my place": only checked against a fake and in the read-only demo, so on the signed-in live page at desktop width open a quote in the panel, press Close and see the same quote with the focus on it. Owner: Bernardo, this lane.
 - S1c "The quote I'm reading is exactly what the source says": only checked against a fake, so on the signed-in live page open Return window version 2 in the panel and compare its quote with the source. Owner: Bernardo, this lane.
 - In the panel the Versions row still says "Version 1, this page", though the panel isn't a page (S1c finding 1, deferred). Owner: Builder, this lane.

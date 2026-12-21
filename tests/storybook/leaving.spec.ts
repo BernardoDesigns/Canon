@@ -320,6 +320,15 @@ test.describe("coming back by the browser's Back button, which brings the page a
     await expect(question(root)).toHaveValue(`${RETURNS} XY`);
   });
 
+  test("a yes that comes while the focus is on the panel moves it to the box, not the page", async ({ open, page }) => {
+    const root = await open("leaving-ended-check-held");
+    await endedAndBack(root, page);
+    await panel(root).getByRole("button").first().focus();
+    await letGo(page, "releaseSignInCheck");
+    await expect(panel(root)).toHaveCount(0);
+    await expect(question(root)).toBeFocused();
+  });
+
   test("a copy older than the one the menu made moves nothing", async ({ open, page }) => {
     const root = await open("leaving-older-copy");
     await question(root).fill(RETURNS);

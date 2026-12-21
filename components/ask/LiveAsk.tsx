@@ -220,14 +220,17 @@ export function LiveAsk({
   }, [failure]);
 
   useEffect(() => {
-    if (wasLimited.current && !limited) {
-      say(ASK_AGAIN_NOW);
-      // The button that went took the focus with it: Ask is where it goes. Focus anywhere else stays.
-      if (onCopy.current && document.activeElement === document.body) askButton.current?.focus();
-      onCopy.current = false;
-    }
+    if (wasLimited.current && !limited) say(ASK_AGAIN_NOW);
     wasLimited.current = limited;
   }, [limited]);
+  // "Copy for a person" goes when the limit lifts or the question comes back under 1,000. The button that went took the
+  // focus with it: Ask is where it goes. Focus anywhere else stays.
+  const copyShown = over || limited;
+  useEffect(() => {
+    if (copyShown) return;
+    if (onCopy.current && document.activeElement === document.body) askButton.current?.focus();
+    onCopy.current = false;
+  }, [copyShown]);
 
   // The question stays in the box, selected, so the next one can be typed over it.
   // Not over what was there when the page came back: an edit kept beside the answer stays where its cursor was left.

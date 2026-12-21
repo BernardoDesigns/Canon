@@ -288,6 +288,9 @@ export const ClauseInPanel = at({
     const panel = await canvas.findByRole("complementary", { name: "Clause" });
     await waitFor(() => expect(within(panel).getByRole("heading", { level: 2, name: "Return window" })).toHaveFocus());
     await expect(c.args.onAsk).toHaveBeenCalledTimes(1);
+    // The place is held while the panel opens; once it has settled the page goes back to its top, so the still shows the whole page.
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    window.scrollTo(0, 0);
   }),
 });
 

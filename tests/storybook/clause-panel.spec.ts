@@ -71,20 +71,20 @@ test.describe("opening", () => {
     const [list, before] = [(await root.getByRole("group", { name: "Suggested questions" }).boundingBox())!, (await answer(root).boundingBox())!];
     await quoteLink(root).click();
     await expect(panel(root)).toBeVisible();
-    await expect.poll(async () => (await answer(root).boundingBox())!.width).toBeLessThan(before.width / 1.5);
+    await expect.poll(async () => (await answer(root).boundingBox())!.width).toBeLessThan(before.width * 0.8);
     const after = (await answer(root).boundingBox())!;
     expect(after.x).toBeGreaterThan(list.x);
     expect((await root.getByRole("group", { name: "Suggested questions" }).boundingBox())!.x).toBeLessThan(after.x);
   });
 
-  test("is 30rem wide beside the answer, which narrows by as much, and the address does not change", async ({ page, open }) => {
+  test("is 30rem wide beside the answer, which narrows by that less the 13rem the side nav gives back, and the address does not change", async ({ page, open }) => {
     const root = await open("closed");
     const before = await widthOf(column(root));
     const url = page.url();
     await quoteLink(root).click();
     await expect(panel(root)).toBeVisible();
     const size = await rem(page);
-    await expect.poll(async () => Math.round(before - (await widthOf(column(root))))).toBe(30 * size);
+    await expect.poll(async () => Math.round(before - (await widthOf(column(root))))).toBe((30 - 13) * size);
     expect(await widthOf(panel(root))).toBe(30 * size);
     expect(page.url()).toBe(url);
     const [bar, header] = [(await panel(root).boundingBox())!, (await page.locator("header[aria-label='Canon']").boundingBox())!];
@@ -256,6 +256,40 @@ test.describe("motion", () => {
   });
 });
 
+test.describe("the side nav", () => {
+  const nav = (page: Page) => page.getByRole("navigation", { name: "Sections" });
+  const navWidth = async (page: Page) => (await nav(page).boundingBox())!.width;
+
+  test("folds to its icons while the panel is open, keeps each name for assistive tech, opens on hover, and returns on Close", async ({ page, open }) => {
+    const root = await open("closed");
+    const full = await navWidth(page);
+    await quoteLink(root).click();
+    await expect.poll(() => navWidth(page)).toBeLessThan(full / 4);
+    for (const name of ["Wiki", "Ask", "Review", "Evals"]) await expect(nav(page).getByRole("link", { name })).toBeAttached();
+    await nav(page).getByRole("link", { name: "Wiki" }).hover();
+    await expect.poll(() => navWidth(page)).toBe(full);
+    await page.mouse.move(700, 400);
+    await expect.poll(() => navWidth(page)).toBeLessThan(full / 4);
+    await panel(root).getByRole("button", { name: "Close" }).click();
+    await page.mouse.move(700, 400);
+    await expect.poll(() => navWidth(page)).toBe(full);
+  });
+
+  test("folds over the slide's 240ms, comes back over the close's 150ms, and at once with reduced motion", async ({ page, open }) => {
+    const root = await open("closed");
+    await expect(nav(page)).toHaveCSS("transition-duration", "0.15s");
+    await quoteLink(root).click();
+    await expect(nav(page)).toHaveCSS("transition-duration", "0.24s");
+    await expect(page.locator("#main-content")).toHaveCSS("transition-duration", "0.24s");
+    await panel(root).getByRole("button", { name: "Close" }).click();
+    await expect(nav(page)).toHaveCSS("transition-duration", "0.15s");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(nav(page)).toHaveCSS("transition-duration", "0s");
+    await quoteLink(root).click();
+    await expect(nav(page)).toHaveCSS("transition-duration", "0s");
+  });
+});
+
 test.describe("room", () => {
   test("in the least room (66rem, a short screen) the panel scrolls inside itself, keeps Close in view and nothing runs sideways", async ({ page, open }) => {
     await page.setViewportSize({ width: PANEL_MIN, height: 480 });
@@ -265,8 +299,8 @@ test.describe("room", () => {
     expect(await body.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
     await expect(panel(root).getByRole("button", { name: "Close" })).toBeInViewport();
     expect(await page.evaluate(() => document.scrollingElement!.scrollWidth)).toBeLessThanOrEqual(PANEL_MIN);
-    // The columns stay where they are: the answer is the narrowest it gets here, 154px, and keeps its place beside the list.
-    expect(await widthOf(answer(root))).toBeGreaterThan(140);
+    // The columns stay where they are, and the side nav is folded: the answer is the narrowest it gets here, 278px (154px with the full nav), and keeps its place beside the list.
+    expect(await widthOf(answer(root))).toBeGreaterThan(260);
     const list = (await root.getByRole("group", { name: "Suggested questions" }).boundingBox())!;
     expect(list.x).toBeLessThan((await answer(root).boundingBox())!.x);
   });

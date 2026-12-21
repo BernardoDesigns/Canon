@@ -38,6 +38,7 @@ Promises:
 - [ ] The panel's header has a Close button and an "Open as a page" link to the clause's own page. It has no "Back to your answer".
 - [ ] When the panel opens, focus moves to the clause's title in it. Close or Esc closes it, and focus goes back to the quote's name that opened it.
 - [ ] The answer stays readable, scrollable and usable while the panel is open. The panel does not block the page.
+- [ ] While the panel is open, the side nav folds to its icons (Carbon's rail), with each section's name still given to assistive tech and shown on hover or focus. It folds over the slide's 240ms and comes back over the close's 150ms, at once with reduced motion. The demo page keeps its two columns in DOM order. Owner's pick, 2026-12-21: at 66rem the answer was left 154px wide with the full nav.
 - [ ] Pressing another quote's name while the panel is open swaps its content, without sliding again.
 - [ ] A link inside the panel to another clause ("Version 1", the other source) swaps the panel to that clause. Close still returns focus to the quote that first opened the panel.
 - [ ] If the window narrows below 66rem while the panel is open, the panel closes and focus goes back to the quote's name.

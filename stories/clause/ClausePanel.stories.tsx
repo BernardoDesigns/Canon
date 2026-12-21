@@ -4,6 +4,7 @@
  * below that a story ends on the answer, which is what the page is there ("closed"). A link to a clause's own page is held
  * where a navigation would be, so that a story stays on the page.
  */
+import { breakpoints } from "@carbon/layout";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState, type MouseEvent } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -99,6 +100,24 @@ export const ShortestContent = at({ args: { question: REFUNDS, quote: "Refund ti
 export const LongestString = at({ args: { question: REFUNDS, quote: "Refund timing (Terms of Service), version 1" } });
 /** The widest content, which the browser test shows in the narrowest room, 66rem, on a short screen. */
 export const LeastRoom = at({ args: { question: REFUNDS, quote: "Refund timing (Terms of Service), version 1" } });
+
+/**
+ * The same page in a frame exactly 66rem wide (Carbon's lg), the least room the panel has, whatever the screen: the render
+ * harness takes 375, 768 and 1280 only. A frame has its own viewport, so the page's media queries and the fixed panel
+ * answer to its width. It carries the page's theme.
+ */
+export const LeastRoomFramed = at({
+  render: () => {
+    const globals = new URLSearchParams(location.search).get("globals");
+    const src = `iframe.html?id=clause-clause-panel--least-room&viewMode=story${globals ? `&globals=${globals}` : ""}`;
+    return <iframe title="The page at 66rem" src={src} style={{ inlineSize: breakpoints.lg.width, blockSize: "50rem", maxInlineSize: "100%", border: 0, display: "block" }} />;
+  },
+  play: async ({ canvasElement }) => {
+    if (!wide()) return;
+    const frame = canvasElement.querySelector("iframe")!;
+    await waitFor(() => expect(frame.contentDocument?.querySelector("aside[aria-label='Clause']")).not.toBeNull(), { timeout: 8000 });
+  },
+});
 
 /** "Version 1" is pressed in the panel: the panel shows that clause, and its title has the focus. */
 export const Swapped = at({

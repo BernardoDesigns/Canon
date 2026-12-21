@@ -60,9 +60,13 @@
   }
 }
 
-// From lg up the side nav is 12rem, not Carbon's 16rem: Canon's four section names end by about 7rem, so the
-// rest was empty space taken from the page (owner's call, 2026-12-21). Below lg it opens over the page at
-// Carbon's own width.
+// The side nav is 12rem, not Carbon's 16rem: Canon's four section names end by about 7rem, so the rest was
+// empty space taken from the page (owner's call, 2026-12-21). It is the same width open beside the page from
+// lg up and opened over the page from the menu below lg.
+.nav.nav:global(.cds--side-nav--expanded) {
+  inline-size: shell.mini-units(24);
+}
+
 @include bp.breakpoint(lg) {
   .nav.nav {
     inline-size: shell.mini-units(24);

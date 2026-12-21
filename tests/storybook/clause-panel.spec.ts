@@ -77,14 +77,14 @@ test.describe("opening", () => {
     expect((await root.getByRole("group", { name: "Suggested questions" }).boundingBox())!.x).toBeLessThan(after.x);
   });
 
-  test("is 30rem wide beside the answer, which narrows by that less the 13rem the side nav gives back, and the address does not change", async ({ page, open }) => {
+  test("is 30rem wide beside the answer, which narrows by that less the 9rem the side nav gives back, and the address does not change", async ({ page, open }) => {
     const root = await open("closed");
     const before = await widthOf(column(root));
     const url = page.url();
     await quoteLink(root).click();
     await expect(panel(root)).toBeVisible();
     const size = await rem(page);
-    await expect.poll(async () => Math.round(before - (await widthOf(column(root))))).toBe((30 - 13) * size);
+    await expect.poll(async () => Math.round(before - (await widthOf(column(root))))).toBe((30 - 9) * size);
     expect(await widthOf(panel(root))).toBe(30 * size);
     expect(page.url()).toBe(url);
     const [bar, header] = [(await panel(root).boundingBox())!, (await page.locator("header[aria-label='Canon']").boundingBox())!];
@@ -260,16 +260,29 @@ test.describe("the side nav", () => {
   const nav = (page: Page) => page.getByRole("navigation", { name: "Sections" });
   const navWidth = async (page: Page) => (await nav(page).boundingBox())!.width;
 
+  test("is 12rem wide from 66rem up, and every section's name fits in it", async ({ page, open }) => {
+    await open("closed");
+    const size = await rem(page);
+    expect(await navWidth(page)).toBe(12 * size);
+    const navRight = (await nav(page).boundingBox())!.x + 12 * size;
+    for (const name of ["Wiki", "Ask", "Review", "Evals"]) {
+      const text = nav(page).getByRole("link", { name }).locator(".cds--side-nav__link-text");
+      const box = (await text.boundingBox())!;
+      expect(box.x + box.width).toBeLessThan(navRight);
+      expect(await text.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    }
+  });
+
   test("folds to its icons while the panel is open, keeps each name for assistive tech, opens on hover, and returns on Close", async ({ page, open }) => {
     const root = await open("closed");
     const full = await navWidth(page);
     await quoteLink(root).click();
-    await expect.poll(() => navWidth(page)).toBeLessThan(full / 4);
+    await expect.poll(() => navWidth(page)).toBeLessThan(full / 3);
     for (const name of ["Wiki", "Ask", "Review", "Evals"]) await expect(nav(page).getByRole("link", { name })).toBeAttached();
     await nav(page).getByRole("link", { name: "Wiki" }).hover();
     await expect.poll(() => navWidth(page)).toBe(full);
     await page.mouse.move(700, 400);
-    await expect.poll(() => navWidth(page)).toBeLessThan(full / 4);
+    await expect.poll(() => navWidth(page)).toBeLessThan(full / 3);
     await panel(root).getByRole("button", { name: "Close" }).click();
     await page.mouse.move(700, 400);
     await expect.poll(() => navWidth(page)).toBe(full);

@@ -46,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The side nav is narrower on wide screens: 12rem (192px) from 66rem up, where it was Carbon's 16rem, so the page gets 4rem more. The four section names still fit. Below 66rem it opens over the page as before.
 - **The owner's wording rulings (S4b-2b, part 1)**. Every answer and every failed request now says "As of today, <date> (UTC)" or "As of <date>". Each quote says "Last updated <date>", the day the current version of its policy took effect, in place of "Effective from". The button says "Copy for a person", and the demo's list says "suggested questions". The plan now says a policy's review status is kept in the decisions log and shown on the policy page, never in frontmatter, and its Evals tags say handoff, not escalated.
 - The answer card reads open conflicts from the answer itself and marks every one it lists: "Sources disagree" when both sides are cited, "Another source disagrees" when one is, and both when an answer has both kinds. Every quote from a clause in a listed conflict says "Conflicting". The `openConflicts` prop is gone.
 - The Anthropic SDK's own retries are off for anything that bills (asking a question, submitting a batch) and on for what only reads (a batch's status and results). One question is at most two model calls, proven by a test that runs the real SDK against a stubbed network.

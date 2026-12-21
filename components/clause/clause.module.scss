@@ -1,5 +1,6 @@
 // The clause page (docs/specs/s1b-clause-page.md). Colors, spacing and type come from Canon tokens
 // (theme/canon-tokens.css); the quotes, the AI label and the warnings are the answer card's own.
+@use '@carbon/react/scss/motion' as m;
 @use '../type' as t;
 
 .page, .head, .fact {
@@ -44,4 +45,55 @@
 
 .path {
   overflow-wrap: anywhere;
+}
+
+// The plain words lead: larger text with a blue edge, set by the opt-6 pick (docs/sketches/clause-plain-words/).
+.lead {
+  padding-inline-start: var(--canon-space-block);
+  border-inline-start: var(--cds-spacing-02) solid var(--canon-color-interactive);
+}
+
+.lead .plain {
+  @include t.type(section-title);
+}
+
+// What differs. An underline as well as a colour, so it never relies on colour alone.
+.mark {
+  background: var(--cds-highlight);
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: var(--cds-spacing-02);
+}
+
+// A link in a caption is as wide as its words, so its ring and its press stay on them.
+.link {
+  align-self: flex-start;
+}
+
+.same {
+  margin-block-start: var(--canon-space-control-gap);
+}
+
+// "The evidence" rises in under the plain words (opt-m3). No rise with reduced motion.
+.evidence {
+  display: flex;
+  flex-direction: column;
+  gap: var(--canon-space-stack);
+  animation: rise m.$duration-moderate-02 m.motion(standard, productive) m.$duration-moderate-01 both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--cds-spacing-05));
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }

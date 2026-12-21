@@ -1,5 +1,7 @@
 # SPEC: S1b part 2, the other wording on the clause page
 
+Status: shipped 2026-12-20, PR #62
+
 ## Goal
 
 Someone checking a quote sees the other wording under it, the version before or after or the source that disagrees, with what differs marked, and can open it.
@@ -125,7 +127,7 @@ Quality gates, by ID and name (see `quality.md`):
 - G8 Readability
 - G9 PR hygiene
 - G10 Taste
-- G11 Motion
+- G11 Motion | exception: part 1's Carbon loading spinner still turns under reduced motion. This build doesn't touch it, and it is owed as its own fix.
 
 G9: about 300 source lines (214 x 1.4). Stop and ask past 350.
 

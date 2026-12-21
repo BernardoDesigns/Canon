@@ -2,7 +2,7 @@
 
 ## Next
 
-Claude writes the SPEC for S1b part 2, the other wording under the quote with the differences marked, with Bernardo, after part 1 merges.
+Claude writes the SPEC for S1c, the panel beside the answer on desktop and its slide, with Bernardo, after S1b part 2 merges.
 
 ## Owed
 
@@ -24,8 +24,15 @@ Claude writes the SPEC for S1b part 2, the other wording under the quote with th
 - A person told "This account isn't on the list" who then signs in from another tab with an account that is on it still sees that message on return. Owner: Bernardo, this lane.
 - Two S1b part 1 lessons the owner kept, marked "Kept by the owner" in `docs/atelier-findings.md`, go to the Atelier project for its `failures.md`. Owner: Bernardo, this lane.
 - "Checking a quote never loses my answer or my place": only checked against a fake and in the read-only demo, so on the signed-in live page ask, open a quote, press "Back to your answer" and see the same quote with the focus on it. Owner: Bernardo, this lane.
-- The SPEC for S1b part 2 lists the plain words' AI states, saying which do not apply to a compiled summary (finding 5 of the S1b part 1 review). Owner: Claude, this lane.
 - A clause with three or more versions lists only two on its page, because the clause data sends one other version. It needs a change to the locked `lib/kb/` and its own ticket. Owner: Bernardo, this lane.
+- "the real judgement comes from the evidence a user can see side by side": only checked against a fake and in the read-only demo, so on the signed-in live page open Return window version 2 and see "Earlier version" with "30" marked. Owner: Bernardo, this lane.
+- "another source contains a pathway to see that source": only checked against a fake, so on the live page open Refund timing and follow the other source's link. Owner: Bernardo, this lane.
+- Touch on a real phone: open Return window version 2 from an answer, tap "Version 1", then come back, at 320px. Owner: Bernardo, this lane.
+- The evidence's rise has no film at desktop width. The read-only demo allows 20 requests a minute, and one film run asks for more, so the desktop shot is refused every time. It needs a run that isn't limited, which is a change to the locked `app/api/`. Owner: Bernardo, this lane.
+- Part 1's Carbon loading spinner still turns under reduced motion, which the S1b part 2 SPEC excepts. Owner: Builder, this lane.
+- On the narrowest screen, Carbon's "Another source disagrees" warning is 288px wide in a 256px column, so it sticks out past the quotes (S1b part 2 finding 1, deferred). Owner: Builder, this lane.
+- The blind walk's browser never loads the Ask page's suggested questions, and the app's log shows it never asks for them, so S1b part 2 wasn't walked. Owner: Bernardo, this lane.
+- Two S1b part 2 lessons, marked "Kept by the owner" in `docs/atelier-findings.md`, go to the Atelier project for its `failures.md`. Owner: Bernardo, this lane.
 
 ## Decisions
 
@@ -50,6 +57,9 @@ Claude writes the SPEC for S1b part 2, the other wording under the quote with th
 2026-12-20 S1: the read-only demo keeps its answer when someone leaves and comes back.
 2026-12-20 S1b part 1: with no other wording to compare, the clause page lists its versions with their dates, this one marked and the other linked.
 2026-12-20 S1b part 1: the blind walk runs in read-only demo mode, the way a visitor arrives, and ends on "Back to your answer".
+2026-12-20 S1b part 2: the plain words lead, then any warning, then the evidence: the quote with the other wording stacked under it (opt-6). The evidence rises in at 240ms after 150ms (opt-m3).
+2026-12-20 S1b part 2: part 1's loading spinner turning under reduced motion is an exception to G11 here, owed as its own fix.
+2026-12-21 S1b part 2: it ships without a desktop film of the evidence's rise, owed until a film run isn't limited.
 
 ## Splits
 

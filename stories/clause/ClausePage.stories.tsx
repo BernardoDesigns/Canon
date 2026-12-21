@@ -109,17 +109,21 @@ const at = (name: string, story: Story = {}): Story => ({
 });
 
 export const Default = at("return-shipping-fee@v1");
-/** The clause in force that has an older version. Until part 2, it shows its own quote and source only. */
+/** The clause in force that has an older version: its quote with the earlier one under it, the differences marked. */
 export const OlderVersionToCompare = at("returns-window@v2");
+/** The version that was replaced: the newer one is under its quote. */
 export const ReplacedRule = at("returns-window@v1");
 export const SourcesDisagree = at("refund-timing-terms@v1");
+/** The conflict's title names values that neither quote holds, so nothing is marked and both wordings still show. */
+export const NothingMarked = at("refund-timing-terms@v1", { args: { edit: (view) => ({ ...view, conflict: "Refund timing: 3 weeks vs 2 weeks" }) } });
+/** One version and no conflict: "No change since", and the Source and Versions sections stay. */
 export const NothingToCompare = at("cookies@v1");
 export const MissingOptionalFields = at("cookies@v1", { args: { edit: (view) => ({ ...view, policy: null }) } });
 export const RuleInTwoDocuments = at("damaged-or-wrong-items@v1");
 export const NeedsReviewUnverified = at("work-from-abroad@v1", { args: { tenant: "brightwater-labs" } });
 export const ShortestContent = at("refund-timing-shipping@v1");
-export const LongestString = at("data-collected@v1");
-export const LeastRoom = at("data-collected@v1", { args: { width: "16rem" } });
+export const LongestString = at("refund-timing-terms@v1");
+export const LeastRoom = at("refund-timing-terms@v1", { args: { width: "16rem" } });
 export const OpenedFromSharedLink = at("returns-window@v2");
 
 export const Loading = at("returns-window@v2", { args: { replies: ["nothing yet"] } });

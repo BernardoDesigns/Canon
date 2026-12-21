@@ -218,7 +218,7 @@ One SPEC per ticket, each sized to stay under the roughly 400-line hand-back. Su
 | S1b | The clause's own page, the links to it from the answer card's quotes, clause titles from the wiki, and a demo that keeps its answer when you leave and come back. About 330. Sketch: [docs/sketches/clause-page](sketches/clause-page/sketch.md) | Listed in its SPEC, still to be written |
 | S1c | On desktop, the same clause in a panel beside the answer. About 250. Same sketch | Listed in its SPEC, still to be written |
 | S2 | Wiki navigator + search | default, searching, no results, empty tenant, loading |
-| S3 | Graph view | default, node focused, filtered by type, empty, loading |
+| S3 | Graph view. From the research backlog (section 10): a link a quote backs and a link the model inferred are drawn differently, starting with one typed relationship checked by hand on a sample, and defined terms are nodes of their own | default, node focused, filtered by type, empty, loading |
 | S4a | Answer card, in Storybook only. SPEC: [docs/specs/s4a-answer-card.md](specs/s4a-answer-card.md) | Listed in the SPEC |
 | S4b-1a | Card and failure messages, in Storybook only: every conflict on the card, and the messages for a request that doesn't work. SPEC: [docs/specs/s4b-1a-card-and-failures.md](specs/s4b-1a-card-and-failures.md) | Listed in the SPEC |
 | S4b-1b | Demo list, in Storybook only: the recorded questions, which show first, and their labels. SPEC: [docs/specs/s4b-1b-demo-list.md](specs/s4b-1b-demo-list.md) | Listed in the SPEC |
@@ -230,10 +230,10 @@ One SPEC per ticket, each sized to stay under the roughly 400-line hand-back. Su
 | S4b-2b | Signing in and the blocked states: the sign-in panel, "Use another account", not on the list, the daily limit's reset time, an unknown error's next step, and whether a failure used a question. About 325 as of 2026-11-24, re-estimated before it starts. SPEC: what is left in [docs/specs/s4b-2-live-asking.md](specs/s4b-2-live-asking.md), interviewed to ten headings before its build | Listed in the SPEC |
 | S4b-3a | Leaving and returning: the Ask page is as it was after a visit to Wiki, Review or Evals. About 295. SPEC: [docs/specs/s4b-3-leaving.md](specs/s4b-3-leaving.md) | Listed in the SPEC |
 | S4b-3b | **Dropped on 2026-12-20, not built.** A notice on switching company, sketched three ways ([docs/sketches/company-switch](sketches/company-switch/sketch.md)), then cut because nobody was identified who switches company while asking. See the decisions log | None |
-| S5 | Review queue | default, filtered, all clear, loading, error |
-| S6 | Review detail + actions | default, approving, approved, rejected, override set, conflict comparison, error |
-| S7 | Eval scorecard + run comparison | default, regression detected, single run only, empty, loading |
-| S8 | Eval question drilldown | pass, fail, escalation mismatch, leak test fail, loading |
+| S5 | Review queue. Research items A, B and C land here (section 10), and its SPEC starts from Ramm's cockpit | default, filtered, all clear, loading, error |
+| S6 | Review detail + actions. Its SPEC weighs Ramm's four outcomes against section 5's approve, reject and mark authoritative (section 10) | default, approving, approved, rejected, override set, conflict comparison, error |
+| S7 | Eval scorecard + run comparison. Every question is tagged "should answer" or "should hand off", and the scorecard leads with answer rate, leak rate and the gap (section 10, the early part of K) | default, regression detected, single run only, empty, loading |
+| S8 | Eval question drilldown, with each question's trace kept in two halves: retrieval (what was searched, which clauses came back, what went into the prompt) and generation (what was cited, what the grounding check found) (section 10) | pass, fail, escalation mismatch, leak test fail, loading |
 
 The S4b tickets are built in that order, each from `main` after the one before merges. What the owner asked of S4b, including the two "Copy for a human" fixes from the S4a review, is in the SPECs.
 
@@ -349,6 +349,7 @@ Settled questions, newest first. Open ones stay at the bottom.
 
 | Date | Question | Decision |
 |---|---|---|
+| 2026-12-21 | Which research items go before 1.0? | A, B and C, built with S5 and S6, for the Review surface's story (owner, 2026-12-07). Everything else waits until after 1.0, except four shapes for tickets already planned, approved 2026-12-20: S5 and S6 start from Ramm's cockpit, S7 shows coverage minus leak, S8 keeps retrieval and generation apart, S3 tags inferred links. None adds a ticket. See section 10 |
 | 2026-12-20 | Is S1 one ticket? | Three, built in this order from `main`, since together they come to about 775: **S1a** sends a clause to the browser (locked files, about 195), **S1b** is the clause's own page and the links to it (about 330), **S1c** is the panel beside the answer (about 250) |
 | 2026-12-20 | How does someone check a quote? | On desktop, from 66rem up, a panel opens beside the answer. Below that, the clause's own page, with a way back to the answer. Both wordings are stacked, with the differences marked, so the panel stays narrow. Opening another quote swaps what is in it, with no back button, and closing it puts the focus on the quote opened last. It slides in from the right, so a change of layout isn't missed. The panel is Canon's own component, since Carbon's core has none; the one in IBM's `@carbon/ibm-products` is a reference for how it behaves, not a dependency |
 | 2026-12-20 | Does a conflict get its own page? | No. The clause shows both wordings, so a page would repeat them. The question comes back if three sources ever disagree. This replaces "clause and conflict pages come first" in the row below |
@@ -416,6 +417,7 @@ Before asking for the lock to come off, a PR lists every locked-file change it n
 - `lib/kb/client.ts`: a reply's real HTTP status can't be overwritten by its body. Today the client spreads whatever JSON came back over the status and state, so a host's 503 whose body says `"status": "fail"` reads as "Canon got a reply it didn't understand." with no "Ask again", instead of a server error
 - `engine/respond.ts` and the handoff card: on a "no clause" handoff, offer two or three nearby recorded questions that do have clauses, as buttons, so a person who asked something Canon can't answer gets the closest things it can. From the 2026-12-05 SPEC pass ("can it be a button?"). Not in S4b-2a
 - `config/tenants.yaml` (not locked), and the code that picks today (`lib/kb/server.ts`): "today" is the company's own time zone, set per tenant, because the date decides which clauses are in force. A question at 8pm Eastern the night before a policy change is still under the old rule, but in UTC it is already the next day. Until then today is the UTC date
+- `engine/respond.ts`: once repeat asks are absorbed for longer (the item above), the key that shares one answer also carries the wiki's build (the tenant's `index.json` version or hash), not only company, date and question. Then a recompile never serves an answer built from the old wiki. Today's 30-second window makes this unlikely, a longer one doesn't. From the research backlog (section 10)
 
 ### Design follow-ups
 
@@ -423,6 +425,42 @@ Not locked. Each one is sized when it is picked up.
 
 - Icon and label alignment sweep: audit every icon plus label pairing (tags, status indicators, buttons, notifications) against one shared rule, centered on the first line, and fix any that drift. The rule is optical centering: the icon is judged against the text's cap or x-height, not the line box, because an icon centered on the line box still reads high next to the letters. First example: the "Conflicting" tag from S4b-1d, whose icon is centered on the line box and still reads high on a one-line tag, in Storybook and on the demo page. Now two tickets in Phase 3, Align-1 and Align-2 (decisions log, 2026-12-05)
 - Polish: Cmd+Enter (Ctrl+Enter on Windows) sends the question from the box on the live Ask page. Today Enter makes a new line and Ask is reached by Tab or a click (S4b-2a, assumption A14). Plain Enter keeps making a new line, because a pasted question can have several
+
+## 10. Research backlog
+
+From articles the owner read and approved: A to H on 2026-12-03, I to O on 2026-12-07, and extra detail on 2026-12-20. The full notes are in the owner's project files, outside this repo. Sizes are rough guesses made without the repo: re-estimate each at SPEC time. If Canon already does one, mark it done.
+
+**Before 1.0, with S5 and S6** (decided 2026-12-07, when they were set to follow S4b-3, which has since shipped). Together they tell one story for the Review surface: Canon notices what it doesn't know, a person answers, and the answer becomes cited evidence.
+
+- **C. Conflict types.** Every conflict is labelled superseded, a real conflict, or two valid views, and compile never blends them. A field on the conflict record, a compile prompt change, a badge, an eval or two. About 1 PR, locked paths. Fits the 2026-12-20 decision that conflicts have no page of their own: the label lives on the record and shows on the clause.
+- **A. Open questions queue.** When compile hits a gap or a conflict, it files one item per question in `open-questions.md` (id, owner, status, source, date opened) instead of guessing. S5 shows them. About 2 to 3 PRs, locked paths.
+- **B. Human answers as evidence.** A reviewer's answer is saved word for word as a new dated drop in `raw/` (who, when) before the wiki changes, and cited like any other source. Small once A exists.
+
+**Shapes for planned tickets** (approved 2026-12-20, no new tickets):
+
+- S5 and S6 start from Christopher Ramm's cockpit (`rammc/vault-cockpit`): one item per question with id, owner, status, opened date and source; four outcomes instead of reading (work it in, follow up on a date, just close, record as a decision); a one-line reason on each triage suggestion. Each action is one transaction (evidence, item, log, index, lint) that rolls back if the lint count gets worse. The SPEC decides how the four outcomes sit with section 5's approve, reject and mark authoritative.
+- S7's question set is about half questions Canon should hand off, including absurd false-premise ones. A false-premise flag is tracked, never a gate. The scorecard shows answer rate on the first half, leak rate on the second, and the gap. This brings K's number in before 1.0, from mock mode, for free; the rest of K waits.
+- S8 shows a trace per question that keeps a retrieval miss apart from a generation miss.
+- S3 tags each link EXTRACTED (a quote backs it) or INFERRED (the model connected it), in line with the `[Inference]` tag. The sneakiest error is two real entities with a made-up link between them.
+
+**After 1.0** (decided 2026-12-07):
+
+- **I. Refuse before the model runs.** Plain checks before any model call: does the question match anything in this company's wiki, is a clause in force on the date asked. On a fail, hand off with a named reason and zero tokens. Today `respond()` calls the model even with no clauses retrieved. Every outcome is a record with its reason (no clauses, model handed off, not grounded, grounded), which doubles as an eval log. About 1 PR, locked paths.
+- **L. Synonym table per company.** A curated alias file so plain words find the right policy without a model ("money back" finds Refunds). Keeps I from refusing real questions. About 1 PR.
+- **M. Entry metadata.** Owner, sensitivity and a review-by (`stale_after`) date in every compiled page's frontmatter, plus a trust level (unverified, machine-confirmed, human-reviewed). Gives E a staleness rule and A an owner. Small. Export in the Open Knowledge Format waits.
+- **E. Wiki lint, content side.** Stale claims, unflagged conflicts, missing cross links. Recount every built index from its source and fail if the numbers disagree. A coverage check from a plain-code parse of the raw files, to catch facts that went missing, not only facts that changed. "Passed with warnings" carries forward and a later good result never clears it. Optional: a git hook that lints only the diff, and rolling back a change that makes the lint count worse. About 1 PR.
+- **F. Retrieval health on the eval dashboard.** Context tokens per answer, clauses loaded per answer, missed clauses, and cost per successful answer per company, mostly from mock mode. Small.
+- **K. Coverage minus leak, the rest.** The answer-or-hand-off threshold picked per company on a risk-coverage curve, and said so in the case study. The scorecard number ships early in S7.
+- **D. Sealed decision register.** Only a person can mark a decision valid, superseded or withdrawn; the model can add assumptions and flag a revisit. 1 to 2 PRs, builds on A and B.
+- **H. Blast radius.** When a new document version arrives, show which compiled pages and recorded answers it changes before it is accepted ("approving returns-window@v2 changes 4 eval answers"). 1 to 2 PRs.
+- **J. Claim by claim checking.** Split each answer into claims and check each against the one clause it cites; gate on the weakest claim, never the average. Free version first, in code. A model-based check breaks the two-calls-per-question cap, so it needs the owner's OK, and any judge is checked on a labelled set before it is trusted. Already shipped and not part of J: every quote must be verbatim in a clause that was retrieved, so a made-up clause id fails grounding, and a failed check gets one retry with the problems before it hands off (section 3.4).
+- **N. Stricter review for sensitive entries.** An entry tagged legal, privacy or payments can't publish until a named person signs off. Builds on M and A. 1 to 2 PRs.
+- **Access before evidence.** Inside one company, a clause limited to a role (HR only) is filtered out before it reaches the prompt, not after. "Semantic relevance is not authorization." Sits with N.
+- **G. Canon as an MCP server** with a bundled skill (always cite, flag unverified sources, refuse unruled conflicts). Large.
+- **O. Small local models for narrow jobs** (conflict labels, claim checks), with answering pinned to Sonnet. Joins Phase 5.
+- **Proactive suggestions**, Canon raising things before anyone asks. A different promise that needs its own trust rules.
+
+**Left out on purpose** (2026-12-20): hybrid search and chunking tricks (Canon answers from compiled clauses; Phase 5 already has local embeddings), compiling each run on its own branch (D covers the "never overwrite a settled fact" part), Graphiti, OpenFGA and changedetection.io, and a third demo company.
 
 ### Still open
 

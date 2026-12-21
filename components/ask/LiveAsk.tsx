@@ -177,7 +177,11 @@ export function LiveAsk({
   }, []);
   // A panel the page opens on takes no focus, since the reader is where they were: its title is said instead.
   const openedOnPanel = useRef(Boolean(stop));
+  const hadPanel = useRef(Boolean(stop));
   useEffect(() => {
+    // A panel that gives way to the box takes the focus with it when it held it: the box is where it goes. Focus anywhere else stays.
+    if (!stop && hadPanel.current && document.activeElement === document.body) box.current?.focus();
+    hadPanel.current = Boolean(stop);
     if (!stop) openedOnPanel.current = false;
     else if (stop !== "start" && openedOnPanel.current && !quiet) say(PANELS[stop].title);
   }, [stop]);

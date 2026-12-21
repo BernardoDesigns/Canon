@@ -1,5 +1,7 @@
 # SPEC: S1c, the clause panel beside the answer
 
+Status: shipped 2026-12-21, PR #64
+
 Approved as shown: Acceptance criteria | "your picks" | 2026-12-21 11:00
 
 ## Goal

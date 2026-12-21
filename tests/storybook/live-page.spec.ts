@@ -152,6 +152,19 @@ test("it is said when the question goes past 1,000, and once when it comes back 
   await expect(said(root)).toHaveText("Back under the limit.");
 });
 
+test("when the question comes back under 1,000 with the focus on Copy for a person, which goes, the focus moves to Ask", async ({ open }) => {
+  const root = await open("idle");
+  await question(root).fill("x".repeat(1001));
+  await root.getByRole("button", { name: "Copy for a person" }).focus();
+  // Cut back while the focus stays on the button, as an undo or a dictation tool can do.
+  await question(root).evaluate((box: HTMLTextAreaElement) => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(box, "x".repeat(999));
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await expect(root.getByRole("button", { name: "Copy for a person" })).toHaveCount(0);
+  await expect(ask(root)).toBeFocused();
+});
+
 test("a date is sent only when picked, and the card says which day it answers for", async ({ open }) => {
   const picked = await open("answered-past-date");
   await expect(result(picked)).toContainText("As of January 10, 2026");

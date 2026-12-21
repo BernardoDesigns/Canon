@@ -64,3 +64,4 @@
 | 2026-12-21 | The demo page's two columns stacked while the clause panel was open. Now they keep their places and the answer narrows in place | Critic review, before merge | one Builder pass |
 | 2026-12-21 | G11's layout-shift ceiling held for the panel's slide. The owner made the answer narrowing an exception, since the person's own press starts it | Critic review, before merge | one SPEC line |
 | 2026-12-21 | The side nav stayed full width beside the panel, leaving the answer 154px at 66rem. The owner chose to fold it to its icons while the panel is open | Critic review, before merge | one Builder pass |
+| 2026-12-21 | The Wiki decided "in force" by dates only, its own check. Now it uses the engine's rule, which also leaves out drafts, so it lists exactly what Ask answers from | Critic review, before merge | one Builder pass |

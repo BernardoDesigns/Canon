@@ -32,16 +32,6 @@
   }
 }
 
-// With a clause in the panel beside the answer there is no room for two columns (docs/specs/s1c-clause-panel.md):
-// the answer stays at the top, where it was, and the list goes under it.
-.stacked {
-  grid-template-columns: minmax(0, 1fr);
-
-  > :last-child {
-    order: -1;
-  }
-}
-
 .recorded {
   margin-block-start: var(--canon-space-block);
 }

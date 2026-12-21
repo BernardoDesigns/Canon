@@ -125,7 +125,7 @@ Quality gates, by ID and name (see `quality.md`):
 - G8 Readability
 - G9 PR hygiene
 - G10 Taste
-- G11 Motion | exception: part 1's Carbon loading spinner still turns under reduced motion. This build doesn't touch it, and it is owed as its own fix.
+- G11 Motion | exception: part 1's Carbon loading spinner still turns under reduced motion. This build doesn't touch it, and it is owed as its own fix. Also the layout-shift check: the answer column narrows by the panel's width when the person opens it, over the slide's 240ms, which the owner accepted on 2026-12-21.
 
 G9: about 250 source lines, from the plan's estimate. Stop and ask past 350.
 

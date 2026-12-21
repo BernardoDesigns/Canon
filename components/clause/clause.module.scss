@@ -1,5 +1,6 @@
 // The clause page (docs/specs/s1b-clause-page.md). Colors, spacing and type come from Canon tokens
 // (theme/canon-tokens.css); the quotes, the AI label and the warnings are the answer card's own.
+@use '@carbon/react/scss/breakpoint' as bp;
 @use '@carbon/react/scss/motion' as m;
 @use '@carbon/styles/scss/components/ui-shell/functions' as shell;
 @use '../type' as t;
@@ -89,13 +90,13 @@
 
 // The panel beside the answer (docs/specs/s1c-clause-panel.md): 30rem, from 66rem wide. It slides in over 240ms while
 // the answer narrows by its width, and out over 150ms. No slide with reduced motion.
-$panel-width: 30rem;
-$panel-min: 66rem;
+// The room is Carbon's lg breakpoint (66rem), and the width 60 of the shell's mini units (30rem).
+$panel-width: shell.mini-units(60);
 
 .beside {
   transition: margin-inline-end m.$duration-moderate-01 m.motion(standard, productive);
 
-  @media (min-width: $panel-min) {
+  @include bp.breakpoint(lg) {
     &.open {
       margin-inline-end: $panel-width;
       transition-duration: m.$duration-moderate-02;

@@ -6,13 +6,14 @@
  * From `PANEL_MIN` wide, a quote opens in a panel beside the answer instead (docs/specs/s1c-clause-panel.md),
  * and closing it puts the focus back on the quote that opened it.
  */
+import { breakpoints } from "@carbon/layout";
 import { useEffect, useState, useSyncExternalStore, type MouseEvent } from "react";
 import { useAskKeep } from "../providers/AskKeepProvider.tsx";
 import { clauseHref, nameOf, plainPress } from "./clause.ts";
 import { holdPlace } from "./holdPlace.ts";
 
-/** The room the panel needs: 66rem. With less, a quote opens the clause's page. */
-export const PANEL_MIN = "(min-width: 66rem)";
+/** The room the panel needs: Carbon's lg breakpoint, 66rem, which the styles use too. With less, a quote opens the clause's page. */
+export const PANEL_MIN = `(min-width: ${breakpoints.lg.width})`;
 
 /** How long the quote is held in its place while the panel opens or closes: the slide, and a little over. */
 const HOLD_MS = 600;

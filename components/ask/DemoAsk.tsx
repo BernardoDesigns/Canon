@@ -75,7 +75,7 @@ export function DemoAsk({ company, companies, today }: Props) {
           A read-only demo for {company.name}. Pick a question to see the answer Canon recorded for it.
         </p>
       </header>
-      <div className={`${styles.columns} ${links.panel.open ? styles.stacked : ""}`}>
+      <div className={styles.columns}>
         <DemoList company={company} companies={companies} disabled={waitLeft > 0} onPick={pick} />
         <div>
           {asked?.waiting && !asked.outcome && (

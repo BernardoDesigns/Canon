@@ -66,6 +66,17 @@ test.describe("the promises", () => {
 });
 
 test.describe("opening", () => {
+  test("the demo's two columns stay as they are, and the answer narrows in place", async ({ open }) => {
+    const root = await open("closed");
+    const [list, before] = [(await root.getByRole("group", { name: "Suggested questions" }).boundingBox())!, (await answer(root).boundingBox())!];
+    await quoteLink(root).click();
+    await expect(panel(root)).toBeVisible();
+    await expect.poll(async () => (await answer(root).boundingBox())!.width).toBeLessThan(before.width / 1.5);
+    const after = (await answer(root).boundingBox())!;
+    expect(after.x).toBeGreaterThan(list.x);
+    expect((await root.getByRole("group", { name: "Suggested questions" }).boundingBox())!.x).toBeLessThan(after.x);
+  });
+
   test("is 30rem wide beside the answer, which narrows by as much, and the address does not change", async ({ page, open }) => {
     const root = await open("closed");
     const before = await widthOf(column(root));
@@ -254,7 +265,10 @@ test.describe("room", () => {
     expect(await body.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
     await expect(panel(root).getByRole("button", { name: "Close" })).toBeInViewport();
     expect(await page.evaluate(() => document.scrollingElement!.scrollWidth)).toBeLessThanOrEqual(PANEL_MIN);
-    expect(await widthOf(answer(root))).toBeGreaterThan(200);
+    // The columns stay where they are: the answer is the narrowest it gets here, 154px, and keeps its place beside the list.
+    expect(await widthOf(answer(root))).toBeGreaterThan(140);
+    const list = (await root.getByRole("group", { name: "Suggested questions" }).boundingBox())!;
+    expect(list.x).toBeLessThan((await answer(root).boundingBox())!.x);
   });
 
   test("no state scrolls sideways at 66rem", async ({ page, open }) => {

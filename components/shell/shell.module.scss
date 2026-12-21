@@ -56,7 +56,16 @@
   // The side nav stays open from lg up, beside the content rather than over it.
   // Carbon only offsets content for a sibling side nav; ours lives in the header.
   @include bp.breakpoint(lg) {
-    margin-inline-start: shell.mini-units(32);
+    margin-inline-start: shell.mini-units(24);
+  }
+}
+
+// From lg up the side nav is 12rem, not Carbon's 16rem: Canon's four section names end by about 7rem, so the
+// rest was empty space taken from the page (owner's call, 2026-12-21). Below lg it opens over the page at
+// Carbon's own width.
+@include bp.breakpoint(lg) {
+  .nav.nav {
+    inline-size: shell.mini-units(24);
   }
 }
 

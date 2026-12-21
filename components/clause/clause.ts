@@ -6,7 +6,11 @@ import type { ClauseView } from "../../lib/kb/types.ts";
 import { clauseName, longDate } from "../answer/answer.ts";
 
 /** "halden-goods/clauses/returns-window@v2" as "returns-window@v2". */
-const nameOf = (id: string) => id.split("/clauses/")[1] ?? id;
+export const nameOf = (id: string) => id.split("/clauses/")[1] ?? id;
+
+/** A press of a link that a person means to follow here: not one that asks for a new tab or window. */
+export const plainPress = (e: { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) =>
+  e.button === 0 && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
 
 /** The page of the clause called `name` (`returns-window@v2`). */
 export const clausePath = (company: string, name: string) => `/${encodeURIComponent(company)}/clauses/${encodeURIComponent(name)}`;

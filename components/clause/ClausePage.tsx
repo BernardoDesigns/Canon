@@ -34,7 +34,12 @@ type State = { view?: ClauseView; failure?: Failure; missing?: boolean; waiting:
 const isView = (data: Partial<ClauseView> | null | undefined): data is ClauseView =>
   typeof data?.quote === "string" && typeof data.title === "string" && Array.isArray(data.sources);
 
-export function ClausePage({ company, name }: { company: TenantOption; name: string }) {
+/**
+ * With `panel`, the clause is in the panel beside the answer (docs/specs/s1c-clause-panel.md): the panel brings its own header, so
+ * there is no way back here, the title is a level-two heading and takes the focus, and a link to another clause swaps the panel.
+ */
+export function ClausePage({ company, name, panel }: { company: TenantOption; name: string; panel?: { onSwap: (clauseId: string) => void } }) {
+  const Heading = panel ? "h2" : "h1";
   const kb = useKbClient();
   const keep = useAskKeep();
   // With an answer above the page, the way back is to it. A shared link has none.
@@ -66,22 +71,27 @@ export function ClausePage({ company, name }: { company: TenantOption; name: str
     failedBefore.current = Boolean(state.failure);
   }, [state.view, state.failure]);
 
-  const way = (
+  // In the panel, the title takes the focus when the clause comes, or why it can't be shown, and while it loads.
+  useEffect(() => {
+    if (panel) title.current?.focus({ preventScroll: true });
+  }, [state.view, state.missing, Boolean(state.failure)]);
+
+  const way = panel ? null : (
     <CarbonLink as={Link} className={styles.way} href={sectionHref(company.id, "ask")} onClick={() => keep.opened && (keep.opened.back = true)}>
       {hasAnswer ? "Back to your answer" : "Ask a question"}
     </CarbonLink>
   );
   const { view, failure } = state;
-  if (view) return <Clause view={view} company={company.id} way={way} title={title} />;
+  if (view) return <Clause view={view} company={company.id} way={way} title={title} panel={panel} />;
 
   return (
     <div className={styles.page}>
       {way}
       {state.missing ? (
-        <h1 ref={title} tabIndex={-1} className={styles.title}>{NOT_FOUND}</h1>
+        <Heading ref={title} tabIndex={-1} className={styles.title}>{NOT_FOUND}</Heading>
       ) : failure ? (
         <>
-          <h1 className={styles.title}>{failure.signIn === "not_allowed" ? PANELS.not_allowed.title : failure.signIn ? "Sign in to see this clause" : "This clause didn't load"}</h1>
+          <Heading ref={title} tabIndex={-1} className={styles.title}>{failure.signIn === "not_allowed" ? PANELS.not_allowed.title : failure.signIn ? "Sign in to see this clause" : "This clause didn't load"}</Heading>
           <InlineNotification
             className={answer.marker}
             kind={failure.waitSeconds > 0 ? "warning" : "error"}
@@ -99,7 +109,7 @@ export function ClausePage({ company, name }: { company: TenantOption; name: str
         </>
       ) : (
         <>
-          <h1 className={styles.title}>Clause</h1>
+          <Heading ref={title} tabIndex={-1} className={styles.title}>Clause</Heading>
           <InlineLoading description="Loading the clause" />
         </>
       )}
@@ -107,19 +117,20 @@ export function ClausePage({ company, name }: { company: TenantOption; name: str
   );
 }
 
-type ClauseProps = { view: ClauseView; company: string; way: React.ReactNode; title: React.RefObject<HTMLHeadingElement | null> };
+type ClauseProps = { view: ClauseView; company: string; way: React.ReactNode; title: React.RefObject<HTMLHeadingElement | null>; panel?: { onSwap: (clauseId: string) => void } };
 
-function Clause({ view, company, way, title }: ClauseProps) {
+function Clause({ view, company, way, title, panel }: ClauseProps) {
   const { other } = view;
-  // The tab and the route announcement name the clause, so two open clauses can be told apart.
+  const Heading = panel ? "h2" : "h1";
+  // The tab and the route announcement name the clause, so two open clauses can be told apart. The panel leaves the page's own title.
   useEffect(() => {
-    document.title = `${view.title}, version ${view.version} · Canon`;
-  }, [view.title, view.version]);
+    if (!panel) document.title = `${view.title}, version ${view.version} · Canon`;
+  }, [view.title, view.version, panel]);
   return (
     <article className={styles.page} aria-label={view.title}>
       {way}
       <header className={styles.head}>
-        <h1 ref={title} tabIndex={-1} className={styles.title}>{view.title}</h1>
+        <Heading ref={title} tabIndex={-1} className={styles.title}>{view.title}</Heading>
         <span className={`${answer.asOf} ${styles.status}`}>
           <Tag type={view.in_force ? "green" : "outline"}>{view.in_force ? "In force" : "Not in force"}</Tag>{" "}
           {view.effective_to ? `Ended ${longDate(view.effective_to)}` : `Since ${longDate(view.effective_from)}`}
@@ -154,7 +165,7 @@ function Clause({ view, company, way, title }: ClauseProps) {
       )}
       {view.conflict && <InlineNotification className={answer.marker} kind="warning" lowContrast hideCloseButton title="Another source disagrees" subtitle={view.conflict} />}
       {view.needs_review && <InlineNotification className={answer.marker} kind="warning" lowContrast hideCloseButton title="This clause needs review" subtitle="A person has yet to check it." />}
-      <Evidence view={view} company={company} />
+      <Evidence view={view} company={company} onSwap={panel?.onSwap} />
       {!other && (
         <>
           <div className={styles.fact}>

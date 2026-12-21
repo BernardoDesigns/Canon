@@ -3,11 +3,12 @@
  * wording with what differs marked. With no other wording, the quote alone and a line saying nothing changed.
  */
 import { Link as CarbonLink } from "@carbon/react";
+import type { MouseEvent } from "react";
 import type { ClauseView } from "../../lib/kb/types.ts";
 import { longDate } from "../answer/answer.ts";
 import answer from "../answer/answer.module.scss";
 import { Link } from "../shell/link.ts";
-import { clauseHref, datesOf } from "./clause.ts";
+import { clauseHref, datesOf, plainPress } from "./clause.ts";
 import { markBoth, wordingLabel, type Run } from "./compare.ts";
 import styles from "./clause.module.scss";
 
@@ -40,13 +41,15 @@ function Quote({ label, runs, wording, caption, dated = true, children }: {
   );
 }
 
-export function Evidence({ view, company }: { view: ClauseView; company: string }) {
+/** With `onSwap`, the clause is in the panel: its title is the level-two heading, so this is level three, and the link to the other wording swaps the panel. */
+export function Evidence({ view, company, onSwap }: { view: ClauseView; company: string; onSwap?: (clauseId: string) => void }) {
   const { other } = view;
+  const Heading = onSwap ? "h3" : "h2";
   const apart = other?.relation === "disagrees";
   const [mine, theirs] = other ? markBoth(view.quote, other.quote, view.conflict, other.relation) : [[{ text: view.quote, marked: false }], []];
   return (
     <section className={styles.evidence}>
-      <h2 className={answer.title}>The evidence</h2>
+      <Heading className={answer.title}>The evidence</Heading>
       <Quote
         label="Quoted from source"
         runs={mine}
@@ -61,7 +64,20 @@ export function Evidence({ view, company }: { view: ClauseView; company: string 
           label={wordingLabel(other)}
           runs={theirs}
           wording={other}
-          caption={<CarbonLink as={Link} className={styles.link} href={clauseHref(company, other.id)}>{apart ? other.title : `Version ${other.version}`}</CarbonLink>}
+          caption={
+            <CarbonLink
+              as={Link}
+              className={styles.link}
+              href={clauseHref(company, other.id)}
+              onClick={(e: MouseEvent<HTMLElement>) => {
+                if (!onSwap || !plainPress(e)) return;
+                e.preventDefault();
+                onSwap(other.id);
+              }}
+            >
+              {apart ? other.title : `Version ${other.version}`}
+            </CarbonLink>
+          }
         />
       )}
     </section>

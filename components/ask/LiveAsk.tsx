@@ -14,6 +14,7 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type
 import { longDate } from "../answer/answer.ts";
 import answer from "../answer/answer.module.scss";
 import { CopyForHuman } from "../answer/CopyForHuman.tsx";
+import { beside, ClausePanel } from "../clause/ClausePanel.tsx";
 import { useQuoteLinks } from "../clause/useQuoteLinks.ts";
 import { useAskKeep } from "../providers/AskKeepProvider.tsx";
 import { signedInNow } from "../providers/sessionCheck.ts";
@@ -286,7 +287,7 @@ export function LiveAsk({
   }
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ${beside(links)}`}>
       {intro}
       <div className={styles.form}>
         <TextArea
@@ -392,6 +393,7 @@ export function LiveAsk({
         alertAfterMs={FOCUS_SETTLES_MS}
         links={links}
       />
+      <ClausePanel company={company} links={links} />
     </div>
   );
 }

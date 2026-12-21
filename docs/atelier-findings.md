@@ -38,6 +38,7 @@
 - 2026-12-21, sketch first, heavy: Three blind walks stuck on "Loading suggested questions", one after a clean restart. The app's log shows the walker's page never asked for the questions while another browser's did, so the walk tool doesn't run the page's own script there. Instead: before a walk, check that the walker's first page makes the request the task needs, and record not walked at once when it doesn't, rather than walking again. Kept by the owner.
 - 2026-12-21, sketch first, heavy: All three blind walks of the clause panel found the earlier rule and none met the done check. The answer quotes two clauses that both lead to "the rule before": the walker always opened the second, which has no other wording, while the done-when named "Earlier version", which only the first one's panel shows. Instead: before the build, list every fair route to the core task from the screen it starts on, and pick done-when text that each of them shows, or narrow the task until only one route fits.
 - 2026-12-21, quick fix: Carbon's side nav is 16rem wide by default, but Canon's four section names end about 104px in, so over half the nav was empty space taken from the page. Instead: measure the longest label before keeping a library's default width for a nav with few short items.
+- 2026-12-21, quick fix: the narrower side nav was set only from 66rem up, so below that the menu still opened it at Carbon's 16rem, wider than on desktop. Instead: when a component's size changes, check every state and breakpoint it shows in, and test the narrow one too.
 
 ## Reversals
 

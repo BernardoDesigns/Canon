@@ -273,6 +273,14 @@ test.describe("the side nav", () => {
     }
   });
 
+  test("is the same 12rem when the menu opens it below 66rem", async ({ page, open }) => {
+    await page.setViewportSize({ width: 900, height: 800 });
+    await open("closed");
+    await page.getByRole("button", { name: "Open menu" }).click();
+    const size = await rem(page);
+    await expect.poll(() => navWidth(page)).toBe(12 * size);
+  });
+
   test("folds to its icons while the panel is open, keeps each name for assistive tech, opens on hover, and returns on Close", async ({ page, open }) => {
     const root = await open("closed");
     const full = await navWidth(page);

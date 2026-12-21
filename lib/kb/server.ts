@@ -48,16 +48,17 @@ export async function getClause(t: AuthorizedTenant, name: string): Promise<Clau
 
 /** Every rule in force today, each with its other wording, and whether an earlier version exists. Kept in step with the fixture copy by tests/api/wiki.test.ts. */
 export async function getWiki(t: AuthorizedTenant): Promise<WikiRule[]> {
-  const [{ pages }, wiki] = await Promise.all([getIndex(t), loadWiki(t.id, ROOT)]);
-  const conflicts = openConflicts(wiki.pages);
   const day = today();
+  // The engine's own rule decides what is in force, so the Wiki lists what Ask answers from.
+  const [{ pages }, wiki, live] = await Promise.all([getIndex(t), loadWiki(t.id, ROOT), clausesInForce(t, day)]);
+  const conflicts = openConflicts(wiki.pages);
   const clauses = pages.filter((p) => p.type === "clause" && p.quote);
   const name = (id: string) => id.split("@")[0];
-  return clauses
-    .filter((c) => c.effective_from! <= day && (!c.effective_to || day <= c.effective_to))
+  return live
+    .filter((c) => c.quote)
     .map((c) => ({
       ...clauseView(pages, conflicts, c.id, day)!,
-      changed: clauses.some((o) => name(o.id) === name(c.id) && o.version! < c.version!),
+      changed: clauses.some((o) => name(o.id) === name(c.id) && (o.version ?? 0) < (c.version ?? 0)),
     }));
 }
 

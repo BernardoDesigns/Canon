@@ -4,6 +4,7 @@
  */
 import path from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AuthorizedTenant } from "../../auth/gate.ts";
 import type { WikiRule } from "../../lib/kb/types.ts";
 
 vi.mock("../../auth/config.ts", async () => {
@@ -20,7 +21,8 @@ const { getProvider } = await import("../../engine/models/index.ts");
 const { readIndex } = await import("../../engine/indexer.ts");
 const { sourceText } = await import("../../engine/raw.ts");
 const { normalize } = await import("../../engine/text.ts");
-const { fixtureClient } = await import("../../lib/kb/fixtures/index.ts");
+const { fixtureClient, fixtures } = await import("../../lib/kb/fixtures/index.ts");
+const { clausesInForce } = await import("../../lib/kb/server.ts");
 const askRoute = await import("../../app/api/[tenant]/ask/route.ts");
 const wikiRoute = await import("../../app/api/[tenant]/wiki/route.ts");
 
@@ -154,6 +156,29 @@ describe("who can read it", () => {
     const question = { question: "How long do I have to return something?" };
     for (let i = 0; i < 25; i++) expect((await ask("halden-goods", question)).status).toBe(200);
     expect((await ask("halden-goods", question)).status).toBe(429);
+  });
+});
+
+describe("the same rule as Ask's", () => {
+  for (const tenant of TENANTS) {
+    it(`${tenant}: lists exactly the clauses Ask can answer from today`, async () => {
+      const live = await clausesInForce({ id: tenant } as AuthorizedTenant);
+      expect((await read(tenant)).map((r) => r.id).sort()).toEqual(live.map((p) => p.id).sort());
+    });
+  }
+  it("Storybook's copy leaves out a draft clause whose dates are in range, as the engine does", async () => {
+    const pages = fixtures("halden-goods").index.pages;
+    const real = pages.find((p) => p.id === "halden-goods/clauses/data-collected@v1")!;
+    const draft = { ...real, id: "halden-goods/clauses/draft-rule@v1", status: "draft" };
+    const ids = async () => ((await fixtureClient("halden-goods").wiki()) as { data: WikiRule[] }).data.map((r) => r.id);
+    pages.push(draft);
+    try {
+      expect(await ids()).not.toContain(draft.id);
+      draft.status = "active";
+      expect(await ids()).toContain(draft.id);
+    } finally {
+      pages.splice(pages.indexOf(draft), 1);
+    }
   });
 });
 

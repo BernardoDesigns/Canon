@@ -81,10 +81,11 @@ export function fixtureClient(tenant: string, scenario: Scenario = "ok", error: 
         const rules = empty
           ? []
           : clauses
-              .filter((c) => c.effective_from! <= day && (!c.effective_to || day <= c.effective_to))
+              // Same test as the engine's inForce: in its dates and not a draft.
+              .filter((c) => c.status !== "draft" && !!c.effective_from && c.effective_from <= day && (!c.effective_to || day <= c.effective_to))
               .map((c) => ({
                 ...clauseView(pages, conflicts, c.id, day)!,
-                changed: clauses.some((o) => name(o.id) === name(c.id) && o.version! < c.version!),
+                changed: clauses.some((o) => name(o.id) === name(c.id) && (o.version ?? 0) < (c.version ?? 0)),
               }));
         return { ok: true, data: rules };
       }),

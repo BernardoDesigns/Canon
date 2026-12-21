@@ -43,6 +43,7 @@
 - 2026-12-21, logic: a new list of the rules in force wrote its own date check instead of calling the engine's, which also leaves out drafts, so the Wiki could list a rule Ask never answers from. Today's data has no draft, so every count passed. Instead: when a second screen needs "which rules apply", call the function the first one uses, and test that the two give the same ids.
 - 2026-12-21, quick fix: the shell still gave Carbon's HeaderContainer a new render function on every render, a cause S4b-3a had already named in its findings, so the menu link you pressed lost the keyboard focus. The keyboard tests moved the focus by hand after each press, so none of them saw it. Instead: in a keyboard test, check where the focus is after each press before moving it, and when a finding names a cause, fix it or add the test that shows it in the same PR.
 - 2026-12-21, quick fix: after Back, a late yes from the sign-in check swapped the panel for the box, and a focus that was on the panel fell to the page. The tests waited for the yes with the focus nowhere in particular. Instead: when an answer that comes late removes what a person can be on, test it with the focus on that thing when the answer lands.
+- 2026-12-21, quick fix: "Copy for a person" shows for two reasons, the daily limit and a question over 1,000, but only the limit's way out moved the focus when the button went. Instead: tie the focus rule to the control going, whatever made it go, not to one of its reasons.
 
 ## Reversals
 

@@ -103,13 +103,15 @@ export const LeastRoom = at({ args: { question: REFUNDS, quote: "Refund timing (
 
 /**
  * The same page in a frame exactly 66rem wide (Carbon's lg), the least room the panel has, whatever the screen: the render
- * harness takes 375, 768 and 1280 only. A frame has its own viewport, so the page's media queries and the fixed panel
+ * render tool takes 375, 768 and 1280 only. A frame has its own viewport, so the page's media queries and the fixed panel
  * answer to its width. It carries the page's theme.
  */
 export const LeastRoomFramed = at({
   render: () => {
-    const globals = new URLSearchParams(location.search).get("globals");
-    const src = `iframe.html?id=clause-clause-panel--least-room&viewMode=story${globals ? `&globals=${globals}` : ""}`;
+    // The frame gets this page's own address with another story's id, so it carries whatever the page was opened with.
+    const query = new URLSearchParams(location.search);
+    query.set("id", "clause-clause-panel--least-room");
+    const src = `iframe.html?${query}`;
     return <iframe title="The page at 66rem" src={src} style={{ inlineSize: breakpoints.lg.width, blockSize: "50rem", maxInlineSize: "100%", border: 0, display: "block" }} />;
   },
   play: async ({ canvasElement }) => {

@@ -7,6 +7,7 @@
 import { InlineLoading } from "@carbon/react";
 import { useEffect, useState } from "react";
 import type { DemoQuestion } from "../../lib/kb/types.ts";
+import { beside, ClausePanel } from "../clause/ClausePanel.tsx";
 import { useQuoteLinks } from "../clause/useQuoteLinks.ts";
 import { useAskKeep } from "../providers/AskKeepProvider.tsx";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
@@ -67,7 +68,7 @@ export function DemoAsk({ company, companies, today }: Props) {
   );
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ${beside(links)}`}>
       <header className={styles.intro}>
         <h1 className={styles.title}>Ask</h1>
         <p className={styles.lead}>
@@ -86,6 +87,7 @@ export function DemoAsk({ company, companies, today }: Props) {
           </div>
         </div>
       </div>
+      <ClausePanel company={company} links={links} />
     </div>
   );
 }

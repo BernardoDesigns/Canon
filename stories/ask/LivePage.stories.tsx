@@ -12,6 +12,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { LiveAsk } from "../../components/ask/LiveAsk.tsx";
+import { PANEL_MIN } from "../../components/clause/useQuoteLinks.ts";
 import { AskKeepProvider } from "../../components/providers/AskKeepProvider.tsx";
 import { KbClientProvider } from "../../components/providers/KbClientProvider.tsx";
 import { AppShell } from "../../components/shell/AppShell.tsx";
@@ -275,6 +276,23 @@ export const StillWorking = at({
 });
 
 export const AnsweredToday = at({ play: then(typed(RETURNS), pressAsk, arrived) });
+
+/** From 66rem wide, a quote's name opens its clause in the panel beside the answer (docs/specs/s1c-clause-panel.md), and nothing is asked again. */
+export const ClauseInPanel = at({
+  play: then(typed(RETURNS), pressAsk, arrived, async (c) => {
+    const canvas = within(c.canvasElement);
+    // This page's recorded answers come without the wiki's titles, so the quote is named from its id.
+    const link = await canvas.findByRole("link", { name: "Returns window, version 2" });
+    if (!matchMedia(PANEL_MIN).matches) return;
+    await userEvent.click(link);
+    const panel = await canvas.findByRole("complementary", { name: "Clause" });
+    await waitFor(() => expect(within(panel).getByRole("heading", { level: 2, name: "Return window" })).toHaveFocus());
+    await expect(c.args.onAsk).toHaveBeenCalledTimes(1);
+    // The place is held while the panel opens; once it has settled the page goes back to its top, so the still shows the whole page.
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    window.scrollTo(0, 0);
+  }),
+});
 
 export const AnsweredPastDate = at({
   play: then(typed(RETURNS), picked("01/10/2026"), pressAsk, arrived, async (c) => {

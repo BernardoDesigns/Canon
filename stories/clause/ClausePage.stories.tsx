@@ -9,57 +9,28 @@ import { useState, type MouseEvent } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ClausePage } from "../../components/clause/ClausePage.tsx";
 import { DemoAsk } from "../../components/ask/DemoAsk.tsx";
+import { PANEL_MIN } from "../../components/clause/useQuoteLinks.ts";
 import { AskKeepProvider } from "../../components/providers/AskKeepProvider.tsx";
 import { KbClientProvider } from "../../components/providers/KbClientProvider.tsx";
 import { AppShell } from "../../components/shell/AppShell.tsx";
 import { sectionHref } from "../../components/shell/sections.ts";
-import type { KbClient } from "../../lib/kb/client.ts";
-import { FIXTURE_TENANTS, fixtureClient, fixtures } from "../../lib/kb/fixtures/index.ts";
-import type { ApiError, ClauseView } from "../../lib/kb/types.ts";
+import { FIXTURE_TENANTS, fixtures } from "../../lib/kb/fixtures/index.ts";
 import { stopClock } from "../ask/stopClock.ts";
+import { NOT_ALLOWED, RATE_LIMITED, SERVER_ERROR, SIGNED_OUT, scriptedClient, type Scripted } from "./scripted.ts";
 
 const COMPANIES = FIXTURE_TENANTS.map((id) => fixtures(id).tenant);
 const HALDEN = "halden-goods";
 const TODAY = "2026-11-22";
-const LATE_MS = 1000;
 const RETURNS = "How many days do I have to return something?";
 
-type ApiFailure = { status: number } & ApiError;
-type Reply = ApiFailure | "nothing yet" | "late";
-const SERVER_ERROR: ApiFailure = { status: 502, state: "server_error", error: "Canon couldn't answer this question." };
-const RATE_LIMITED: ApiFailure = { status: 429, state: "rate_limited", error: "Too many requests.", retry_after_seconds: 42 };
-const SIGNED_OUT: ApiFailure = { status: 401, state: "signed_out", error: "Sign in to use live answers." };
-const NOT_ALLOWED: ApiFailure = { status: 403, state: "not_allowed", error: "This account isn't on the list for live answers." };
-
-type Args = {
-  tenant: string;
+type Args = Scripted & {
   /** The clause's name, such as `returns-window@v2`. */
   name: string;
-  replies: Reply[];
-  /** Changes the clause the fixtures send, to make one the data doesn't hold. */
-  edit?: (view: ClauseView) => ClauseView;
   /** Starts on the Ask page, with nothing asked. */
   journey: boolean;
   /** The room the page has, when it is less than the screen's. */
   width?: string;
 };
-
-/** The fixtures' own client, except for how it answers a clause. */
-function scriptedClient({ tenant, replies, edit }: Args): KbClient {
-  const recorded = fixtureClient(tenant);
-  const left = [...replies];
-  return {
-    ...recorded,
-    clause: async (name) => {
-      const reply = left.shift();
-      if (reply === "nothing yet") return new Promise(() => {});
-      if (reply && reply !== "late") return { ok: false, ...reply };
-      if (reply === "late") await new Promise((resolve) => setTimeout(resolve, LATE_MS));
-      const result = await recorded.clause(name);
-      return edit && result.ok ? { ok: true, data: edit(result.data) } : result;
-    },
-  };
-}
 
 function ClausePageStory(args: Args) {
   const [client] = useState(() => scriptedClient(args));
@@ -152,11 +123,12 @@ const answered = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
 
 export const AnswerOnTheAskPage = at("returns-window@v2", { args: { journey: true }, play: answered });
 
-/** A quote opened from the answer: the page has the way back to it. */
+/** A quote opened from the answer: the page has the way back to it. From 66rem wide a quote opens the panel instead (Clause panel stories), so this is for less. */
 export const OpenedFromAnAnswer = at("returns-window@v2", {
   args: { journey: true },
   play: async (context) => {
     await answered(context);
+    if (matchMedia(PANEL_MIN).matches) return;
     const canvas = within(context.canvasElement);
     await userEvent.click(await canvas.findByRole("link", { name: /^Return window, version/ }));
     await canvas.findByRole("link", { name: "Back to your answer" });

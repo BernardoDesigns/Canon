@@ -2,7 +2,7 @@
 
 ## Next
 
-Claude writes the SPEC for S1c, the panel beside the answer on desktop and its slide, with Bernardo, after S1b part 2 merges.
+Bernardo does his urgent item first and says when to go on. Then Claude makes the side nav narrower by default, as its own small change, then S2, the Wiki navigator and search.
 
 ## Owed
 
@@ -33,6 +33,10 @@ Claude writes the SPEC for S1c, the panel beside the answer on desktop and its s
 - On the narrowest screen, Carbon's "Another source disagrees" warning is 288px wide in a 256px column, so it sticks out past the quotes (S1b part 2 finding 1, deferred). Owner: Builder, this lane.
 - The blind walk's browser never loads the Ask page's suggested questions, and the app's log shows it never asks for them, so S1b part 2 wasn't walked. Owner: Bernardo, this lane.
 - Two S1b part 2 lessons, marked "Kept by the owner" in `docs/atelier-findings.md`, go to the Atelier project for its `failures.md`. Owner: Bernardo, this lane.
+- S1c "Checking a quote never loses my answer or my place": only checked against a fake and in the read-only demo, so on the signed-in live page at desktop width open a quote in the panel, press Close and see the same quote with the focus on it. Owner: Bernardo, this lane.
+- S1c "The quote I'm reading is exactly what the source says": only checked against a fake, so on the signed-in live page open Return window version 2 in the panel and compare its quote with the source. Owner: Bernardo, this lane.
+- In the panel the Versions row still says "Version 1, this page", though the panel isn't a page (S1c finding 1, deferred). Owner: Builder, this lane.
+- The panel closes when a new question replaces its answer, and it leaves the tab's title alone. No S1c criterion covers either, so the next SPEC that touches the panel should say so. Owner: Claude, this lane.
 
 ## Decisions
 
@@ -47,8 +51,7 @@ Claude writes the SPEC for S1c, the panel beside the answer on desktop and its s
 2026-12-19 S4b-2b: a typed date that can't be read gives way to the date the question was last sent with.
 2026-12-19 S4b-2b: only a server error in Canon's own words says an attempt was free. Any other says it may still count. Both keep "Ask again".
 2026-12-19 S4b-2b: when the daily limit lifts, "Today" becomes the new day. The limit's message says "tomorrow" when that is the reader's next day.
-2026-12-20 Daily limit on a wrong clock: the server says how long is left, and the page counts that instead of trusting the device's clock.
-2026-12-20 Daily limit on a wrong clock: a clock corrected during the wait while the computer also sleeps is a known limit, and reloading clears it. The right day is promised for clocks less than 12 hours wrong.
+2026-12-20 Daily limit on a wrong clock: the server says how long is left, and the page counts that instead of trusting the device's clock. A clock corrected during the wait while the computer also sleeps is a known limit, and reloading clears it. The right day is promised for clocks less than 12 hours wrong.
 2026-12-20 Protected edits go in their own pull request, merged before the build that needs them.
 2026-12-20 S4b-3a: on return the keyboard focus never moves, not even to the sign-in panel. Claude's call, on Bernardo's word that he takes its recommendations.
 2026-12-20 S4b-3b is dropped, not built: nobody was ever identified who switches company while asking. The switcher stays, to show isolation, and switching still clears the question. The sketches are kept in `docs/sketches/company-switch/`.
@@ -60,6 +63,8 @@ Claude writes the SPEC for S1c, the panel beside the answer on desktop and its s
 2026-12-20 S1b part 2: the plain words lead, then any warning, then the evidence: the quote with the other wording stacked under it (opt-6). The evidence rises in at 240ms after 150ms (opt-m3).
 2026-12-20 S1b part 2: part 1's loading spinner turning under reduced motion is an exception to G11 here, owed as its own fix.
 2026-12-21 S1b part 2: it ships without a desktop film of the evidence's rise, owed until a film run isn't limited.
+2026-12-21 S1c: the answer column narrowing as the panel opens is an exception to G11's layout-shift check, because the person's own press starts it.
+2026-12-21 S1c: while the panel is open the side nav folds to its icons, so the answer keeps room at 66rem. The nav gets narrower by default too, as its own change after S1c.
 
 ## Splits
 

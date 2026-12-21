@@ -53,7 +53,7 @@ export function AppShell({ tenants, tenant, children }: { tenants: TenantOption[
             <HeaderGlobalBar>
               <ThemeSwitch />
             </HeaderGlobalBar>
-            <SideNav aria-label="Sections" expanded={isSideNavExpanded} onSideNavBlur={onClickSideNavExpand} href="#" isPersistent>
+            <SideNav aria-label="Sections" expanded={isSideNavExpanded} onSideNavBlur={onClickSideNavExpand} href="#" isPersistent className={styles.nav}>
               <SideNavItems>
                 {SECTIONS.map((s) => (
                   <SideNavLink

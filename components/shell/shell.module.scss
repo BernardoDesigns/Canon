@@ -3,6 +3,7 @@
 // height, side nav width) and breakpoints come from Carbon's own Sass, so
 // nothing here is a hand-typed layout number.
 @use '@carbon/react/scss/breakpoint' as bp;
+@use '@carbon/react/scss/motion' as m;
 @use '@carbon/styles/scss/components/ui-shell/functions' as shell;
 @use '../type' as t;
 
@@ -56,6 +57,44 @@
   // Carbon only offsets content for a sibling side nav; ours lives in the header.
   @include bp.breakpoint(lg) {
     margin-inline-start: shell.mini-units(32);
+  }
+}
+
+// While the clause panel is open (docs/specs/s1c-clause-panel.md) the side nav folds to Carbon's rail: its
+// icons, 3rem wide. The names stay in the markup for assistive tech, and the nav opens over the page again on
+// hover or focus, as Carbon's rail does. It folds with the slide (240ms) and returns with the close (150ms).
+// The panel marks itself with data-clause-panel="open" and only opens from lg up.
+@include bp.breakpoint(lg) {
+  // Twice the class: Carbon's own 110ms rule on the nav would otherwise win on order.
+  .nav.nav {
+    transition: inline-size m.$duration-moderate-01 m.motion(standard, productive);
+  }
+
+  .content {
+    transition: margin-inline-start m.$duration-moderate-01 m.motion(standard, productive);
+  }
+
+  :global(body):has(:global([data-clause-panel='open'])) {
+    .nav {
+      transition-duration: m.$duration-moderate-02;
+
+      &:not(:hover, :focus-within) {
+        inline-size: shell.mini-units(6);
+      }
+    }
+
+    .content {
+      margin-inline-start: shell.mini-units(6);
+      transition-duration: m.$duration-moderate-02;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav.nav,
+    .content,
+    :global(body):has(:global([data-clause-panel='open'])) :is(.nav, .content) {
+      transition: none;
+    }
   }
 }
 

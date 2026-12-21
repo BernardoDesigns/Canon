@@ -1,6 +1,8 @@
 // The clause page (docs/specs/s1b-clause-page.md). Colors, spacing and type come from Canon tokens
 // (theme/canon-tokens.css); the quotes, the AI label and the warnings are the answer card's own.
+@use '@carbon/react/scss/breakpoint' as bp;
 @use '@carbon/react/scss/motion' as m;
+@use '@carbon/styles/scss/components/ui-shell/functions' as shell;
 @use '../type' as t;
 
 .page, .head, .fact {
@@ -83,6 +85,88 @@
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
+  }
+}
+
+// The panel beside the answer (docs/specs/s1c-clause-panel.md): 30rem, from 66rem wide. It slides in over 240ms while
+// the answer narrows by its width, and out over 150ms. No slide with reduced motion.
+// The room is Carbon's lg breakpoint (66rem), and the width 60 of the shell's mini units (30rem).
+$panel-width: shell.mini-units(60);
+
+.beside {
+  transition: margin-inline-end m.$duration-moderate-01 m.motion(standard, productive);
+
+  @include bp.breakpoint(lg) {
+    &.open {
+      margin-inline-end: $panel-width;
+      transition-duration: m.$duration-moderate-02;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &, &.open {
+      transition: none;
+    }
+  }
+}
+
+// Under the header, like the page's own content. Its title takes the focus, so it has no ring (see .title).
+.panel {
+  position: fixed;
+  inset-block: shell.mini-units(6) 0;
+  inset-inline-end: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  inline-size: $panel-width;
+  background: var(--canon-color-page);
+  border-inline-start: var(--canon-space-hairline) solid var(--canon-color-structural-border);
+  animation: slide-in m.$duration-moderate-02 m.motion(standard, productive) both;
+
+  &[data-leaving] {
+    animation: slide-out m.$duration-moderate-01 m.motion(standard, productive) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &, &[data-leaving] {
+      animation: none;
+    }
+  }
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--canon-space-inline);
+  padding: var(--canon-space-control-gap) var(--canon-space-stack);
+  border-block-end: var(--canon-space-hairline) solid var(--canon-color-structural-border);
+}
+
+.body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--canon-space-stack);
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+@keyframes slide-out {
+  from {
+    transform: none;
+  }
+
+  to {
+    transform: translateX(100%);
   }
 }
 

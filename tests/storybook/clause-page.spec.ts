@@ -199,6 +199,8 @@ test.describe("the other wording", () => {
   });
 
   test("the way back works from the clause and from the other wording's page, and focus stays put on load", async ({ page, open }) => {
+    // Below 66rem a quote opens the page. From it, the panel (clause-panel.spec.ts).
+    await page.setViewportSize(PHONE);
     const root = await open("opened-from-an-answer");
     await expect(page.locator(":focus")).toHaveCount(0);
     await expect(way(root, "Back to your answer")).toBeVisible();
@@ -287,7 +289,8 @@ test.describe("a clause that can't be shown", () => {
 });
 
 test.describe("from an answer", () => {
-  test("each quote is named by its clause's real title and version, and links to its page", async ({ open }) => {
+  test("each quote is named by its clause's real title and version, and links to its page", async ({ page, open }) => {
+    await page.setViewportSize(PHONE);
     const root = await open("answer-on-the-ask-page");
     await expect(quoteLink(root)).toHaveAttribute("href", /^\/halden-goods\/clauses\/returns-window%40v\d$/);
     for (const link of await root.getByRole("list", { name: "Quotes" }).getByRole("link").all()) {
@@ -318,9 +321,12 @@ test.describe("from an answer", () => {
   });
 
   test("coming back by the menu moves nothing", async ({ page, open }) => {
+    // Below 66rem the quote opens the page, and the side nav is behind the menu button.
+    await page.setViewportSize({ width: 800, height: 900 });
     const root = await open("answer-on-the-ask-page");
     await quoteLink(root).click();
-    await root.getByRole("link", { name: "Ask", exact: true }).click();
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await page.getByRole("link", { name: "Ask", exact: true }).click();
     await expect(root.getByRole("group", { name: /^Answer to/ })).toBeVisible();
     await expect(quoteLink(root)).not.toBeFocused();
     expect(await scrolled(page)).toBe(0);

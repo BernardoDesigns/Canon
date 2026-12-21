@@ -9,6 +9,7 @@ import { preview__IconIndicator as IconIndicator, Link as CarbonLink, Tag } from
 import { useEffect, useRef, type MouseEvent } from "react";
 import type { Answer, OpenConflict } from "../../lib/kb/types.ts";
 import { quoteName } from "../clause/clause.ts";
+import { holdPlace } from "../clause/holdPlace.ts";
 import type { QuoteLinks } from "../clause/useQuoteLinks.ts";
 import { Link } from "../shell/link.ts";
 import { conflictNames, policyAge } from "./answer.ts";
@@ -36,15 +37,7 @@ export function Quotes({ citations, asOf, conflicts, titles, links }: Props) {
     if (!link || !was) return;
     link.focus({ preventScroll: true });
     // The quote goes back to where it stood on the screen, and again as what is above it fills in, until the reader scrolls.
-    const place = () => window.scrollBy(0, link.getBoundingClientRect().top - was.top);
-    place();
-    const watch = new ResizeObserver(place);
-    watch.observe(document.body);
-    const stop = new AbortController();
-    for (const type of ["wheel", "touchmove", "keydown", "pointerdown"]) window.addEventListener(type, () => stop.abort(), { signal: stop.signal, passive: true });
-    const timer = setTimeout(() => stop.abort(), SETTLES_MS);
-    stop.signal.addEventListener("abort", () => (watch.disconnect(), clearTimeout(timer)));
-    return () => stop.abort();
+    return holdPlace(link, was.top, SETTLES_MS);
   }, []);
   return (
     <ol className={styles.quotes} aria-label="Quotes">
@@ -69,7 +62,7 @@ export function Quotes({ citations, asOf, conflicts, titles, links }: Props) {
                     as={Link}
                     ref={links.opened?.clause === clause_id ? back : undefined}
                     href={links.href(clause_id)}
-                    onClick={(e: MouseEvent) => links.onOpen(clause_id, (e.currentTarget as Element).getBoundingClientRect().top)}
+                    onClick={(e: MouseEvent<HTMLElement>) => links.onOpen(clause_id, e)}
                   >
                     {quoteName(clause_id, titles)}
                   </CarbonLink>

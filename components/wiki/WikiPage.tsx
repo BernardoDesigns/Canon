@@ -20,6 +20,7 @@ import clause from "../clause/clause.module.scss";
 import { PlainWordsHead } from "../clause/ClausePage.tsx";
 import { useAskKeep } from "../providers/AskKeepProvider.tsx";
 import { useKbClient } from "../providers/KbClientProvider.tsx";
+import { graphHref } from "../graph/graph.ts";
 import { EmptyState } from "../shell/EmptyState.tsx";
 import { Link } from "../shell/link.ts";
 import { sectionHref, SECTIONS } from "../shell/sections.ts";
@@ -41,10 +42,10 @@ const SIGN_IN_WHY = {
 type State = { rules?: WikiRule[]; failure?: Failure; waiting: boolean };
 
 const isList = (data: unknown): data is WikiRule[] =>
-  Array.isArray(data) && data.every((rule) => typeof rule?.title === "string" && typeof rule.quote === "string" && typeof rule.summary === "string");
+  Array.isArray(data) && data.every((rule) => typeof rule?.title === "string" && typeof rule.quote === "string" && typeof rule.summary === "string" && Array.isArray(rule.topics));
 
-/** `demo` is the read-only demo, where Ask can't be given a question. */
-export function WikiPage({ company, demo }: { company: TenantOption; demo?: boolean }) {
+/** The company's rules in force, loaded once, and the ref of the title that takes the focus after "Try again". */
+export function useRules() {
   const kb = useKbClient();
   const [state, setState] = useState<State>({ waiting: true });
   const latest = useRef(0);
@@ -72,7 +73,34 @@ export function WikiPage({ company, demo }: { company: TenantOption; demo?: bool
     failedBefore.current = Boolean(state.failure);
   }, [state.rules, state.failure]);
 
-  const { rules, failure } = state;
+  return { ...state, load, title };
+}
+
+/** The list didn't load: why, and the one way on. `back` is where signing in comes back to. */
+export function ListFailed({ company, back, title, failure, waiting, onRetry }: { company: string; back: string; title: string; failure: Failure; waiting: boolean; onRetry: () => void }) {
+  return (
+    <div className={styles.failed}>
+      <InlineNotification
+        className={answer.marker}
+        kind={failure.waitSeconds > 0 ? "warning" : "error"}
+        aria-live="off"
+        lowContrast
+        hideCloseButton
+        title={title}
+        subtitle={failure.signIn ? SIGN_IN_WHY[failure.signIn] : failure.why}
+      />
+      {failure.signIn ? (
+        <Button size="lg" href={authHref(failure.signIn, company, back)}>{PANELS[failure.signIn].action}</Button>
+      ) : (
+        failure.canAskAgain && <RetryButton failure={failure} waiting={waiting} onRetry={onRetry} action="Try again" acting="Trying again" />
+      )}
+    </div>
+  );
+}
+
+/** `demo` is the read-only demo, where Ask can't be given a question. `policy` is the one to open on. */
+export function WikiPage({ company, demo, policy }: { company: TenantOption; demo?: boolean; policy?: string }) {
+  const { rules, failure, waiting, load, title } = useRules();
   const status = useAnnouncement(failure ? `${NOT_LOADED}. ${failure.why}` : rules ? "" : LOADING);
   if (rules?.length === 0) return <EmptyState section={SECTION} tenantName={company.name} note={`No rule is in force for ${company.name} today, so there is nothing to browse.`} />;
 
@@ -90,24 +118,9 @@ export function WikiPage({ company, demo }: { company: TenantOption; demo?: bool
       </header>
       <span role="status" className="cds--visually-hidden">{status}</span>
       {rules ? (
-        <Browse company={company} rules={rules} demo={demo} />
+        <Browse company={company} rules={rules} demo={demo} policy={policy} />
       ) : failure ? (
-        <div className={styles.failed}>
-          <InlineNotification
-            className={answer.marker}
-            kind={failure.waitSeconds > 0 ? "warning" : "error"}
-            aria-live="off"
-            lowContrast
-            hideCloseButton
-            title={NOT_LOADED}
-            subtitle={failure.signIn ? SIGN_IN_WHY[failure.signIn] : failure.why}
-          />
-          {failure.signIn ? (
-            <Button size="lg" href={authHref(failure.signIn, company.id, sectionHref(company.id, "wiki"))}>{PANELS[failure.signIn].action}</Button>
-          ) : (
-            failure.canAskAgain && <RetryButton failure={failure} waiting={state.waiting} onRetry={load} action="Try again" acting="Trying again" />
-          )}
-        </div>
+        <ListFailed company={company.id} back={sectionHref(company.id, "wiki")} title={NOT_LOADED} failure={failure} waiting={waiting} onRetry={load} />
       ) : (
         <>
           <div className={styles.search} aria-hidden><SkeletonPlaceholder className={styles.searchHeld} /></div>
@@ -127,12 +140,15 @@ function subscribeWide(changed: () => void) {
   return () => wide.removeEventListener("change", changed);
 }
 
-function Browse({ company, rules, demo }: { company: TenantOption; rules: WikiRule[]; demo?: boolean }) {
+/** Whether there is room for things side by side. */
+export const useWide = () => useSyncExternalStore(subscribeWide, () => matchMedia(TWO_PANES).matches, () => false);
+
+function Browse({ company, rules, demo, policy }: { company: TenantOption; rules: WikiRule[]; demo?: boolean; policy?: string }) {
   const keep = useAskKeep();
-  const wide = useSyncExternalStore(subscribeWide, () => matchMedia(TWO_PANES).matches, () => false);
+  const wide = useWide();
   const [query, setQuery] = useState("");
   /** The policy last pressed, and the one pressed during this search, which narrows the list of matches to it. */
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState(() => (rules.some((rule) => (rule.policy ?? NO_POLICY) === policy) ? policy! : null));
   const [within, setWithin] = useState<string | null>(null);
   const q = query.trim();
   const policies = useMemo(() => policiesOf(rules), [rules]);
@@ -230,6 +246,7 @@ function Browse({ company, rules, demo }: { company: TenantOption; rules: WikiRu
               </CarbonLink>
             )}
             {current && <h2 ref={heading} tabIndex={-1} className={styles.heading}>{current}</h2>}
+            {current && <CarbonLink as={Link} className={styles.back} href={graphHref(company.id, current)}>See how it's built</CarbonLink>}
             {none ?? (
               <>
                 {!current && q && <p className={answer.label}>{matchMessage(total, q)}</p>}

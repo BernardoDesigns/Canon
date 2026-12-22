@@ -1,0 +1,222 @@
+// The Graph view (docs/specs/s3-graph-view.md). Colors, spacing and type come from Canon tokens
+// (theme/canon-tokens.css). The policy switch, the tags, the list of links and the skeletons are Carbon's own.
+@use '@carbon/react/scss/breakpoint' as bp;
+@use '@carbon/styles/scss/components/ui-shell/functions' as shell;
+@use '../answer/alignment' as a;
+@use '../type' as t;
+
+.page, .intro, .lane, .held, .rows, .row, .link {
+  display: flex;
+  flex-direction: column;
+}
+
+.page {
+  gap: var(--canon-space-block);
+  max-inline-size: shell.mini-units(140);
+  color: var(--canon-color-text);
+  overflow-wrap: anywhere;
+}
+
+.intro {
+  gap: var(--canon-space-inline);
+}
+
+.title {
+  @include t.type(page-title);
+
+  // It takes the focus only when the button that had it is gone, so it has no ring.
+  &:focus {
+    outline: none;
+  }
+}
+
+// The way back is as wide as its words, and a 24px target at least.
+.back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-block-size: var(--canon-space-block);
+}
+
+// On a phone its text is the 16px of reading text: under that, iOS zooms the page when it is focused.
+.switch {
+  max-inline-size: shell.mini-units(40);
+
+  @include bp.breakpoint-down(md) {
+    select {
+      font-size: var(--canon-type-reading-font-size);
+    }
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--canon-space-inline) var(--canon-space-block);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--canon-color-text-muted);
+  @include t.type(label);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--canon-space-inline);
+  }
+}
+
+.sample {
+  inline-size: var(--canon-space-section);
+  block-size: var(--canon-space-inline);
+}
+
+// A link a quote backs is solid and gray. A link Canon made is dashed, and blue, so the two differ twice over.
+.quote, .canon {
+  fill: none;
+  stroke-width: var(--canon-space-hairline);
+}
+
+.quote {
+  stroke: var(--canon-color-structural-border);
+}
+
+.canon {
+  stroke: var(--canon-color-info);
+  stroke-dasharray: var(--canon-space-inline) var(--canon-space-hairline);
+}
+
+.strong {
+  stroke-width: calc(2 * var(--canon-space-hairline));
+}
+
+.faint {
+  stroke: var(--canon-color-divider);
+}
+
+.lanes {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--canon-space-block);
+
+  // The policy stands at the top and Canon's pages at the foot, so a line to one is never taken for a line to the other.
+  > :nth-child(5) .held {
+    justify-content: flex-end;
+  }
+
+  > :nth-child(2) .held {
+    justify-content: center;
+  }
+}
+
+.lines {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.lane {
+  gap: var(--canon-space-control-gap);
+}
+
+.lane > .held {
+  flex: 1;
+  gap: var(--canon-space-control-gap);
+}
+
+// A page: a button as tall as its name, 48px at least. It is solid, so a line stops at its edge.
+.node {
+  position: relative;
+  min-block-size: shell.mini-units(6);
+  padding: var(--canon-space-inline) var(--canon-space-control-gap);
+  border: 1px solid var(--canon-color-structural-border);
+  background: var(--canon-color-page);
+  color: var(--canon-color-text);
+  text-align: start;
+  cursor: pointer;
+  @include t.type(ui);
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--canon-color-page-hover);
+    }
+  }
+
+  &:focus-visible {
+    outline: var(--canon-space-hairline) solid var(--canon-color-focus);
+    outline-offset: var(--canon-space-hairline);
+  }
+}
+
+.pressed {
+  border-color: var(--canon-color-interactive);
+  box-shadow: inset 0 0 0 1px var(--canon-color-interactive);
+  font-weight: var(--cds-heading-compact-01-font-weight);
+}
+
+.linked {
+  border-color: var(--canon-color-text);
+}
+
+// Dimmed, and still text that can be read: not faded by a fraction.
+.dimmed {
+  border-color: var(--canon-color-divider);
+  color: var(--canon-color-text-helper);
+}
+
+// Rows stand further apart than anything inside one.
+.rows {
+  gap: var(--canon-space-block);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  gap: var(--canon-space-inline);
+  padding-block-end: var(--canon-space-stack);
+  border-block-end: 1px solid var(--canon-color-divider);
+}
+
+// The rule is what a row is about, so its name is the bold one.
+.row > .node {
+  font-weight: var(--cds-heading-compact-01-font-weight);
+}
+
+.tagged {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  // A tag that drops under a long name stays nearer to it than to the name below.
+  gap: var(--canon-space-hairline) var(--canon-space-inline);
+}
+
+.basis:global(.cds--tag) {
+  margin: 0;
+  @include a.tag-pill;
+}
+
+.list {
+  max-inline-size: 40rem;
+
+  // Carbon's list heading sticks to the top, where it would cover what a keyboard has just reached.
+  :global(.cds--contained-list__header) {
+    position: static;
+    block-size: auto;
+  }
+}
+
+.link {
+  align-items: flex-start;
+  gap: var(--canon-space-hairline);
+}
+
+// While loading, each page to come is held as a box of a page's own height.
+.placeholder {
+  inline-size: 100%;
+  block-size: shell.mini-units(6);
+}

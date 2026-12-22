@@ -1,0 +1,65 @@
+/** What the lanes hold (docs/specs/s3-graph-view.md), checked against the wiki's own pages. */
+import { describe, expect, it } from "vitest";
+import { byCanon, countOfLinks, graphHref, lanesOf, linksOf, wikiPolicyHref } from "../../components/graph/graph.ts";
+import { policiesOf } from "../../components/wiki/wiki.ts";
+import { FIXTURE_TENANTS, fixtureClient, fixtures } from "../../lib/kb/fixtures/index.ts";
+import type { WikiRule } from "../../lib/kb/types.ts";
+
+const rulesOf = async (tenant: string): Promise<WikiRule[]> => {
+  const reply = await fixtureClient(tenant).wiki();
+  if (!reply.ok) throw new Error(reply.error);
+  return reply.data;
+};
+
+describe("the lanes", () => {
+  // The list the page gets has titles where the wiki has links, so the oracle is the wiki's own [[links]] between rules.
+  it("says a rule is named in another's plain words exactly where the wiki links them", async () => {
+    for (const tenant of FIXTURE_TENANTS) {
+      const rules = await rulesOf(tenant);
+      const inForce = new Set(rules.map((rule) => rule.id));
+      const pair = (a: string, b: string) => [a, b].sort().join(" ");
+      const linked = fixtures(tenant).index.pages
+        .filter((page) => inForce.has(page.id))
+        .flatMap((page) => [...(page.summary ?? "").matchAll(/\[\[([^\]]+)\]\]/g)].filter(([, to]) => inForce.has(to!)).map(([, to]) => pair(page.id, to!)));
+      const found = policiesOf(rules)
+        .flatMap(({ name }) => lanesOf(rules, name).links)
+        .filter(({ kind }) => kind === "Named in the plain words")
+        .map(({ from, to }) => pair(from, to));
+      expect([...new Set(found)].sort(), tenant).toEqual([...new Set(linked)].sort());
+    }
+  });
+
+  it("holds every rule's sources, its policy and its topics, and nothing of another company", async () => {
+    for (const tenant of FIXTURE_TENANTS) {
+      const rules = await rulesOf(tenant);
+      for (const { name, rules: held } of policiesOf(rules)) {
+        const lanes = lanesOf(rules, name);
+        expect(lanes.rules.map((page) => page.id)).toEqual(held.map((rule) => rule.id));
+        expect(lanes.sources.map((page) => page.name).sort()).toEqual([...new Set(held.flatMap((rule) => rule.sources.map((s) => s.title)))].sort());
+        for (const rule of held) {
+          const kinds = linksOf(lanes, rule.id);
+          expect(kinds.filter(({ kind }) => kind === "Part of").map(({ page }) => page.name)).toEqual([name]);
+          expect(kinds.filter(({ kind }) => kind === "Tied together by Canon").map(({ page }) => page.id)).toEqual(rule.topics.map((t) => t.id));
+        }
+        for (const id of lanes.pages.keys()) expect(id.startsWith("policy:") || id.startsWith("source:raw/" + tenant) || id.startsWith(`${tenant}/`), id).toBe(true);
+      }
+    }
+  });
+
+  it("lists a disagreement once for each side", async () => {
+    const lanes = lanesOf(await rulesOf("halden-goods"), "Refunds");
+    expect(lanes.links.filter(({ kind }) => kind === "Sources disagree")).toHaveLength(1);
+    expect(lanes.canon).toEqual([]);
+  });
+
+  it("calls only Canon's own two kinds Canon's", () => {
+    expect((["Quoted from", "Part of", "Replaces", "Sources disagree", "Tied together by Canon", "Named in the plain words"] as const).filter(byCanon))
+      .toEqual(["Tied together by Canon", "Named in the plain words"]);
+    expect([countOfLinks(1), countOfLinks(4)]).toEqual(["1 link", "4 links"]);
+  });
+
+  it("puts the policy in the address, both ways", () => {
+    expect(graphHref("halden-goods", "Staff time off (internal)")).toBe("/halden-goods/wiki/graph?policy=Staff%20time%20off%20(internal)");
+    expect(wikiPolicyHref("halden-goods", "Returns")).toBe("/halden-goods/wiki?policy=Returns");
+  });
+});

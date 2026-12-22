@@ -59,6 +59,7 @@ export async function getWiki(t: AuthorizedTenant): Promise<WikiRule[]> {
     .map((c) => ({
       ...clauseView(pages, conflicts, c.id, day)!,
       changed: clauses.some((o) => name(o.id) === name(c.id) && (o.version ?? 0) < (c.version ?? 0)),
+      topics: pages.filter((p) => p.type === "topic" && p.links.includes(c.id)).map((p) => ({ id: p.id, title: p.title })),
     }));
 }
 

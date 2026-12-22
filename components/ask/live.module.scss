@@ -3,7 +3,7 @@
 @use '@carbon/react/scss/breakpoint' as bp;
 @use '../type' as t;
 
-// "Still working" wraps to three lines at 375. Carbon centres its spinner on the block; the owner's
+// "Still working" wraps to three lines at 375, and to two in the 48rem column on a desktop. Carbon centres its spinner on the block; the owner's
 // call (docs/specs/icon-label-alignment-carbon.md, criterion 6) pins it to line one, and on one line
 // leaves it where Carbon puts it. Only this line: "Asking" and the other spinners stay as Carbon draws them.
 // The spinner sits at the top of the label's lines, a 1px margin down, so it is centred on line one at any

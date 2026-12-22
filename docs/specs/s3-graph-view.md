@@ -8,7 +8,7 @@ Approved as shown: States to cover | "Your picks" | 2026-12-22 03:11
 A reviewer can see how one policy is built, from the documents its rules are quoted from to the links Canon made on its own, and tell the two apart at a glance. The lanes open from the chosen policy on the Wiki.
 
 Core task: Find which document the 14-day return rule is quoted from, and which of its links Canon made on its own.
-Core task done when: "Quoted from" + "Canon's link"
+Core task done when: "Returns Policy (effective March 1, 2026)" + "Tied together by Canon"
 Form after an edit: none, the page replaces no editable form
 Focus when gone: the list of a page's links goes when that page is pressed again, focus stays on that page
 Button version: links are drawn as already tagged, written when the wiki is compiled. Model needed for: nothing, build the button
@@ -28,13 +28,13 @@ Promises:
 
 ## Acceptance criteria
 
-- [ ] The chosen policy on the Wiki has a "See how it's built" link that opens the lanes for that policy.
+- [ ] The chosen policy on the Wiki has a "See how it's built" link that opens the lanes for that policy. Below 42rem a plain line stands in its place: "See how it's built on a desktop or laptop."
 - [ ] From 42rem up, four lanes read left to right: Sources, Rules, Policy and Canon's links. Each lane has its name above it.
 - [ ] A link a quote backs is a solid line. A link Canon made (a topic that ties rules together, a rule named in another rule's plain words) is a dashed line. A legend above the lanes says which is which, in words.
 - [ ] Pressing a page draws its links strong and dims every other page and line, and lists its links below with what each is ("Quoted from", "Part of", "Replaces", "Sources disagree", "Tied together by Canon", "Named in the plain words") and a "Backed by a quote" or "Canon's link" tag. Pressing it again clears it. announced: the page's name and its number of links. focus: stays on the pressed page.
 - [ ] A rule in the list of links opens its clause page.
 - [ ] A policy where Canon made no links of its own says so in the Canon's links lane: "Canon made no links of its own here".
-- [ ] On a phone the lanes become one row per rule: its sources above, the rule, then its policy and any Canon's link below, each tagged.
+- [ ] A shared link opened below 42rem shows one message in place of the lanes, the legend and the policy switch, drawn like an empty state with a laptop pictogram: "View this from a larger screen" and "Open it on a desktop or laptop to see how (policy) is built." "Back to the Wiki" stays above it. The pick is opt-3 in `docs/sketches/graph-view-phone/`.
 - [ ] A switch at the top changes policy without going back to the Wiki, and "Back to the Wiki" returns to that policy.
 - [ ] While loading, a skeleton of the lanes shows. If the list fails, a message and "Try again" show. A company with no rules gets the full empty state.
 - [ ] Every page in the lanes can be reached and pressed with the keyboard, in lane order.
@@ -102,11 +102,11 @@ Quality gates, by ID and name (see `quality.md`):
 - G6 Visual
 - G7 Lane
 - G8 Readability
-- G9 PR hygiene
+- G9 PR hygiene | exception: one PR past the cap, on Bernardo's yes (2026-12-22), because the Wiki and this page share one loader and one failure block. Stop and ask past 460 source lines
 - G10 Taste
 - G11 Motion
 
-G9: about 336 source lines (240 x 1.4). Stop and ask past 350.
+G9: about 336 source lines (240 x 1.4). The first pass came to 413. Stop and ask past 460.
 
 Build-session artefacts the PR gate checks:
 

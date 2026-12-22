@@ -134,12 +134,26 @@ test("on a phone the policies come first, a policy opens on its own, and the foc
   await expect(policy(root, "Warranty")).toBeFocused();
 });
 
-test("on a phone a search highlights the policies with matches, and no match is said above the list", async ({ page, open }) => {
+for (const [name, size] of [["a phone", PHONE], ["a desktop", DESKTOP]] as const) {
+  test(`on ${name} a search highlights the policies with matches, and only those`, async ({ page, open }) => {
+    await page.setViewportSize(size);
+    const root = await open("searching");
+    const lit = root.getByRole("navigation", { name: "Policies" }).locator("li").filter({ has: page.locator("button") });
+    await expect(lit).toHaveCount(8);
+    const read = () => lit.evaluateAll((items) => items.map((li) => ({ none: li.textContent!.includes("no matches"), color: getComputedStyle(li).backgroundColor })));
+    const during = await read();
+    expect(during.some(({ none }) => none)).toBe(true);
+    expect(during.some(({ none }) => !none)).toBe(true);
+    for (const { none, color } of during) expect(color === "rgba(0, 0, 0, 0)").toBe(none);
+    await search(root).fill("");
+    await expect(lit.first()).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    for (const { color } of await read()) expect(color).toBe("rgba(0, 0, 0, 0)");
+  });
+}
+
+test("on a phone, no match is said above the list", async ({ page, open }) => {
   await page.setViewportSize(PHONE);
   const root = await open("searching");
-  const lit = root.getByRole("navigation").locator("li").filter({ has: page.locator("button") });
-  const colors = await lit.evaluateAll((items) => items.map((li) => [li.textContent!.includes("no matches"), getComputedStyle(li).backgroundColor]));
-  for (const [none, color] of colors) expect(color === "rgba(0, 0, 0, 0)").toBe(none);
   await search(root).fill("lamp");
   const message = root.getByText("No rule mentions “lamp”").first();
   await expect(message).toBeVisible();

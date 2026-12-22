@@ -42,6 +42,8 @@ export function createKeep() {
     opened: null as { clause: string; top: number; back: boolean } | null,
     /** True from a rule opened on the Wiki until the Ask page is next shown, so that the clause page's way back goes there. */
     fromWiki: false,
+    /** The policy last seen on a wide screen, in the lanes or on the Wiki, so that the Wiki opens on it whichever way the person goes back. */
+    policy: null as string | null,
     /** One request at a time, from whichever page asked: the newest one is the one that counts. */
     latestAsk: 0,
     /** The newest render of the page the server has made, so that an older copy of it, which Back brings, is never believed over it. */

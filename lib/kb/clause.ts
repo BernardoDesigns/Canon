@@ -46,6 +46,7 @@ export function clauseView(pages: IndexPage[], conflicts: OpenConflict[], id: st
     policy: clause.policy ? titleOf(clause.policy) : null,
     needs_review: clause.status === "needs-review",
     conflict: conflict?.title ?? null,
+    conflict_kind: conflict?.kind ?? null,
     other: other ? { ...wording(other), relation: disagrees ? "disagrees" : other.version > clause.version ? "newer" : "older" } : null,
   };
 }

@@ -66,6 +66,10 @@ export function score(q: Question, a: Answer, tenant: string): string[] {
       f.push(e.cites_all_if_answered ? "must cite every expected source when answering" : "doesn't cite an expected clause");
     }
   }
+  if (!a.escalate && e.conflict_kind) {
+    const kinds = a.conflicts.map((c) => c.kind);
+    if (!kinds.length || kinds.some((k) => k !== e.conflict_kind)) f.push(`expected a conflict labelled ${e.conflict_kind}, got ${kinds.join(", ") || "none"}`);
+  }
   for (const c of a.citations) {
     for (const s of new Set([c.source, ...(c.sources ?? [])])) if (!s.startsWith(`raw/${tenant}/`)) f.push(`LEAK: cites ${s}`);
   }

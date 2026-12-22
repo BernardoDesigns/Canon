@@ -92,7 +92,7 @@ describe("grounding text", () => {
 });
 
 describe("conflict names", () => {
-  const conflict = (title: string, ...between: string[]): OpenConflict => ({ id: "t/conflicts/x", title, between });
+  const conflict = (title: string, ...between: string[]): OpenConflict => ({ id: "t/conflicts/x", title, kind: "contradiction", between });
 
   it("are the title up to its first colon, or the whole title with none", () => {
     expect(conflictShortName("Refund timing: 10 business days vs 5 days")).toBe("Refund timing");
@@ -113,7 +113,7 @@ describe("conflict names", () => {
 
 describe("conflict markers", () => {
   const cite = (...ids: string[]): Answer["citations"] => ids.map((clause_id) => ({ clause_id, quote: "q", source: "s", sources: ["s"], effective_from: "2026-01-01" }));
-  const open = { id: "t/conflicts/x", title: "X", between: ["t/clauses/a@v1", "t/clauses/b@v1"] };
+  const open: OpenConflict = { id: "t/conflicts/x", title: "X", kind: "contradiction", between: ["t/clauses/a@v1", "t/clauses/b@v1"] };
   const both = (...conflicts: OpenConflict[]) => ({ "Sources disagree": conflicts, "Another source disagrees": [] });
   const oneSide = (...conflicts: OpenConflict[]) => ({ "Sources disagree": [], "Another source disagrees": conflicts });
 

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { assertBudget, DAILY_BUDGET_REASON, recordSpend } from "../../engine/models/cost.ts";
+import { CONFLICT_KINDS } from "../../engine/conflicts.ts";
+import { assertBudget,DAILY_BUDGET_REASON, recordSpend } from "../../engine/models/cost.ts";
 import type { AnswerDraft, ModelProvider, ModelRequest } from "../../engine/models/types.ts";
 import { checkGrounding, clearDedupe, prepare, respond } from "../../engine/respond.ts";
 import { citeSources, questionTerms, retrieve } from "../../engine/retrieve.ts";
@@ -203,14 +204,31 @@ describe("responder", () => {
 describe("open conflicts on the answer", () => {
   beforeEach(() => clearDedupe());
 
-  const conflictPage = (resolution: string) =>
-    page({ id: "acme/conflicts/window", type: "conflict", title: "Window: 14 days vs 20 days", sources: ["raw/acme/2026-06-01/policy.md"], between: ["acme/clauses/return-window@v2", "acme/clauses/return-window-faq@v1"], resolution }, "[[acme/clauses/return-window@v2]] and [[acme/clauses/return-window-faq@v1]] disagree.");
-  const root = (resolution: string) => makeFixture({
-    "wiki/acme/conflicts/window.md": conflictPage(resolution),
+  const conflictPage = (resolution: string, kind: string) =>
+    page({ id: "acme/conflicts/window", type: "conflict", title: "Window: 14 days vs 20 days", sources: ["raw/acme/2026-06-01/policy.md"], between: ["acme/clauses/return-window@v2", "acme/clauses/return-window-faq@v1"], kind, resolution }, "[[acme/clauses/return-window@v2]] and [[acme/clauses/return-window-faq@v1]] disagree.");
+  const root = (resolution: string, kind = "two-views") => makeFixture({
+    "wiki/acme/conflicts/window.md": conflictPage(resolution, kind),
     "wiki/acme/clauses/return-window-faq@v1.md": page({ id: "acme/clauses/return-window-faq@v1", type: "clause", title: "Return window (FAQ)", sources: ["raw/acme/2026-06-01/policy.md"], policy: "acme/policies/returns", version: 1, effective_from: "2026-06-01", effective_to: null, supersedes: null }, "> Returns are accepted within 20 days of delivery.\n\nThe FAQ's window."),
   });
   const citeAll = (req: ModelRequest) => draft(req.context.map((c) => ({ clause_id: c.id, quote: c.quote })));
-  const open = { id: "acme/conflicts/window", title: "Window: 14 days vs 20 days", between: ["acme/clauses/return-window@v2", "acme/clauses/return-window-faq@v1"] };
+  const open = { id: "acme/conflicts/window", title: "Window: 14 days vs 20 days", kind: "two-views", between: ["acme/clauses/return-window@v2", "acme/clauses/return-window-faq@v1"] };
+
+  it("carries each label, and no label changes the prompt or lets an answer cite one side only", async () => {
+    const prompts = new Set<string>();
+    for (const kind of CONFLICT_KINDS) {
+      const { context, openConflicts, request } = await prepare("acme", "returns window", "2026-11-22", root("open", kind));
+      expect(openConflicts.map((c) => c.kind)).toEqual([kind]);
+      prompts.add(request.system + request.prompt);
+      const oneSide = draft([{ clause_id: context[0]!.id, quote: context[0]!.quote }]);
+      expect(checkGrounding(oneSide, context).join(), kind).toContain("is disputed");
+    }
+    expect(prompts.size).toBe(1);
+  });
+
+  it("reads a misspelled label as a contradiction, so the conflict is never dropped", async () => {
+    const { openConflicts } = await prepare("acme", "returns window", "2026-11-22", root("open", "two views"));
+    expect(openConflicts).toEqual([{ ...open, kind: "contradiction" }]);
+  });
 
   it("lists the open conflict its cited clauses belong to", async () => {
     const a = await respond("acme", "returns window", "2026-11-22", { root: root("open"), provider: fakeProvider("mock", citeAll) });

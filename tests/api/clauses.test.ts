@@ -113,6 +113,7 @@ describe("whether it holds, and what to compare it with", () => {
     for (const [one, other] of [[terms, shipping], [shipping, terms]] as [string, string][]) {
       const c = await read("halden-goods", one);
       expect(c.conflict).toBe("Refund timing: 10 business days vs 5 days");
+      expect(c.conflict_kind).toBe("contradiction");
       expect(c.other).toMatchObject({ id: `halden-goods/clauses/${other}`, relation: "disagrees" });
     }
   });
@@ -122,7 +123,7 @@ describe("whether it holds, and what to compare it with", () => {
     expect(c.summary).toContain("[Unverified]");
   });
   it("a rule with nothing to compare it with says there is none", async () => {
-    expect((await read("halden-goods", "data-collected@v1")).other).toBeNull();
+    expect(await read("halden-goods", "data-collected@v1")).toMatchObject({ other: null, conflict: null, conflict_kind: null });
   });
 
   // Cases the real wiki doesn't have yet.
@@ -149,8 +150,8 @@ describe("whether it holds, and what to compare it with", () => {
   });
   it("a source that disagrees comes before another version", () => {
     const rival = { ...page(1, "2026-01-01", null), id: "t/clauses/rival@v1" };
-    const conflict = { id: "t/conflicts/c", title: "C", between: ["t/clauses/rule@v3", rival.id] };
-    expect(clauseView([...three, rival], [conflict], "t/clauses/rule@v3", "2026-03-15")).toMatchObject({ conflict: "C", other: { id: rival.id, relation: "disagrees" } });
+    const conflict: OpenConflict = { id: "t/conflicts/c", title: "C", kind: "two-views", between: ["t/clauses/rule@v3", rival.id] };
+    expect(clauseView([...three, rival], [conflict], "t/clauses/rule@v3", "2026-03-15")).toMatchObject({ conflict: "C", conflict_kind: "two-views", other: { id: rival.id, relation: "disagrees" } });
   });
 });
 

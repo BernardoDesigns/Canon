@@ -5,8 +5,9 @@ tenant: "halden-goods"
 title: "Refund timing: 10 business days vs 5 days"
 sources: ["raw/halden-goods/2026-11-20/terms-of-service.md#4-returns-and-refunds", "raw/halden-goods/2026-11-20/shipping.html#returns-and-refunds"]
 status: "needs-review"
-updated: "2026-11-22"
+updated: "2026-12-22"
 between: ["halden-goods/clauses/refund-timing-terms@v1", "halden-goods/clauses/refund-timing-shipping@v1"]
+kind: "contradiction"
 resolution: "open"
 ---
 
@@ -16,5 +17,7 @@ Two current sources give different refund times.
 - [[halden-goods/clauses/refund-timing-shipping@v1]] (shipping page, updated April 10, 2026): issued within **5 days** of receiving the return.
 
 They may describe different steps (processing vs issuing) or one may be out of date. [Inference] The shipping page is newer, but newer doesn't make it authoritative, and the returns policy points to the Terms for refund timing.
+
+[Inference] Labelled a contradiction because both pages are current, both count from receiving the return, and neither says it means a different step.
 
 Not resolved. Until a human decides in the review console, an answer about refund timing must cite both or escalate.

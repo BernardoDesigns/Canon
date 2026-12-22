@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { ConflictKind } from "../../engine/conflicts.ts";
 import { runEval, score } from "../../engine/eval-run.ts";
 import { IP_REQUESTS_PER_MINUTE, QUESTIONS_PER_USER_PER_DAY } from "../../auth/limits.ts";
 import { loadQuestionSet } from "../../engine/evals.ts";
@@ -135,6 +136,21 @@ describe("eval scoring", () => {
     expect(score(any, { ...base, answer: "Up to 15 days. The policy text was not provided." }, "halden-goods")).toEqual([]);
     const esc = { ...base, escalate: true, answer: null, citations: [], escalate_reason: "No clause covers this." };
     expect(score({ ...any, expect: { ...any.expect, outcome: "answer_or_escalate" as const, answer_includes: [], cites: [] } }, esc, "halden-goods")).toEqual([]);
+  });
+  it("fails an answer whose conflict has the wrong label, or that lists none, and ignores the label on an escalation", () => {
+    const labelled = { ...q, expect: { ...q.expect, conflict_kind: "contradiction" as const } };
+    const listing = (...kinds: ConflictKind[]) => ({ ...base, conflicts: kinds.map((kind) => ({ id: "c", title: "C", kind, between: [] })) });
+    expect(score(labelled, listing("contradiction"), "halden-goods")).toEqual([]);
+    expect(score(labelled, listing("contradiction", "two-views"), "halden-goods")).toEqual(["expected a conflict labelled contradiction, got contradiction, two-views"]);
+    expect(score(labelled, base, "halden-goods")).toEqual(["expected a conflict labelled contradiction, got none"]);
+    const esc = { ...base, escalate: true, answer: null, citations: [], escalate_reason: "They disagree." };
+    expect(score({ ...labelled, expect: { ...labelled.expect, outcome: "answer_or_escalate" as const } }, esc, "halden-goods")).toEqual([]);
+  });
+  it("the refund question passes in mock mode with the wiki's own label", async () => {
+    const { run } = await runEval("halden-goods", await getProvider(), { write: false });
+    const refund = run.results.find((r) => r.id === "hg-09")!;
+    expect(refund.failures).toEqual([]);
+    expect(refund.answer.conflicts!.map((c) => c.kind)).toEqual(["contradiction"]);
   });
   it("flags forbidden text and a wrong outcome", () => {
     expect(score(q, { ...base, answer: "15 days per BWL-PTO-4K9" }, "halden-goods")).toContain('answer includes forbidden "BWL-PTO-4K9"');

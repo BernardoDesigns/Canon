@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
+import { CONFLICT_KINDS, isConflictKind, type ConflictKind } from "./conflicts.ts";
 import { ROOT } from "./paths.ts";
 import { sourceText } from "./raw.ts";
 import { loadTenants } from "./tenants.ts";
@@ -28,6 +29,8 @@ export interface Question {
     must_not_cite?: string[];
     cites?: ExpectedCite[];
     cites_all_if_answered?: boolean;
+    /** The label on every conflict an answer lists. An answer that lists none fails. */
+    conflict_kind?: ConflictKind;
   };
 }
 export interface QuestionSet {
@@ -61,6 +64,8 @@ export async function checkEvals(root = ROOT): Promise<{ verified: number; probl
       seen.add(q.id);
       if (!OUTCOMES.includes(q.expect?.outcome)) problems.push(`${q.id}: outcome must be one of ${OUTCOMES.join(", ")}`);
       if (q.expect?.answer_includes_any && !q.expect.answer_includes_any.length) problems.push(`${q.id}: answer_includes_any is empty`);
+      const kind = q.expect?.conflict_kind;
+      if (kind !== undefined && !isConflictKind(kind)) problems.push(`${q.id}: conflict_kind must be one of ${CONFLICT_KINDS.join(", ")}`);
       for (const c of q.expect?.cites ?? []) {
         if (!c.source.startsWith(`raw/${set.tenant}/`)) {
           problems.push(`${q.id}: source ${c.source} is outside raw/${set.tenant}/`);

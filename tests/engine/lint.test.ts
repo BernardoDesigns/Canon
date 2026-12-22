@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CONFLICT_KINDS } from "../../engine/conflicts.ts";
 import { buildIndex } from "../../engine/indexer.ts";
 import { lintTenant } from "../../engine/lint.ts";
 import { clause, makeFixture, page } from "./fixture.ts";
@@ -58,6 +59,23 @@ describe("lint", () => {
     const findings = await lint({ "wiki/acme/sources/2026-06-01-policy.md": flagged });
     expect(rules(findings)).toEqual([]);
     expect(findings.some((f) => f.level === "warning" && f.rule === "flag:prompt-injection")).toBe(true);
+  });
+
+  it("needs one of the three labels on a conflict, and keeps a labelled one open", async () => {
+    const between = ["acme/clauses/return-window@v1", "acme/clauses/return-window@v2"];
+    const conflict = (kind: Record<string, unknown>) => ({
+      "wiki/acme/conflicts/k.md": page({ id: "acme/conflicts/k", type: "conflict", title: "K", sources: [], between, resolution: "open", ...kind }, "K."),
+      "wiki/acme/open-questions.md": "# Open questions\n\n- [[acme/conflicts/k]]\n",
+    });
+    for (const kind of CONFLICT_KINDS) {
+      const findings = await lint(conflict({ kind }));
+      expect(rules(findings), kind).toEqual([]);
+      expect(findings.some((f) => f.rule === "open-conflict"), kind).toBe(true);
+    }
+    expect(rules(await lint(conflict({})))).toEqual(["missing-field"]);
+    for (const kind of ["contradicts", "Superseded", "", null, ["superseded"]]) {
+      expect(rules(await lint(conflict({ kind }))), JSON.stringify(kind)).toEqual(["bad-kind"]);
+    }
   });
 
   it("requires every page to be in the index", async () => {

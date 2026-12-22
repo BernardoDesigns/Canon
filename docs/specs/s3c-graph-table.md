@@ -64,7 +64,7 @@ Promises:
 
 - Longest realistic string: a quote, "Personal information collected" under Halden's Privacy, 250 characters. The longest rule title is "Return window for orders delivered before March 1, 2026", 54 characters. Covered by "longest string"
 - Shortest real value: a rule title, "Cookies", 7 characters, under Privacy. Covered by "shortest content"
-- One rule: Halden's Expenses. Covered by "one item"
+- One rule: Brightwater's Expenses. Covered by "one item"
 - The most is Halden's Returns: 7 rules in force from 2 sources, with one related page. Covered by "many items"
 - Most policies have nothing related, such as Warranty. Covered by "nothing related"
 - Refunds' two rules disagree. Covered by "sources disagree"

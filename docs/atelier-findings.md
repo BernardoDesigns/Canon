@@ -45,6 +45,8 @@
 - 2026-12-21, quick fix: after Back, a late yes from the sign-in check swapped the panel for the box, and a focus that was on the panel fell to the page. The tests waited for the yes with the focus nowhere in particular. Instead: when an answer that comes late removes what a person can be on, test it with the focus on that thing when the answer lands.
 - 2026-12-21, quick fix: "Copy for a person" shows for two reasons, the daily limit and a question over 1,000, but only the limit's way out moved the focus when the button went. Instead: tie the focus rule to the control going, whatever made it go, not to one of its reasons.
 - 2026-12-22, sketch first heavy: the Wiki's rows showed the model's plain words with no AI label, because the Builder read the SPEC's "plain words are shown as already labelled" as "add no label", while the clause page labels the same text. Instead: when a new screen shows text another screen already labels as AI, reuse that screen's label part, and write the SPEC line as "with the clause page's AI label".
+- 2026-12-22, sketch first heavy: the browser's Back opened the Wiki on its first policy, because the page comes back with the address it was opened with, and the policy pressed since lived only in the page. Changing the address on the press fixed one run and cancelled the link's own navigation in the next four. Instead: keep what the person last saw where it outlives the page, set it on every press that changes it, and run a Back check several times before calling it fixed.
+- 2026-12-22, sketch first heavy: the Wiki's search color shipped on phones only, because the sketch and the SPEC named it for a phone and nobody asked about desktop, where the owner expected it too. Instead: when a sketch gives a state a look at one width, ask what the other widths show before writing the SPEC line.
 
 ## Reversals
 
@@ -71,3 +73,7 @@
 | 2026-12-21 | The Wiki decided "in force" by dates only, its own check. Now it uses the engine's rule, which also leaves out drafts, so it lists exactly what Ask answers from | Critic review, before merge | one Builder pass |
 | 2026-12-22 | The Wiki's rows showed the AI's plain words with no label. Now each carries the clause page's "In plain words" heading and AI label | Critic review, before merge | part of one Builder pass |
 | 2026-12-22 | In the read-only demo, a search with no match offered "Ask" and dropped the words. Now it offers "See the suggested questions" | Critic review, before merge | part of one Builder pass |
+| 2026-12-22 | On a phone the Graph view was a row per rule. The owner found it unusable, so a phone gets one message to open it on a larger screen | first build, before merge | one sketch round and one Builder pass |
+| 2026-12-22 | A policy's own rules and its older versions were drawn as backed by a quote. Now only "Quoted from" is, and every other link is Canon's | Critic review, before merge | part of one Builder pass |
+| 2026-12-22 | The sketch drew Canon's links in orange. They ship in blue, since Carbon's orange is too faint on white | Critic review, before merge | none |
+| 2026-12-22 | A Wiki search colored the matching policies on phones only. The owner wants it at every width | after S2b merged | one line and a test |

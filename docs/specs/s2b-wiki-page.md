@@ -1,5 +1,7 @@
 # SPEC: S2b the Wiki page
 
+Status: shipped 2026-12-21, PR #73
+
 ## Goal
 
 Someone can browse and search everything Canon knows about one company, policy by policy, and open any rule in force to check it. The Wiki page replaces its "coming soon" state with the list S2a sends.

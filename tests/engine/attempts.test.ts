@@ -196,7 +196,8 @@ describe("a batch", () => {
   function batchNetwork(q: { create?: Reply[]; status?: Reply[]; results?: Reply[] }) {
     const queues = { create: q.create ?? [status("in_progress")], status: q.status ?? [status("ended")], results: q.results ?? [results(line(0), line(1))] };
     const used = { create: 0, status: 0, results: 0 };
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    // The start of a UTC day, so a run that waits hours never reaches midnight, where the day's spend starts over.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"], now: Date.parse("2026-11-22T00:00:00Z") });
     vi.stubGlobal("fetch", vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
       const path = new URL(url instanceof Request ? url.url : url).pathname;
       const key = init?.method?.toUpperCase() === "POST" ? "create" : path.endsWith("/results") ? "results" : "status";

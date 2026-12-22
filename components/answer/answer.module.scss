@@ -4,7 +4,7 @@
 @use "alignment" as a;
 @use "../type" as t;
 
-.card, .head, .facts, .quotes, .source, .handoff {
+.card, .head, .facts, .source, .handoff {
   display: flex;
   flex-direction: column;
 }
@@ -95,8 +95,16 @@
   content: '';
 }
 
+// Side by side where each has 20rem or more, so that sources that disagree are read together, and one above the
+// other where they don't. 20rem is 10 steps of the section space.
 .quotes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(10 * var(--canon-space-section))), 1fr));
   gap: var(--canon-space-stack);
+
+  .quote {
+    block-size: 100%;
+  }
 }
 
 .quote {

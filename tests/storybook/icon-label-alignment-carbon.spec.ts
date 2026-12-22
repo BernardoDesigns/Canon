@@ -97,7 +97,9 @@ for (const mode of Object.keys(THEMES) as (keyof typeof THEMES)[]) {
           const asking = readings["7 spinner, Asking"]!;
           const apart = Math.abs(m.iconError! - asking);
           notes.push(`the owner's override (criterion 6): ${apart.toFixed(2)}px from "Asking", row ${m.height}px tall`);
-          expect(m.lines > 1, `the label wraps at ${width} only if it is 375`).toBe(width === 375);
+          // The question's column is 48rem at most (components/ask/steps.module.scss), so this label now wraps at 1280
+          // too, where it was one line. The owner's rule for a wrapped label, below, is unchanged.
+          expect(m.lines, `the label wraps at ${width}`).toBeGreaterThan(1);
           const limit = width === 375 ? TOLERANCE : 0.05;
           expect(apart, `${p.name} against "Asking", ${width}, ${mode}, ${info.project.name}`).toBeLessThanOrEqual(limit);
         }

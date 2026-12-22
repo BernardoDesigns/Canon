@@ -89,7 +89,8 @@ test("a day changed after signing in is the day the field keeps when Ask is pres
   await date.press("Tab");
   await root.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(root.getByRole("group", { name: /^Answer to/ })).toBeVisible();
-  // The press makes the box read-only for a moment and builds the picker again: it must not go back to the kept day.
+  // The date field was built again on the way back: it must not go back to the kept day.
+  await root.getByRole("button", { name: "Ask another question" }).click();
   await expect(date).toHaveValue("02/01/2026");
 });
 
@@ -101,6 +102,7 @@ test("a day cleared after signing in stays cleared when Ask is pressed", async (
   await date.press("Tab");
   await root.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(root.getByRole("group", { name: /^Answer to/ })).toBeVisible();
+  await root.getByRole("button", { name: "Ask another question" }).click();
   await expect(date).toHaveValue("");
 });
 

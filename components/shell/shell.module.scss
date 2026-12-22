@@ -111,6 +111,24 @@
   }
 }
 
+// Step 2 of the Ask page is one answer and nothing else (docs/specs/ask-two-steps.md), so the left nav goes from lg up,
+// where it stands beside the page. Below lg the menu button still opens it. The steps change at once, with no slide.
+@include bp.breakpoint(lg) {
+  :global(body):has(:global([data-ask-step])) :is(.nav, .content) {
+    transition: none;
+  }
+
+  :global(body):has(:global([data-ask-step='answer'])) {
+    .nav {
+      display: none;
+    }
+
+    .content {
+      margin-inline-start: 0;
+    }
+  }
+}
+
 .empty {
   display: flex;
   flex-direction: column;

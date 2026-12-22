@@ -26,6 +26,8 @@ type Args = {
   fails?: typeof SERVER_ERROR;
   /** The room the page has, when it is less than the screen's. */
   width?: string;
+  /** The read-only demo, where Ask has no box to type a question into. */
+  demo?: boolean;
 };
 
 function client({ tenant, scenario, fails }: Args): KbClient {
@@ -60,7 +62,7 @@ function WikiPageStory(args: Args) {
         <div style={{ display: "contents" }} onClickCapture={follow}>
           <AppShell tenants={COMPANIES} tenant={args.tenant}>
             <div style={{ maxInlineSize: args.width }}>
-              {at ? <ClausePage key={at} company={company} name={at} /> : <WikiPage key={args.tenant} company={company} />}
+              {at ? <ClausePage key={at} company={company} name={at} /> : <WikiPage key={args.tenant} company={company} demo={args.demo} />}
             </div>
           </AppShell>
         </div>
@@ -98,6 +100,7 @@ export const Searching: Story = { play: search("refund") };
 /** A word nearly every rule has, so most of the wiki is listed at once. */
 export const ManyItems: Story = { play: search("the") };
 export const NoResults: Story = { play: search("lamp") };
+export const NoResultsDemo: Story = { args: { demo: true }, play: search("lamp") };
 /** Brightwater has a rule that needs review. */
 export const NeedsReview: Story = { args: { tenant: "brightwater-labs" }, play: search("abroad") };
 export const Loading: Story = { args: { scenario: "loading" } };

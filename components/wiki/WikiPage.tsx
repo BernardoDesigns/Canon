@@ -5,7 +5,7 @@
  * are side by side and the first policy is open. On a phone the policies come first, and a policy opens
  * on its own. Data comes only through the KbClient provider. It can't use up a question.
  */
-import { Button, ContainedList, ContainedListItem, InlineNotification, Link as CarbonLink, Search, SkeletonText, Tag } from "@carbon/react";
+import { Button, ContainedList, ContainedListItem, InlineNotification, Link as CarbonLink, Search, SkeletonPlaceholder, SkeletonText, Tag } from "@carbon/react";
 import { ChevronRight } from "@carbon/icons-react";
 import { breakpoints } from "@carbon/layout";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
@@ -17,6 +17,7 @@ import { RetryButton, useAnnouncement } from "../ask/RetryButton.tsx";
 import { authHref, PANELS } from "../ask/signIn.ts";
 import { clauseHref, plainPress, sentences } from "../clause/clause.ts";
 import clause from "../clause/clause.module.scss";
+import { PlainWordsHead } from "../clause/ClausePage.tsx";
 import { useAskKeep } from "../providers/AskKeepProvider.tsx";
 import { useKbClient } from "../providers/KbClientProvider.tsx";
 import { EmptyState } from "../shell/EmptyState.tsx";
@@ -42,7 +43,8 @@ type State = { rules?: WikiRule[]; failure?: Failure; waiting: boolean };
 const isList = (data: unknown): data is WikiRule[] =>
   Array.isArray(data) && data.every((rule) => typeof rule?.title === "string" && typeof rule.quote === "string" && typeof rule.summary === "string");
 
-export function WikiPage({ company }: { company: TenantOption }) {
+/** `demo` is the read-only demo, where Ask can't be given a question. */
+export function WikiPage({ company, demo }: { company: TenantOption; demo?: boolean }) {
   const kb = useKbClient();
   const [state, setState] = useState<State>({ waiting: true });
   const latest = useRef(0);
@@ -79,10 +81,16 @@ export function WikiPage({ company }: { company: TenantOption }) {
       <header className={styles.intro}>
         <h1 ref={title} tabIndex={-1} className={styles.title}>{SECTION.label}</h1>
         {rules && <p className={answer.asOf}>{knownText(company.name, policiesOf(rules).length, rules.length)}</p>}
+        {!rules && !failure && (
+          <div className={answer.oneCell} aria-hidden>
+            <p className={`${answer.asOf} ${answer.heldSpace}`}>{knownText(company.name, 10, 10)}</p>
+            <div className={styles.overLine}><SkeletonText /></div>
+          </div>
+        )}
       </header>
       <span role="status" className="cds--visually-hidden">{status}</span>
       {rules ? (
-        <Browse company={company} rules={rules} />
+        <Browse company={company} rules={rules} demo={demo} />
       ) : failure ? (
         <div className={styles.failed}>
           <InlineNotification
@@ -101,10 +109,13 @@ export function WikiPage({ company }: { company: TenantOption }) {
           )}
         </div>
       ) : (
-        <div className={styles.panes} aria-hidden data-loading>
-          <div className={styles.side}><SkeletonText paragraph lineCount={8} /></div>
-          <div className={styles.pane}><SkeletonText heading /><SkeletonText paragraph lineCount={9} /></div>
-        </div>
+        <>
+          <div className={styles.search} aria-hidden><SkeletonPlaceholder className={styles.searchHeld} /></div>
+          <div className={styles.panes} aria-hidden data-loading>
+            <div className={styles.side}><SkeletonText paragraph lineCount={8} /></div>
+            <div className={styles.pane}><SkeletonText heading /><SkeletonText paragraph lineCount={9} /></div>
+          </div>
+        </>
       )}
     </div>
   );
@@ -116,7 +127,7 @@ function subscribeWide(changed: () => void) {
   return () => wide.removeEventListener("change", changed);
 }
 
-function Browse({ company, rules }: { company: TenantOption; rules: WikiRule[] }) {
+function Browse({ company, rules, demo }: { company: TenantOption; rules: WikiRule[]; demo?: boolean }) {
   const keep = useAskKeep();
   const wide = useSyncExternalStore(subscribeWide, () => matchMedia(TWO_PANES).matches, () => false);
   const [query, setQuery] = useState("");
@@ -150,10 +161,12 @@ function Browse({ company, rules }: { company: TenantOption; rules: WikiRule[] }
   const none = q && total === 0 ? (
     <section className={styles.none} aria-label="No results">
       <p className={answer.title}>{noMention(q)}</p>
-      <p className={answer.asOf}>Search looks at each rule's title, its plain words and its quote. Try another word, or ask Canon the question instead.</p>
-      {/* The words searched for are in the Ask page's box, and not sent. */}
-      <CarbonLink as={Link} href={sectionHref(company.id, "ask")} onClick={(e) => plainPress(e) && (keep.draft = { value: q, date: null, sent: null })}>
-        Ask “{q}”
+      <p className={answer.asOf}>
+        Search looks at each rule's title, its plain words and its quote. Try another word, or {demo ? "see the questions the demo can answer" : "ask Canon the question instead"}.
+      </p>
+      {/* On the live page the words searched for are in the Ask page's box, and not sent. The demo has no box. */}
+      <CarbonLink as={Link} href={sectionHref(company.id, "ask")} onClick={(e) => !demo && plainPress(e) && (keep.draft = { value: q, date: null, sent: null })}>
+        {demo ? "See the suggested questions" : `Ask “${q}”`}
       </CarbonLink>
     </section>
   ) : null;
@@ -190,7 +203,7 @@ function Browse({ company, rules }: { company: TenantOption; rules: WikiRule[] }
                   className={!wide && q && held.length ? styles.hit : undefined}
                 >
                   <span className={styles.policy}>
-                    <span>{name}</span>
+                    <span className={styles.named} data-name={name}>{name}</span>
                     <span aria-hidden>{held.length}</span>
                     <span className="cds--visually-hidden">, {q ? countOfMatches(held.length) : countOfRules(held.length)}</span>
                   </span>
@@ -245,7 +258,7 @@ function Rule({ rule, company, query, showPolicy }: { rule: WikiRule; company: s
   return (
     <li className={styles.rule}>
       <div className={styles.name}>
-        <CarbonLink as={Link} href={clauseHref(company, rule.id)} onClick={() => (keep.fromWiki = true)}>
+        <CarbonLink as={Link} href={clauseHref(company, rule.id)} onClick={(e) => plainPress(e) && (keep.fromWiki = true)}>
           <Marked text={rule.title} query={query} />
         </CarbonLink>
         {rule.conflict && <Tag className={styles.flag} type="warm-gray">Sources disagree</Tag>}
@@ -253,14 +266,17 @@ function Rule({ rule, company, query, showPolicy }: { rule: WikiRule; company: s
         {rule.needs_review && <Tag className={styles.flag} type="gray">Needs review</Tag>}
       </div>
       {showPolicy && <span className={answer.label}>{rule.policy ?? NO_POLICY}</span>}
-      <p className={answer.asOf}>
-        {sentences(rule.summary).map(({ label, text }, i) => (
-          <span key={i}>
-            {label && <Tag size="sm" type="outline" className={clause.sentence}>{label}</Tag>}
-            <Marked text={text} query={query} />
-          </span>
-        ))}
-      </p>
+      <div>
+        <PlainWordsHead align="bottom-start" />
+        <p className={answer.asOf}>
+          {sentences(rule.summary).map(({ label, text }, i) => (
+            <span key={i}>
+              {label && <Tag size="sm" type="outline" className={clause.sentence}>{label}</Tag>}
+              <Marked text={text} query={query} />
+            </span>
+          ))}
+        </p>
+      </div>
       {/* A match only in the quote is shown with the quote, whole, so that there is something to mark. */}
       {query && !inWords(rule, query) && mentions(rule.quote, query) && (
         <p className={answer.asOf}>

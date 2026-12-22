@@ -11,7 +11,7 @@ const PHONE = { width: 375, height: 667 };
 const DESKTOP = { width: 1280, height: 800 };
 const STATES = [
   "default", "selected", "longest-string", "shortest-content", "least-room", "searching", "many-items",
-  "no-results", "needs-review", "loading", "empty", "cant-load", "signed-out",
+  "no-results", "no-results-demo", "needs-review", "loading", "empty", "cant-load", "signed-out",
 ];
 
 const test = base.extend<{ open: (state: string) => Promise<Locator> }>({
@@ -164,6 +164,62 @@ test("the clause page's way back says Back to the Wiki", async ({ page, open }) 
   await ruleLinks(root).filter({ hasText: "Return shipping fee" }).click();
   await root.getByRole("link", { name: "Back to the Wiki" }).click();
   await expect(policies(root)).toHaveCount(8);
+});
+
+test("in the read-only demo, no match offers the suggested questions and doesn't offer to ask", async ({ open }) => {
+  const root = await open("no-results-demo");
+  await expect(root.getByRole("link", { name: "See the suggested questions" })).toHaveAttribute("href", "/halden-goods/ask");
+  await expect(root.getByRole("link", { name: /^Ask “/ })).toHaveCount(0);
+  await expect(root.getByText(/ask Canon the question/)).toHaveCount(0);
+});
+
+test("on a phone the search text is 16px, so that iOS doesn't zoom", async ({ page, open }) => {
+  await page.setViewportSize(PHONE);
+  await expect(search(await open("default"))).toHaveCSS("font-size", "16px");
+});
+
+test("every rule's plain words carry the clause page's AI label", async ({ page, open }) => {
+  await page.setViewportSize(DESKTOP);
+  const root = await open("selected");
+  await expect(rules(root)).toHaveCount(2);
+  for (const rule of await rules(root).all()) {
+    await expect(rule.getByText("In plain words")).toBeVisible();
+    await expect(rule.getByRole("button", { name: /How this was made/ })).toBeVisible();
+  }
+  // Its explanation stays on the screen on a phone.
+  await page.setViewportSize(PHONE);
+  const phone = await open("longest-string");
+  await rules(phone).first().getByRole("button", { name: /How this was made/ }).click();
+  const why = phone.getByText("Written by AI from the quote.").filter({ visible: true });
+  await expect(why).toBeVisible();
+  const box = (await why.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(PHONE.width);
+});
+
+test("picking a policy doesn't move the list", async ({ page, open }) => {
+  for (const width of [672, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const root = await open("default");
+    await expect(policies(root)).toHaveCount(8);
+    const heights = () => policies(root).evaluateAll((all) => all.map((button) => button.getBoundingClientRect().height));
+    const before = await heights();
+    for (const button of await policies(root).all()) {
+      await button.click();
+      expect(await heights(), `at ${width}`).toEqual(before);
+    }
+  }
+});
+
+test("the skeleton holds the list's place, so nothing drops when it arrives", async ({ page, open }) => {
+  for (const size of [PHONE, DESKTOP]) {
+    await page.setViewportSize(size);
+    const loading = await open("loading");
+    const held = (await loading.locator("[data-loading]").boundingBox())!.y;
+    const loaded = await open("default");
+    const came = (await loaded.getByRole("navigation", { name: "Policies" }).boundingBox())!.y;
+    expect(Math.abs(came - held), `at ${size.width}`).toBeLessThanOrEqual(2);
+  }
 });
 
 test("no state scrolls sideways, down to 320px", async ({ page, open }) => {

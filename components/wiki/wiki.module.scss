@@ -1,5 +1,7 @@
 // The Wiki page (docs/specs/s2b-wiki-page.md). Colors, spacing and type come from Canon tokens
 // (theme/canon-tokens.css). The search, the policy list, the tags and the skeletons are Carbon's own.
+@use '@carbon/react/scss/breakpoint' as bp;
+@use '@carbon/styles/scss/components/ui-shell/functions' as shell;
 @use '../answer/alignment' as a;
 @use '../type' as t;
 
@@ -33,8 +35,28 @@
   }
 }
 
+// On a phone its text is the 16px of reading text: under that, iOS zooms the page when the box is focused.
 .search {
   max-inline-size: 40rem;
+
+  @include bp.breakpoint-down(md) {
+    :global(.cds--search-input) {
+      font-size: var(--canon-type-reading-font-size);
+    }
+  }
+}
+
+// While loading, the line under the title is held at its own height under a skeleton of it, which takes no room of its
+// own: the unseen line beside it gives the height.
+.overLine {
+  block-size: 0;
+}
+
+// While loading, the large search box's own 48px.
+.searchHeld {
+  display: block;
+  inline-size: 100%;
+  block-size: shell.mini-units(6);
 }
 
 // Side by side where both fit, which they do from 42rem up, and one under the other in less room than that.
@@ -45,14 +67,16 @@
   gap: var(--canon-space-block);
 }
 
+// Widths are the shell's mini units (0.5rem each), as the side nav's and the clause panel's are: the list takes 16rem,
+// which holds its longest name on one line, and up to 18rem. The rules take 20rem before they drop below it.
 .side {
-  flex: 1 1 14rem;
-  max-inline-size: 18rem;
+  flex: 1 1 shell.mini-units(32);
+  max-inline-size: shell.mini-units(36);
 }
 
 // Its grow factor is far above the list's, so the rules take the room first.
 .pane {
-  flex: 999 1 20rem;
+  flex: 999 1 shell.mini-units(40);
   gap: var(--canon-space-inline);
   min-inline-size: 0;
   max-inline-size: 40rem;
@@ -69,7 +93,15 @@
   gap: var(--canon-space-control-gap);
 }
 
-[aria-current] .policy {
+// The unseen bold copy under each name holds the width it takes when current, so the row never grows.
+.named::after {
+  content: attr(data-name);
+  display: block;
+  block-size: 0;
+  visibility: hidden;
+}
+
+[aria-current] .named, .named::after {
   font-weight: var(--cds-heading-compact-01-font-weight);
 }
 

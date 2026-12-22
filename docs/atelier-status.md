@@ -34,7 +34,6 @@ Bernardo picks the next piece of work now that S2, the Wiki page, is in.
 - Each Wiki request reads the index and the wiki pages twice, because `getWiki` reads them and then calls `clausesInForce`, which reads them again (S2a finding 2, deferred). It needs the locked `lib/kb/`, so it waits for the next locked change. Owner: Builder, this lane.
 - "Back to the Wiki" opens the Wiki afresh, so the search, the open policy and the scroll are lost (S2b finding 2, deferred). Owner: Builder, this lane.
 - In Wiki search results the policy name and "In plain words" use the same label style, so the policy reads as one more label (S2b finding 3, deferred). Owner: Builder, this lane.
-- S2b "every rule I'm shown is in force, with its warnings": only checked against a fake, so on the signed-in live page open the Wiki, open Returns and see "Return window" tagged "Changed March 1, 2026". Owner: Bernardo, this lane.
 - Touch on a real phone: on the Wiki at 320px, search "refund", tap a light blue policy, then "Back to policies". Owner: Bernardo, this lane.
 
 ## Decisions

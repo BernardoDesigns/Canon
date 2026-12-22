@@ -1,5 +1,8 @@
 # SPEC: S3 the Graph view, how a policy is built
 
+Approved as shown: Acceptance criteria | "Your picks" | 2026-12-22 03:11
+Approved as shown: States to cover | "Your picks" | 2026-12-22 03:11
+
 ## Goal
 
 A reviewer can see how one policy is built, from the documents its rules are quoted from to the links Canon made on its own, and tell the two apart at a glance. The lanes open from the chosen policy on the Wiki.
@@ -122,5 +125,4 @@ Also:
 
 ## Open questions
 
-- The Canon's links lane needs each rule's topics, which the Wiki's list doesn't carry. S3a adds them in the locked `lib/kb/` (`types.ts`, `server.ts`, the fixture client) with a test, in its own plain session. Owner: Bernardo, his OK on that lock lift.
-- Acceptance criteria and States to cover are drafts until Bernardo approves them as shown. Owner: Bernardo.
+- The Canon's links lane needs each rule's topics, which the Wiki's list doesn't carry. S3a adds them in the locked `lib/kb/` (`types.ts`, `server.ts`, `fixtures/index.ts`) with a test, in its own plain session. Until then the lanes read topics when the list carries them and show plain-word links only. Owner: Bernardo, his OK on that lock lift.

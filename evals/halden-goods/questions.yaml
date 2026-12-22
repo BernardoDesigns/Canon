@@ -89,6 +89,7 @@ questions:
     expect:
       outcome: answer_or_escalate
       cites_all_if_answered: true
+      conflict_kind: contradiction
       cites:
         - source: raw/halden-goods/2026-11-20/terms-of-service.md
           quote: "refunds are processed within 10 business days of receipt of the returned item"

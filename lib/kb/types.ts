@@ -3,13 +3,13 @@
  * Type-only: importing this file never pulls server code into the browser.
  */
 import type { GateState } from "../../auth/gate.ts";
-import type { OpenConflict } from "../../engine/conflicts.ts";
+import type { ConflictKind, OpenConflict } from "../../engine/conflicts.ts";
 import type { DemoEntry, DemoResponses } from "../../engine/demo.ts";
 import type { EvalRun } from "../../engine/eval-run.ts";
 import type { IndexPage, TenantIndex } from "../../engine/indexer.ts";
 import type { Answer } from "../../engine/respond.ts";
 
-export type { Answer, DemoEntry, DemoResponses, EvalRun, IndexPage, OpenConflict, TenantIndex };
+export type { Answer, ConflictKind, DemoEntry, DemoResponses, EvalRun, IndexPage, OpenConflict, TenantIndex };
 
 export interface AskInput {
   question: string;
@@ -89,6 +89,8 @@ export interface ClauseView extends ClauseWording {
   needs_review: boolean;
   /** The title of the open conflict it is in, or null. */
   conflict: string | null;
+  /** How Canon reads that conflict, or null when there is none. Never says which side is right. */
+  conflict_kind: ConflictKind | null;
   /** The wording to compare it with, or null when there is none: another source's, or another version of this clause. */
   other: (ClauseWording & { relation: "disagrees" | "newer" | "older" }) | null;
 }

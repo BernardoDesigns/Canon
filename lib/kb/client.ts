@@ -16,7 +16,8 @@ export function kbClient(tenant: string, opts: { fetch?: typeof fetch; base?: st
     const body = await res.json().catch(() => ({ state: res.status >= 500 ? "server_error" : "bad_request", error: `Unexpected response (${res.status})` }));
     if (res.ok) return { ok: true, data: body as T };
     const wait = Number(res.headers.get("retry-after"));
-    return { ok: false, status: res.status, ...(body as ApiError), ...(wait > 0 ? { retry_after_seconds: wait } : {}) };
+    // The body goes first: nothing in it can overwrite the reply's real status.
+    return { ...(body as ApiError), ok: false, status: res.status, ...(wait > 0 ? { retry_after_seconds: wait } : {}) };
   }
   return {
     ask: (input: AskInput) => call<TitledAnswer>("/ask", { method: "POST", body: JSON.stringify(input) }),

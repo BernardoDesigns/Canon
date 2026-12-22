@@ -43,6 +43,10 @@ describe("lib/kb browser client", () => {
     expect(await ask("42")).toEqual({ ok: false, status: 429, state: "rate_limited", error: "Wait.", retry_after_seconds: 42 });
     for (const odd of ["0", "-5", "soon"]) expect(await ask(odd), odd).not.toHaveProperty("retry_after_seconds");
   });
+  it("keeps the reply's real status, whatever its body says", async () => {
+    const r = await kbClient("acme", { fetch: fakeFetch(503, { ok: true, status: "fail", error: "Down." }) as unknown as typeof fetch }).ask({ question: "q" });
+    expect(r).toEqual({ ok: false, status: 503, error: "Down." });
+  });
   it("calls a broken reply from the server a server error, not a bad request", async () => {
     const broken = (status: number) => (async () => new Response("<html>", { status })) as unknown as typeof fetch;
     expect(await kbClient("acme", { fetch: broken(500) }).ask({ question: "q" })).toMatchObject({ status: 500, state: "server_error" });

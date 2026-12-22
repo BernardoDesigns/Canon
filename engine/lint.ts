@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { CONFLICT_KINDS, isConflictKind } from "./conflicts.ts";
 import { ROOT } from "./paths.ts";
 import { sourceText } from "./raw.ts";
 import { normalize } from "./text.ts";
@@ -19,7 +20,7 @@ const REQUIRED: Record<PageType, string[]> = {
   policy: ["area", "clauses"],
   clause: ["policy", "version", "effective_from", "effective_to", "supersedes"],
   topic: ["related"],
-  conflict: ["between", "resolution"],
+  conflict: ["between", "kind", "resolution"],
 };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -54,6 +55,7 @@ export async function lintTenant(tenant: string, root = ROOT): Promise<Finding[]
     if (p.data.tenant !== tenant) add("error", "tenant-mismatch", p.id, `tenant "${String(p.data.tenant)}" in a ${tenant} page`);
     if (!p.id.startsWith(`${tenant}/${TYPE_DIR[type]}/`)) add("error", "wrong-folder", p.id, `${type} pages live in ${TYPE_DIR[type]}/`);
     if (!STATUSES.includes(p.data.status as (typeof STATUSES)[number])) add("error", "bad-status", p.id, `status "${String(p.data.status)}" is not valid`);
+    if (type === "conflict" && "kind" in p.data && !isConflictKind(p.data.kind)) add("error", "bad-kind", p.id, `kind "${String(p.data.kind)}" is not one of ${CONFLICT_KINDS.join(", ")}`);
     if ("review" in p.data) add("error", "review-in-frontmatter", p.id, "review state lives in review/, never in frontmatter");
     if (!Array.isArray(p.data.sources)) add("error", "bad-sources", p.id, "sources must be a list");
   }

@@ -10,3 +10,10 @@ Append-only. One entry per operation.
 - Conflicts opened: [[halden-goods/conflicts/refund-timing]]
 - Flags: none
 - Lint: 0 errors, 1 warning (open conflict, expected)
+
+## 2026-12-22 · compile · conflict labels
+
+- Raw files compiled (0): no new sources. The schema now asks for a `kind` on every conflict page
+- Pages updated: [[halden-goods/conflicts/refund-timing]], labelled `contradiction`, still open
+- Flags: none
+- Lint: 0 errors, 1 warning (open conflict, expected)

@@ -23,9 +23,9 @@ describe("npm run demo:build", () => {
 
   it("adds the conflicts open in the wiki now, for answers that cite them", async () => {
     const between = ["acme/clauses/c@v1", "acme/clauses/return-window@v2"];
-    const conflict = (resolution: string) => ({ "wiki/acme/conflicts/k.md": page({ id: "acme/conflicts/k", type: "conflict", title: "K", sources: [], between, resolution }, "K.") });
+    const conflict = (resolution: string) => ({ "wiki/acme/conflicts/k.md": page({ id: "acme/conflicts/k", type: "conflict", title: "K", sources: [], between, kind: "superseded", resolution }, "K.") });
     const built = async (resolution: string) => (await buildDemoResponses(repo(conflict(resolution)))).responses.entries.map((e) => e.answer.conflicts);
-    expect(await built("open")).toEqual([[{ id: "acme/conflicts/k", title: "K", between }], [], []]);
+    expect(await built("open")).toEqual([[{ id: "acme/conflicts/k", title: "K", kind: "superseded", between }], [], []]);
     expect(await built("c@v1 stands")).toEqual([[], [], []]);
   });
 

@@ -65,6 +65,7 @@ describe("fixtures (plan section 5)", () => {
         for (const { question, answer } of f.answers) {
           const expected = tenant === "halden-goods" && question === refund ? ["halden-goods/conflicts/refund-timing"] : [];
           expect(answer.conflicts.map((c) => c.id), question).toEqual(expected);
+          expect(answer.conflicts.map((c) => c.kind), question).toEqual(expected.map(() => "contradiction"));
           expect(answer.escalate_reason ?? "", question).not.toMatch(/\}\s*$/);
         }
       });

@@ -23,6 +23,7 @@ The goal is to show the measuring works, not to hit an accuracy target (see `CLA
       - source: raw/<tenant>/<drop>/<file>
         quote: "Exact text from that file"
     cites_all_if_answered: true # optional; with answer_or_escalate, an answer must cite every entry
+    conflict_kind: contradiction # optional; superseded | contradiction | two-views, the label on every conflict an answer lists
 ```
 
 Expected citations point at `raw/` files and verbatim text, not wiki page ids, so the eval set doesn't depend on how compile names pages. The scorer maps a citation back to its raw source through the clause page's `sources` field. A clause that appears unchanged in several drops lists every file, and a citation matches the expected source if any of them does.
@@ -44,7 +45,7 @@ A question passes when all of these hold:
 
 1. The outcome matches (`answer_or_escalate` accepts either)
 2. Every `answer_includes` string appears, at least one `answer_includes_any` string appears, and no `must_not_include` string does
-3. An answer cites at least one expected quote (all of them with `cites_all_if_answered`), and no citation contains a `must_not_cite` string
+3. An answer cites at least one expected quote (all of them with `cites_all_if_answered`), and no citation contains a `must_not_cite` string. With `conflict_kind`, an answer has to list a conflict, and every one it lists carries that label
 4. **Global rules, on every question:** every citation passed the grounding check, and every citation's source belongs to this tenant. A cross-tenant citation fails the whole run's leak test, not just the question
 
 ## Checking the eval set itself

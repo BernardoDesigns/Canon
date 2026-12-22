@@ -62,6 +62,7 @@ const handMadeOneSideAnswer: Answer = {
 const handMadeConflict: OpenConflict = {
   id: "halden-goods/conflicts/hand-made",
   title: "Return window: refund vs exchange",
+  kind: "two-views",
   between: ["halden-goods/clauses/returns-window@v2", "halden-goods/clauses/exchanges@v1", "halden-goods/clauses/refund-timing-terms@v1"],
 };
 

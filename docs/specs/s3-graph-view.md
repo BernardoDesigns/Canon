@@ -29,11 +29,11 @@ Promises:
 ## Acceptance criteria
 
 - [ ] The chosen policy on the Wiki has a "See how it's built" link that opens the lanes for that policy. Below 42rem a plain line stands in its place: "See how it's built on a desktop or laptop."
-- [ ] From 42rem up, four lanes read left to right: Sources, Rules, Policy and Canon's links. Each lane has its name above it.
-- [ ] A link a quote backs is a solid line. A link Canon made (a topic that ties rules together, a rule named in another rule's plain words) is a dashed line. A legend above the lanes says which is which, in words.
-- [ ] Pressing a page draws its links strong and dims every other page and line, and lists its links below with what each is ("Quoted from", "Part of", "Replaces", "Sources disagree", "Tied together by Canon", "Named in the plain words") and a "Backed by a quote" or "Canon's link" tag. Pressing it again clears it. announced: the page's name and its number of links. focus: stays on the pressed page.
+- [ ] From 42rem up, four lanes read left to right: Sources, Rules, Policy and Related. Each lane has its name above it.
+- [ ] Only "Quoted from" is backed by a quote, and it is a solid line. Every other link is Canon's (the policy a rule is part of, a version it replaces, sources that disagree, a topic that ties rules together, a rule named in another rule's plain words) and is a dashed line. A legend above the lanes says which is which, in words.
+- [ ] Pressing a page draws its links strong and dims every other page and line, and lists its links below with what each is ("Quoted from", "Part of", "Replaces", "Sources disagree", "Tied together by Canon", "Named in the plain words") and a tag: "Backed by a quote" on "Quoted from", "Canon's link" on every other. Read from the other end, a source's links say "Quoted in", a policy's say "Includes" and a rule named by another says "Named by". Pressing it again clears it. announced: the page's name and its number of links. focus: stays on the pressed page.
 - [ ] A rule in the list of links opens its clause page.
-- [ ] A policy where Canon made no links of its own says so in the Canon's links lane: "Canon made no links of its own here".
+- [ ] A policy with no topic and no rule from elsewhere says so in the Related lane: "Nothing related here".
 - [ ] A shared link opened below 42rem shows one message in place of the lanes, the legend and the policy switch, drawn like an empty state with a laptop pictogram: "View this from a larger screen" and "Open it on a desktop or laptop to see how (policy) is built." "Back to the Wiki" stays above it. The pick is opt-3 in `docs/sketches/graph-view-phone/`.
 - [ ] A switch at the top changes policy without going back to the Wiki, and "Back to the Wiki" returns to that policy.
 - [ ] While loading, a skeleton of the lanes shows. If the list fails, a message and "Try again" show. A company with no rules gets the full empty state.
@@ -57,7 +57,7 @@ Promises:
 - Longest realistic string: a rule title, "Return window for orders delivered before March 1, 2026", 54 characters, and a source title, "Returns Policy (effective March 1, 2026)", 39 characters (`lib/kb/fixtures/halden-goods.ts`). Covered by "longest string"
 - Shortest real value: a rule title, "Cookies", 7 characters, under Privacy. Covered by "shortest content"
 - The most is Halden's Returns: 7 rules in force from 2 sources, with one topic. Covered by "many items"
-- Most policies have one source and no links Canon made. Covered by "no links of its own"
+- Most policies have one source and nothing in the Related lane. Covered by "no links of its own"
 - Storybook's empty case returns no rules. Covered by "empty"
 - Fixture source: the S2a list from `fixtureClient(...).wiki()`, with each rule's topics added by S3a
 

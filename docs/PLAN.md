@@ -434,7 +434,7 @@ From articles the owner read and approved: A to H on 2026-12-03, I to O on 2026-
 
 **Before 1.0, with S5 and S6** (decided 2026-12-07, when they were set to follow S4b-3, which has since shipped). Together they tell one story for the Review surface: Canon notices what it doesn't know, a person answers, and the answer becomes cited evidence.
 
-- **C. Conflict types.** Two PRs: the label (SPEC: [docs/specs/c1-conflict-kinds.md](specs/c1-conflict-kinds.md)), then the badge on the clause. Every conflict is labelled superseded, a real conflict, or two valid views, and compile never blends them. A field on the conflict record, a compile prompt change, a badge, an eval or two. Fits the 2026-12-20 decision that conflicts have no page of their own: the label lives on the record and shows on the clause.
+- **C. Conflict types.** Two PRs: the label (C1, shipped: [docs/specs/c1-conflict-kinds.md](specs/c1-conflict-kinds.md)), then the badge on the clause (C2: [docs/specs/c2-conflict-badge.md](specs/c2-conflict-badge.md)). Every conflict is labelled superseded, a real conflict, or two valid views, and compile never blends them. A field on the conflict record, a compile prompt change, a badge, an eval or two. Fits the 2026-12-20 decision that conflicts have no page of their own: the label lives on the record and shows on the clause.
 - **A. Open questions queue.** When compile hits a gap or a conflict, it files one item per question in `open-questions.md` (id, owner, status, source, date opened) instead of guessing. S5 shows them. About 2 to 3 PRs, locked paths.
 - **B. Human answers as evidence.** A reviewer's answer is saved word for word as a new dated drop in `raw/` (who, when) before the wiki changes, and cited like any other source. Small once A exists.
 

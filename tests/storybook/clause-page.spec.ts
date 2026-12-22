@@ -9,7 +9,7 @@ import { test as base } from "./fixtures.ts";
 
 const PHONE = { width: 375, height: 667 };
 const STATES = [
-  "default", "older-version-to-compare", "replaced-rule", "sources-disagree", "nothing-marked", "nothing-to-compare", "missing-optional-fields", "rule-in-two-documents",
+  "default", "older-version-to-compare", "replaced-rule", "sources-disagree", "may-be-out-of-date", "both-may-be-right", "conflict-and-needs-review", "longest-conflict-title", "nothing-marked", "nothing-to-compare", "missing-optional-fields", "rule-in-two-documents",
   "needs-review-unverified", "shortest-content", "longest-string", "least-room", "opened-from-shared-link", "loading", "cant-load", "too-many-requests",
   "signed-out", "not-on-the-list", "no-such-clause", "try-again", "answer-on-the-ask-page", "opened-from-an-answer",
 ];
@@ -248,6 +248,35 @@ test.describe("a rule that is no longer in force, or that another source disagre
     const text = await root.locator("article p").filter({ hasText: "working from abroad" }).innerText();
     expect(text).toMatch(/working from abroad\.\s*Unverified\s*The details are said/);
     expect(text).not.toContain("[Unverified]");
+  });
+});
+
+test.describe("the kind of disagreement (docs/specs/c2-conflict-badge.md)", () => {
+  const TAGS = /^(Real conflict|May be out of date|Both may be right)$/;
+  const READINGS = {
+    "sources-disagree": ["Real conflict", "Both sources are current, and they can't both be right."],
+    "may-be-out-of-date": ["May be out of date", "One of these sources looks out of date."],
+    "both-may-be-right": ["Both may be right", "They seem to cover different cases."],
+    "conflict-and-needs-review": ["Real conflict", "Both sources are current, and they can't both be right."],
+  };
+
+  // Promise: the tag never says which source is right. The whole notice is pinned, so no word can be added to it.
+  for (const [state, [tag, means]] of Object.entries(READINGS)) {
+    test(`${state}: one tag in the notice, what it means, and that nobody has settled it`, async ({ open }) => {
+      const root = await open(state);
+      await expect(root.getByText(TAGS)).toHaveCount(1);
+      // Inside the notice's own status region, so a screen reader reads the tag with it.
+      const notice = root.getByRole("status").filter({ hasText: "Another source disagrees" });
+      const said = (await notice.innerText()).replace(/\s+/g, " ").trim();
+      expect(said).toBe(`Another source disagrees Refund timing: 10 business days vs 5 days ${tag} ${means} This is Canon's reading. A person hasn't settled it.`);
+    });
+  }
+
+  test("a clause with no conflict has no tag, and a review warning keeps its own notice", async ({ open }) => {
+    for (const state of ["default", "replaced-rule", "needs-review-unverified"]) {
+      await expect((await open(state)).getByText(TAGS), state).toHaveCount(0);
+    }
+    await expect((await open("conflict-and-needs-review")).getByText("This clause needs review")).toBeVisible();
   });
 });
 

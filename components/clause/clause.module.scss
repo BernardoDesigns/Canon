@@ -49,6 +49,23 @@
   overflow-wrap: anywhere;
 }
 
+// How Canon reads a disagreement: its own lines under the conflict's title, inside the notice.
+.reading {
+  flex-basis: 100%;
+  margin-block-start: var(--canon-space-inline);
+
+  // The size of the notice's own words.
+  p {
+    @include t.type(ui);
+  }
+
+  // The tag starts where the lines do, with a little room under it.
+  :global(.cds--tag) {
+    margin-block-end: var(--cds-spacing-02);
+    margin-inline-start: 0;
+  }
+}
+
 // The plain words lead: larger text with a blue edge, set by the opt-6 pick (docs/sketches/clause-plain-words/).
 .lead {
   padding-inline-start: var(--canon-space-block);

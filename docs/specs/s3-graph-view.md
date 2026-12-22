@@ -36,7 +36,9 @@ Promises:
 - [ ] A policy with no topic and no rule from elsewhere says so in the Related lane: "Nothing related here".
 - [ ] A shared link opened below 42rem shows one message in place of the lanes, the legend and the policy switch, drawn like an empty state with a laptop pictogram: "View this from a larger screen" and "Open it on a desktop or laptop to see how (policy) is built." "Back to the Wiki" stays above it. The pick is opt-3 in `docs/sketches/graph-view-phone/`.
 - [ ] A switch at the top changes policy without going back to the Wiki, and "Back to the Wiki" returns to that policy.
-- [ ] While loading, a skeleton of the lanes shows. If the list fails, a message and "Try again" show. A company with no rules gets the full empty state.
+- [ ] Under the title, the page says when the policy was last updated: "Last updated (date)", the newest start date among its rules.
+- [ ] During a search on the Wiki, the policies with matches are light blue in the policies list, at every width.
+- [ ] While loading, a skeleton of the lanes shows, and below 42rem only the title. If the list fails, a message and "Try again" show. A company with no rules gets the full empty state.
 - [ ] Every page in the lanes can be reached and pressed with the keyboard, in lane order.
 
 ## States to cover
@@ -125,4 +127,4 @@ Also:
 
 ## Open questions
 
-- The Canon's links lane needs each rule's topics, which the Wiki's list doesn't carry. S3a adds them in the locked `lib/kb/` (`types.ts`, `server.ts`, `fixtures/index.ts`) with a test, in its own plain session. Until then the lanes read topics when the list carries them and show plain-word links only. Owner: Bernardo, his OK on that lock lift.
+none, S3a added each rule's topics to the list (PR 75)

@@ -220,7 +220,7 @@ function Browse({ company, rules, demo, policy }: { company: TenantOption; rules
                   onClick={() => open(name)}
                   renderIcon={ChevronRight}
                   aria-current={name === current || undefined}
-                  className={!wide && q && held.length ? styles.hit : undefined}
+                  className={q && held.length ? styles.hit : undefined}
                 >
                   <span className={styles.policy}>
                     <span className={styles.named} data-name={name}>{name}</span>

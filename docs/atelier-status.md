@@ -2,7 +2,7 @@
 
 ## Next
 
-Claude builds S2b, the Wiki page, from its merged SPEC.
+Bernardo picks the next piece of work now that S2, the Wiki page, is in.
 
 ## Owed
 
@@ -32,6 +32,10 @@ Claude builds S2b, the Wiki page, from its merged SPEC.
 - In the panel the Versions row still says "Version 1, this page", though the panel isn't a page (S1c finding 1, deferred). Owner: Builder, this lane.
 - The panel closes when a new question replaces its answer, and it leaves the tab's title alone. No S1c criterion covers either, so the next SPEC that touches the panel should say so. Owner: Claude, this lane.
 - Each Wiki request reads the index and the wiki pages twice, because `getWiki` reads them and then calls `clausesInForce`, which reads them again (S2a finding 2, deferred). It needs the locked `lib/kb/`, so it waits for the next locked change. Owner: Builder, this lane.
+- "Back to the Wiki" opens the Wiki afresh, so the search, the open policy and the scroll are lost (S2b finding 2, deferred). Owner: Builder, this lane.
+- In Wiki search results the policy name and "In plain words" use the same label style, so the policy reads as one more label (S2b finding 3, deferred). Owner: Builder, this lane.
+- S2b "every rule I'm shown is in force, with its warnings": only checked against a fake, so on the signed-in live page open the Wiki, open Returns and see "Return window" tagged "Changed March 1, 2026". Owner: Bernardo, this lane.
+- Touch on a real phone: on the Wiki at 320px, search "refund", tap a light blue policy, then "Back to policies". Owner: Bernardo, this lane.
 
 ## Decisions
 
@@ -47,8 +51,7 @@ Claude builds S2b, the Wiki page, from its merged SPEC.
 2026-12-20 Protected edits go in their own pull request, merged before the build that needs them.
 2026-12-20 S4b-3a: on return the keyboard focus never moves, not even to the sign-in panel. Claude's call, on Bernardo's word that he takes its recommendations.
 2026-12-20 S4b-3b is dropped, not built: nobody was ever identified who switches company while asking. The switcher stays, to show isolation, and switching still clears the question. The sketches are kept in `docs/sketches/company-switch/`.
-2026-12-20 S1: a quote is checked in a panel beside the answer on desktop, and on the clause's own page below 66rem. Both wordings are stacked with the differences marked. No page for conflicts.
-2026-12-20 S1: the side panel is Canon's own component, with IBM's as a reference for how it behaves, not a dependency.
+2026-12-20 S1: a quote is checked in a panel beside the answer on desktop, and on the clause's own page below 66rem. Both wordings are stacked with the differences marked. No page for conflicts. The side panel is Canon's own component, with IBM's as a reference for how it behaves, not a dependency.
 2026-12-20 S1: the read-only demo keeps its answer when someone leaves and comes back.
 2026-12-20 S1b part 1: with no other wording to compare, the clause page lists its versions with their dates, this one marked and the other linked.
 2026-12-20 S1b part 1: the blind walk runs in read-only demo mode, the way a visitor arrives, and ends on "Back to your answer".
@@ -59,6 +62,7 @@ Claude builds S2b, the Wiki page, from its merged SPEC.
 2026-12-21 S1c: while the panel is open the side nav folds to its icons, so the answer keeps room at 66rem. The nav gets narrower by default too, as its own change after S1c.
 2026-12-21 S2: the Wiki is two panes, policies on the left and the chosen policy's rules on the right (opt-2). On a phone the list comes first, and a search highlights the policies with matches in light blue.
 2026-12-21 S2a: the Wiki lists exactly the rules Ask answers from, by the engine's own in-force rule.
+2026-12-22 S2b: every Wiki row shows its plain words under the clause page's "In plain words" heading and AI label. In the read-only demo a search with no match offers "See the suggested questions", since the demo has no question box. On a phone the Wiki's search text is 16px, overriding Carbon's 14px so iOS doesn't zoom.
 
 ## Splits
 

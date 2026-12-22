@@ -23,6 +23,7 @@ import {
 } from "@carbon/react";
 import { usePathname } from "next/navigation.js";
 import type { ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Link } from "./link.ts";
 import { sectionFromPath, sectionHref, SECTIONS } from "./sections.ts";
 import styles from "./shell.module.scss";
@@ -42,6 +43,13 @@ export function AppShell(props: ShellProps) {
 function Frame({ tenants, tenant, children, isSideNavExpanded, onClickSideNavExpand }: ShellProps & { isSideNavExpanded: boolean; onClickSideNavExpand: () => void }) {
   const pathname = usePathname();
   const active = sectionFromPath(pathname, tenant);
+  /** Below lg the menu lies over the page. Picking a section closes it, and the focus goes to the page. */
+  const picked = () => {
+    if (!isSideNavExpanded) return;
+    // Closed first: the menu also toggles when the focus leaves it while it is open, which would open it again.
+    flushSync(onClickSideNavExpand);
+    document.getElementById(MAIN_ID)?.focus({ preventScroll: true });
+  };
   return (
     <>
       <Header aria-label="Canon">
@@ -69,6 +77,7 @@ function Frame({ tenants, tenant, children, isSideNavExpanded, onClickSideNavExp
                 renderIcon={s.icon}
                 isActive={active === s.id}
                 aria-current={active === s.id ? "page" : undefined}
+                onClick={picked}
               >
                 {s.label}
               </SideNavLink>

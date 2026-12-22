@@ -78,15 +78,18 @@ export function ThemeSwitch() {
       >
         <Icon size={20} />
       </HeaderGlobalAction>
-      <Menu label="Theme" open={open} onClose={() => setOpen(false)} x={anchor.x} y={anchor.y} size="md" menuAlignment="bottom-end">
-        <MenuItemRadioGroup
-          label="Theme"
-          items={OPTIONS}
-          itemToString={(o) => (o as Option).label}
-          selectedItem={current}
-          onChange={(o) => choose((o as Option).value)}
-        />
-      </Menu>
+      {/* Only while open: on the server, Carbon's Menu prints itself even when closed, and the page no longer matches. */}
+      {open && (
+        <Menu label="Theme" open onClose={() => setOpen(false)} x={anchor.x} y={anchor.y} size="md" menuAlignment="bottom-end">
+          <MenuItemRadioGroup
+            label="Theme"
+            items={OPTIONS}
+            itemToString={(o) => (o as Option).label}
+            selectedItem={current}
+            onChange={(o) => choose((o as Option).value)}
+          />
+        </Menu>
+      )}
     </>
   );
 }

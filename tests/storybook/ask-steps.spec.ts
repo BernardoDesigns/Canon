@@ -255,6 +255,75 @@ test.describe("going back", () => {
   });
 });
 
+test.describe("the demo", () => {
+  const list = (root: Locator) => root.getByRole("group", { name: "Suggested questions" });
+  const all = (root: Locator) => root.getByRole("button", { name: "All questions" });
+  const REFUND = "How long does it take to get my refund after you receive my return?";
+
+  test("the list and why nothing can be typed show first, then only the answer", async ({ page, openStory }) => {
+    await openStory("ask-demo-page--ready");
+    const root = page.locator("#storybook-root");
+    await expect(root.getByText("You can't type your own here, because no AI model runs in the demo.")).toBeVisible();
+    await expect(nav(page)).toBeVisible();
+    await list(root).getByRole("button", { name: REFUND }).click();
+    await expect(answer(root)).toBeFocused();
+    await expect(list(root)).toHaveCount(0);
+    await expect(nav(page)).toBeHidden();
+    await expect(root.getByRole("heading", { level: 1 })).toHaveCount(1);
+    const [first, second] = await quotes(root);
+    expect(second!.y).toBeCloseTo(first!.y, 0);
+  });
+
+  test("loading and a failure show above the list, and loading is in view from far down it", async ({ page, openStory }) => {
+    await page.setViewportSize(PHONE);
+    const root = page.locator("#storybook-root");
+    await openStory("ask-demo-page--failed");
+    expect((await root.getByRole("group", { name: "Result" }).boundingBox())!.y).toBeLessThan((await list(root).boundingBox())!.y);
+    await openStory("ask-demo-page--answer-late");
+    await root.getByRole("button", { name: "Show all" }).click();
+    await list(root).getByRole("listitem").getByRole("button").last().click();
+    const loading = root.getByText("Loading the recorded answer");
+    await expect(loading).toBeInViewport();
+    const header = (await page.locator("header.cds--header").boundingBox())!;
+    expect((await loading.boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height);
+    await expect(answer(root)).toBeFocused({ timeout: 3000 });
+  });
+
+  for (const [how, goBack] of [
+    ["All questions", (root: Locator) => all(root).click()],
+    ["the browser's Back button", (_: Locator, page: Page) => page.goBack()],
+  ] as const) {
+    test(`${how} returns to the list as it was, with the focus on the question picked`, async ({ page, openStory }) => {
+      await openStory("ask-demo-page--ready");
+      const root = page.locator("#storybook-root");
+      await root.getByRole("button", { name: "Show all" }).click();
+      const picked = list(root).getByRole("listitem").getByRole("button").last();
+      const name = await picked.innerText();
+      await picked.click();
+      await expect(answer(root)).toBeFocused();
+      await goBack(root, page);
+      await expect(picked).toBeFocused();
+      expect(await picked.innerText()).toBe(name);
+      await expect(picked).toBeInViewport();
+      await expect(answer(root)).toHaveCount(0);
+      await expect(root.getByRole("status").filter({ hasText: "The suggested questions are here." })).toHaveCount(0);
+    });
+  }
+
+  test("back from a clause's page, All questions finds a question that only Show all shows", async ({ page, openStory }) => {
+    await page.setViewportSize(PHONE);
+    await openStory("clause-clause-page--ask-page");
+    const root = page.locator("#storybook-root");
+    await root.getByRole("button", { name: "Show all" }).click();
+    await list(root).getByRole("button", { name: "When will my sofa ship?" }).click();
+    await answer(root).getByRole("link", { name: /, version \d$/ }).first().click();
+    await root.getByRole("link", { name: "Back to your answer" }).click();
+    await expect(answer(root)).toBeVisible();
+    await all(root).click();
+    await expect(list(root).getByRole("button", { name: "When will my sofa ship?" })).toBeFocused();
+  });
+});
+
 test("by keyboard alone: ask, open a clause, close it, go back and ask again", async ({ open, page }) => {
   const root = await open("idle");
   await question(root).focus();

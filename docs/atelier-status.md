@@ -32,6 +32,7 @@ Bernardo picks what to refine first in the Graph view. Claude suggests showing t
 - The panel closes when a new question replaces its answer, and it leaves the tab's title alone. No S1c criterion covers either, so the next SPEC that touches the panel should say so. Owner: Claude, this lane.
 - Each Wiki request reads the index and the wiki pages twice, because `getWiki` reads them and then calls `clausesInForce`, which reads them again (S2a finding 2, deferred). It needs the locked `lib/kb/`, so it waits for the next locked change. Owner: Builder, this lane.
 - "Back to the Wiki" keeps the open policy on a wide screen since S3b, but the search and the scroll are still lost (S2b finding 2, deferred). Owner: Builder, this lane.
+- Touch on a real phone: open a shared Graph view link, see "View this from a larger screen", then tap "Back to the Wiki". Owner: Bernardo, this lane.
 - In the Graph view, pressing a rule doesn't show what it says or link to it (S3b finding 4, deferred). Owner: Builder, this lane.
 - The Graph view's title and lanes move down when loading ends, because the loading page leaves no room for the lines above them (S3b last review). Owner: Builder, this lane.
 - Pressing the longest rule title at tablet width makes it bold and a line taller, so the lanes shift (S3b last review). Owner: Builder, this lane.

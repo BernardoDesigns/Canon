@@ -8,7 +8,7 @@ import { test as base } from "./fixtures.ts";
 
 const STATES = [
   "idle", "question-typed", "near-the-length-limit", "too-long", "date-picked", "pending", "still-working", "answered-today",
-  "answered-past-date", "low-confidence", "answered-question-edited", "answered-date-changed", "handed-off", "handoff-with-no-reason",
+  "answered-past-date", "low-confidence", "answered-question-edited", "answered-date-changed", "back-on-step-one", "same-question-again", "handed-off", "handoff-with-no-reason",
   "one-citation", "four-citations", "longest-string", "failed", "network-error", "too-many-requests", "too-many-requests-wait-over",
   "signed-out", "session-ended", "session-ended-with-date", "not-on-the-list", "session-ended-longest-string", "session-ended-shortest-question",
   "question-kept-through-sign-in", "question-kept-without-date", "question-cleared-by-another-account", "storage-blocked", "arrived-after-scroll", "answer-late", "company-switched-while-pending", "double-click", "enter-held-down", "hover", "focus", "disabled",
@@ -198,7 +198,7 @@ test("an answer takes the focus, is named for the question, and nothing else is 
   const root = await open("answered-today");
   await expect(result(root)).toBeFocused();
   await expect(root.getByRole("group", { name: `Answer to: ${RETURNS}`, exact: true })).toHaveCount(1);
-  await expect(said(root)).toHaveText("");
+  expect(await root.getByRole("status").allTextContents()).not.toContain(`Answer to: ${RETURNS}`);
 });
 
 test("a long question names its answer by the last word before 80, and ends in an ellipsis", async ({ open }) => {
@@ -208,36 +208,12 @@ test("a long question names its answer by the last word before 80, and ends in a
   await expect(result(root)).toBeFocused();
 });
 
-test("after an answer the question stays in the box, selected, and Ask waits for a change", async ({ open }) => {
-  const root = await open("answered-today");
-  expect(await question(root).evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd, el.value.length])).toEqual([0, RETURNS.length, RETURNS.length]);
-  await question(root).focus();
-  expect(await question(root).evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([0, RETURNS.length]);
-  await expect(ask(root)).toHaveAttribute("aria-disabled", "true");
-  const describedby = await ask(root).getAttribute("aria-describedby");
-  await expect(root.locator(`[id="${describedby}"]`)).toHaveText("Change the question or date to ask again.");
-});
-
 test("changing the question or the date lets Ask ask again", async ({ open }) => {
   for (const state of ["answered-question-edited", "answered-date-changed"] as const) {
     const root = await open(state);
     await expect(ask(root), state).toHaveAttribute("aria-disabled", "false");
     await expect(ask(root), state).not.toHaveAttribute("aria-describedby");
   }
-});
-
-test("the hint doesn't move the box or Ask at 375px", async ({ page, open }) => {
-  await page.setViewportSize(PHONE);
-  // Where they are on the page, not on the screen: an answer scrolls the page to itself.
-  const onPage = async (target: Locator) => {
-    const { x, y, width, height } = await box(target);
-    return { x, y: y + (await page.evaluate(() => window.scrollY)), width, height };
-  };
-  const root = await open("question-typed");
-  const [boxBefore, askBefore] = [await onPage(question(root)), await onPage(ask(root))];
-  const answered = await open("answered-today");
-  expect(await onPage(question(answered))).toEqual(boxBefore);
-  expect(await onPage(ask(answered))).toEqual(askBefore);
 });
 
 test("a handoff shows the card's Copy for a person and no Ask again; a missing reason says so", async ({ open }) => {
@@ -296,31 +272,16 @@ test("pressing Ask on Ask keeps the focus there through the wait", async ({ open
   expect(await page.evaluate(() => document.activeElement?.getAttribute("aria-label"))).toMatch(/^Answer to/);
 });
 
-test.describe("an answer that comes late", () => {
-  test("once the focus has moved on, it stays where it is and the answer is named in the live region", async ({ open }) => {
-    const root = await open("answer-late");
-    await ask(root).focus();
-    await ask(root).press("Enter");
-    await root.getByLabel("Date").focus();
-    await expect(result(root)).toBeVisible({ timeout: 3000 });
-    await expect(root.getByLabel("Date")).toBeFocused();
-    await expect(said(root)).toHaveText(`Answer to: ${RETURNS}`);
-  });
-
-  test("once the reader has scrolled by hand more than 40px, it takes neither the focus nor the scroll", async ({ open, page }) => {
-    const root = await open("arrived-after-scroll");
-    await expect(result(root)).not.toBeFocused();
-    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(40);
-    await expect(said(root)).toHaveText(`Answer to: ${RETURNS}`);
-  });
-
-  test("a scroll the page makes itself doesn't count", async ({ open, page }) => {
-    const root = await open("answer-late");
-    await question(root).fill(RETURNS);
-    await ask(root).press("Enter");
-    await page.evaluate(() => window.scrollTo(0, 120));
-    await expect(result(root)).toBeFocused({ timeout: 3000 });
-  });
+test("an answer that comes late opens on its own at the top, wherever the reader had got to", async ({ open, page }) => {
+  const root = await open("answer-late");
+  await ask(root).focus();
+  await ask(root).press("Enter");
+  await root.getByLabel("Date").focus();
+  await expect(result(root)).toBeFocused({ timeout: 3000 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  const scrolled = await open("arrived-after-scroll");
+  await expect(result(scrolled)).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
 test("an answer that arrives after the company is switched never shows under the other one", async ({ open, page }) => {
@@ -332,24 +293,12 @@ test("an answer that arrives after the company is switched never shows under the
   await expect(root.getByText("Ask Brightwater Labs a question")).toBeVisible();
 });
 
-test("nothing above the answer moves when it arrives", async ({ open, page }) => {
-  const root = await open("answer-late");
-  const above = [question(root), root.getByLabel("Date"), ask(root)];
-  const onPage = async () => Promise.all(above.map(async (it) => ({ ...(await box(it)), y: (await box(it)).y + (await page.evaluate(() => window.scrollY)) })));
-  const before = await onPage();
-  await ask(root).focus();
-  await ask(root).press("Enter");
-  await expect(result(root)).toBeFocused({ timeout: 3000 });
-  expect(await onPage()).toEqual(before);
-});
-
-test("every id Ask is described by is an element on the page, after an answer and with a date that can't be read", async ({ open }) => {
+test("every id Ask is described by is an element on the page, with a date that can't be read", async ({ open }) => {
   const resolves = async (root: Locator, why: string) => {
     const ids = ((await ask(root).getAttribute("aria-describedby")) ?? "").split(/\s+/).filter(Boolean);
     expect(ids.length, why).toBeGreaterThan(0);
     for (const id of ids) await expect(root.locator(`[id="${id}"]`), `${why}: #${id}`).toHaveCount(1);
   };
-  await resolves(await open("answered-today"), "the hint");
   const root = await open("idle");
   await question(root).fill(RETURNS);
   await root.getByLabel("Date").fill("2026-01-10");

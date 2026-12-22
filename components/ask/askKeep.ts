@@ -34,6 +34,8 @@ export function createKeep() {
   const keep = {
     asked: null as Asked | null,
     draft: null as Draft | null,
+    /** The answer is there but the person went back to the question (docs/specs/ask-two-steps.md). */
+    putAway: false,
     /** The outcome the person has already been shown, so that coming back does not announce it again. */
     seen: null as Outcome | null,
     /** The recorded question picked from the list, whose answer `asked` holds. */
@@ -57,6 +59,10 @@ export function createKeep() {
     },
     setAsked(next: Asked | null) {
       keep.asked = next;
+      listeners.forEach((listener) => listener());
+    },
+    setPutAway(next: boolean) {
+      keep.putAway = next;
       listeners.forEach((listener) => listener());
     },
     /**

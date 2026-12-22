@@ -43,6 +43,7 @@ export function useQuoteLinks(company: string): QuoteLinks {
   const [opened] = useState(() => (keep.opened?.back ? keep.opened : null));
   const [open, setOpen] = useState<Panel | null>(null);
   const outcome = useSyncExternalStore(keep.subscribe, () => keep.asked?.outcome, () => undefined);
+  const putAway = useSyncExternalStore(keep.subscribe, () => keep.putAway, () => false);
   // Said once: later visits to the page start clean. The quotes below have taken what they need by now.
   useEffect(() => {
     keep.opened = null;
@@ -55,10 +56,10 @@ export function useQuoteLinks(company: string): QuoteLinks {
     open.opener.focus({ preventScroll: true });
     holdPlace(open.opener, open.top, HOLD_MS);
   };
-  // A new question takes the answer, and the quote the panel was opened from, away.
+  // A new question, or going back to the question, takes the answer, and the quote the panel was opened from, away.
   useEffect(() => {
     setOpen((now) => (now?.opener.isConnected ? now : null));
-  }, [outcome]);
+  }, [outcome, putAway]);
   // With less than the panel's room, it closes.
   useEffect(() => {
     if (!open) return;

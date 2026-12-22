@@ -1,0 +1,66 @@
+"use client";
+/**
+ * Step 2 of the Ask page (docs/specs/ask-two-steps.md): one answer with all of its quotes, the way back to the question,
+ * and the clause a quote opens. The shell hides its left nav while this is on the page, by `data-ask-step`.
+ */
+import { ArrowLeft } from "@carbon/icons-react";
+import { Button } from "@carbon/react";
+import { useState, type ReactNode } from "react";
+import { beside, ClausePanel } from "../clause/ClausePanel.tsx";
+import type { QuoteLinks } from "../clause/useQuoteLinks.ts";
+import type { TenantOption } from "../shell/TenantSwitcher.tsx";
+import type { Asked } from "./askKeep.ts";
+import { AskOutcome } from "./AskOutcome.tsx";
+import { answerName } from "./live.ts";
+import { useAnnouncement } from "./RetryButton.tsx";
+import styles from "./steps.module.scss";
+
+type Props = {
+  company: TenantOption;
+  asked: Asked;
+  today: string;
+  links: QuoteLinks;
+  /** What the way back says. */
+  back: string;
+  onBack: () => void;
+  /** The page opened on this step, from another page, so the reader is where they were. */
+  withPage: boolean;
+  /** The answer was shown before the page was left. */
+  quiet: boolean;
+  /** Shown under the answer. */
+  note?: ReactNode;
+};
+
+export function AnswerStep({ company, asked, today, links, back, onBack, withPage, quiet, note }: Props) {
+  const [said, say] = useState("");
+  const status = useAnnouncement(said);
+
+  function arrive(result: HTMLDivElement) {
+    if (!withPage) {
+      // The question went with step 1, so the focus comes here, and the page starts at its top.
+      result.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+      return;
+    }
+    // The menu link that led here goes with the left nav on a wide screen, and would take the focus with it.
+    const at = document.activeElement;
+    if (at && at !== document.body && at.getClientRects().length === 0) result.focus({ preventScroll: true });
+    else if (!quiet) say(answerName(asked.input.question));
+  }
+
+  return (
+    <div data-ask-step="answer" className={beside(links)}>
+      <div className={styles.column}>
+        <Button kind="ghost" size="md" className={styles.back} onClick={onBack}>
+          <ArrowLeft aria-hidden />
+          {back}
+        </Button>
+        <AskOutcome asked={asked} askAgain={() => {}} today={today} note={note} onArrive={arrive} links={links} alone />
+        <div role="status" className="cds--visually-hidden">
+          {status}
+        </div>
+      </div>
+      <ClausePanel company={company} links={links} />
+    </div>
+  );
+}

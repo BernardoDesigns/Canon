@@ -543,6 +543,7 @@ test.describe("an unknown error", () => {
     await date.press("Tab");
     await ask(root).click();
     await expect(root.getByRole("group", { name: /^Answer to: / })).toBeVisible();
+    await root.getByRole("button", { name: "Ask another question" }).click();
     await expect(date).toHaveValue("03/05/2026");
   });
 
@@ -554,6 +555,7 @@ test.describe("an unknown error", () => {
     await date.press("Tab");
     await ask(root).click();
     await expect(root.getByRole("group", { name: /^Answer to: / })).toBeVisible();
+    await root.getByRole("button", { name: "Ask another question" }).click();
     await expect(date).toHaveValue("");
   });
 

@@ -16,15 +16,18 @@ import { Quotes } from "./Quotes.tsx";
 
 const CONFIDENCE_LABELS = { high: null, medium: "Medium confidence", low: "Low confidence" } as const;
 
-export function AnswerCard({ answer, today, links }: { answer: TitledAnswer; today: string; links?: QuoteLinks }) {
+type Props = { answer: TitledAnswer; today: string; links?: QuoteLinks; /** Its title is the page's main heading. */ alone?: boolean };
+
+export function AnswerCard({ answer, today, links, alone = false }: Props) {
+  const Title = alone ? "h1" : "h2";
   const titleId = useId();
   const asOf = logic.asOfLabel(answer.as_of, today);
   return (
     <article className={styles.card} aria-labelledby={titleId}>
       <header className={styles.head}>
-        <h2 id={titleId} className={styles.title}>
+        <Title id={titleId} className={styles.title}>
           {answer.escalate ? logic.ESCALATION_TITLES[logic.escalationCause(answer)] : answer.question}
-        </h2>
+        </Title>
         {answer.escalate && <p className={styles.reading}>{answer.question}</p>}
         <p className={styles.asOf}>{asOf}</p>
       </header>

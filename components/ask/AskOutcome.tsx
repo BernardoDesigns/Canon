@@ -28,9 +28,11 @@ type Props = Pick<ReturnType<typeof useAsk>, "asked" | "askAgain"> & {
   quiet?: boolean;
   /** Where each quote of the answer opens. */
   links?: QuoteLinks;
+  /** The answer has the page to itself, so its title is the page's main heading. */
+  alone?: boolean;
 };
 
-export function AskOutcome({ asked, askAgain, today, note, onArrive, onReload, onLimit, alertAfterMs, quiet, links }: Props) {
+export function AskOutcome({ asked, askAgain, today, note, onArrive, onReload, onLimit, alertAfterMs, quiet, links, alone }: Props) {
   const outcome = asked?.outcome ?? null;
   const result = useRef<HTMLDivElement>(null);
   const before = useRef<Outcome | null>(null);
@@ -56,7 +58,7 @@ export function AskOutcome({ asked, askAgain, today, note, onArrive, onReload, o
     <div ref={result} className={styles.result} role="group" aria-label={outcome.answer ? answerName(question) : "Result"} tabIndex={-1}>
       {outcome.answer ? (
         <>
-          <AnswerCard answer={outcome.answer} today={today} links={links} />
+          <AnswerCard answer={outcome.answer} today={today} links={links} alone={alone} />
           {note}
         </>
       ) : (

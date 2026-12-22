@@ -44,6 +44,8 @@ const ask = (root: Locator) => root.getByRole("button", { name: "Ask", exact: tr
 const result = (root: Locator) => root.getByRole("group", { name: /^(Answer to|Result)/ });
 /** The shell's own links, as the menu has them: Wiki leaves the page, Ask comes back to it. */
 const leave = (root: Locator) => root.getByRole("link", { name: "Wiki", exact: true }).click();
+/** From an answer, which has no left nav at this width: the way a link in the page, or the menu on a phone, leaves. */
+const leaveAnswer = (root: Locator) => root.getByRole("link", { name: "Wiki", exact: true, includeHidden: true }).evaluate((link: HTMLElement) => link.click());
 const comeBack = (root: Locator) => root.getByRole("link", { name: "Ask", exact: true }).click();
 const said = (page: Page) => page.evaluate(() => (window as unknown as { said: string[] }).said);
 const setClock = (page: Page, at: number) => page.evaluate((now) => void (Date.now = () => now), at);
@@ -136,13 +138,14 @@ test.describe("an answer or a failure that came while I was away", () => {
     await ask(root).click();
     await expect(result(root)).toBeFocused();
     await settle(page);
-    await leave(root);
+    await leaveAnswer(root);
     await comeBack(root);
     await expect(root.getByText("Quoted from source").first()).toBeVisible();
-    await expect(ask(root)).toHaveAttribute("aria-disabled", "true");
-    await expect(result(root)).not.toBeFocused();
+    await expect(question(root)).toHaveCount(0);
+    // The menu link that was pressed went with the left nav, so the focus is on the answer and not lost.
+    await expect(result(root)).toBeFocused();
     await settle(page);
-    // The focus moving to the answer said it, and coming back says nothing by name.
+    // The focus moving to the answer says it, and no live region says it a second time.
     expect((await said(page)).filter((text) => text.startsWith("Answer to:"))).toHaveLength(0);
   });
 
@@ -162,10 +165,12 @@ test.describe("an answer or a failure that came while I was away", () => {
     await expect(root.locator("[role=log]:not([aria-live=off]), [aria-live=polite]", { hasText: "This question wasn't answered" })).toHaveCount(0);
   });
 
-  test("an answer that came while the sign-in panel was showing is announced when it is first shown", async ({ open, page }) => {
-    await open("answer-arrived-behind-panel");
+  test("an answer that came while the sign-in panel was showing has the focus when it is first shown, which says it once", async ({ open, page }) => {
+    const root = await open("answer-arrived-behind-panel");
+    await expect(result(root)).toBeFocused();
+    await expect(result(root)).toHaveAccessibleName(`Answer to: ${RETURNS}`);
     await settle(page);
-    expect((await said(page)).filter((text) => text === `Answer to: ${RETURNS}`)).toHaveLength(1);
+    expect((await said(page)).filter((text) => text.startsWith("Answer to:"))).toHaveLength(0);
   });
 
   test("the wait after too many requests has kept counting", async ({ open }) => {

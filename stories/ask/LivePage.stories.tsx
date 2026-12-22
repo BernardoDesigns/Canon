@@ -134,8 +134,12 @@ function LivePage(args: Args) {
   const [visit, setVisit] = useState({ signedIn: args.signedIn, count: 0, at: base });
   const cached = useRef(visit);
   const [away, setAway] = useState(false);
+  const isAway = useRef(away);
+  isAway.current = away;
   useEffect(() => {
     const back = () => {
+      // Back from the answer to the question is the page's own step.
+      if (!isAway.current) return;
       setVisit((was) => ({ ...cached.current, count: was.count }));
       setAway(false);
     };
@@ -249,6 +253,11 @@ const arrived = async (c: Context) => {
   const result = await within(c.canvasElement).findByRole("group", { name: /^(Answer to|Result)/ });
   await waitFor(() => expect(result).toHaveFocus());
 };
+/** From the answer back to the question. */
+const askAnother = async (c: Context) => {
+  await userEvent.click(await within(c.canvasElement).findByRole("button", { name: "Ask another question" }));
+  await waitFor(async () => expect(await box(c)).toHaveFocus());
+};
 const then = (...steps: ((c: Context) => Promise<unknown>)[]) => async (c: Context) => {
   for (const step of steps) await step(c);
 };
@@ -303,11 +312,21 @@ export const AnsweredPastDate = at({
 export const LowConfidence = at({ args: { replies: [recorded(HALDEN, REFUND)] }, play: then(typed(REFUND), pressAsk, arrived) });
 
 export const AnsweredQuestionEdited = at({
-  play: then(typed(RETURNS), pressAsk, arrived, typed(" Thanks."), async (c) => expect(await askButton(c)).toHaveAttribute("aria-disabled", "false")),
+  play: then(typed(RETURNS), pressAsk, arrived, askAnother, typed(" Thanks."), async (c) => expect(await askButton(c)).toHaveAttribute("aria-disabled", "false")),
 });
 
 export const AnsweredDateChanged = at({
-  play: then(typed(RETURNS), pressAsk, arrived, picked("02/01/2026"), async (c) => expect(await askButton(c)).toHaveAttribute("aria-disabled", "false")),
+  play: then(typed(RETURNS), pressAsk, arrived, askAnother, picked("02/01/2026"), async (c) => expect(await askButton(c)).toHaveAttribute("aria-disabled", "false")),
+});
+
+/** Back at the question, with the answer put away. */
+export const BackOnStepOne = at({ play: then(typed(RETURNS), picked("01/10/2026"), pressAsk, arrived, askAnother) });
+
+/** The same question and date again: the answer that is already there opens, and nothing is sent. */
+export const SameQuestionAgain = at({
+  play: then(typed(RETURNS), pressAsk, arrived, askAnother, pressAsk, arrived, async (c) => {
+    await expect(c.args.onAsk).toHaveBeenCalledTimes(1);
+  }),
 });
 
 export const HandedOff = at({ args: { replies: [recorded(HALDEN, GIFT_CARD)] }, play: then(typed(GIFT_CARD), pressAsk, arrived) });
@@ -751,12 +770,11 @@ export const FailedWhileAway = leaving({
   }),
 });
 
-/** Asked, answered and read, then away and back: the answer is there, and asking the same thing waits for a change. */
+/** Asked, answered and read, then away and back: the answer is there, on its own. */
 export const AnswerKept = leaving({
   play: then(typed(RETURNS), pressAsk, arrived, awayAndBack, async (c) => {
     await expect(await result(c, `Answer to: ${RETURNS}`)).toBeVisible();
-    await expect(await askButton(c)).toHaveAttribute("aria-disabled", "true");
-    await within(c.canvasElement).findByText("Change the question or date to ask again.");
+    await expect(within(c.canvasElement).queryByRole("textbox", { name: "Your question" })).toBeNull();
     await nothingSentAgain(c);
   }),
 });
@@ -882,9 +900,9 @@ export const PanelOfEmptiedBoxKept = leaving({
   }),
 });
 
-/** An edit beside an answer comes back where the person left it, not selected over. */
+/** An edit made after an answer comes back where the person left it, not selected over. */
 export const EditBesideAnswerKept = leaving({
-  play: then(typed(RETURNS), pressAsk, arrived, typed(" Thanks."), awayAndBack, async (c) => {
+  play: then(typed(RETURNS), pressAsk, arrived, askAnother, typed(" Thanks."), awayAndBack, async (c) => {
     const found = (await box(c)) as HTMLTextAreaElement;
     await expect(found).toHaveValue(`${RETURNS} Thanks.`);
     await expect(found.selectionEnd - found.selectionStart).toBe(0);
@@ -893,7 +911,7 @@ export const EditBesideAnswerKept = leaving({
 
 /** Text the date field can't read, after a question was sent with a date: the date is the one it was sent with. */
 export const UnreadableDateKept = leaving({
-  play: then(typed(RETURNS), picked("01/10/2026"), pressAsk, arrived, async (c) => {
+  play: then(typed(RETURNS), picked("01/10/2026"), pressAsk, arrived, askAnother, async (c) => {
     const field = await dateField(c);
     await userEvent.clear(field);
     await userEvent.type(field, "not a date");

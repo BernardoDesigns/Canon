@@ -14,7 +14,6 @@ const NAME_MAX = 80;
 export const ASKING = "Asking…";
 export const STILL_WORKING =
   "Still working. An answer can take about two minutes. Your question is already counted, so asking again won't speed it up.";
-export const UNCHANGED = "Change the question or date to ask again.";
 export const ASK_AGAIN_NOW = "You can ask again now.";
 
 /** UTF-16 code units of the raw value, before trimming and without normalizing: the way lib/kb/validate.ts counts. */

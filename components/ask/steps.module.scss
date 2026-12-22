@@ -1,0 +1,17 @@
+// The Ask page's two steps (docs/specs/ask-two-steps.md). Colors, spacing and type come only from Canon tokens
+// (theme/canon-tokens.css). The left nav is hidden on step 2 by the shell's own styles.
+
+// One column for both steps, 48rem at most: 24 steps of the section space, with no raw size.
+.column {
+  inline-size: 100%;
+  max-inline-size: calc(24 * var(--canon-space-section));
+  margin-inline: auto;
+}
+
+// The way back lines up with the answer under it, and its arrow comes first.
+.back:global(.cds--btn) {
+  align-items: center;
+  gap: var(--canon-space-inline);
+  margin-block-end: var(--canon-space-stack);
+  padding-inline: 0;
+}

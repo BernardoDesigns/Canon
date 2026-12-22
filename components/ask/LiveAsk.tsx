@@ -1,8 +1,8 @@
 "use client";
 /**
  * The live Ask page (docs/specs/s4b-2a-live-asking.md): a question box, a date and Ask, then
- * the answer card or why there isn't one. Nobody signed in, a session that ended, or an account
- * off the list gets a panel to sign in instead of the box (docs/specs/s4b-2b-signing-in.md).
+ * why there isn't an answer, or the answer as a step of its own (docs/specs/ask-two-steps.md).
+ * Nobody signed in, a session that ended, or an account off the list gets a panel to sign in instead of the box (docs/specs/s4b-2b-signing-in.md).
  * The daily limit is said at the box, above a disabled Ask, and a reply Canon can't be asked
  * again after offers "Reload page" (docs/specs/s4b-2b-limits-and-failures.md). Data comes only
  * through the KbClient provider. Leaving for another page of the company keeps what is typed and
@@ -14,16 +14,15 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type
 import { longDate } from "../answer/answer.ts";
 import answer from "../answer/answer.module.scss";
 import { CopyForHuman } from "../answer/CopyForHuman.tsx";
-import { beside, ClausePanel } from "../clause/ClausePanel.tsx";
 import { useQuoteLinks } from "../clause/useQuoteLinks.ts";
 import { useAskKeep } from "../providers/AskKeepProvider.tsx";
 import { signedInNow } from "../providers/sessionCheck.ts";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
+import { AnswerStep } from "./AnswerStep.tsx";
 import { AskOutcome } from "./AskOutcome.tsx";
 import styles from "./live.module.scss";
 import {
   ASK_AGAIN_NOW,
-  answerName,
   ASKING,
   BACK_UNDER,
   BAD_DATE,
@@ -37,7 +36,6 @@ import {
   overText,
   STILL_WORKING,
   STILL_WORKING_MS,
-  UNCHANGED,
 } from "./live.ts";
 import { keep as keepThroughReload, takeKept } from "./kept.ts";
 import { LimitNotice } from "./LimitNotice.tsx";
@@ -46,6 +44,8 @@ import { useAnnouncement, useReached, useSecondsLeft, useWatched } from "./Retry
 import { newest, serverDay } from "./serverRender.ts";
 import { PANELS, type Stop } from "./signIn.ts";
 import { SignInPanel } from "./SignInPanel.tsx";
+import steps from "./steps.module.scss";
+import { useAnswerStep } from "./useAnswerStep.ts";
 import { useArrival } from "./useArrival.ts";
 import { useAsk } from "./useAsk.ts";
 
@@ -111,7 +111,7 @@ export function LiveAsk({
   const [badDate, setBadDate] = useState(false);
   /** The day in the date field, as it reads there, from a day kept through signing in until the person changes it. */
   const [keptDate, setKeptDate] = useState(keep.draft?.date ? fieldDay(keep.draft.date) : undefined);
-  const ids = { question: useId(), date: useId(), count: useId(), hint: useId(), limit: useId() };
+  const ids = { question: useId(), date: useId(), count: useId(), limit: useId() };
 
   const waiting = Boolean(asked?.waiting);
   const failure = asked?.outcome?.failure;
@@ -120,7 +120,6 @@ export function LiveAsk({
   const waitLeft = useSecondsLeft(failure?.waitSeconds ? failure.at + failure.waitSeconds * 1000 : 0);
   const count = countOf(value);
   const over = count > MAX_QUESTION;
-  const unchanged = Boolean(asked?.outcome?.answer) && sent?.value === value && sent.date === date;
   // The daily limit holds until the next UTC day starts, which the failure says.
   // It lifts when the device's clock reaches `liftsAt`, which a wrong clock puts away from the midnight the message names.
   // Or when the wait has passed on the browser's timer, so that a clock corrected meanwhile doesn't hold it back.
@@ -144,10 +143,15 @@ export function LiveAsk({
   // the server's time, so a wrong clock doesn't move it.
   const [limitTitle, limitRest] = limited && failure?.resetsAt ? limitMessage(failure.resetsAt, serverNow(failure)) : ["", ""];
   useWatched(() => (limited && failure?.resetsAt ? limitMessage(failure.resetsAt, serverNow(failure)).join(" ") : ""));
-  const blocked = waiting || waitLeft > 0 || !value.trim() || over || unchanged || badDate || limited;
+  const blocked = waiting || waitLeft > 0 || !value.trim() || over || badDate || limited;
   const status = useAnnouncement(said);
   // What Canon said stays said when the page is back, whatever was true on the way: a session that ended is still asked to sign in.
   const stop: Stop | null = failure?.signIn ?? (signedIn ? null : "start");
+  const step = useAnswerStep(keep, Boolean(asked?.outcome?.answer) && !stop);
+  /** Whether the page opened on the answer, until the person goes back to the question. */
+  const openedOnAnswer = useRef(step.open);
+  // Asking what the answer already answers, on the same day, opens it again.
+  const answered = Boolean(asked?.outcome?.answer) && sent?.value === value && sent.date === date && (date !== null || sent.today === today);
   // What is in the box now, or the question that was sent when the box is empty. A date field holding text that
   // can't be read gives the date the question was last sent with, which is today when it was sent with none. A
   // field emptied on purpose is not that: it means today.
@@ -232,12 +236,27 @@ export function LiveAsk({
     onCopy.current = false;
   }, [copyShown]);
 
-  // The question stays in the box, selected, so the next one can be typed over it.
-  // Not over what was there when the page came back: an edit kept beside the answer stays where its cursor was left.
-  const outcomeOnOpening = useRef(asked?.outcome);
+  // The box and the date field go while the answer is open, so what they hold is put in order for when they are back.
+  // Back at the question, the focus is in the box, with the question selected so that the next one can be typed over it.
+  // An edit made since it was sent is not selected.
+  const wasOpen = useRef(step.open);
   useEffect(() => {
-    if (asked?.outcome?.answer && asked.outcome !== outcomeOnOpening.current) box.current?.setSelectionRange(0, box.current.value.length);
-  }, [asked?.outcome]);
+    if (step.open) {
+      arrival.settle();
+      say("");
+      setDate(heldDate);
+      setKeptDate(heldDate ? fieldDay(heldDate) : undefined);
+      setBadDate(false);
+      typedDate.current = "";
+    } else {
+      openedOnAnswer.current = false;
+      if (wasOpen.current && !stop) {
+        box.current?.focus();
+        if (answered) box.current?.select();
+      }
+    }
+    wasOpen.current = step.open;
+  }, [step.open]);
 
   function change(next: string) {
     const [before, after] = [bandOf(countOf(value)), bandOf(countOf(next))];
@@ -251,6 +270,7 @@ export function LiveAsk({
   function press() {
     if (over) box.current?.focus();
     if (blocked || pressing.current) return;
+    if (answered) return step.reopen();
     pressing.current = true;
     arrival.sent();
     setSent({ value, date, today });
@@ -260,9 +280,8 @@ export function LiveAsk({
 
   function arrive(result: HTMLDivElement) {
     if (quiet) return;
-    const moved = arrival.arrive(result);
-    // The reader is elsewhere, so the answer is named where they are.
-    say(!moved && asked?.outcome?.answer ? answerName(asked.input.question) : "");
+    arrival.arrive(result);
+    say("");
   }
 
   const intro = (
@@ -278,7 +297,7 @@ export function LiveAsk({
   );
   if (stop) {
     return (
-      <div className={styles.page}>
+      <div data-ask-step="question" className={`${styles.page} ${steps.column}`}>
         {intro}
         {statusRegion}
         <SignInPanel
@@ -293,8 +312,24 @@ export function LiveAsk({
     );
   }
 
+  if (step.open && asked) {
+    return (
+      <AnswerStep
+        company={company}
+        asked={asked}
+        // What is on the page keeps the day it was asked on.
+        today={sent?.today ?? today}
+        links={links}
+        back="Ask another question"
+        onBack={step.back}
+        withPage={openedOnAnswer.current}
+        quiet={quiet}
+      />
+    );
+  }
+
   return (
-    <div className={`${styles.page} ${beside(links)}`}>
+    <div data-ask-step="question" className={`${styles.page} ${steps.column}`}>
       {intro}
       <div className={styles.form}>
         <TextArea
@@ -355,7 +390,7 @@ export function LiveAsk({
             size="lg"
             className={blocked ? `cds--btn--disabled ${answer.disabled}` : undefined}
             aria-disabled={blocked}
-            aria-describedby={limited ? ids.limit : unchanged ? ids.hint : badDate ? `${ids.date}-error-msg` : undefined}
+            aria-describedby={limited ? ids.limit : badDate ? `${ids.date}-error-msg` : undefined}
             onClick={press}
           >
             Ask
@@ -371,9 +406,6 @@ export function LiveAsk({
             />
           )}
         </div>
-        <p id={ids.hint} className={styles.meta}>
-          {unchanged ? UNCHANGED : null}
-        </p>
         {/* Carbon's own spinner, but not its live region: the one announcement is the status below. */}
         {waiting && (
           <InlineLoading
@@ -385,7 +417,8 @@ export function LiveAsk({
         {statusRegion}
       </div>
       <AskOutcome
-        asked={asked}
+        // An answer that was put away is a step of its own, not a card under the box.
+        asked={asked?.outcome?.answer ? null : asked}
         askAgain={askAgain}
         // What is on the page keeps the day it was asked on.
         today={sent?.today ?? today}
@@ -398,9 +431,7 @@ export function LiveAsk({
           reload();
         }}
         alertAfterMs={FOCUS_SETTLES_MS}
-        links={links}
       />
-      <ClausePanel company={company} links={links} />
     </div>
   );
 }

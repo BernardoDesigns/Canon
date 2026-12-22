@@ -26,6 +26,7 @@ export function useAsk(failureFor: FailureOf = liveFailureOf, kept?: AskKeep) {
     const ask = ++keep.latestAsk;
     const at = performance.now();
     keep.waiting = true;
+    keep.putAway = false;
     keep.setAsked({ client: kb, input, waiting: true, outcome, at });
     // A lost connection rejects. Every other failure is a result.
     const reply = await kb.ask(input).catch(() => null);

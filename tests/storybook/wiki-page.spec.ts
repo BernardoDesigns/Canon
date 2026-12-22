@@ -108,8 +108,17 @@ test("a search narrows the counts, marks the words and is announced, with the fo
 test("a match found only in the quote shows the quote, whole", async ({ open }) => {
   const root = await open("default");
   await search(root).fill("original item");
-  await expect(rules(root).filter({ hasText: "Exchanges" })).toContainText("Quoted: ");
-  await expect(rules(root).filter({ hasText: "Exchanges" }).locator("mark")).toHaveText("original item");
+  const quoted = rules(root).filter({ hasText: "Exchanges" }).locator("figure");
+  await expect(quoted).toContainText("Quoted from source");
+  await expect(quoted.locator("blockquote mark")).toHaveText("original item");
+  // It sits in its own box, as on the clause page, so it doesn't read as more of the plain words.
+  await expect(quoted).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+});
+
+test("on a phone, Back to policies is at least 24px tall", async ({ page, open }) => {
+  await page.setViewportSize(PHONE);
+  const root = await open("longest-string");
+  expect((await root.getByRole("link", { name: "Back to policies" }).boundingBox())!.height).toBeGreaterThanOrEqual(24);
 });
 
 test("on a phone the policies come first, a policy opens on its own, and the focus goes there and back", async ({ page, open }) => {

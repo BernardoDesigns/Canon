@@ -110,8 +110,17 @@
   background: var(--cds-highlight);
 }
 
+// The quote's box stands as far from the plain words as its own padding, so it reads as another thing.
+.quoted {
+  margin-block-start: var(--canon-space-inline);
+}
+
+// The only way back on a phone, so it is a 24px target at least.
 .back {
+  display: inline-flex;
+  align-items: center;
   align-self: flex-start;
+  min-block-size: var(--canon-space-block);
 }
 
 .heading {

@@ -279,9 +279,10 @@ function Rule({ rule, company, query, showPolicy }: { rule: WikiRule; company: s
       </div>
       {/* A match only in the quote is shown with the quote, whole, so that there is something to mark. */}
       {query && !inWords(rule, query) && mentions(rule.quote, query) && (
-        <p className={answer.asOf}>
-          Quoted: <Marked text={rule.quote} query={query} />
-        </p>
+        <figure className={`${answer.quote} ${styles.quoted}`}>
+          <div className={answer.partHead}><span className={answer.label}>Quoted from source</span></div>
+          <blockquote className={answer.quoteText}><Marked text={rule.quote} query={query} /></blockquote>
+        </figure>
       )}
     </li>
   );

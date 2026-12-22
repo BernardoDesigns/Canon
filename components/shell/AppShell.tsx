@@ -59,7 +59,7 @@ function Frame({ tenants, tenant, children, isSideNavExpanded, onClickSideNavExp
         <HeaderGlobalBar>
           <ThemeSwitch />
         </HeaderGlobalBar>
-        <SideNav aria-label="Sections" expanded={isSideNavExpanded} onSideNavBlur={onClickSideNavExpand} href="#" isPersistent className={styles.nav}>
+        <SideNav aria-label="Sections" expanded={isSideNavExpanded} onSideNavBlur={onClickSideNavExpand} isPersistent className={styles.nav}>
           <SideNavItems>
             {SECTIONS.map((s) => (
               <SideNavLink

@@ -20,11 +20,22 @@ export function useAnswerStep(keep: AskKeep, ready: boolean) {
   /** Back was pressed and hasn't happened yet, so a second press doesn't go back twice. */
   const leaving = useRef(false);
 
+  /** The history entry the page is on, as it was made. */
+  const entry = useRef<unknown>(null);
+
   useEffect(() => {
     const page = location.pathname;
+    // Next gives every entry a state and Storybook gives none. With one on each, none means a link within the page.
+    if (history.state === null) history.replaceState({}, "");
+    entry.current = history.state;
     const moved = () => {
       // Going to another page is not a step of this one.
-      if (location.pathname === page && latest.current) keep.setPutAway(!onAnswer());
+      if (location.pathname !== page) return;
+      // "Skip to main content" makes an entry with no state. It is still the same step, so it gets that step's state,
+      // the router's part of it too.
+      if (history.state === null) history.replaceState(entry.current, "");
+      else if (latest.current) keep.setPutAway(!onAnswer());
+      entry.current = history.state;
     };
     window.addEventListener("popstate", moved);
     return () => window.removeEventListener("popstate", moved);
@@ -33,6 +44,7 @@ export function useAnswerStep(keep: AskKeep, ready: boolean) {
   useEffect(() => {
     leaving.current = false;
     if (open && !onAnswer()) history.pushState({ [ENTRY]: true }, "");
+    entry.current = history.state;
   }, [open]);
 
   return {

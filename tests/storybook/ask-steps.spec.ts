@@ -172,6 +172,40 @@ test.describe("going back", () => {
     await expect(answer(root)).toBeFocused();
   });
 
+  test("closing the phone's menu with Escape stays on the answer", async ({ open, page }) => {
+    await page.setViewportSize(PHONE);
+    const root = await open("answered-today");
+    const url = page.url();
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await nav(page).getByRole("link", { name: "Wiki" }).focus();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
+    await page.waitForTimeout(300);
+    await expect(answer(root)).toBeVisible();
+    expect(page.url()).toBe(url);
+    await page.goBack();
+    await expect(question(root)).toBeFocused();
+  });
+
+  test("Skip to main content stays on the step, and Back still goes to the question", async ({ open, page }) => {
+    const root = await open("answered-today");
+    const skip = page.getByRole("link", { name: "Skip to main content" });
+    for (const press of ["first", "second"]) {
+      await skip.focus();
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(300);
+      await expect(answer(root), press).toBeVisible();
+    }
+    await page.goBack();
+    await expect(answer(root)).toBeVisible();
+    await page.goBack();
+    await expect(question(root)).toBeFocused();
+    await skip.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(300);
+    await expect(question(root)).toBeVisible();
+  });
+
   test("Back from the second answer goes to the question, once for each time an answer opened", async ({ open, page }) => {
     const root = await open("back-on-step-one");
     await question(root).fill("Another one?");

@@ -14,7 +14,7 @@
 import { expect } from "@playwright/test";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { STATIC, storyUrl, test, THEMES } from "./fixtures.ts";
+import { STATIC, test, THEMES } from "./fixtures.ts";
 
 const MODES = Object.keys(THEMES) as (keyof typeof THEMES)[];
 
@@ -23,7 +23,7 @@ function storyIds(): string[] {
   return Object.entries(index.entries).filter(([, e]) => e.type === "story").map(([id]) => id);
 }
 
-test("every story, in both themes, makes no outside request, carries the requested theme marks and shows no stray brace", async ({ page, origin }) => {
+test("every story, in both themes, makes no outside request, carries the requested theme marks and shows no stray brace", async ({ page, origin, openStory }) => {
   const ids = storyIds();
   expect(ids.length).toBeGreaterThan(0);
   // One page load per story and theme, so the time allowed grows with the stories.
@@ -41,7 +41,9 @@ test("every story, in both themes, makes no outside request, carries the request
   for (const id of ids) {
     for (const mode of MODES) {
       const carbon = THEMES[mode];
-      await page.goto(storyUrl(origin, id, mode), { waitUntil: "networkidle" });
+      // Waits for the story's own steps too. Some press Back, and a Back that lands while the next story loads cancels it.
+      await openStory(id, mode);
+      await page.waitForLoadState("networkidle");
       await page.waitForFunction(() => document.querySelector("#storybook-root")?.childElementCount, null, { timeout: 15000 });
       const marks = await page.evaluate(() => ({
         attr: document.documentElement.getAttribute("data-carbon-theme"),

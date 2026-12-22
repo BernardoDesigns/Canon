@@ -148,7 +148,11 @@ function Browse({ company, rules, demo, policy }: { company: TenantOption; rules
   const wide = useWide();
   const [query, setQuery] = useState("");
   /** The policy last pressed, and the one pressed during this search, which narrows the list of matches to it. */
-  const [picked, setPicked] = useState(() => (rules.some((rule) => (rule.policy ?? NO_POLICY) === policy) ? policy! : null));
+  const [picked, setPicked] = useState(() => {
+    // The browser's Back brings back the address the Wiki had before its lanes were opened, so what was seen there goes first.
+    const first = keep.built ?? policy;
+    return rules.some((rule) => (rule.policy ?? NO_POLICY) === first) ? first! : null;
+  });
   const [within, setWithin] = useState<string | null>(null);
   const q = query.trim();
   const policies = useMemo(() => policiesOf(rules), [rules]);

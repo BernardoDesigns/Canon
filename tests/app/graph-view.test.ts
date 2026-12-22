@@ -61,6 +61,17 @@ describe("the lanes", () => {
     expect(lanes.related).toEqual([]);
   });
 
+  it("stands a rule of another policy that disagrees in the Related lane, so the line has an end", async () => {
+    const rules = await rulesOf("halden-goods");
+    const away = rules.find((rule) => rule.policy === "Refunds")!.id;
+    const moved = rules.map((rule) => (rule.id === away ? { ...rule, policy: "Shipping" } : rule));
+    const lanes = lanesOf(moved, "Refunds");
+    expect(lanes.links.filter(({ kind }) => kind === "Sources disagree")).toHaveLength(1);
+    expect(lanes.related.map((page) => page.id)).toEqual([away]);
+    // With no plain words naming it, the disagreement alone brings it in.
+    expect(lanesOf(moved.map((rule) => ({ ...rule, summary: "" })), "Refunds").related.map((page) => page.id)).toEqual([away]);
+  });
+
   it("calls every link Canon's but the one a quote backs", () => {
     expect((["Quoted from", "Part of", "Replaces", "Sources disagree", "Tied together by Canon", "Named in the plain words"] as const).filter((kind) => !byCanon(kind)))
       .toEqual(["Quoted from"]);

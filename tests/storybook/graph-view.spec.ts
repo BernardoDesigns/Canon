@@ -206,6 +206,29 @@ test("the switch changes policy, and Back to the Wiki returns to that policy", a
   await expect(root.getByRole("heading", { level: 2, name: "Warranty" })).toBeVisible();
 });
 
+test("the browser's Back from the lanes opens the Wiki on the policy last seen there", async ({ page, open }) => {
+  await page.setViewportSize(DESKTOP);
+  const root = await open("from-the-wiki");
+  await root.getByRole("navigation", { name: "Policies" }).getByRole("button", { name: "Warranty" }).click();
+  await root.getByRole("link", { name: "See how it's built" }).click();
+  await expect(root.getByRole("heading", { level: 1 })).toHaveText("How Warranty is built");
+  await page.goBack();
+  await expect(root.getByRole("heading", { level: 2, name: "Warranty" })).toBeVisible();
+});
+
+test("the list of links' heading has the same room above and below", async ({ page, open }) => {
+  await page.setViewportSize(DESKTOP);
+  const root = await open("selected");
+  const { above, below } = await root.locator(".cds--contained-list__header").evaluate((header) => {
+    const words = document.createRange();
+    words.selectNodeContents(header);
+    const [box, text] = [header.getBoundingClientRect(), words.getBoundingClientRect()];
+    return { above: text.top - box.top, below: box.bottom - text.bottom };
+  });
+  expect(Math.abs(above - below)).toBeLessThanOrEqual(1);
+  expect(below).toBeGreaterThanOrEqual(8);
+});
+
 test("the chosen policy on the Wiki has a link to its lanes, and on a phone a line in its place", async ({ page, open }) => {
   await page.setViewportSize(DESKTOP);
   let root = await open("from-the-wiki");

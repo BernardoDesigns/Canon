@@ -51,6 +51,12 @@ export function lanesOf(all: WikiRule[], name: string): Lanes {
   const sources = new Set<Page>();
   const related = new Set<Page>();
   const links: Link[] = [];
+  /** The page of a rule a link reaches. One of another policy stands in the Related lane. */
+  const reached = (rule: { id: string; title: string }) => {
+    const it = rulePage(rule);
+    if (!rules.includes(it)) related.add(it);
+    return it;
+  };
   /** One link of a kind between two pages, whichever of them it was found from: one line, however many ways. */
   const link = (from: Page, to: Page, kind: Kind) => {
     const had = links.find((l) => l.kind === kind && [l.from, l.to].includes(from.id) && [l.from, l.to].includes(to.id));
@@ -67,7 +73,7 @@ export function lanesOf(all: WikiRule[], name: string): Lanes {
     }
     link(me, policy, "Part of");
     if (rule.other?.relation === "older") link(me, page({ id: rule.other.id, name: `${rule.other.title}, version ${rule.other.version}`, rule: rule.other.id }), "Replaces");
-    if (rule.other?.relation === "disagrees") link(me, rulePage(rule.other), "Sources disagree");
+    if (rule.other?.relation === "disagrees") link(me, reached(rule.other), "Sources disagree");
     for (const { id, title } of rule.topics) {
       const topic = page({ id, name: title });
       related.add(topic);
@@ -77,9 +83,7 @@ export function lanesOf(all: WikiRule[], name: string): Lanes {
   for (const rule of all) {
     for (const other of all) {
       if (rule === other || !(held.includes(rule) || held.includes(other)) || !names(rule, other, all)) continue;
-      const [from, to] = [rulePage(rule), rulePage(other)];
-      for (const outside of [from, to]) if (!rules.includes(outside)) related.add(outside);
-      link(from, to, "Named in the plain words");
+      link(reached(rule), reached(other), "Named in the plain words");
     }
   }
   return { sources: [...sources], rules, policy, related: [...related], links, pages };

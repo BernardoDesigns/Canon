@@ -191,6 +191,7 @@
   :global(.cds--contained-list__header) {
     position: static;
     block-size: auto;
+    min-block-size: shell.mini-units(6);
   }
 }
 

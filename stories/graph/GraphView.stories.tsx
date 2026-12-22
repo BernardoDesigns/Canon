@@ -4,7 +4,7 @@
  */
 import { breakpoints } from "@carbon/layout";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useState, type MouseEvent } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { userEvent, within } from "storybook/test";
 import { ClausePage } from "../../components/clause/ClausePage.tsx";
 import { GraphPage } from "../../components/graph/GraphPage.tsx";
@@ -61,8 +61,17 @@ function GraphStory(args: Args) {
       ? { view: "clause", name: decodeURIComponent(link.pathname.split("/clauses/")[1]!) }
       : { view: link.pathname.endsWith("/graph") ? "graph" : "wiki", policy };
     // After the press has finished, as a navigation is: the link's own handler runs first.
-    setTimeout(() => setAt(next));
+    setTimeout(() => {
+      if (next.view === "graph") history.pushState(null, "");
+      setAt(next);
+    });
   };
+  // The browser's Back from the lanes brings the Wiki back with the props it had, as the router does.
+  useEffect(() => {
+    const back = () => setAt({ view: "wiki", policy: args.policy });
+    addEventListener("popstate", back);
+    return () => removeEventListener("popstate", back);
+  }, [args.policy]);
   return (
     <KbClientProvider client={kb}>
       <AskKeepProvider company={args.tenant}>

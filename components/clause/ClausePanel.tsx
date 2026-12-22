@@ -38,7 +38,6 @@ export function ClausePanel({ company, links }: { company: TenantOption; links: 
       ref={aside}
       className={styles.panel}
       aria-label="Clause"
-      data-clause-panel={open ? "open" : undefined}
       data-leaving={open ? undefined : ""}
       inert={!open}
       onKeyDown={(e) => e.key === "Escape" && !e.defaultPrevented && close()}

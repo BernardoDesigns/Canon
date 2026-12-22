@@ -1,22 +1,23 @@
 "use client";
 /**
- * The Ask page in read-only demo mode (docs/specs/s4b-1c-demo-page.md): a company's
- * recorded questions beside the answer to the one picked. Picking sends the question
- * with its own date. Nothing here can ask a question of its own.
+ * The Ask page in read-only demo mode (docs/specs/s4b-1c-demo-page.md), in two steps (docs/specs/ask-two-steps.md): a
+ * company's recorded questions, then the answer to the one picked, on its own. Picking sends the question with its own
+ * date. Nothing here can ask a question of its own.
  */
 import { InlineLoading } from "@carbon/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DemoQuestion } from "../../lib/kb/types.ts";
-import { beside, ClausePanel } from "../clause/ClausePanel.tsx";
 import { useQuoteLinks } from "../clause/useQuoteLinks.ts";
 import { useAskKeep } from "../providers/AskKeepProvider.tsx";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
+import { AnswerStep } from "./AnswerStep.tsx";
 import { AskOutcome } from "./AskOutcome.tsx";
-import { demoFailureOf, recordedNote } from "./demo.ts";
+import { demoFailureOf, isSame, recordedNote, type Dated } from "./demo.ts";
 import { DemoList } from "./DemoList.tsx";
 import styles from "./demo.module.scss";
-import { answerName } from "./live.ts";
-import { useAnnouncement, useSecondsLeft } from "./RetryButton.tsx";
+import { useSecondsLeft } from "./RetryButton.tsx";
+import steps from "./steps.module.scss";
+import { useAnswerStep } from "./useAnswerStep.ts";
 import { useArrival } from "./useArrival.ts";
 import { useAsk } from "./useAsk.ts";
 
@@ -28,12 +29,16 @@ type Props = {
   today: string;
 };
 
+const intoView = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest" });
+
 export function DemoAsk({ company, companies, today }: Props) {
   // Held above the page, so that opening a quote and coming back finds the question picked and its answer.
   const keep = useAskKeep();
   const { asked, ask, askAgain } = useAsk(demoFailureOf, keep);
   const links = useQuoteLinks(company.id);
   const picked = asked ? keep.picked : null;
+  const answer = asked?.outcome?.answer;
+  const step = useAnswerStep(keep, Boolean(answer));
   // What was shown when the page was left comes back without being announced or scrolled to again.
   const [shown] = useState(() => (keep.seen && keep.seen === asked?.outcome ? keep.seen : null));
   const quiet = Boolean(shown) && shown === asked?.outcome;
@@ -46,48 +51,80 @@ export function DemoAsk({ company, companies, today }: Props) {
   const failure = asked?.outcome?.failure;
   const waitLeft = useSecondsLeft(failure ? failure.at + failure.waitSeconds * 1000 : 0);
 
-  // The reader is elsewhere, so the answer is named where they are.
-  const [said, say] = useState("");
-  const status = useAnnouncement(said);
-  function arrive(result: HTMLDivElement) {
-    if (quiet) return;
-    const moved = arrival.arrive(result);
-    say(!moved && asked?.outcome?.answer ? answerName(asked.input.question) : "");
-  }
+  /** Whether the page opened on the answer, until the person goes back to the list. */
+  const openedOnAnswer = useRef(step.open);
+  const wasOpen = useRef(step.open);
+  /** The question to put the focus on, once the person is back at the list. */
+  const [returnTo, setReturnTo] = useState<Dated | null>(null);
+  useEffect(() => {
+    if (step.open) {
+      arrival.settle();
+      setReturnTo(null);
+    } else {
+      openedOnAnswer.current = false;
+      if (wasOpen.current) setReturnTo(keep.picked);
+    }
+    wasOpen.current = step.open;
+  }, [step.open]);
 
   function pick(question: DemoQuestion) {
+    // Its answer is already here, so it opens again and nothing is sent.
+    if (answer && picked && isSame(picked, question)) return step.reopen();
     arrival.sent();
+    setReturnTo(null);
     keep.picked = question;
     ask({ question: question.question, as_of: question.as_of });
   }
 
   // Under the card, worded so it isn't read as the date the answer applies to. Left off
   // the replay's "not in the demo" card, since that question was never recorded.
-  const recorded = picked && asked?.outcome?.answer?.provider !== "replay" && (
+  const recorded = picked && answer?.provider !== "replay" && (
     <p className={styles.recorded}>{recordedNote(picked.recorded_at, picked.as_of, today)}</p>
   );
 
   return (
-    <div className={`${styles.page} ${beside(links)}`}>
-      <header className={styles.intro}>
-        <h1 className={styles.title}>Ask</h1>
-        <p className={styles.lead}>
-          A read-only demo for {company.name}. Pick a question to see the answer Canon recorded for it.
-        </p>
-      </header>
-      <div className={styles.columns}>
-        <DemoList company={company} companies={companies} disabled={waitLeft > 0} onPick={pick} />
-        <div>
+    <>
+      {step.open && asked && (
+        <AnswerStep
+          company={company}
+          asked={asked}
+          today={today}
+          links={links}
+          back="All questions"
+          onBack={step.back}
+          withPage={openedOnAnswer.current}
+          quiet={quiet}
+          note={recorded}
+        />
+      )}
+      {/* Hidden and not taken away, so that the list is there at once, as it was left, when the person comes back to it. */}
+      <div hidden={step.open} data-ask-step={step.open ? undefined : "question"}>
+        <div className={`${styles.page} ${steps.column}`}>
+          <header className={styles.intro}>
+            <h1 className={styles.title}>Ask</h1>
+            <p className={styles.lead}>
+              A read-only demo for {company.name}. Pick a question to see the answer Canon recorded for it.
+            </p>
+            <p className={styles.lead}>You can't type your own here, because no AI model runs in the demo.</p>
+          </header>
           {asked?.waiting && !asked.outcome && (
-            <InlineLoading className={styles.loading} description="Loading the recorded answer" />
+            // The question picked can be far down the list, so this is brought into view.
+            <div ref={intoView}>
+              <InlineLoading className={styles.loading} description="Loading the recorded answer" />
+            </div>
           )}
-          <AskOutcome asked={asked} askAgain={askAgain} today={today} note={recorded} onArrive={arrive} quiet={quiet} links={links} />
-          <div role="status" className="cds--visually-hidden">
-            {status}
-          </div>
+          {failure && (
+            <AskOutcome
+              asked={asked}
+              askAgain={askAgain}
+              today={today}
+              onArrive={(result) => !quiet && arrival.arrive(result)}
+              quiet={quiet}
+            />
+          )}
+          <DemoList company={company} companies={companies} disabled={waitLeft > 0} onPick={pick} returnTo={returnTo} />
         </div>
       </div>
-      <ClausePanel company={company} links={links} />
-    </div>
+    </>
   );
 }

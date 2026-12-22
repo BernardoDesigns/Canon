@@ -3,7 +3,6 @@
 // height, side nav width) and breakpoints come from Carbon's own Sass, so
 // nothing here is a hand-typed layout number.
 @use '@carbon/react/scss/breakpoint' as bp;
-@use '@carbon/react/scss/motion' as m;
 @use '@carbon/styles/scss/components/ui-shell/functions' as shell;
 @use '../type' as t;
 
@@ -73,48 +72,12 @@
   }
 }
 
-// While the clause panel is open (docs/specs/s1c-clause-panel.md) the side nav folds to Carbon's rail: its
-// icons, 3rem wide. The names stay in the markup for assistive tech, and the nav opens over the page again on
-// hover or focus, as Carbon's rail does. It folds with the slide (240ms) and returns with the close (150ms).
-// The panel marks itself with data-clause-panel="open" and only opens from lg up.
-@include bp.breakpoint(lg) {
-  // Twice the class: Carbon's own 110ms rule on the nav would otherwise win on order.
-  .nav.nav {
-    transition: inline-size m.$duration-moderate-01 m.motion(standard, productive);
-  }
-
-  .content {
-    transition: margin-inline-start m.$duration-moderate-01 m.motion(standard, productive);
-  }
-
-  :global(body):has(:global([data-clause-panel='open'])) {
-    .nav {
-      transition-duration: m.$duration-moderate-02;
-
-      &:not(:hover, :focus-within) {
-        inline-size: shell.mini-units(6);
-      }
-    }
-
-    .content {
-      margin-inline-start: shell.mini-units(6);
-      transition-duration: m.$duration-moderate-02;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .nav.nav,
-    .content,
-    :global(body):has(:global([data-clause-panel='open'])) :is(.nav, .content) {
-      transition: none;
-    }
-  }
-}
-
 // Step 2 of the Ask page is one answer and nothing else (docs/specs/ask-two-steps.md), so the left nav goes from lg up,
 // where it stands beside the page. Below lg the menu button still opens it. The steps change at once, with no slide.
+// The clause panel only opens on step 2, so the nav no longer folds to its icons beside it (docs/specs/s1c-clause-panel.md).
 @include bp.breakpoint(lg) {
-  :global(body):has(:global([data-ask-step])) :is(.nav, .content) {
+  // Twice the class: Carbon's own 110ms rule on the nav would otherwise win on order.
+  :global(body):has(:global([data-ask-step])) .nav.nav {
     transition: none;
   }
 

@@ -128,6 +128,9 @@ const answered = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
   await canvas.findByRole("link", { name: /^Return window, version/ });
 };
 
+/** The Ask page with nothing picked yet, for the tests that go on from there. */
+export const AskPage = at("returns-window@v2", { args: { journey: true } });
+
 export const AnswerOnTheAskPage = at("returns-window@v2", { args: { journey: true }, play: answered });
 
 /** A quote opened from the answer: the page has the way back to it. From 66rem wide a quote opens the panel instead (Clause panel stories), so this is for less. */

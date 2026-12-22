@@ -66,8 +66,8 @@ export async function loadDemoQuestions(kb: KbClient): Promise<LoadedQuestions> 
 /** A recorded question that passed its eval, with that result's tags. */
 type Checked = { asked: DemoQuestion; tags: string[] };
 
-type Dated = Pick<DemoQuestion, "question" | "as_of">;
-const isSame = (a: Dated, b: Dated) => a.question === b.question && a.as_of === b.as_of;
+export type Dated = Pick<DemoQuestion, "question" | "as_of">;
+export const isSame = (a: Dated, b: Dated) => a.question === b.question && a.as_of === b.as_of;
 const asksAboutThePast = ({ as_of, recorded_at }: DemoQuestion) => as_of < recorded_at.slice(0, 10);
 const isOnTwoDates = ({ question, as_of }: Dated, all: readonly Dated[]) =>
   all.some((other) => other.question === question && other.as_of !== as_of);

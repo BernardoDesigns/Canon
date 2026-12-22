@@ -12,7 +12,7 @@ import type { DemoQuestion } from "../../lib/kb/types.ts";
 import answerStyles from "../answer/answer.module.scss";
 import { useKbClient } from "../providers/KbClientProvider.tsx";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
-import { loadDemoQuestions, questionNotes, type DemoFailure, type DemoQuestions, type LoadedQuestions } from "./demo.ts";
+import { isSame, loadDemoQuestions, questionNotes, type Dated, type DemoFailure, type DemoQuestions, type LoadedQuestions } from "./demo.ts";
 import styles from "./demo.module.scss";
 import { RELOAD, RetryButton, useAnnouncement } from "./RetryButton.tsx";
 
@@ -28,9 +28,11 @@ type Props = {
   /** True while no question can be picked. */
   disabled?: boolean;
   onPick: (question: DemoQuestion) => void;
+  /** The question whose answer the person has just come back from: it gets the focus. */
+  returnTo?: Dated | null;
 };
 
-export function DemoList({ company, companies, disabled = false, onPick }: Props) {
+export function DemoList({ company, companies, disabled = false, onPick, returnTo = null }: Props) {
   const { questions, failure, loading, loadAgain } = useDemoQuestions();
   const group = useRef<HTMLDivElement>(null);
   const isEmpty = questions?.first.length === 0 && questions.rest.length === 0;
@@ -62,6 +64,7 @@ export function DemoList({ company, companies, disabled = false, onPick }: Props
           otherCompanies={companies.filter(({ id }) => id !== company.id).map(({ name }) => name)}
           disabled={disabled}
           onPick={onPick}
+          returnTo={returnTo}
         />
       )}
     </div>
@@ -137,20 +140,42 @@ function FailedList({ failure, waiting, onLoadAgain, buttonHadFocus }: FailedLis
 }
 
 type QuestionListProps = Omit<DemoQuestions, "failure"> &
-  Required<Pick<Props, "disabled" | "onPick">> & { group: RefObject<HTMLDivElement | null>; otherCompanies: string[] };
+  Required<Pick<Props, "disabled" | "onPick" | "returnTo">> & { group: RefObject<HTMLDivElement | null>; otherCompanies: string[] };
 
-function QuestionList({ first, rest, group, otherCompanies, disabled, onPick }: QuestionListProps) {
+function QuestionList({ first, rest, group, otherCompanies, disabled, onPick, returnTo }: QuestionListProps) {
   const [showAll, setShowAll] = useState(false);
   const all = [...first, ...rest];
 
+  /** Which question gets the focus when all of them show. */
+  const focusOn = useRef(first.length);
+
+  function focusQuestion(at: number) {
+    const question = group.current?.querySelectorAll("button")[at];
+    // The list can be taller than the screen, so giving it the focus must not scroll to its edge.
+    if (!question || question.disabled) group.current?.focus({ preventScroll: true });
+    else {
+      question.focus();
+      // Going back, the browser puts the page's old scroll back a moment after this, which can leave the question off the screen.
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => document.activeElement === question && question.scrollIntoView({ block: "nearest" })),
+      );
+    }
+  }
+
   // "Show all" goes when it is pressed, so the focus moves to the first question it added.
   useEffect(() => {
-    if (!showAll) return;
-    const added = group.current?.querySelectorAll("button")[first.length];
-    // The list can be taller than the screen, so giving it the focus must not scroll to its edge.
-    if (added?.disabled) group.current?.focus({ preventScroll: true });
-    else added?.focus();
+    if (showAll) focusQuestion(focusOn.current);
   }, [showAll]);
+
+  // The question picked can be one that only "Show all" shows, when the list was put up again meanwhile.
+  useEffect(() => {
+    if (!returnTo) return;
+    const at = all.findIndex((question) => isSame(question, returnTo));
+    if (at >= first.length && !showAll) {
+      focusOn.current = at;
+      setShowAll(true);
+    } else focusQuestion(at);
+  }, [returnTo]);
 
   // A disabled button can't keep the focus, which would fall to the top of the page.
   useLayoutEffect(() => {

@@ -8,7 +8,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { test as base } from "./fixtures.ts";
 
 const STATES = [
-  "ready", "brightwater-ready", "list-error", "answer-loading", "answered", "answered-past-date", "recorded-same-day", "recorded-on-another-day", "handed-off",
+  "ready", "brightwater-ready", "list-error", "answer-loading", "answered", "answered-past-date", "recorded-same-day", "recorded-on-another-day", "back-on-the-list", "same-question-again", "handed-off",
   "brightwater-answered", "not-in-demo", "failed", "ask-again", "failed-then-ended", "ended-on-question",
   "disabled", "disabled-wait-over", "answer-late", "hover", "focus",
 ] as const;
@@ -144,17 +144,14 @@ test.describe("an answer that comes late", () => {
     await expect(result(root)).toBeFocused({ timeout: 3000 });
   });
 
-  test("once the reader has moved on, it leaves the focus and the scroll where they are", async ({ page, open }) => {
+  test("once the reader has moved to another question, its answer still opens at the top and takes the focus", async ({ page, open }) => {
     await page.setViewportSize(PHONE);
     const root = await open("answer-late");
     await questions(root).first().focus();
     await questions(root).first().press("Enter");
-    const elsewhere = questions(root).nth(3);
-    await elsewhere.focus();
-    const scrolled = await page.evaluate(() => window.scrollY);
-    await expect(result(root)).toBeVisible({ timeout: 3000 });
-    await expect(elsewhere).toBeFocused();
-    expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+    await questions(root).nth(3).focus();
+    await expect(result(root)).toBeFocused({ timeout: 3000 });
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 });
 
@@ -172,15 +169,10 @@ test("a question that fails offers Ask again, which sends the same question and 
   await expect(result(root).getByRole("button", { name: /again$/ })).toHaveCount(0);
 });
 
-test("a recorded answer is named for its question, and a reader who moved on is told in the live region", async ({ open }) => {
+test("a recorded answer is named for its question, and its name is not said a second time", async ({ open }) => {
   const root = await open("answered");
   await expect(root.getByRole("group", { name: `Answer to: ${REFUND}`, exact: true })).toBeFocused();
-  const late = await open("answer-late");
-  await questions(late).first().focus();
-  await questions(late).first().press("Enter");
-  await questions(late).nth(3).focus();
-  await expect(result(late)).toBeVisible({ timeout: 3000 });
-  await expect(late.getByRole("status").filter({ hasText: "Answer to: " })).toHaveCount(1);
+  await expect(root.getByRole("status").filter({ hasText: "Answer to: " })).toHaveCount(0);
 });
 
 test("a question that fails says why, and offers Ask again", async ({ open }) => {

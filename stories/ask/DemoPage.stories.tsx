@@ -1,6 +1,6 @@
 /**
  * The Ask page in read-only demo mode, inside the real app shell
- * (docs/specs/s4b-1c-demo-page.md). `replies` is what comes back each time a
+ * (docs/specs/s4b-1c-demo-page.md), in two steps (docs/specs/ask-two-steps.md). `replies` is what comes back each time a
  * question is sent, in order. Every question after those gets its recorded answer.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
@@ -152,6 +152,26 @@ export const RecordedSameDay = at(HALDEN, { args: { today: "2026-12-05" }, play:
 export const RecordedOnAnotherDay = at(HALDEN, {
   play: async ({ canvasElement }) => {
     await userEvent.click(await within(canvasElement).findByRole("button", { name: `${RETURNS} As of January 10, 2026` }));
+  },
+});
+
+/** Back at the list: nothing else shows, and the question picked has the focus. */
+export const BackOnTheList = at(HALDEN, {
+  play: async (context) => {
+    await pick(REFUND)(context);
+    const canvas = within(context.canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "All questions" }));
+    await waitFor(() => expect(canvas.getByRole("button", { name: REFUND })).toHaveFocus());
+  },
+});
+
+/** The same question picked again opens the answer already there. One request went out. */
+export const SameQuestionAgain = at(HALDEN, {
+  play: async (context) => {
+    await BackOnTheList.play!(context as never);
+    await pick(REFUND)(context);
+    await within(context.canvasElement).findByRole("group", { name: /^Answer to/ });
+    await expect(context.args.onAsk).toHaveBeenCalledTimes(1);
   },
 });
 

@@ -94,6 +94,25 @@ describe("what the list holds", () => {
   });
 });
 
+describe("the topics that tie rules together", () => {
+  it("names each topic that lists a rule, and only those", async () => {
+    const rules = await read("halden-goods");
+    const money = [{ id: "halden-goods/topics/refunds", title: "Getting money back" }];
+    for (const name of ["returns-window@v2", "returns-window-transition@v1", "return-conditions@v1", "return-exclusions@v1", "return-shipping-fee@v1", "damaged-or-wrong-items@v1"]) {
+      expect(find(rules, name)?.topics, name).toEqual(money);
+    }
+    expect(find(rules, "data-collected@v1")?.topics).toEqual([]);
+    expect(rules.filter((r) => r.topics.length)).toHaveLength(6);
+  });
+  it("Brightwater's remote work topic, and no topic from another company", async () => {
+    const rules = await read("brightwater-labs");
+    const tied = rules.filter((r) => r.topics.length);
+    expect(tied.length).toBeGreaterThan(0);
+    for (const r of tied) expect(r.topics.map((t) => t.title), r.id).toEqual(["Remote work"]);
+    expect(rules.flatMap((r) => r.topics).every((t) => t.id.startsWith("brightwater-labs/"))).toBe(true);
+  });
+});
+
 describe("only what is in force today", () => {
   it("lists the version in force and not the one it replaced", async () => {
     const rules = await read("halden-goods");

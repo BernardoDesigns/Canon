@@ -100,6 +100,8 @@ export interface ClauseView extends ClauseWording {
 export type WikiRule = ClauseView & {
   /** True when an earlier version of the same rule exists. */
   changed: boolean;
+  /** The topic pages that list this rule. The compile workflow ties them together, so no quote backs these links. */
+  topics: { id: string; title: string }[];
 };
 
 /** Added to ask answers in read-only demo mode. */

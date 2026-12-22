@@ -1,12 +1,14 @@
-import { EmptyState } from "../../../components/shell/EmptyState.tsx";
-import { SECTIONS } from "../../../components/shell/sections.ts";
+import { demoMode } from "../../../auth/env.ts";
+import { SECTIONS }from "../../../components/shell/sections.ts";
+import { WikiPage } from "../../../components/wiki/WikiPage.tsx";
 import { tenantOrNotFound } from "../tenant.ts";
 
 const section = SECTIONS.find((s) => s.id === "wiki")!;
 export const metadata = { title: `${section.label} · Canon` };
 
-/** Empty until Phase 3. */
+/** The company's rules in force, to browse and search. The data is fetched in the browser, through the API's own checks. */
 export default async function Page({ params }: { params: Promise<{ tenant: string }> }) {
   const tenant = tenantOrNotFound((await params).tenant);
-  return <EmptyState section={section} tenantName={tenant.name} />;
+  // Keyed by company, so that switching starts the page over.
+  return <WikiPage key={tenant.id} company={{ id: tenant.id, name: tenant.name }} demo={demoMode() === "readonly"} />;
 }

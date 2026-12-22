@@ -44,6 +44,8 @@ export function ClausePage({ company, name, panel }: { company: TenantOption; na
   const keep = useAskKeep();
   // With an answer above the page, the way back is to it. A shared link has none.
   const hasAnswer = useSyncExternalStore(keep.subscribe, () => Boolean(keep.asked?.outcome?.answer), () => false);
+  // Opened from the Wiki, the way back is to it, whatever is on the Ask page.
+  const fromWiki = useSyncExternalStore(keep.subscribe, () => keep.fromWiki, () => false);
   const [state, setState] = useState<State>({ waiting: true });
   const latest = useRef(0);
   const title = useRef<HTMLHeadingElement>(null);
@@ -76,7 +78,11 @@ export function ClausePage({ company, name, panel }: { company: TenantOption; na
     if (panel) title.current?.focus({ preventScroll: true });
   }, [state.view, state.missing, Boolean(state.failure)]);
 
-  const way = panel ? null : (
+  const way = panel ? null : fromWiki ? (
+    <CarbonLink as={Link} className={styles.way} href={sectionHref(company.id, "wiki")}>
+      Back to the Wiki
+    </CarbonLink>
+  ) : (
     <CarbonLink as={Link} className={styles.way} href={sectionHref(company.id, "ask")} onClick={() => keep.opened && (keep.opened.back = true)}>
       {hasAnswer ? "Back to your answer" : "Ask a question"}
     </CarbonLink>
@@ -117,7 +123,19 @@ export function ClausePage({ company, name, panel }: { company: TenantOption; na
   );
 }
 
-type ClauseProps = { view: ClauseView; company: string; way: React.ReactNode; title: React.RefObject<HTMLHeadingElement | null>; panel?: { onSwap: (clauseId: string) => void } };
+/** The label over a clause's plain words, saying AI wrote them. `align` is where its explanation opens. */
+export function PlainWordsHead({ align = "bottom-end" }: { align?: "bottom-end" | "bottom-start" }) {
+  return (
+    <div className={answer.partHead}>
+      <span className={answer.label}>In plain words</span>
+      <AILabel className={answer.aiLabel} textLabel="How this was made" align={align} autoAlign={false} size="mini">
+        <AILabelContent><p>Written by AI from the quote.</p></AILabelContent>
+      </AILabel>
+    </div>
+  );
+}
+
+type ClauseProps ={ view: ClauseView; company: string; way: React.ReactNode; title: React.RefObject<HTMLHeadingElement | null>; panel?: { onSwap: (clauseId: string) => void } };
 
 function Clause({ view, company, way, title, panel }: ClauseProps) {
   const { other } = view;
@@ -138,12 +156,7 @@ function Clause({ view, company, way, title, panel }: ClauseProps) {
       </header>
       {/* The meaning leads, then any warning, then the evidence one scroll below. */}
       <section className={styles.lead}>
-        <div className={answer.partHead}>
-          <span className={answer.label}>In plain words</span>
-          <AILabel className={answer.aiLabel} textLabel="How this was made" align="bottom-end" autoAlign={false} size="mini">
-            <AILabelContent><p>Written by AI from the quote.</p></AILabelContent>
-          </AILabel>
-        </div>
+        <PlainWordsHead />
         <p className={`${answer.reading} ${styles.plain}`}>
           {sentences(view.summary).map(({ label, text }, i) => (
             <span key={i}>

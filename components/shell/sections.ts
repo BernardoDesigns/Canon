@@ -21,7 +21,7 @@ export const SECTIONS: readonly Section[] = [
     label: "Wiki",
     icon: Book,
     pictogram: Library,
-    description: "Browse the compiled knowledge base: policies, clause versions, sources and conflicts, each traced back to its document.",
+    description: "Browse the rules in force policy by policy, search them, and open one to check its exact words.",
   },
   {
     id: "ask",

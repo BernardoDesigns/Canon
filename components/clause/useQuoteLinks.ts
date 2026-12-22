@@ -46,6 +46,7 @@ export function useQuoteLinks(company: string): QuoteLinks {
   // Said once: later visits to the page start clean. The quotes below have taken what they need by now.
   useEffect(() => {
     keep.opened = null;
+    keep.fromWiki = false;
   }, [keep]);
   const close = () => {
     setOpen(null);

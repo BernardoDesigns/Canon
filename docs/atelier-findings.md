@@ -44,6 +44,7 @@
 - 2026-12-21, quick fix: the shell still gave Carbon's HeaderContainer a new render function on every render, a cause S4b-3a had already named in its findings, so the menu link you pressed lost the keyboard focus. The keyboard tests moved the focus by hand after each press, so none of them saw it. Instead: in a keyboard test, check where the focus is after each press before moving it, and when a finding names a cause, fix it or add the test that shows it in the same PR.
 - 2026-12-21, quick fix: after Back, a late yes from the sign-in check swapped the panel for the box, and a focus that was on the panel fell to the page. The tests waited for the yes with the focus nowhere in particular. Instead: when an answer that comes late removes what a person can be on, test it with the focus on that thing when the answer lands.
 - 2026-12-21, quick fix: "Copy for a person" shows for two reasons, the daily limit and a question over 1,000, but only the limit's way out moved the focus when the button went. Instead: tie the focus rule to the control going, whatever made it go, not to one of its reasons.
+- 2026-12-22, sketch first heavy: the Wiki's rows showed the model's plain words with no AI label, because the Builder read the SPEC's "plain words are shown as already labelled" as "add no label", while the clause page labels the same text. Instead: when a new screen shows text another screen already labels as AI, reuse that screen's label part, and write the SPEC line as "with the clause page's AI label".
 
 ## Reversals
 
@@ -68,3 +69,5 @@
 | 2026-12-21 | G11's layout-shift ceiling held for the panel's slide. The owner made the answer narrowing an exception, since the person's own press starts it | Critic review, before merge | one SPEC line |
 | 2026-12-21 | The side nav stayed full width beside the panel, leaving the answer 154px at 66rem. The owner chose to fold it to its icons while the panel is open | Critic review, before merge | one Builder pass |
 | 2026-12-21 | The Wiki decided "in force" by dates only, its own check. Now it uses the engine's rule, which also leaves out drafts, so it lists exactly what Ask answers from | Critic review, before merge | one Builder pass |
+| 2026-12-22 | The Wiki's rows showed the AI's plain words with no label. Now each carries the clause page's "In plain words" heading and AI label | Critic review, before merge | part of one Builder pass |
+| 2026-12-22 | In the read-only demo, a search with no match offered "Ask" and dropped the words. Now it offers "See the suggested questions" | Critic review, before merge | part of one Builder pass |

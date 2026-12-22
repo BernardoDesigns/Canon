@@ -114,6 +114,8 @@ test.describe("opening", () => {
     await expect(panel(root).getByText(/^Newer version, from/)).toBeVisible();
     const dispute = await open("sources-disagree");
     await expect(panel(dispute).getByText("Another source disagrees")).toBeVisible();
+    await expect(panel(dispute).getByText("Real conflict", { exact: true })).toBeVisible();
+    await expect(panel(dispute).getByText("This is Canon's reading. A person hasn't settled it.")).toBeVisible();
     await expect(panel(dispute).locator("mark")).toHaveText(["10 business days", "5 days"]);
     const same = await open("no-change");
     await expect(panel(same).getByText(/^No change since/)).toBeVisible();

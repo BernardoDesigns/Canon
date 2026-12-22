@@ -2,8 +2,15 @@
  * What the clause page and the quotes that open it say (docs/specs/s1b-clause-page.md):
  * names, addresses and the plain words. No React, no fetching.
  */
-import type { ClauseView } from "../../lib/kb/types.ts";
+import type { ClauseView, ConflictKind } from "../../lib/kb/types.ts";
 import { clauseName, longDate } from "../answer/answer.ts";
+
+/** The tag on a disagreement, and what it means (docs/specs/c2-conflict-badge.md). None of them says which source is right. */
+export const CONFLICT_READING: Record<ConflictKind, { tag: string; means: string }> = {
+  contradiction: { tag: "Real conflict", means: "Both sources are current, and they can't both be right." },
+  superseded: { tag: "May be out of date", means: "One of these sources looks out of date." },
+  "two-views": { tag: "Both may be right", means: "They seem to cover different cases." },
+};
 
 /** "halden-goods/clauses/returns-window@v2" as "returns-window@v2". */
 export const nameOf = (id: string) => id.split("/clauses/")[1] ?? id;

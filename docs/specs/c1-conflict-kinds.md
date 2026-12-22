@@ -1,5 +1,7 @@
 # SPEC: C1 conflict labels
 
+Status: shipped 2026-12-22, PR #79
+
 ## Goal
 
 When two sources disagree, Canon's record of it says how Canon reads the disagreement: a real conflict, one source out of date, or two views that can both be right. Nothing on screen changes until the badge (C2) uses it.

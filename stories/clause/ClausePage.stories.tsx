@@ -15,6 +15,7 @@ import { KbClientProvider } from "../../components/providers/KbClientProvider.ts
 import { AppShell } from "../../components/shell/AppShell.tsx";
 import { sectionHref } from "../../components/shell/sections.ts";
 import { FIXTURE_TENANTS, fixtures } from "../../lib/kb/fixtures/index.ts";
+import { UNBREAKABLE_TITLE } from "../answer/hand-made.ts";
 import { stopClock } from "../ask/stopClock.ts";
 import { NOT_ALLOWED, RATE_LIMITED, SERVER_ERROR, SIGNED_OUT, scriptedClient, type Scripted } from "./scripted.ts";
 
@@ -85,6 +86,12 @@ export const OlderVersionToCompare = at("returns-window@v2");
 /** The version that was replaced: the newer one is under its quote. */
 export const ReplacedRule = at("returns-window@v1");
 export const SourcesDisagree = at("refund-timing-terms@v1");
+/** The other two readings of a disagreement. The demo data has only a real conflict, so these change that clause's label. */
+export const MayBeOutOfDate = at("refund-timing-terms@v1", { args: { edit: (view) => ({ ...view, conflict_kind: "superseded" }) } });
+export const BothMayBeRight = at("refund-timing-terms@v1", { args: { edit: (view) => ({ ...view, conflict_kind: "two-views" }) } });
+export const ConflictAndNeedsReview = at("refund-timing-terms@v1", { args: { edit: (view) => ({ ...view, needs_review: true }) } });
+/** A made-up title with nowhere to break, in the least room. */
+export const LongestConflictTitle = at("refund-timing-terms@v1", { args: { width: "16rem", edit: (view) => ({ ...view, conflict: UNBREAKABLE_TITLE }) } });
 /** The conflict's title names values that neither quote holds, so nothing is marked and both wordings still show. */
 export const NothingMarked = at("refund-timing-terms@v1", { args: { edit: (view) => ({ ...view, conflict: "Refund timing: 3 weeks vs 2 weeks" }) } });
 /** One version and no conflict: "No change since", and the Source and Versions sections stay. */

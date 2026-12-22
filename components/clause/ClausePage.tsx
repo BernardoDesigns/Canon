@@ -17,7 +17,7 @@ import { useKbClient } from "../providers/KbClientProvider.tsx";
 import { sectionHref } from "../shell/sections.ts";
 import { Link } from "../shell/link.ts";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
-import { clausePath, datesOf, sentences } from "./clause.ts";
+import { clausePath, CONFLICT_READING, datesOf, sentences } from "./clause.ts";
 import { Evidence } from "./Evidence.tsx";
 import styles from "./clause.module.scss";
 
@@ -139,6 +139,7 @@ type ClauseProps ={ view: ClauseView; company: string; way: React.ReactNode; tit
 
 function Clause({ view, company, way, title, panel }: ClauseProps) {
   const { other } = view;
+  const reading = view.conflict_kind && CONFLICT_READING[view.conflict_kind];
   const Heading = panel ? "h2" : "h1";
   // The tab and the route announcement name the clause, so two open clauses can be told apart. The panel leaves the page's own title.
   useEffect(() => {
@@ -176,7 +177,17 @@ function Clause({ view, company, way, title, panel }: ClauseProps) {
           subtitle={other?.relation === "newer" ? `Version ${other.version} replaced it on ${longDate(other.effective_from)}.` : `It ended on ${longDate(view.effective_to)}.`}
         />
       )}
-      {view.conflict && <InlineNotification className={answer.marker} kind="warning" lowContrast hideCloseButton title="Another source disagrees" subtitle={view.conflict} />}
+      {view.conflict && (
+        <InlineNotification className={answer.marker} kind="warning" lowContrast hideCloseButton title="Another source disagrees" subtitle={view.conflict}>
+          {reading && (
+            <div className={styles.reading}>
+              <Tag size="sm" type="outline">{reading.tag}</Tag>
+              <p>{reading.means}</p>
+              <p>This is Canon's reading. A person hasn't settled it.</p>
+            </div>
+          )}
+        </InlineNotification>
+      )}
       {view.needs_review && <InlineNotification className={answer.marker} kind="warning" lowContrast hideCloseButton title="This clause needs review" subtitle="A person has yet to check it." />}
       <Evidence view={view} company={company} onSwap={panel?.onSwap} />
       {!other && (

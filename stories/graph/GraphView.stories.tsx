@@ -2,6 +2,7 @@
  * The Graph view inside the real app shell (docs/specs/s3-graph-view.md), in mock mode. Its links to the Wiki and to a
  * clause page, and the Wiki's "See how it's built", open in place, standing in for the router.
  */
+import { breakpoints } from "@carbon/layout";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState, type MouseEvent } from "react";
 import { userEvent, within } from "storybook/test";
@@ -94,6 +95,8 @@ export default meta;
 type Story = StoryObj<Args>;
 
 const press = (page: string): NonNullable<Story["play"]> => async ({ canvasElement }) => {
+  // Below 42rem there is a message and no page to press.
+  if (!matchMedia(`(min-width: ${breakpoints.md.width})`).matches) return;
   const [first] = await within(canvasElement).findAllByRole("button", { name: page });
   await userEvent.click(first!);
 };
@@ -109,7 +112,7 @@ export const LeastRoom: Story = { args: { width: "40rem" }, play: press("Return 
 /** Returns has the most: 7 rules from 2 sources, with one topic. */
 export const ManyItems: Story = { play: press("Returns Policy (effective March 1, 2026)") };
 export const NoLinksOfItsOwn: Story = { args: { policy: "Warranty" } };
-/** Canon's only links in Refunds join its two rules, so nothing stands in its last lane. */
+/** Refunds' two rules disagree and one names the other: two lines between them, and nothing in the Related lane. */
 export const RulesLinked: Story = { args: { policy: "Refunds" } };
 /** A rule of another policy, named in one of these rules' plain words. */
 export const RuleFromElsewhere: Story = { args: { tenant: "brightwater-labs", policy: "Information security" } };

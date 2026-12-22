@@ -5,7 +5,7 @@
 @use '../answer/alignment' as a;
 @use '../type' as t;
 
-.page, .intro, .lane, .held, .rows, .row, .link {
+.page, .intro, .held, .link {
   display: flex;
   flex-direction: column;
 }
@@ -38,15 +38,8 @@
   min-block-size: var(--canon-space-block);
 }
 
-// On a phone its text is the 16px of reading text: under that, iOS zooms the page when it is focused.
 .switch {
   max-inline-size: shell.mini-units(40);
-
-  @include bp.breakpoint-down(md) {
-    select {
-      font-size: var(--canon-type-reading-font-size);
-    }
-  }
 }
 
 .legend {
@@ -71,14 +64,15 @@
   block-size: var(--canon-space-inline);
 }
 
-// A link a quote backs is solid and gray. A link Canon made is dashed, and blue, so the two differ twice over.
+// The one link a quote backs is solid and in the text's own dark, the strongest line there is. Every other link
+// is Canon's: dashed, and blue, so the two differ twice over.
 .quote, .canon {
   fill: none;
   stroke-width: var(--canon-space-hairline);
 }
 
 .quote {
-  stroke: var(--canon-color-structural-border);
+  stroke: var(--canon-color-text);
 }
 
 .canon {
@@ -98,15 +92,15 @@
   position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--canon-space-block);
+  // Three rows: the lane names, the policy, and everything else.
+  grid-template-rows: auto auto 1fr;
+  gap: var(--canon-space-control-gap) var(--canon-space-block);
+}
 
-  // The policy stands at the top and Canon's pages at the foot, so a line to one is never taken for a line to the other.
-  > :nth-child(5) .held {
-    justify-content: flex-end;
-  }
-
-  > :nth-child(2) .held {
-    justify-content: center;
+// A phone gets a message and no lanes, so none are held for it while loading.
+.loading {
+  @include bp.breakpoint-down(md) {
+    display: none;
   }
 }
 
@@ -120,12 +114,29 @@
 }
 
 .lane {
-  gap: var(--canon-space-control-gap);
-}
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
 
-.lane > .held {
-  flex: 1;
-  gap: var(--canon-space-control-gap);
+  > h2 {
+    grid-row: 1;
+  }
+
+  // The policy has a row of its own above the rest, so a line from a rule to the Related lane passes under it
+  // and is never taken for a line that joins it.
+  > .held {
+    grid-row: 3;
+    justify-content: center;
+    gap: var(--canon-space-control-gap);
+  }
+
+  &.top > .held {
+    grid-row: 2;
+  }
+
+  &:last-child > .held {
+    justify-content: flex-end;
+  }
 }
 
 // A page: a button as tall as its name, 48px at least. It is solid, so a line stops at its edge.
@@ -166,33 +177,6 @@
 .dimmed {
   border-color: var(--canon-color-divider);
   color: var(--canon-color-text-helper);
-}
-
-// Rows stand further apart than anything inside one.
-.rows {
-  gap: var(--canon-space-block);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.row {
-  gap: var(--canon-space-inline);
-  padding-block-end: var(--canon-space-stack);
-  border-block-end: 1px solid var(--canon-color-divider);
-}
-
-// The rule is what a row is about, so its name is the bold one.
-.row > .node {
-  font-weight: var(--cds-heading-compact-01-font-weight);
-}
-
-.tagged {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  // A tag that drops under a long name stays nearer to it than to the name below.
-  gap: var(--canon-space-hairline) var(--canon-space-inline);
 }
 
 .basis:global(.cds--tag) {

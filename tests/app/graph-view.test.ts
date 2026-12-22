@@ -46,15 +46,24 @@ describe("the lanes", () => {
     }
   });
 
+  it("says what a link is from the end it is read from", async () => {
+    const lanes = lanesOf(await rulesOf("halden-goods"), "Returns");
+    const kindsAt = (name: string) => new Set(linksOf(lanes, [...lanes.pages.values()].find((page) => page.name === name)!.id).map(({ kind }) => kind as string));
+    expect(kindsAt("Returns Policy (effective March 1, 2026)")).toEqual(new Set(["Quoted in"]));
+    expect(kindsAt("Returns")).toEqual(new Set(["Includes"]));
+    expect(kindsAt("Return window for orders delivered before March 1, 2026")).toContain("Named by");
+    expect(kindsAt("Return window")).toContain("Named in the plain words");
+  });
+
   it("lists a disagreement once for each side", async () => {
     const lanes = lanesOf(await rulesOf("halden-goods"), "Refunds");
     expect(lanes.links.filter(({ kind }) => kind === "Sources disagree")).toHaveLength(1);
-    expect(lanes.canon).toEqual([]);
+    expect(lanes.related).toEqual([]);
   });
 
-  it("calls only Canon's own two kinds Canon's", () => {
-    expect((["Quoted from", "Part of", "Replaces", "Sources disagree", "Tied together by Canon", "Named in the plain words"] as const).filter(byCanon))
-      .toEqual(["Tied together by Canon", "Named in the plain words"]);
+  it("calls every link Canon's but the one a quote backs", () => {
+    expect((["Quoted from", "Part of", "Replaces", "Sources disagree", "Tied together by Canon", "Named in the plain words"] as const).filter((kind) => !byCanon(kind)))
+      .toEqual(["Quoted from"]);
     expect([countOfLinks(1), countOfLinks(4)]).toEqual(["1 link", "4 links"]);
   });
 

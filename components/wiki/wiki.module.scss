@@ -123,6 +123,11 @@
   min-block-size: var(--canon-space-block);
 }
 
+.elsewhere {
+  @include t.type(reading);
+  color: var(--canon-color-text-muted);
+}
+
 .heading {
   @include t.type(section-title);
 

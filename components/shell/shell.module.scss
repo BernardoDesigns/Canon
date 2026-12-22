@@ -129,6 +129,11 @@
 .emptyTitle {
   @include t.type(page-title);
   color: var(--canon-color-text);
+
+  // It takes the focus only when the control that had it is gone, so it has no ring.
+  &:focus {
+    outline: none;
+  }
 }
 
 .emptyText {

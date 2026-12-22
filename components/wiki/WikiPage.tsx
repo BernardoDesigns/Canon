@@ -246,7 +246,12 @@ function Browse({ company, rules, demo, policy }: { company: TenantOption; rules
               </CarbonLink>
             )}
             {current && <h2 ref={heading} tabIndex={-1} className={styles.heading}>{current}</h2>}
-            {current && <CarbonLink as={Link} className={styles.back} href={graphHref(company.id, current)}>See how it's built</CarbonLink>}
+            {/* The lanes need room, so a phone is told before the press and gets no link. */}
+            {current && (wide ? (
+              <CarbonLink as={Link} className={styles.back} href={graphHref(company.id, current)}>See how it's built</CarbonLink>
+            ) : (
+              <p className={styles.elsewhere}>See how it's built on a desktop or laptop.</p>
+            ))}
             {none ?? (
               <>
                 {!current && q && <p className={answer.label}>{matchMessage(total, q)}</p>}

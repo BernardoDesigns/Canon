@@ -40,6 +40,8 @@ export function createKeep() {
     picked: null as { question: string; as_of: string; recorded_at: string } | null,
     /** The quote opened from the answer, and how far below the top of the screen it stood. `back` is set by "Back to your answer", the only way back that moves the focus. */
     opened: null as { clause: string; top: number; back: boolean } | null,
+    /** True from a rule opened on the Wiki until the Ask page is next shown, so that the clause page's way back goes there. */
+    fromWiki: false,
     /** One request at a time, from whichever page asked: the newest one is the one that counts. */
     latestAsk: 0,
     /** The newest render of the page the server has made, so that an older copy of it, which Back brings, is never believed over it. */

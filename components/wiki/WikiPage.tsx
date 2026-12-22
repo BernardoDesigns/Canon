@@ -1,0 +1,272 @@
+"use client";
+/**
+ * The Wiki page (docs/specs/s2b-wiki-page.md): the policies with a count each, and the chosen policy's
+ * rules in force, with one search over every rule's title, plain words and quote. With room the two
+ * are side by side and the first policy is open. On a phone the policies come first, and a policy opens
+ * on its own. Data comes only through the KbClient provider. It can't use up a question.
+ */
+import { Button, ContainedList, ContainedListItem, InlineNotification, Link as CarbonLink, Search, SkeletonText, Tag } from "@carbon/react";
+import { ChevronRight } from "@carbon/icons-react";
+import { breakpoints } from "@carbon/layout";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
+import type { WikiRule } from "../../lib/kb/types.ts";
+import { longDate } from "../answer/answer.ts";
+import answer from "../answer/answer.module.scss";
+import { failureOf, type Failure } from "../ask/outcome.ts";
+import { RetryButton, useAnnouncement } from "../ask/RetryButton.tsx";
+import { authHref, PANELS } from "../ask/signIn.ts";
+import { clauseHref, plainPress, sentences } from "../clause/clause.ts";
+import clause from "../clause/clause.module.scss";
+import { useAskKeep } from "../providers/AskKeepProvider.tsx";
+import { useKbClient } from "../providers/KbClientProvider.tsx";
+import { EmptyState } from "../shell/EmptyState.tsx";
+import { Link } from "../shell/link.ts";
+import { sectionHref, SECTIONS } from "../shell/sections.ts";
+import type { TenantOption } from "../shell/TenantSwitcher.tsx";
+import { countOfMatches, countOfRules, found, inWords, knownText, matchMessage, mentions, NO_POLICY, noMention, pieces, policiesOf } from "./wiki.ts";
+import styles from "./wiki.module.scss";
+
+const SECTION = SECTIONS.find((s) => s.id === "wiki")!;
+/** The room for two panes: Carbon's md breakpoint, 42rem. */
+const TWO_PANES = `(min-width: ${breakpoints.md.width})`;
+const LOADING = "Loading the wiki";
+const NOT_LOADED = "The Wiki didn't load";
+const SIGN_IN_WHY = {
+  signed_out: "The Wiki is for people on Canon's list. You'll come back to it.",
+  not_allowed: "Use an account that is on Canon's list to read the Wiki.",
+};
+
+/** What loading gave so far. A failure stays while it is tried again, with `waiting`. */
+type State = { rules?: WikiRule[]; failure?: Failure; waiting: boolean };
+
+const isList = (data: unknown): data is WikiRule[] =>
+  Array.isArray(data) && data.every((rule) => typeof rule?.title === "string" && typeof rule.quote === "string" && typeof rule.summary === "string");
+
+export function WikiPage({ company }: { company: TenantOption }) {
+  const kb = useKbClient();
+  const [state, setState] = useState<State>({ waiting: true });
+  const latest = useRef(0);
+  const title = useRef<HTMLHeadingElement>(null);
+  const failedBefore = useRef(false);
+
+  const load = useCallback(() => {
+    const mine = ++latest.current;
+    setState((was) => ({ ...was, waiting: true }));
+    // A lost connection rejects. Every other failure is a result.
+    void kb.wiki().catch(() => null).then((reply) => {
+      if (mine !== latest.current) return;
+      if (reply?.ok && isList(reply.data)) return setState({ rules: reply.data, waiting: false });
+      setState({ failure: failureOf(reply, Date.now()), waiting: false });
+    });
+  }, [kb]);
+  useEffect(() => {
+    load();
+    return () => void latest.current++;
+  }, [load]);
+
+  // "Try again" goes when the list loads, and the focus goes with it: to the page's title.
+  useEffect(() => {
+    if (state.rules && failedBefore.current && document.activeElement === document.body) title.current?.focus();
+    failedBefore.current = Boolean(state.failure);
+  }, [state.rules, state.failure]);
+
+  const { rules, failure } = state;
+  const status = useAnnouncement(failure ? `${NOT_LOADED}. ${failure.why}` : rules ? "" : LOADING);
+  if (rules?.length === 0) return <EmptyState section={SECTION} tenantName={company.name} note={`No rule is in force for ${company.name} today, so there is nothing to browse.`} />;
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.intro}>
+        <h1 ref={title} tabIndex={-1} className={styles.title}>{SECTION.label}</h1>
+        {rules && <p className={answer.asOf}>{knownText(company.name, policiesOf(rules).length, rules.length)}</p>}
+      </header>
+      <span role="status" className="cds--visually-hidden">{status}</span>
+      {rules ? (
+        <Browse company={company} rules={rules} />
+      ) : failure ? (
+        <div className={styles.failed}>
+          <InlineNotification
+            className={answer.marker}
+            kind={failure.waitSeconds > 0 ? "warning" : "error"}
+            aria-live="off"
+            lowContrast
+            hideCloseButton
+            title={NOT_LOADED}
+            subtitle={failure.signIn ? SIGN_IN_WHY[failure.signIn] : failure.why}
+          />
+          {failure.signIn ? (
+            <Button size="lg" href={authHref(failure.signIn, company.id, sectionHref(company.id, "wiki"))}>{PANELS[failure.signIn].action}</Button>
+          ) : (
+            failure.canAskAgain && <RetryButton failure={failure} waiting={state.waiting} onRetry={load} action="Try again" acting="Trying again" />
+          )}
+        </div>
+      ) : (
+        <div className={styles.panes} aria-hidden data-loading>
+          <div className={styles.side}><SkeletonText paragraph lineCount={8} /></div>
+          <div className={styles.pane}><SkeletonText heading /><SkeletonText paragraph lineCount={9} /></div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function subscribeWide(changed: () => void) {
+  const wide = matchMedia(TWO_PANES);
+  wide.addEventListener("change", changed);
+  return () => wide.removeEventListener("change", changed);
+}
+
+function Browse({ company, rules }: { company: TenantOption; rules: WikiRule[] }) {
+  const keep = useAskKeep();
+  const wide = useSyncExternalStore(subscribeWide, () => matchMedia(TWO_PANES).matches, () => false);
+  const [query, setQuery] = useState("");
+  /** The policy last pressed, and the one pressed during this search, which narrows the list of matches to it. */
+  const [picked, setPicked] = useState<string | null>(null);
+  const [within, setWithin] = useState<string | null>(null);
+  const q = query.trim();
+  const policies = useMemo(() => policiesOf(rules), [rules]);
+  const matched = policies.map(({ name, rules: held }) => ({ name, rules: q ? held.filter((rule) => found(rule, q)) : held }));
+  const total = matched.reduce((sum, policy) => sum + policy.rules.length, 0);
+  const current = wide ? (q ? within : (picked ?? policies[0]!.name)) : picked;
+  const status = useAnnouncement(q ? matchMessage(total, q) : "");
+
+  // On a phone the list and a policy's rules replace each other, and the focus goes with what was pressed.
+  const list = useRef<HTMLElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const cameFrom = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const from = cameFrom.current;
+    if (!from || wide) return;
+    if (picked) heading.current?.focus();
+    else list.current?.querySelector<HTMLButtonElement>(`[data-policy="${CSS.escape(from)}"] button`)?.focus();
+  }, [picked]);
+
+  function open(name: string) {
+    cameFrom.current = name;
+    setPicked(name);
+    if (q) setWithin(name);
+  }
+
+  const none = q && total === 0 ? (
+    <section className={styles.none} aria-label="No results">
+      <p className={answer.title}>{noMention(q)}</p>
+      <p className={answer.asOf}>Search looks at each rule's title, its plain words and its quote. Try another word, or ask Canon the question instead.</p>
+      {/* The words searched for are in the Ask page's box, and not sent. */}
+      <CarbonLink as={Link} href={sectionHref(company.id, "ask")} onClick={(e) => plainPress(e) && (keep.draft = { value: q, date: null, sent: null })}>
+        Ask “{q}”
+      </CarbonLink>
+    </section>
+  ) : null;
+  const shown = matched.find((policy) => policy.name === current)?.rules ?? matched.flatMap((policy) => policy.rules);
+
+  return (
+    <>
+      <div className={styles.search}>
+        <Search
+          size="lg"
+          labelText="Search the wiki"
+          placeholder="Search the rules, like refund"
+          closeButtonLabelText="Clear search"
+          value={query}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => {
+            setQuery(e.target.value);
+            setWithin(null);
+          }}
+        />
+      </div>
+      <span role="status" className="cds--visually-hidden">{status}</span>
+      {!wide && !current && none}
+      <div className={styles.panes}>
+        {(wide || !current) && (
+          <nav ref={list} aria-label="Policies" className={wide ? styles.side : styles.pane}>
+            <ContainedList className={styles.policies} label="Policies" kind="on-page" size="md">
+              {matched.map(({ name, rules: held }) => (
+                <ContainedListItem
+                  key={name}
+                  data-policy={name}
+                  onClick={() => open(name)}
+                  renderIcon={ChevronRight}
+                  aria-current={name === current || undefined}
+                  className={!wide && q && held.length ? styles.hit : undefined}
+                >
+                  <span className={styles.policy}>
+                    <span>{name}</span>
+                    <span aria-hidden>{held.length}</span>
+                    <span className="cds--visually-hidden">, {q ? countOfMatches(held.length) : countOfRules(held.length)}</span>
+                  </span>
+                </ContainedListItem>
+              ))}
+            </ContainedList>
+          </nav>
+        )}
+        {(wide || current) && (
+          <section className={styles.pane} aria-label={current ?? "Results"}>
+            {!wide && (
+              <CarbonLink
+                as={Link}
+                className={styles.back}
+                href={sectionHref(company.id, "wiki")}
+                onClick={(e) => {
+                  if (!plainPress(e)) return;
+                  e.preventDefault();
+                  setPicked(null);
+                  setWithin(null);
+                }}
+              >
+                Back to policies
+              </CarbonLink>
+            )}
+            {current && <h2 ref={heading} tabIndex={-1} className={styles.heading}>{current}</h2>}
+            {none ?? (
+              <>
+                {!current && q && <p className={answer.label}>{matchMessage(total, q)}</p>}
+                {current && q && !shown.length && <p className={answer.asOf}>No rule in {current} mentions “{q}”</p>}
+                <ul className={styles.rules}>
+                  {shown.map((rule) => (
+                    <Rule key={rule.id} rule={rule} company={company.id} query={q} showPolicy={!current} />
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** `text` with every mention of the search marked. One span, so that a link's layout keeps the spaces around a mark. */
+function Marked({ text, query }: { text: string; query: string }) {
+  return <span>{pieces(text, query).map((piece, i) => (i % 2 ? <mark key={i} className={clause.mark}>{piece}</mark> : piece))}</span>;
+}
+
+function Rule({ rule, company, query, showPolicy }: { rule: WikiRule; company: string; query: string; showPolicy: boolean }) {
+  const keep = useAskKeep();
+  return (
+    <li className={styles.rule}>
+      <div className={styles.name}>
+        <CarbonLink as={Link} href={clauseHref(company, rule.id)} onClick={() => (keep.fromWiki = true)}>
+          <Marked text={rule.title} query={query} />
+        </CarbonLink>
+        {rule.conflict && <Tag className={styles.flag} type="warm-gray">Sources disagree</Tag>}
+        {rule.changed && <Tag className={styles.flag} type="outline">Changed {longDate(rule.effective_from)}</Tag>}
+        {rule.needs_review && <Tag className={styles.flag} type="gray">Needs review</Tag>}
+      </div>
+      {showPolicy && <span className={answer.label}>{rule.policy ?? NO_POLICY}</span>}
+      <p className={answer.asOf}>
+        {sentences(rule.summary).map(({ label, text }, i) => (
+          <span key={i}>
+            {label && <Tag size="sm" type="outline" className={clause.sentence}>{label}</Tag>}
+            <Marked text={text} query={query} />
+          </span>
+        ))}
+      </p>
+      {/* A match only in the quote is shown with the quote, whole, so that there is something to mark. */}
+      {query && !inWords(rule, query) && mentions(rule.quote, query) && (
+        <p className={answer.asOf}>
+          Quoted: <Marked text={rule.quote} query={query} />
+        </p>
+      )}
+    </li>
+  );
+}

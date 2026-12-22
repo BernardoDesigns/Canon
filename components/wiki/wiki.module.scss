@@ -1,0 +1,121 @@
+// The Wiki page (docs/specs/s2b-wiki-page.md). Colors, spacing and type come from Canon tokens
+// (theme/canon-tokens.css). The search, the policy list, the tags and the skeletons are Carbon's own.
+@use '../answer/alignment' as a;
+@use '../type' as t;
+
+.page, .intro, .pane, .rule, .none, .failed {
+  display: flex;
+  flex-direction: column;
+}
+
+.page {
+  gap: var(--canon-space-block);
+  color: var(--canon-color-text);
+  overflow-wrap: anywhere;
+}
+
+.intro, .none {
+  gap: var(--canon-space-inline);
+}
+
+.failed {
+  align-items: flex-start;
+  gap: var(--canon-space-stack);
+  max-inline-size: 40rem;
+}
+
+.title {
+  @include t.type(page-title);
+
+  // It takes the focus only when the button that had it is gone, so it has no ring.
+  &:focus {
+    outline: none;
+  }
+}
+
+.search {
+  max-inline-size: 40rem;
+}
+
+// Side by side where both fit, which they do from 42rem up, and one under the other in less room than that.
+.panes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--canon-space-block);
+}
+
+.side {
+  flex: 1 1 14rem;
+  max-inline-size: 18rem;
+}
+
+// Its grow factor is far above the list's, so the rules take the room first.
+.pane {
+  flex: 999 1 20rem;
+  gap: var(--canon-space-inline);
+  min-inline-size: 0;
+  max-inline-size: 40rem;
+}
+
+// Carbon's list heading sticks to the top, where it would cover the policy a keyboard has just reached.
+.policies :global(.cds--contained-list__header) {
+  position: static;
+}
+
+.policy {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--canon-space-control-gap);
+}
+
+[aria-current] .policy {
+  font-weight: var(--cds-heading-compact-01-font-weight);
+}
+
+// On a phone, a policy with matches is the light blue of the marks.
+.hit {
+  background: var(--cds-highlight);
+}
+
+.back {
+  align-self: flex-start;
+}
+
+.heading {
+  @include t.type(section-title);
+
+  // It takes the focus when a policy opens on a phone, and is not a control.
+  &:focus {
+    outline: none;
+  }
+}
+
+.rules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rule {
+  gap: var(--canon-space-inline);
+  padding-block: var(--canon-space-control-gap);
+  border-block-end: 1px solid var(--canon-color-divider);
+}
+
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--canon-space-inline);
+
+  // Link blue on the mark's light blue is under AA, so marked words in a title take the text color.
+  mark {
+    color: var(--canon-color-text);
+  }
+}
+
+.flag:global(.cds--tag) {
+  margin: 0;
+  @include a.tag-pill;
+}

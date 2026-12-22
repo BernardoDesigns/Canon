@@ -1,6 +1,6 @@
 # SPEC: S3 the Graph view, how a policy is built
 
-Status: shipped 2026-12-22, PR #76
+Status: superseded by docs/specs/s3c-graph-table.md, 2026-12-22, PR #77
 
 Approved as shown: Acceptance criteria | "Your picks" | 2026-12-22 03:11
 Approved as shown: States to cover | "Your picks" | 2026-12-22 03:11

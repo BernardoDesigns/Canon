@@ -1,5 +1,7 @@
 # SPEC: S3c the Graph view as a table, with the pressed rule's words
 
+Status: shipped 2026-12-22, PR #77
+
 Replaces: docs/specs/s3-graph-view.md
 
 ## Goal

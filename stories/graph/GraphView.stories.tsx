@@ -1,5 +1,5 @@
 /**
- * The Graph view inside the real app shell (docs/specs/s3-graph-view.md), in mock mode. Its links to the Wiki and to a
+ * The Graph view inside the real app shell (docs/specs/s3c-graph-table.md), in mock mode. Its links to the Wiki and to a
  * clause page, and the Wiki's "See how it's built", open in place, standing in for the router.
  */
 import { breakpoints } from "@carbon/layout";
@@ -26,9 +26,7 @@ type Args = {
   policy: string;
   /** The failure the list gets the first time it is asked for. */
   fails?: typeof SERVER_ERROR;
-  /** The room the page has, when it is less than the screen's. */
-  width?: string;
-  /** Opens on the Wiki, on this policy, and not on the lanes. */
+  /** Opens on the Wiki, on this policy, and not on the Graph view. */
   fromWiki?: boolean;
 };
 
@@ -66,7 +64,7 @@ function GraphStory(args: Args) {
       setAt(next);
     });
   };
-  // The browser's Back from the lanes or a rule brings the Wiki back with the props it had, as the router does.
+  // The browser's Back from the Graph view or a rule brings the Wiki back with the props it had, as the router does.
   useEffect(() => {
     const back = () => setAt({ view: "wiki", policy: args.policy });
     addEventListener("popstate", back);
@@ -77,15 +75,13 @@ function GraphStory(args: Args) {
       <AskKeepProvider company={args.tenant}>
         <div style={{ display: "contents" }} onClickCapture={follow}>
           <AppShell tenants={COMPANIES} tenant={args.tenant}>
-            <div style={{ maxInlineSize: args.width }}>
-              {at.view === "clause" ? (
-                <ClausePage key={at.name} company={company} name={at.name} />
-              ) : at.view === "wiki" ? (
-                <WikiPage company={company} policy={at.policy} />
-              ) : (
-                <GraphPage company={company} policy={at.policy} />
-              )}
-            </div>
+            {at.view === "clause" ? (
+              <ClausePage key={at.name} company={company} name={at.name} />
+            ) : at.view === "wiki" ? (
+              <WikiPage company={company} policy={at.policy} />
+            ) : (
+              <GraphPage company={company} policy={at.policy} />
+            )}
           </AppShell>
         </div>
       </AskKeepProvider>
@@ -103,26 +99,31 @@ const meta: Meta<Args> = {
 export default meta;
 type Story = StoryObj<Args>;
 
-const press = (page: string): NonNullable<Story["play"]> => async ({ canvasElement }) => {
-  // Below 42rem there is a message and no page to press.
+const press = (rule: string): NonNullable<Story["play"]> => async ({ canvasElement }) => {
+  // Below 42rem there is a message and no rule to press.
   if (!matchMedia(`(min-width: ${breakpoints.md.width})`).matches) return;
-  const [first] = await within(canvasElement).findAllByRole("button", { name: page });
-  await userEvent.click(first!);
+  await userEvent.click(await within(canvasElement).findByRole("button", { name: rule }));
 };
 
+/** Returns has the most: 7 rules from 2 sources, with one topic. */
 export const Default: Story = {};
 export const Selected: Story = { play: press("Return window") };
+/** A rule the keyboard is on. */
+export const Focus: Story = {
+  play: async ({ canvasElement }) => {
+    if (!matchMedia(`(min-width: ${breakpoints.md.width})`).matches) return;
+    (await within(canvasElement).findByRole("button", { name: "Exchanges" })).focus();
+  },
+};
 /** Its title, 54 characters, is the longest there is, and its source's is the longest of those. */
 export const LongestString: Story = { play: press("Return window for orders delivered before March 1, 2026") };
 /** "Cookies" is the shortest rule title. */
 export const ShortestContent: Story = { args: { policy: "Privacy" }, play: press("Cookies") };
-/** The lanes at their narrowest: what a 42rem screen leaves them. */
-export const LeastRoom: Story = { args: { width: "40rem" }, play: press("Return window") };
-/** Returns has the most: 7 rules from 2 sources, with one topic. */
-export const ManyItems: Story = { play: press("Returns Policy (effective March 1, 2026)") };
-export const NoLinksOfItsOwn: Story = { args: { policy: "Warranty" } };
-/** Refunds' two rules disagree and one names the other: two lines between them, and nothing in the Related lane. */
-export const RulesLinked: Story = { args: { policy: "Refunds" } };
+/** The one policy with a single rule is Brightwater's. */
+export const OneItem: Story = { args: { tenant: "brightwater-labs", policy: "Expenses" } };
+export const NothingRelated: Story = { args: { policy: "Warranty" } };
+/** Refunds' two rules disagree, and nothing is related. */
+export const SourcesDisagree: Story = { args: { policy: "Refunds" } };
 /** A rule of another policy, named in one of these rules' plain words. */
 export const RuleFromElsewhere: Story = { args: { tenant: "brightwater-labs", policy: "Information security" } };
 export const FromTheWiki: Story = { args: { fromWiki: true } };

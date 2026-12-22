@@ -252,7 +252,7 @@ function Browse({ company, rules, demo, policy }: { company: TenantOption; rules
               </CarbonLink>
             )}
             {current && <h2 ref={heading} tabIndex={-1} className={styles.heading}>{current}</h2>}
-            {/* The lanes need room, so a phone is told before the press and gets no link. */}
+            {/* The table needs room, so a phone is told before the press and gets no link. */}
             {current && (wide ? (
               <CarbonLink as={Link} className={styles.back} href={graphHref(company.id, current)}>See how it's built</CarbonLink>
             ) : (

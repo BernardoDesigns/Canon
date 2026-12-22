@@ -47,6 +47,8 @@
 - 2026-12-22, sketch first heavy: the Wiki's rows showed the model's plain words with no AI label, because the Builder read the SPEC's "plain words are shown as already labelled" as "add no label", while the clause page labels the same text. Instead: when a new screen shows text another screen already labels as AI, reuse that screen's label part, and write the SPEC line as "with the clause page's AI label".
 - 2026-12-22, sketch first heavy: the browser's Back opened the Wiki on its first policy, because the page comes back with the address it was opened with, and the policy pressed since lived only in the page. Changing the address on the press fixed one run and cancelled the link's own navigation in the next four. Instead: keep what the person last saw where it outlives the page, set it on every press that changes it, and run a Back check several times before calling it fixed.
 - 2026-12-22, sketch first heavy: the Wiki's search color shipped on phones only, because the sketch and the SPEC named it for a phone and nobody asked about desktop, where the owner expected it too. Instead: when a sketch gives a state a look at one width, ask what the other widths show before writing the SPEC line.
+- 2026-12-22, sketch first: the Graph view's lanes were picked from a sketch of one topic, and the build drew a whole policy, 25 lines on Returns, which the owner found too complicated to read once it shipped. Instead: when the build draws a bigger unit than the sketch did, sketch its busiest real case before building.
+- 2026-12-22, sketch first: link blue on Carbon's hovered table row is too faint in the light theme, and only the accessibility check on a hovered row showed it. Instead: run the contrast check on hover and selected rows too, not only at rest.
 
 ## Reversals
 
@@ -77,3 +79,4 @@
 | 2026-12-22 | A policy's own rules and its older versions were drawn as backed by a quote. Now only "Quoted from" is, and every other link is Canon's | Critic review, before merge | part of one Builder pass |
 | 2026-12-22 | The sketch drew Canon's links in orange. They ship in blue, since Carbon's orange is too faint on white | Critic review, before merge | none |
 | 2026-12-22 | A Wiki search colored the matching policies on phones only. The owner wants it at every width | after S2b merged | one line and a test |
+| 2026-12-22 | The Graph view was four lanes joined by lines. The owner found it too complicated to read, so it is a table with a mark for each link | after S3b merged | two sketch rounds and one Builder pass |

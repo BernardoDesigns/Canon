@@ -2,7 +2,7 @@
 
 ## Next
 
-Bernardo picks what to refine first in the Graph view. Claude suggests showing the pressed rule's own words.
+Bernardo picks the next piece of work, now that the Graph view is a table with the pressed rule's words beside it.
 
 ## Owed
 
@@ -33,9 +33,6 @@ Bernardo picks what to refine first in the Graph view. Claude suggests showing t
 - Each Wiki request reads the index and the wiki pages twice, because `getWiki` reads them and then calls `clausesInForce`, which reads them again (S2a finding 2, deferred). It needs the locked `lib/kb/`, so it waits for the next locked change. Owner: Builder, this lane.
 - "Back to the Wiki" keeps the open policy on a wide screen since S3b, but the search and the scroll are still lost (S2b finding 2, deferred). Owner: Builder, this lane.
 - Touch on a real phone: open a shared Graph view link, see "View this from a larger screen", then tap "Back to the Wiki". Owner: Bernardo, this lane.
-- In the Graph view, pressing a rule doesn't show what it says or link to it (S3b finding 4, deferred). Owner: Builder, this lane.
-- The Graph view's title and lanes move down when loading ends, because the loading page leaves no room for the lines above them (S3b last review). Owner: Builder, this lane.
-- Pressing the longest rule title at tablet width makes it bold and a line taller, so the lanes shift (S3b last review). Owner: Builder, this lane.
 - In Wiki search results the policy name and "In plain words" use the same label style, so the policy reads as one more label (S2b finding 3, deferred). Owner: Builder, this lane.
 - Touch on a real phone: on the Wiki at 320px, search "refund", tap a light blue policy, then "Back to policies". Owner: Bernardo, this lane.
 
@@ -61,9 +58,9 @@ Bernardo picks what to refine first in the Graph view. Claude suggests showing t
 2026-12-21 S2: the Wiki is two panes, policies on the left and the chosen policy's rules on the right (opt-2). On a phone the list comes first, and a search highlights the policies with matches in light blue.
 2026-12-21 S2a: the Wiki lists exactly the rules Ask answers from, by the engine's own in-force rule.
 2026-12-22 S2b: every Wiki row shows its plain words under the clause page's "In plain words" heading and AI label. In the read-only demo a search with no match offers "See the suggested questions", since the demo has no question box. On a phone the Wiki's search text is 16px, overriding Carbon's 14px so iOS doesn't zoom.
-2026-12-22 S3: the Graph view is four lanes for one policy (opt-4), opened from the Wiki. Only "Quoted from" counts as backed by a quote. Every other link is Canon's, dashed and blue.
-2026-12-22 S3: below 42rem there are no lanes, only a message to open the page on a larger screen (opt-3), because a link can be shared from a desktop to a phone.
+2026-12-22 S3: below 42rem the Graph view has no table, only a message to open the page on a larger screen (opt-3), because a link can be shared from a desktop to a phone.
 2026-12-22 S3: a Wiki search marks the matching policies light blue at every width.
+2026-12-22 S3c: the Graph view shows one policy, opened from the Wiki, as a table and not lanes with lines (opt-4). Only "Quoted from" counts as backed by a quote, with a check mark. Every other link is Canon's, with a blue link mark, and a legend says so. The pressed rule's words and links stand in a column on the right from 1200px, and under the table below that (opt-2).
 
 ## Splits
 

@@ -7,7 +7,7 @@
 import { ContainedList, ContainedListItem, Link as CarbonLink, Select, SelectItem, SkeletonPlaceholder, Tag } from "@carbon/react";
 import { Laptop } from "@carbon/pictograms-react";
 import { useRouter } from "next/navigation.js";
-import { useEffect, useLayoutEffect,useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { WikiRule } from "../../lib/kb/types.ts";
 import { longDate } from "../answer/answer.ts";
 import answer from "../answer/answer.module.scss";
@@ -74,7 +74,7 @@ function Built({ company, rules, policy, title }: { company: TenantOption; rules
   const status = useAnnouncement(pressed ? `${lanes.pages.get(pressed)!.name}, ${countOfLinks(linksOf(lanes, pressed).length)}` : "");
   const keep = useAskKeep();
   useEffect(() => {
-    if (wide) keep.built = name;
+    if (wide) keep.policy = name;
   }, [keep, wide, name]);
   const updated = held.map((rule) => rule.effective_from).sort().at(-1)!;
   const back = <CarbonLink as={Link} className={styles.back} href={wikiPolicyHref(company.id, name)}>Back to the Wiki</CarbonLink>;

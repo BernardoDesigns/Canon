@@ -214,6 +214,12 @@ test("the browser's Back from the lanes opens the Wiki on the policy last seen t
   await expect(root.getByRole("heading", { level: 1 })).toHaveText("How Warranty is built");
   await page.goBack();
   await expect(root.getByRole("heading", { level: 2, name: "Warranty" })).toBeVisible();
+  // A policy pressed on the Wiki since then is the one last seen, also after opening one of its rules.
+  await root.getByRole("navigation", { name: "Policies" }).getByRole("button", { name: "Privacy" }).click();
+  await root.getByRole("link", { name: "Cookies" }).click();
+  await expect(root.getByRole("heading", { level: 1 })).toContainText("Cookies");
+  await page.goBack();
+  await expect(root.getByRole("heading", { level: 2, name: "Privacy" })).toBeVisible();
 });
 
 test("the list of links' heading has the same room above and below", async ({ page, open }) => {

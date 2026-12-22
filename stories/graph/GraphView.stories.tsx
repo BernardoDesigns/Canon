@@ -62,11 +62,11 @@ function GraphStory(args: Args) {
       : { view: link.pathname.endsWith("/graph") ? "graph" : "wiki", policy };
     // After the press has finished, as a navigation is: the link's own handler runs first.
     setTimeout(() => {
-      if (next.view === "graph") history.pushState(null, "");
+      if (next.view !== "wiki") history.pushState(null, "");
       setAt(next);
     });
   };
-  // The browser's Back from the lanes brings the Wiki back with the props it had, as the router does.
+  // The browser's Back from the lanes or a rule brings the Wiki back with the props it had, as the router does.
   useEffect(() => {
     const back = () => setAt({ view: "wiki", policy: args.policy });
     addEventListener("popstate", back);

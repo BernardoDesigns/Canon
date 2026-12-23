@@ -1,6 +1,6 @@
 # SPEC: S7 the eval score
 
-Status: approved 2026-12-23. S7a built, S7b next
+Status: approved 2026-12-23. S7a merged, S7b in review
 
 ## Goal
 
@@ -30,16 +30,16 @@ Core task done when: "Same as the run before" + "Can I swap my rug for a differe
 
 **S7b, the page.** No locked paths.
 
-- [ ] The page leads with the latest run's score, then how it moved since the run before, then the two parts.
-- [ ] Every live run is listed with its date, bar and score, oldest first. Opening one shows that run's own score and questions, with a way back to the latest.
-- [ ] A run whose question set grew says how many questions are new from there.
-- [ ] "See every question" lists all of that run's questions, wrong ones first, each with what happened in plain words, and its date when it was asked about another day.
-- [ ] A lower score is marked with an icon and words, never color alone.
-- [ ] If any answer used another company's documents, that is said above the score. Otherwise one quiet line says none did.
-- [ ] Each view has its own address, so Back, reload and sharing work.
-- [ ] A loading page shows a skeleton. A failed one says why, with "Try again" or a sign-in. A company with no live runs gets the full empty state.
-- [ ] The read-only demo shows the same page with no sign-in.
-- [ ] It works by keyboard alone, doesn't scroll sideways at 320px, and uses only Canon tokens and Carbon components.
+- [x] The page leads with the latest run's score, then how it moved since the run before, then the two parts.
+- [x] Every live run is listed with its date, bar and score, oldest first. Opening one shows that run's own score and questions, with a way back to the latest.
+- [x] A run whose question set grew says how many questions are new from there.
+- [x] "See every question" lists all of that run's questions, wrong ones first, each with what happened in plain words, and its date when it was asked about another day.
+- [x] A lower score is marked with an icon and words, never color alone.
+- [x] If any answer used another company's documents, that is said above the score. Otherwise one quiet line says none did.
+- [x] Each view has its own address, so Back, reload and sharing work.
+- [x] A loading page shows a skeleton. A failed one says why, with "Try again" or a sign-in. A company with no live runs gets the full empty state.
+- [x] The read-only demo shows the same page with no sign-in.
+- [x] It works by keyboard alone, doesn't scroll sideways at 320px, and uses only Canon tokens and Carbon components.
 
 ## States to cover
 

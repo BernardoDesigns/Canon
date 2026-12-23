@@ -13,13 +13,11 @@ const ROOT = path.resolve(import.meta.dirname, "../..");
 const read = (p: string) => readFileSync(path.join(ROOT, p), "utf8");
 
 describe("sections", () => {
-  it("are Wiki, Ask, Review and Evals, each with a page, and an empty state unless the page has been built", () => {
+  it("are Wiki, Ask, Review and Evals, each with a page", () => {
     expect(SECTIONS.map((s) => s.id)).toEqual(["wiki", "ask", "review", "evals"]);
     for (const s of SECTIONS) {
       const page = read(`app/[tenant]/${s.id}/page.tsx`);
       expect(page).toContain(`s.id === "${s.id}"`);
-      // Only Evals (S7) is left to build.
-      if (s.id === "evals") expect(page).toContain("<EmptyState");
       expect(s.description.length).toBeGreaterThan(20);
     }
     expect(DEFAULT_SECTION).toBe("wiki");

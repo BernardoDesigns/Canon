@@ -2,13 +2,12 @@
 
 ## Next
 
-B3 is done once part 3, the refund example, merges. After it: show the model which question a person was answering, so a short answer doesn't depend on the model guessing. It changes `engine/` and needs Bernardo's yes.
+The fixes from the review of PRs 79 to 97, which need Bernardo's yes to unlock `engine/` and `lib/kb/`, then the question shown beside a person's answer.
 
 ## Owed
 
 - The demo list's disabled questions use the real disabled attribute, against the host file's ruling. Carbon's list item passes nothing else, so it needs its own ticket. Owner: Builder, this lane.
 - An email sign-in link opens a new tab, where the question box is empty, and nothing says the question waits in the first tab. It is due before Canon sends real emails. Owner: Phase 4, this lane.
-- In development every page shows two errors, a script tag in `app/layout.tsx` and a header theme menu that doesn't match between server and browser. They need their own small fix. Owner: Builder, this lane.
 - "a clock that is wrong, and stays wrong, never keeps me blocked after the limit has lifted": only checked against a fake clock, so see Ask enable itself on the real page at midnight UTC (7:00 PM in New York). Owner: Bernardo, this lane.
 - "Reload page" loses the question when the browser blocks storage, and nothing says so. Owner: Builder, this lane.
 - When "Ask again" comes back over the daily limit, a screen reader may say the message twice. It needs a check by ear. Owner: Bernardo, this lane.
@@ -26,6 +25,12 @@ B3 is done once part 3, the refund example, merges. After it: show the model whi
 - In Wiki search results the policy name and "In plain words" use the same label style, so the policy reads as one more label (S2b finding 3, deferred). Owner: Builder, this lane.
 - Touch on a real phone: on the Wiki at 320px, search "refund", tap a light blue policy, then "Back to policies". Owner: Bernardo, this lane.
 - The read-only demo shows a settled question as open, because decisions name a person and need a sign-in to read. It matters once real decisions are committed. Owner: Bernardo, this lane.
+- The model isn't shown which question a person was answering, so a short answer like "We just changed it to 7 days" depends on a guess. It changes the locked `engine/`. Owner: Bernardo, this lane.
+- A person's answer is lost when they save it, close the question, then save the same words again, because `engine/answers.ts` compares it with the last answer and not the last decision. Owner: Claude, this lane.
+- Lint accepts the question's own words as a person's answer, because it looks in the whole answer file and not under "Answer" (`engine/lint.ts`). Today's real answers are right. Owner: Claude, this lane.
+- Three of Halden's November eval scores show 1 point off, and one run says 20 new questions where 19 were, because old runs are read with today's rule for `hg-09`. Owner: Claude, this lane.
+- Smaller gaps from the same review: a withdrawn answer to a gap or a wrong end date passes lint, a made-up answer file passes lint in a subfolder, a lost reply says a decision wasn't saved when it may have been, and a clause in two conflicts shows only the first. Owner: Claude, this lane.
+- Asked as of a day before December 23, one eval question (`hg-04`) can be given one side of the refund conflict and not the other. Older than PR 79. The fix changes what the model reads, so it needs a paid eval run. Owner: Bernardo, this lane.
 
 ## Decisions
 

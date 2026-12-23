@@ -1,6 +1,6 @@
 # SPEC: S7 the eval score
 
-Status: approved 2026-12-23. S7a merged, S7b in review
+Status: shipped 2026-12-23, PRs #95 and #96
 
 ## Goal
 
@@ -8,8 +8,20 @@ Someone who changed a document, a rule or the engine can see one score for a com
 
 Core task: Find out whether the latest run is better or worse than the one before, and which question is still wrong.
 Core task done when: "Same as the run before" + "Can I swap my rug for a different size?"
+Form after an edit: none, nothing here is a form
+Focus when gone: "See every question", a run's link and "Back to the score" go when the view changes, focus lands on the new view's title
+Button version: a page of saved numbers. Model needed for: nothing, build the button
 
-## The score
+## User and core tension
+
+User: whoever changed a document, a rule or the engine, checking that nothing broke
+Arrives from: Evals in the side nav
+
+They want one number to trust, but one number can hide a question that got worse.
+
+## Acceptance criteria
+
+### The score
 
 - **Answered right:** of the questions Canon should answer, the percent that passed.
 - **Missed handoffs:** of the questions Canon should hand off, the percent it answered instead. This is the plan's leak rate, renamed so it isn't mixed up with the leak test.
@@ -17,7 +29,7 @@ Core task done when: "Same as the run before" + "Can I swap my rug for a differe
 - Questions that accept either outcome are listed but sit outside the score.
 - Only live runs count. The stand-in model used in mock mode can't choose to hand off, so a mock run can't measure missed handoffs.
 
-## Two parts
+### The two parts
 
 **S7a, the data and the questions.** Locked paths: `engine/` and `lib/kb/`, fixtures included.
 
@@ -56,12 +68,31 @@ Core task done when: "Same as the run before" + "Can I swap my rug for a differe
 - loading
 - error
 - signed out
+- longest string
+- one item
+- many items
+- least room
+- selected
+- shortest content
+
+## Data to cover
+
+- Longest realistic string: a run's row with "20 new questions from here" under its bar, and the longest question in the set, both at 320px
+- Counts: 1 run and 8 runs, 0 and 19 new questions, 0 and 1 wrong answers
+- Awkward numbers: a score that falls, one that stays the same, and mock runs, which get no score
+- Fixture source: the saved runs in `evals/`, and made-up ones in the Evals stories
+
+## Motion to cover
+
+none, no motion
 
 ## Visual baseline
 
-Sketch: docs/sketches/eval-scorecard/, opt-b
+The picked sketch, option B: one score, then every run as a bar. It was hand-built with Carbon's look and not from the real components.
 
-## Out of scope
+Sketch: docs/sketches/eval-scorecard/
+
+## Out of scope and protected paths
 
 - Opening one question to see its answer, quotes and trace (S8)
 - Picking any two runs to compare

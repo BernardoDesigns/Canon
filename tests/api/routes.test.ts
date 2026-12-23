@@ -8,7 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 vi.mock("../../engine/paths.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../engine/paths.ts")>();
   const { makeFixture } = await import("../engine/fixture.ts");
-  const run = (tenant: string, started: string) => JSON.stringify({ tenant, provider: "mock", model: "mock", mode: "single", started, finished: started, summary: { total: 1, passed: 1, pass_rate: 1, leak_test: "pass", grounding_failures: 0, escalations: 0, by_tag: {}, input_tokens: 0, output_tokens: 0, cost_usd: 0 }, results: [{ id: `${tenant}-01` }] });
+  const run = (tenant: string, started: string) => JSON.stringify({ tenant, provider: "mock", model: "mock", mode: "single", started, finished: started, summary: { total: 1, passed: 1, pass_rate: 1, leak_test: "pass", grounding_failures: 0, escalations: 0, by_tag: {}, input_tokens: 0, output_tokens: 0, cost_usd: 0 }, results: [{ id: `${tenant}-01` }, ...(started < "2026-11-03" ? [{ id: "acme-live", question: "How long do I have to return something?", pass: true }] : [])] });
   const answer = (tenant: string, question: string, clause: string | null) => ({
     tenant, question, as_of: "2026-11-22", answer: clause ? "Recorded answer." : null,
     citations: clause ? [{ clause_id: clause, quote: "Returns are accepted within 14 days of delivery.", source: `raw/${tenant}/2026-06-01/policy.md`, sources: [`raw/${tenant}/2026-06-01/policy.md`], effective_from: "2026-06-01" }] : [],

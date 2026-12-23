@@ -1,5 +1,7 @@
 # SPEC: S8 why one question passed or failed
 
+Status: shipped 2026-12-23, PRs #104 and #105
+
 ## Goal
 
 Someone looking at an eval run can open any question and read, in one sentence, why it passed or failed. Everything behind that sentence is one tap away. Today the list says what happened, but not which half went wrong: the search, or the answer.
@@ -66,6 +68,8 @@ Promises:
 | 16 | Found and quoted the rule, and still failed | Canon had the right rule and quoted it, but the answer didn't pass this test. |
 
 A failed handoff that fits no line reads like line 8, starting "Canon handed off to a person".
+
+A question the daily budget stopped reads the same way, not as line 2, because the model may never have been asked. The evidence gives the reason in Canon's own words. (Added after the review of the page, 2026-12-23.)
 
 ### The two parts
 
@@ -176,4 +180,4 @@ Build-session artefacts the PR gate checks:
 
 ## Open questions
 
-none. On 2026-12-23 the owner answered "yes to both": this SPEC, and unlocking the `lib/kb/` files named above for S8a. He was asked about the line with tokens and cost and didn't say, so it stays as written.
+none. On 2026-12-23 the owner answered "yes to both": this SPEC, and unlocking the `lib/kb/` files named above for S8a. The line with tokens and cost was asked about and not answered, so it stays as written.

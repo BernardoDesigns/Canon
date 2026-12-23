@@ -4,6 +4,7 @@
  */
 import type { EvalRun, EvalRunSummary, EvalScore } from "../../lib/kb/types.ts";
 import { sectionHref } from "../shell/sections.ts";
+import { reasonFor } from "./reasons.ts";
 
 export type ScoredRun = EvalRunSummary & { score: EvalScore };
 export type Result = EvalRun["results"][number];
@@ -30,14 +31,18 @@ export function movedWords({ moved }: EvalScore, first: boolean): { words: strin
 }
 
 /** What happened to a question, in plain words. */
-export function happened({ pass, expected, answer: { escalate }, failures }: Result): string {
+export function happened(result: Result): string {
+  const { pass, expected, answer: { escalate }, failures } = result;
   const failed = (start: string) => failures.some((failure) => failure.startsWith(start));
   if (failed("LEAK")) return "Used another company's documents.";
   if (pass && expected === "answer_or_escalate") return escalate ? "Handed off to a person. An answer would have been fine too." : "Answered right. A handoff would have been fine too.";
   if (pass) return escalate ? "Handed off to a person, as it should." : "Answered right.";
   if (failed("expected an answer")) return "Handed off to a person. It should have answered.";
   if (failed("expected an escalation")) return "Answered. It should have handed off to a person.";
-  if (failed("doesn't cite") || failed("must cite")) return "Answered, but didn't quote the right clause.";
+  if (failed("doesn't cite") || failed("must cite")) {
+    // It may have quoted other words of the right rule, or the same rule from an older document.
+    return reasonFor(result) === "quotedIt" ? "Quoted the right clause, but didn't pass this test." : "Answered, but didn't quote the right clause.";
+  }
   if (failed("answer is missing")) return `${escalate ? "Handed off to a person" : "Answered"}, but left something out.`;
   return `${escalate ? "Handed off to a person" : "Answered"}, but got something wrong.`;
 }
@@ -51,12 +56,12 @@ export function usualDay(results: readonly Result[]): string | undefined {
 /** Wrong ones first, then in the order they were asked. */
 export const wrongFirst = (results: readonly Result[]) => [...results].sort((a, b) => Number(a.pass) - Number(b.pass));
 
-/** What the address asks for: a run, and whether its questions are open. Without a run it is the latest. */
-export type Place = { run?: string; questions?: boolean };
+/** What the address asks for: a run, and whether its questions are open, or one of them. Without a run it is the latest. */
+export type Place = { run?: string; questions?: boolean; question?: string };
 
-export function evalsHref(company: string, { run, questions }: Place = {}): string {
-  const query = new URLSearchParams({ ...(run && { run }), ...(questions && { show: "questions" }) }).toString();
+export function evalsHref(company: string, { run, questions, question }: Place = {}): string {
+  const query = new URLSearchParams({ ...(run && { run }), ...(question ? { question } : questions && { show: "questions" }) }).toString();
   return sectionHref(company, "evals") + (query && `?${query}`);
 }
 
-export const placeOf = (query: URLSearchParams): Place => ({ run: query.get("run") ?? undefined, questions: query.get("show") === "questions" });
+export const placeOf = (query: URLSearchParams): Place => ({ run: query.get("run") ?? undefined, questions: query.get("show") === "questions", question: query.get("question") ?? undefined });

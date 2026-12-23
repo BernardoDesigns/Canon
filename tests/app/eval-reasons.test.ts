@@ -12,7 +12,7 @@ const unquoted = rule({ quoted: false });
 
 type Case = Partial<Pick<Result, "pass" | "expected" | "failures">> & { escalate?: boolean; grounded?: boolean; needs?: NeededRule[]; all?: boolean; changed?: boolean };
 const why = ({ escalate = false, grounded = true, needs = [rule()], all = false, changed = false, ...over }: Case) =>
-  reasonFor({ ...real!, pass: false, expected: "answer", failures: ["answer is missing"], ...over, answer: { ...real!.answer, escalate, grounding: { ...real!.answer.grounding, passed: grounded } }, trace: { needs, needs_all: all, changed, earlier: [] } });
+  reasonFor({ ...real!, pass: false, expected: "answer", failures: ["answer is missing"], ...over, answer: { ...real!.answer, escalate, grounding: { ...real!.answer.grounding, passed: grounded, problems: grounded ? [] : ["x"] } }, trace: { needs, needs_all: all, changed, earlier: [] } });
 const HANDED_OFF = { escalate: true, failures: ["expected an answer, got an escalation (x)"] };
 
 describe("why a question passed or failed", () => {
@@ -42,6 +42,12 @@ describe("why a question passed or failed", () => {
     ["noRule", { needs: [rule(), unquoted], all: true }],
   ];
   it.each(cases)("%s", (reason, given) => expect(why(given)).toBe(reason));
+
+  it("a question the daily budget stopped doesn't blame the model or the search", () => {
+    const answer = { ...real!.answer, escalate: true, context_ids: ["x"], grounding: { passed: false, attempts: 0, problems: [] } };
+    const stopped = { ...real!, pass: false, expected: "answer" as const, failures: ["no answer: the daily budget ran out", "expected an answer, got an escalation (x)"], answer, trace: { needs: [missed], needs_all: false, changed: false, earlier: [] } };
+    expect(reasonFor(stopped)).toBe("handoffFailed");
+  });
 
   it("covers every sentence, and no two are the same", () => {
     expect(new Set(cases.map(([reason]) => reason))).toEqual(new Set(Object.keys(SENTENCES)));

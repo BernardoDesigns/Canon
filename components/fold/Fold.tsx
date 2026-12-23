@@ -42,7 +42,7 @@ export function Fold({ line, icon, startsOpen = false, onClose, children }: {
     const away = { opacity: 0, transform: "translateY(var(--canon-space-control-gap))" };
     const here = { opacity: 1, transform: "none" };
     // Opening, the quotes come one after the other, a quarter of the time apart. Closing, they go together.
-    const quotes = [...el.querySelectorAll("li")].map((quote, i) =>
+    const quotes = [...el.querySelectorAll("ol > li")].map((quote, i) =>
       quote.animate(open ? [away, here] : [here, away], { duration, easing, delay: open ? (i * duration) / 4 : 0, fill: "both" }),
     );
     grow.onfinish = () => open || setShown(false);

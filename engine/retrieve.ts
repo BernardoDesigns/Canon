@@ -1,4 +1,5 @@
 import MiniSearch from "minisearch";
+import { questionAnswered } from "./answers.ts";
 import { openConflicts, type OpenConflict } from "./conflicts.ts";
 import { MAX_CONTEXT_TOKENS } from "./models/config.ts";
 import type { ContextClause } from "./models/types.ts";
@@ -80,6 +81,7 @@ export async function retrieve(tenant: string, question: string, asOf: string, r
   // A settled conflict leaves no mark: the person's answer is quoted alone.
   const conflictOf = new Map(open.filter((c) => !c.settled_by).flatMap((c) => c.between.map((id) => [id, c.id] as const)));
   const live = pages.filter((p) => p.data.type === "clause" && p.quote && inForce(p, asOf));
+  const asked = new Map(await Promise.all(live.map(async (p) => [p.id, await questionAnswered(String((p.data.sources as unknown[])[0]), root)] as const)));
   const toContext = (p: Page): ContextClause => ({
     id: p.id,
     title: String(p.data.title),
@@ -88,6 +90,7 @@ export async function retrieve(tenant: string, question: string, asOf: string, r
     effective_from: String(p.data.effective_from),
     effective_to: p.data.effective_to == null ? null : String(p.data.effective_to),
     ...(conflictOf.has(p.id) ? { conflict: conflictOf.get(p.id)! } : {}),
+    ...(asked.get(p.id) ? { answers_question: asked.get(p.id)! } : {}),
   });
 
   const search = new MiniSearch({

@@ -19,6 +19,13 @@ interface SavedDecision {
   answer?: string | null;
 }
 
+/** The question a person was answering, from the heading of their answer file. Undefined for any other source. */
+export async function questionAnswered(source: string, root = ROOT): Promise<string | undefined> {
+  const file = source.split("#")[0]!;
+  if (!path.basename(file).startsWith(ANSWER_PREFIX)) return undefined;
+  return /^# (.+)/.exec(await read(path.join(root, file)))?.[1]?.trim();
+}
+
 export interface AnswerFile {
   path: string; // repo-relative
   text: string;

@@ -79,6 +79,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On a phone, picking a section from the menu now closes the menu, and the keyboard focus goes to the page. It used to stay open over the page you had picked.
+- The page no longer gets drawn twice when it loads. The header's Theme menu was in the server's version of the page and not in the browser's, so React reported an error and drew everything again.
 - The unit tests no longer fail when they run late in the UTC day. One of them pretends hours pass, and near midnight UTC its spending landed on the next day. Its clock now starts at the beginning of a day.
 - When a question over 1,000 characters is cut back under the limit while the keyboard focus is on "Copy for a person", the focus moves to Ask as the button goes, as it already did when the daily limit lifts. It used to fall to the start of the page.
 - After the browser's Back button, when Canon finds you signed in from another tab and the sign-in panel gives way to the question box, the keyboard focus goes to the box if it was on the panel. It used to fall to the start of the page.

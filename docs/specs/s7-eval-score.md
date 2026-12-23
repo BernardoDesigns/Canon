@@ -1,0 +1,80 @@
+# SPEC: S7 the eval score
+
+Status: draft, waiting on the owner's yes
+
+## Goal
+
+Someone who changed a document, a rule or the engine can see one score for a company, how it has moved run by run, and every question behind it. The Evals page replaces its "coming soon" state.
+
+Core task: Find out whether the latest run is better or worse than the one before, and which question is still wrong.
+Core task done when: "Same as the run before" + "Can I swap my rug for a different size?"
+
+## The score
+
+- **Answered right:** of the questions Canon should answer, the percent that passed.
+- **Missed handoffs:** of the questions Canon should hand off, the percent it answered instead. This is the plan's leak rate, renamed so it isn't mixed up with the leak test.
+- **Score:** answered right minus missed handoffs, each rounded first so the sum on the page adds up. It can go below zero.
+- Questions that accept either outcome are listed but sit outside the score.
+- Only live runs count. The stand-in model used in mock mode can't choose to hand off, so a mock run can't measure missed handoffs.
+
+## Two parts
+
+**S7a, the data and the questions.** Locked paths: `engine/` and `lib/kb/`, fixtures included.
+
+- [ ] Each result says what its question should have done: answer, hand off, or either. New runs save it. For older runs it is read from today's question set.
+- [ ] The list of runs gives each live run's score, both of its parts, how many questions are new since the run before, and how far the score moved.
+- [ ] How far it moved compares only the questions both runs asked, so adding questions never looks like progress or a slip.
+- [ ] Each company has about as many questions to hand off as to answer: about 19 more each. Some are absurd or rest on something false, tagged `false-premise`. That tag is tracked and never fails a run.
+- [ ] One paid live run per company on the new set, so the history starts from a fair score.
+
+**S7b, the page.** No locked paths.
+
+- [ ] The page leads with the latest run's score, then how it moved since the run before, then the two parts.
+- [ ] Every live run is listed with its date, bar and score, oldest first. Opening one shows that run's own score and questions, with a way back to the latest.
+- [ ] A run whose question set grew says how many questions are new from there.
+- [ ] "See every question" lists all of that run's questions, wrong ones first, each with what happened in plain words, and its date when it was asked about another day.
+- [ ] A lower score is marked with an icon and words, never color alone.
+- [ ] If any answer used another company's documents, that is said above the score. Otherwise one quiet line says none did.
+- [ ] Each view has its own address, so Back, reload and sharing work.
+- [ ] A loading page shows a skeleton. A failed one says why, with "Try again" or a sign-in. A company with no live runs gets the full empty state.
+- [ ] The read-only demo shows the same page with no sign-in.
+- [ ] It works by keyboard alone, doesn't scroll sideways at 320px, and uses only Canon tokens and Carbon components.
+
+## States to cover
+
+- default
+- score went up
+- score went down
+- same score
+- first run only
+- new questions
+- an older run open
+- another company's documents used
+- every question
+- empty
+- loading
+- error
+- signed out
+
+## Visual baseline
+
+Sketch: docs/sketches/eval-scorecard/, opt-b
+
+## Out of scope
+
+- Opening one question to see its answer, quotes and trace (S8)
+- Picking any two runs to compare
+- Starting a run from the page
+- Claude against a local model (v2)
+
+## Definition of done
+
+- The page is built and tested in mock mode. The only model calls are S7a's two live runs, each with its own yes
+- `npm test`, `npm run typecheck`, `npm run lint`, `npm run check:evals`, `bash tests/release-notes/check.sh`, `npm run build` and `npm run test:storybook` pass
+- `CHANGELOG.md` is updated under Unreleased
+
+## Open questions
+
+- The owner's yes to the list above
+- The owner's yes to unlocking `engine/` and `lib/kb/` for S7a
+- The owner's yes to two live runs, about $0.35 together, estimated from past cost per question

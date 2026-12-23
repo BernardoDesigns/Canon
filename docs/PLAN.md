@@ -236,6 +236,7 @@ One SPEC per ticket, each sized to stay under the roughly 400-line hand-back. Su
 | S6b | Saving the decision against the question's id, and settling a question in the app. Item B (the answer as a new source) follows it. SPEC: [docs/specs/s6b-save-decisions.md](specs/s6b-save-decisions.md) | Listed in the SPEC |
 | B1 | Item B, part 1: `npm run answers` turns a written answer into a dated file in `raw/`, and lint fails one nobody saved. Part 2 (B2) compiles one, with gift cards as the example. SPEC: [docs/specs/b1-answers-to-sources.md](specs/b1-answers-to-sources.md) | Listed in the SPEC |
 | B2 | Item B, part 2: the first answer from a person, about gift cards and cash, goes from Review to `raw/` to a clause that Canon quotes. Two test questions ask it before and after the day it was answered | "Can I swap a gift card for cash?" is answered with the person's words as of 2026-12-23, and escalates as of 2026-11-22 |
+| B3 | Item B, part 3: a written answer settles sources that disagree. From the day it was given Canon quotes the person alone, and still says the documents disagree. Three PRs: the rule, how it looks, then the refund example. SPEC: [docs/specs/b3-answers-settle-conflicts.md](specs/b3-answers-settle-conflicts.md) | Listed in the SPEC |
 | S7 | Eval scorecard + run comparison. Every question is tagged "should answer" or "should hand off", and the scorecard leads with answer rate, leak rate and the gap (section 10, the early part of K) | default, regression detected, single run only, empty, loading |
 | S8 | Eval question drilldown, with each question's trace kept in two halves: retrieval (what was searched, which clauses came back, what went into the prompt) and generation (what was cited, what the grounding check found) (section 10) | pass, fail, escalation mismatch, leak test fail, loading |
 
@@ -353,6 +354,7 @@ Settled questions, newest first. Open ones stay at the bottom.
 
 | Date | Question | Decision |
 |---|---|---|
+| 2026-12-23 | What does a written answer do when two documents disagree? | From the day it was given, Canon quotes the person and neither document. The answer still says the documents disagree, because they stay wrong until someone fixes them. For an earlier day, both are quoted. It doesn't apply when both may be right, and a newer document that disagrees is a new conflict |
 | 2026-12-22 | What goes in the open questions queue? | One item each for sources that disagree, a document that is mentioned but missing, instructions planted for an AI, and a topic no document covers. Every item starts unassigned, because no document says who should settle it. Compile only ever files an item as open, and a person closes it through `review/` (S6). Lint fails when a conflict or a flagged source has no item. The read-only demo shows the list to everyone. Two PRs: the record, then sending it to the app |
 | 2026-12-22 | How is a conflict labelled? | One of three kinds on its record: superseded (one source looks out of date), contradiction (a real conflict, also used when unsure) or two-views (both can be right, for different cases). The kind is Canon's reading, never a ruling: the conflict stays open until a person settles it, the label never says which side is right, and answers still cite both. Two PRs, since protected edits ship on their own: the label, then the badge on the clause |
 | 2026-12-21 | Which research items go before 1.0? | A, B and C, built with S5 and S6, for the Review surface's story (owner, 2026-12-07). Everything else waits until after 1.0, except four shapes for tickets already planned, approved 2026-12-20: S5 and S6 start from Ramm's cockpit, S7 shows coverage minus leak, S8 keeps retrieval and generation apart, S3 tags inferred links. None adds a ticket. See section 10 |
@@ -433,7 +435,7 @@ Not locked. Each one is sized when it is picked up.
 
 ## 10. Research backlog
 
-Learnings file: Canon-learnings.md. Learnings reviewed through #134 (2026-12-22).
+Learnings file: Canon-learnings.md. Learnings reviewed through #136 (2026-12-23).
 
 From articles the owner read and approved: A to H on 2026-12-03, I to O on 2026-12-07, and extra detail on 2026-12-20. The full notes are in the owner's project files, outside this repo. Sizes are rough guesses made without the repo: re-estimate each at SPEC time. If Canon already does one, mark it done.
 

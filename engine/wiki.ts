@@ -47,7 +47,7 @@ export function splitClause(body: string): { quote: string | null; summary: stri
 }
 
 /** Frontmatter fields that hold page ids, so the link graph includes them. */
-const ID_FIELDS = ["clauses", "related", "between", "policy", "supersedes"];
+const ID_FIELDS = ["clauses", "related", "between", "policy", "supersedes", "settled_by"];
 
 function dateString(v: unknown): unknown {
   return v instanceof Date ? v.toISOString().slice(0, 10) : v;
@@ -96,6 +96,13 @@ export async function loadWiki(tenant: string, root = ROOT): Promise<{ pages: Pa
     });
   }
   return { pages, rootFiles };
+}
+
+/** In force on a date: inside its effective range and not a draft. A superseded clause is in force for dates before its replacement. */
+export function inForce(clause: Page, asOf: string): boolean {
+  const from = String(clause.data.effective_from);
+  const to = clause.data.effective_to == null ? null : String(clause.data.effective_to);
+  return clause.data.status !== "draft" && from <= asOf && (to === null || to >= asOf);
 }
 
 /** `halden-goods/clauses/returns-window@v2` -> `halden-goods/clauses/returns-window`. */

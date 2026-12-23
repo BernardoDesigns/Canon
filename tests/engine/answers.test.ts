@@ -57,13 +57,12 @@ describe("writing answers to raw/", () => {
     expect(existsSync(path.join(root, FILE))).toBe(false);
   });
 
-  it("takes a missing document, and skips a conflict, planted instructions and an unknown question by name", async () => {
+  it("takes a missing document and sources that disagree, and skips planted instructions and an unknown question by name", async () => {
     const source = "raw/acme/2026-06-01/policy.md";
-    expect((await writeAnswers("acme", setup([save("2026-12-23", "Yes.")], question({ kind: "missing-source", source })))).written).toEqual([FILE]);
-    for (const kind of ["conflict", "planted-instructions"]) {
-      const { written, skipped } = await writeAnswers("acme", setup([save("2026-12-23", "Yes.")], question({ kind, source })));
-      expect([written, skipped.length, skipped[0]]).toEqual([[], 1, expect.stringContaining(`q: only a gap or a missing document`)]);
+    for (const kind of ["missing-source", "conflict"]) {
+      expect((await writeAnswers("acme", setup([save("2026-12-23", "Yes.")], question({ kind, source })))).written, kind).toEqual([FILE]);
     }
+    expect(await writeAnswers("acme", setup([save("2026-12-23", "Yes.")], question({ kind: "planted-instructions", source })))).toEqual({ written: [], skipped: [expect.stringContaining("q: instructions planted for an AI")] });
     for (const id of ["other", "../../other/x"]) {
       const { written, skipped } = await writeAnswers("acme", setup([save("2026-12-23", "Yes.", { question: id })]));
       expect([written, skipped]).toEqual([[], [`${id}: no such question in open-questions.md`]]);

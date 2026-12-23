@@ -116,6 +116,8 @@ export interface ClauseView extends ClauseWording {
   conflict: string | null;
   /** How Canon reads that conflict, or null when there is none. Never says which side is right. */
   conflict_kind: ConflictKind | null;
+  /** The clause quoting the person's answer that settles that conflict today, or null. This clause's own id when it is that answer. */
+  settled_by: string | null;
   /** The wording to compare it with, or null when there is none: another source's, or another version of this clause. */
   other: (ClauseWording & { relation: "disagrees" | "newer" | "older" }) | null;
 }

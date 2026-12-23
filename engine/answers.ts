@@ -3,12 +3,13 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { ROOT } from "./paths.ts";
 import { parseQuestions, type QuestionKind } from "./questions.ts";
+import { loadWiki } from "./wiki.ts";
 
 /** Files in raw/ with this prefix hold a person's answer. Only `npm run answers` writes them, and lint checks each one. */
 export const ANSWER_PREFIX = "answer-";
 
-/** Only these get a file. Where sources disagree, both would still be quoted, so a third voice settles nothing. */
-const ANSWERABLE: QuestionKind[] = ["gap", "missing-source"];
+/** Only these get a file. Nobody answers instructions planted for an AI. */
+const ANSWERABLE: QuestionKind[] = ["gap", "missing-source", "conflict"];
 
 /** The parts of a saved decision this needs. Decisions about pages have no `question`. */
 interface SavedDecision {
@@ -21,6 +22,7 @@ interface SavedDecision {
 export interface AnswerFile {
   path: string; // repo-relative
   text: string;
+  question: string; // the id of the question it answers
 }
 
 const read = async (file: string) => (existsSync(file) ? readFile(file, "utf8") : "");
@@ -34,7 +36,9 @@ const render = (title: string, day: string, answer: string) => `# ${title}\n\nA 
  */
 export async function answerFiles(tenant: string, root = ROOT): Promise<{ all: AnswerFile[]; current: AnswerFile[]; skipped: string[] }> {
   const lines = (await read(path.join(root, "review", tenant, "decisions.jsonl"))).split("\n").filter(Boolean);
-  const questions = new Map(parseQuestions(await read(path.join(root, "wiki", tenant, "open-questions.md"))).map((q) => [q.fields.id, q]));
+  const { pages, rootFiles } = await loadWiki(tenant, root);
+  const twoViews = new Set(pages.filter((p) => p.data.type === "conflict" && p.data.kind === "two-views").map((p) => p.id));
+  const questions = new Map(parseQuestions(rootFiles["open-questions.md"] ?? "").map((q) => [q.fields.id, q]));
   const byQuestion = new Map<string, SavedDecision[]>();
   for (const d of lines.map((l) => JSON.parse(l) as SavedDecision)) {
     if (d.question) byQuestion.set(d.question, [...(byQuestion.get(d.question) ?? []), d]);
@@ -52,9 +56,11 @@ export async function answerFiles(tenant: string, root = ROOT): Promise<{ all: A
       continue;
     }
     if (!ANSWERABLE.includes(q.fields.kind as QuestionKind)) {
-      if (holds) skipped.push(`${id}: only a gap or a missing document can take a written answer as a source, and this is "${q.fields.kind}"`);
+      if (holds) skipped.push(`${id}: instructions planted for an AI can't take a written answer as a source`);
       continue;
     }
+    const bothHold = q.about.some((id) => twoViews.has(id));
+    if (holds && bothHold) skipped.push(`${id}: both documents may be right, for different cases, so one answer can't replace them`);
     // Saving the same words again isn't a new answer.
     const answers = decisions.filter((d) => d.outcome === "answer" && d.answer).filter((d, i, list) => d.answer !== list[i - 1]?.answer);
     const perDay = new Map<string, number>();
@@ -62,10 +68,10 @@ export async function answerFiles(tenant: string, root = ROOT): Promise<{ all: A
       const day = d.at.slice(0, 10);
       const n = (perDay.get(day) ?? 0) + 1;
       perDay.set(day, n);
-      return { path: `raw/${tenant}/${day}/${ANSWER_PREFIX}${id}${n > 1 ? `.${n}` : ""}.md`, text: render(q.title, day, d.answer!) };
+      return { path: `raw/${tenant}/${day}/${ANSWER_PREFIX}${id}${n > 1 ? `.${n}` : ""}.md`, text: render(q.title, day, d.answer!), question: id };
     });
     all.push(...files);
-    if (holds && files.length) current.push(files.at(-1)!);
+    if (holds && !bothHold && files.length) current.push(files.at(-1)!);
   }
   return { all, current, skipped };
 }

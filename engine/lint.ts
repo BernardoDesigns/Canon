@@ -77,10 +77,11 @@ export async function lintTenant(tenant: string, root = ROOT): Promise<Finding[]
   }
 
   // A person's answer in raw/ is one they saved, word for word
-  const answers = new Map((await answerFiles(tenant, root)).all.map((f) => [f.path, f.text]));
+  const { all, current } = await answerFiles(tenant, root);
+  const answers = new Map(all.map((f) => [f.path, f]));
   for (const { path: file } of await listRaw(tenant, root)) {
     if (!path.basename(file).startsWith(ANSWER_PREFIX)) continue;
-    if ((await readFile(path.join(root, file), "utf8")) !== answers.get(file)) add("error", "answer-not-saved", file, `doesn't match an answer saved in review/${tenant}/decisions.jsonl`);
+    if ((await readFile(path.join(root, file), "utf8")) !== answers.get(file)?.text) add("error", "answer-not-saved", file, `doesn't match an answer saved in review/${tenant}/decisions.jsonl`);
   }
 
   // Links: broken, cross-tenant, orphans
@@ -173,9 +174,28 @@ export async function lintTenant(tenant: string, root = ROOT): Promise<Finding[]
     }
   }
 
+  // A conflict is settled only by a clause that quotes a person's saved answer to it, for as long as the answer holds
+  const settles = new Set<string>();
+  const answersOf = (c: Page) => (Array.isArray(c.data.sources) ? c.data.sources : []).map((s) => answers.get(String(s).split("#")[0]!));
+  for (const p of pages.filter((p) => p.data.type === "conflict" && "settled_by" in p.data)) {
+    if (!Array.isArray(p.data.settled_by)) add("error", "settled-by", p.id, "settled_by must be a list of clause ids");
+    const asked = questions.filter((q) => q.fields.kind === "conflict" && q.about.includes(p.id)).map((q) => q.fields.id);
+    for (const c of [p.data.settled_by].flat().map((id) => byId.get(String(id)))) {
+      if (!c) continue; // reported as a broken link
+      settles.add(c.id);
+      const from = answersOf(c);
+      if (c.data.type !== "clause" || !from.length || !from.every((f) => f && asked.includes(f.question))) add("error", "settled-by", p.id, `${c.id} doesn't quote an answer a person saved to this question`);
+      else if (c.data.effective_to === null && !from.some((f) => current.includes(f!))) add("error", "answer-replaced", c.id, "the person has since decided something else, so it needs an effective_to");
+    }
+  }
+  for (const c of clauses) {
+    const asked = answersOf(c).find((f) => questions.some((q) => q.fields.id === f?.question && q.fields.kind === "conflict"));
+    if (asked && !settles.has(c.id)) add("error", "settled-by", c.id, `answers "${asked.question}", but no conflict page lists it in settled_by`);
+  }
+
   // Warnings a human should see
   for (const p of pages) {
-    if (p.data.type === "conflict" && p.data.resolution === "open") add("warning", "open-conflict", p.id, "unresolved: review needed");
+    if (p.data.type === "conflict" && p.data.resolution === "open") add("warning", "open-conflict", p.id, p.data.settled_by ? "settled by a person's answer, and the documents still disagree" : "unresolved: review needed");
     if (p.data.type === "source") {
       for (const flag of (Array.isArray(p.data.flags) ? p.data.flags : []) as string[]) {
         add("warning", `flag:${flag}`, p.id, `source flagged ${flag}`);

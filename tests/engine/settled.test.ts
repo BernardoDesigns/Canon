@@ -1,0 +1,156 @@
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { beforeEach, describe, expect, it } from "vitest";
+import { writeAnswers } from "../../engine/answers.ts";
+import { openConflicts } from "../../engine/conflicts.ts";
+import { buildIndex } from "../../engine/indexer.ts";
+import { lintTenant } from "../../engine/lint.ts";
+import type { AnswerDraft, ModelProvider, ModelRequest } from "../../engine/models/types.ts";
+import { clearDedupe, prepare, respond } from "../../engine/respond.ts";
+import { loadWiki } from "../../engine/wiki.ts";
+import { clauseTitles, clauseView } from "../../lib/kb/clause.ts";
+import type { IndexPage } from "../../lib/kb/types.ts";
+import { makeFixture, page, question } from "./fixture.ts";
+
+const DOC = "acme/clauses/return-window@v2"; // 14 days
+const FAQ = "acme/clauses/return-window-faq@v1"; // 20 days
+const ANSWER = "acme/clauses/return-window-answer@v1";
+const CONFLICT = "acme/conflicts/window";
+const FILE = "raw/acme/2026-12-23/answer-q.md";
+const WORDS = "The return window is 14 days, whatever the FAQ says.";
+const BEFORE = "2026-12-22";
+const DAY = "2026-12-23";
+
+const save = (answer: string | null, more: Record<string, unknown> = {}) =>
+  `${JSON.stringify({ at: `${DAY}T10:00:00.000Z`, reviewer: "person@example.com", question: "q", outcome: "answer", source: null, answer, note: null, ...more })}\n`;
+const clausePage = (id: string, title: string, source: string, quote: string, more: Record<string, unknown> = {}) =>
+  page({ id, type: "clause", title, sources: [source], policy: "acme/policies/returns", version: 1, effective_from: "2026-06-01", effective_to: null, supersedes: null, ...more }, `> ${quote}\n\nHow long you have.`);
+const conflict = (more: Record<string, unknown> = {}) =>
+  page({ id: CONFLICT, type: "conflict", title: "Window: 14 days vs 20 days", sources: [], between: [DOC, FAQ], kind: "contradiction", resolution: "open", settled_by: [ANSWER], ...more }, `[[${DOC}]] and [[${FAQ}]] disagree. [[acme/sources/faq]] [[acme/sources/answer]]`);
+
+const FILES: Record<string, string> = {
+  "raw/acme/2026-06-01/faq.md": "# FAQ\n\nReturns are accepted within 20 days of delivery.\n",
+  [FILE]: `# Which one is right?\n\nA person answered this in Review on ${DAY}.\n\n## Answer\n\n${WORDS}\n`,
+  "review/acme/decisions.jsonl": save(WORDS),
+  "wiki/acme/open-questions.md": question({ about: `[[${CONFLICT}]]` }),
+  "wiki/acme/conflicts/window.md": conflict(),
+  "wiki/acme/sources/faq.md": page({ id: "acme/sources/faq", type: "source", title: "FAQ", sources: ["raw/acme/2026-06-01/faq.md"], raw_path: "raw/acme/2026-06-01/faq.md", format: "md", drop_date: "2026-06-01", flags: [] }, "FAQ."),
+  "wiki/acme/sources/answer.md": page({ id: "acme/sources/answer", type: "source", title: "Answer", sources: [FILE], raw_path: FILE, format: "md", drop_date: DAY, flags: [] }, "Answer."),
+  "wiki/acme/clauses/return-window-faq@v1.md": clausePage(FAQ, "Return window (FAQ)", "raw/acme/2026-06-01/faq.md", "Returns are accepted within 20 days of delivery."),
+  "wiki/acme/clauses/return-window-answer@v1.md": clausePage(ANSWER, "Which window holds", FILE, WORDS, { effective_from: DAY }),
+};
+const setup = (more: Record<string, string | null> = {}) => makeFixture({ ...FILES, ...more });
+const lint = async (root: string) => {
+  await buildIndex("acme", root);
+  return (await lintTenant("acme", root)).filter((f) => f.level === "error").map((f) => [f.rule, f.page]);
+};
+
+const citing = (pick: (req: ModelRequest) => { id: string; quote: string }[]): ModelProvider => {
+  const reply = (req: ModelRequest) => ({
+    draft: { answer: "14 days.", citations: pick(req).map((c) => ({ clause_id: c.id, quote: c.quote })), confidence: "high", escalate: false, escalate_reason: null } as AnswerDraft,
+    usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
+    batch: false,
+  });
+  return { name: "mock", complete: async (req) => reply(req), completeMany: async (reqs) => reqs.map(reply) };
+};
+const all = citing((req) => req.context);
+const given = async (asOf: string, root = setup(), asked = "returns accepted within how many days of delivery") => (await prepare("acme", asked, asOf, root)).context.map((c) => c.id);
+
+beforeEach(() => clearDedupe());
+
+describe("a person's answer to documents that disagree", () => {
+  it("is written to raw/, unless both documents may be right", async () => {
+    const bare = { [FILE]: null, "wiki/acme/sources/answer.md": null, "wiki/acme/clauses/return-window-answer@v1.md": null };
+    const root = setup({ ...bare, "wiki/acme/conflicts/window.md": conflict({ settled_by: [] }) });
+    expect(await writeAnswers("acme", root)).toEqual({ written: [FILE], skipped: [] });
+    expect(readFileSync(path.join(root, FILE), "utf8")).toBe(FILES[FILE]);
+    const both = setup({ ...bare, "wiki/acme/conflicts/window.md": conflict({ settled_by: [], kind: "two-views" }) });
+    expect(await writeAnswers("acme", both)).toEqual({ written: [], skipped: [expect.stringContaining("both documents may be right")] });
+    expect(existsSync(path.join(both, FILE))).toBe(false);
+  });
+
+  it("stands in for both documents from the day it was given, though the search only finds the documents", async () => {
+    expect(await given(DAY)).toEqual([ANSWER]);
+    expect(await given("2027-05-01")).toEqual([ANSWER]);
+    expect((await given(BEFORE)).sort()).toEqual([DOC, FAQ].sort());
+  });
+
+  it("is quoted alone, and the answer still lists the disagreement and who settled it", async () => {
+    const root = setup();
+    const after = await respond("acme", "returns window", DAY, { root, provider: all });
+    expect(after.citations.map((c) => c.quote)).toEqual([WORDS]);
+    expect(after.conflicts).toEqual([{ id: CONFLICT, title: "Window: 14 days vs 20 days", kind: "contradiction", between: [DOC, FAQ], settled_by: ANSWER }]);
+    const before = await respond("acme", "returns window", BEFORE, { root, provider: all });
+    expect(before.citations).toHaveLength(2);
+    expect(before.conflicts).toEqual([{ id: CONFLICT, title: "Window: 14 days vs 20 days", kind: "contradiction", between: [DOC, FAQ] }]);
+  });
+
+  it("stops standing in once it has ended", async () => {
+    const ended = setup({ "wiki/acme/clauses/return-window-answer@v1.md": clausePage(ANSWER, "Which window holds", FILE, WORDS, { effective_from: DAY, effective_to: "2026-12-31" }) });
+    expect(await given("2026-12-31", ended)).toEqual([ANSWER]);
+    expect((await given("2027-01-01", ended)).sort()).toEqual([DOC, FAQ].sort());
+  });
+
+  it("doesn't hide a newer document that disagrees with it", async () => {
+    const NEW = "acme/clauses/return-window-notice@v1";
+    const root = setup({
+      "wiki/acme/clauses/return-window-notice@v1.md": clausePage(NEW, "Return window (notice)", "raw/acme/2027-01-10/notice.md", "Returns are accepted within 7 days of delivery.", { effective_from: "2027-01-10" }),
+      "wiki/acme/conflicts/notice.md": page({ id: "acme/conflicts/notice", type: "conflict", title: "Notice", sources: [], between: [ANSWER, NEW], kind: "contradiction", resolution: "open" }, "They disagree."),
+    });
+    expect((await given("2027-01-10", root)).sort()).toEqual([ANSWER, NEW].sort());
+    const one = await respond("acme", "returns window", "2027-01-10", { root, provider: citing((req) => req.context.slice(0, 1)) });
+    expect(one.escalate, "one side alone never passes").toBe(true);
+  });
+
+  it("keeps a document that is also in a conflict nobody settled, and never says a person settled what isn't quoted", async () => {
+    const root = setup({
+      "wiki/acme/conflicts/other.md": page({ id: "acme/conflicts/other", type: "conflict", title: "Other", sources: [], between: [DOC, "acme/clauses/fee@v1"], kind: "contradiction", resolution: "open" }, "They disagree."),
+      "wiki/acme/clauses/fee@v1.md": clausePage("acme/clauses/fee@v1", "Fee", "raw/acme/2026-06-01/faq.md", "Late returns cost a fee."),
+    });
+    expect((await given(DAY, root)).sort()).toEqual([ANSWER, DOC, "acme/clauses/fee@v1"].sort());
+    const documents = await respond("acme", "returns window", DAY, { root, provider: citing((req) => req.context.filter((c) => c.id !== ANSWER)) });
+    expect(documents.conflicts.map((c) => [c.id, c.settled_by])).toEqual([["acme/conflicts/other", undefined], [CONFLICT, undefined]]);
+  });
+});
+
+describe("lint on a settled conflict", () => {
+  it("passes one backed by a saved answer, and still warns that the documents disagree", async () => {
+    const root = setup();
+    expect(await lint(root)).toEqual([]);
+    expect((await lintTenant("acme", root)).find((f) => f.rule === "open-conflict")?.message).toContain("still disagree");
+  });
+
+  it("fails one with no saved answer of a person behind it", async () => {
+    expect(await lint(setup({ "wiki/acme/conflicts/window.md": conflict({ settled_by: [DOC] }) })), "a document").toContainEqual(["settled-by", CONFLICT]);
+    expect(await lint(setup({ "wiki/acme/conflicts/window.md": conflict({ settled_by: ANSWER }) })), "not a list").toContainEqual(["settled-by", CONFLICT]);
+    expect(await lint(setup({ "wiki/acme/conflicts/window.md": conflict({ settled_by: ["acme/clauses/none@v1"] }) })), "no such clause").toContainEqual(["broken-link", CONFLICT]);
+    expect(await lint(setup({ "review/acme/decisions.jsonl": "" })), "never saved").toEqual(expect.arrayContaining([["answer-not-saved", FILE], ["settled-by", CONFLICT]]));
+    const elsewhere = question({ about: `[[${CONFLICT}]]`, id: "window" }) + question({ kind: "gap", source: "none" }).split("Intro.\n\n")[1]!;
+    expect(await lint(setup({ "wiki/acme/open-questions.md": elsewhere })), "an answer to another question").toContainEqual(["settled-by", CONFLICT]);
+  });
+
+  it("fails an answer that no conflict page points to", async () => {
+    expect(await lint(setup({ "wiki/acme/conflicts/window.md": conflict({ settled_by: [] }) }))).toContainEqual(["settled-by", ANSWER]);
+  });
+
+  it("fails an answer that still holds in the wiki after the person decided something else, until it has an end", async () => {
+    const root = setup();
+    writeFileSync(path.join(root, "review/acme/decisions.jsonl"), save(null, { outcome: "close", note: "Asked legal instead" }), { flag: "a" });
+    expect(await lint(root)).toEqual([["answer-replaced", ANSWER]]);
+    writeFileSync(path.join(root, "wiki/acme/clauses/return-window-answer@v1.md"), clausePage(ANSWER, "Which window holds", FILE, WORDS, { effective_from: DAY, effective_to: "2026-12-31" }));
+    expect(await lint(root)).toEqual([]);
+  });
+});
+
+describe("what the app is told", () => {
+  it("names the answer on each document's clause and on the answer itself, from its day on", async () => {
+    const { pages } = await loadWiki("acme", setup());
+    const index = pages.map((p) => ({ ...p.data, id: p.id, links: p.links, body: p.body, quote: p.quote ?? undefined, summary: p.summary }) as unknown as IndexPage);
+    const view = (id: string, day: string) => clauseView(index, openConflicts(pages, DAY), id, day)!;
+    for (const id of [DOC, FAQ, ANSWER]) expect(view(id, DAY), id).toMatchObject({ conflict: "Window: 14 days vs 20 days", settled_by: ANSWER });
+    expect(view(DOC, DAY).other).toMatchObject({ id: FAQ, relation: "disagrees" });
+    expect(view(DOC, BEFORE).settled_by).toBeNull();
+    const answer = await respond("acme", "returns window", DAY, { root: setup(), provider: all });
+    expect(Object.keys(clauseTitles(index, answer)).sort()).toEqual([ANSWER, DOC, FAQ].sort());
+  });
+});

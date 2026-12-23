@@ -4,7 +4,7 @@ import { MAX_CONTEXT_TOKENS } from "./models/config.ts";
 import type { ContextClause } from "./models/types.ts";
 import { ROOT } from "./paths.ts";
 import { assertTenant } from "./tenants.ts";
-import { loadWiki, type Page } from "./wiki.ts";
+import { inForce, loadWiki, type Page } from "./wiki.ts";
 
 /** Rough token count for budgeting context: about 4 characters per token. */
 export const estimateTokens = (text: string) => Math.ceil(text.length / 4);
@@ -19,13 +19,6 @@ const processTerm = (term: string) => {
   const t = term.toLowerCase();
   return STOPWORDS.has(t) ? null : t;
 };
-
-/** In force on a date: inside its effective range and not a draft. A superseded clause is in force for dates before its replacement. */
-export function inForce(clause: Page, asOf: string): boolean {
-  const from = String(clause.data.effective_from);
-  const to = clause.data.effective_to == null ? null : String(clause.data.effective_to);
-  return clause.data.status !== "draft" && from <= asOf && (to === null || to >= asOf);
-}
 
 /** The drop date in a raw path (`raw/<tenant>/YYYY-MM-DD/file`), or "" when there isn't one. */
 const dropDate = (rawPath: string) => rawPath.split("/")[2]?.match(DATE)?.[0] ?? "";
@@ -69,7 +62,8 @@ export interface Retrieved {
 
 /**
  * Finds the clauses most relevant to a question among those in force on `asOf`,
- * adds the other side of any conflict, and stops at the context token cap.
+ * adds the other side of any conflict, and stops at the context token cap. A clause whose
+ * conflicts a person's answer settles is never picked: the answer goes in where it would have.
  *
  * When the search is weak (the top clause matches under WEAK_MATCH_SHARE of the
  * question's words), casual wording has usually missed the clause that answers it.
@@ -82,8 +76,9 @@ export async function retrieve(tenant: string, question: string, asOf: string, r
   if (!DATE.test(asOf)) throw new Error(`as_of must be YYYY-MM-DD, got ${asOf}`);
   const { pages } = await loadWiki(tenant, root);
   const titles = new Map(pages.map((p) => [p.id, String(p.data.title)]));
-  const open = openConflicts(pages);
-  const conflictOf = new Map(open.flatMap((c) => c.between.map((id) => [id, c.id] as const)));
+  const open = openConflicts(pages, asOf);
+  // A settled conflict leaves no mark: the person's answer is quoted alone.
+  const conflictOf = new Map(open.filter((c) => !c.settled_by).flatMap((c) => c.between.map((id) => [id, c.id] as const)));
   const live = pages.filter((p) => p.data.type === "clause" && p.quote && inForce(p, asOf));
   const toContext = (p: Page): ContextClause => ({
     id: p.id,
@@ -115,11 +110,17 @@ export async function retrieve(tenant: string, question: string, asOf: string, r
     tokens += t;
     return true;
   };
-  const addWithConflict = (p: Page): boolean => {
+  const addWithConflict = (p: Page, seen = new Set<string>()): boolean => {
+    if (seen.has(p.id)) return true;
+    seen.add(p.id);
+    const mine = open.filter((c) => c.between.includes(p.id));
+    const answers = mine.flatMap((c) => (c.settled_by ? [c.settled_by] : []));
+    for (const id of answers) if (!addWithConflict(byId.get(id)!, seen)) return false;
+    if (answers.length && answers.length === mine.length) return true;
     if (!add(p)) return false;
     const conflict = conflictOf.get(p.id);
     if (conflict) {
-      for (const [other, k] of conflictOf) if (k === conflict && other !== p.id && byId.has(other)) add(byId.get(other)!);
+      for (const [other, k] of conflictOf) if (k === conflict && byId.has(other)) addWithConflict(byId.get(other)!, seen);
     }
     return true;
   };

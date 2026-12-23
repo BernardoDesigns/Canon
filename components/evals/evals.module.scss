@@ -1,0 +1,135 @@
+// The Evals page (docs/specs/s7-eval-score.md). Colors, spacing and type come from Canon tokens (theme/canon-tokens.css).
+@use '@carbon/styles/scss/type' as type;
+@use '@carbon/styles/scss/components/ui-shell/functions' as shell;
+@use '../type' as t;
+
+.page, .stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.page {
+  gap: var(--canon-space-block);
+  max-inline-size: 48rem;
+  color: var(--canon-color-text);
+  overflow-wrap: anywhere;
+}
+
+.stack {
+  gap: var(--canon-space-inline);
+}
+
+.title {
+  @include t.type(page-title);
+
+  // It takes the focus only when what had it is gone, and is not a control, so it has no ring.
+  &:focus {
+    outline: none;
+  }
+}
+
+// The score leads the page. Canon has no token for a size this large, so it is Carbon's light heading at 112px, a step of
+// Carbon's type scale that Carbon doesn't export by name.
+.score {
+  @include type.type-style('heading-06');
+  font-size: shell.mini-units(14);
+  line-height: 1;
+}
+
+.wrong {
+  color: var(--canon-color-text);
+  font-weight: var(--cds-heading-compact-01-font-weight);
+}
+
+.quiet {
+  @include t.type(ui);
+  color: var(--canon-color-text-muted);
+}
+
+// A way to another view, so it is a 24px target at least.
+.way {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  min-block-size: var(--canon-space-block);
+}
+
+.parts, .runs, .questions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--canon-color-divider);
+}
+
+.parts > div, .questions > li, .run {
+  padding-block: var(--canon-space-control-gap);
+  border-block-end: 1px solid var(--canon-color-divider);
+}
+
+.parts > div {
+  @include t.type(reading);
+  display: flex;
+  justify-content: space-between;
+  gap: var(--canon-space-stack);
+}
+
+.parts dd {
+  margin: 0;
+}
+
+.questions > li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--canon-space-hairline);
+}
+
+// The date, the bar, then the score. What is new in a run stands under its bar.
+.run {
+  @include t.type(ui);
+  display: grid;
+  grid-template-columns: shell.mini-units(15) minmax(0, 1fr) var(--canon-space-section);
+  align-items: center;
+  gap: var(--canon-space-hairline) var(--canon-space-stack);
+  color: var(--canon-color-text);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--cds-layer-hover);
+  }
+
+  &:focus-visible {
+    outline: var(--canon-space-hairline) solid var(--canon-color-focus);
+    outline-offset: calc(-1 * var(--canon-space-hairline));
+  }
+
+  &[aria-current] {
+    font-weight: var(--cds-heading-compact-01-font-weight);
+  }
+}
+
+.bar {
+  inline-size: var(--score);
+  block-size: var(--canon-space-stack);
+  background: var(--canon-color-structural-border);
+
+  [aria-current] > & {
+    background: var(--canon-color-text);
+  }
+}
+
+.points {
+  text-align: end;
+}
+
+.added {
+  grid-column: 2 / -1;
+  color: var(--canon-color-text-muted);
+  font-weight: var(--canon-type-ui-font-weight);
+}
+
+.held {
+  display: block;
+  inline-size: 100%;
+  block-size: shell.mini-units(32);
+}

@@ -67,6 +67,8 @@ Promises:
 
 A failed handoff that fits no line reads like line 8, starting "Canon handed off to a person".
 
+A question the daily budget stopped reads the same way, not as line 2, because the model may never have been asked. The evidence gives the reason in Canon's own words. (Added after the review of the page, 2026-12-23.)
+
 ### The two parts
 
 **S8a, the data and the shared fold.** Locked path: `lib/kb/`, fixtures included. Not `engine/` and not `app/api/`.

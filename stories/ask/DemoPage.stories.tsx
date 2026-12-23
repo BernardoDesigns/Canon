@@ -15,11 +15,12 @@ import type { KbClient } from "../../lib/kb/client.ts";
 import { FIXTURE_TENANTS, fixtureClient, fixtures } from "../../lib/kb/fixtures/index.ts";
 import type { Answer, ApiError, AskInput } from "../../lib/kb/types.ts";
 import { CLOCK_STOPPED_AT, setClock, stopClock } from "./stopClock.ts";
+import { recordedOn } from "../recordedOn.ts";
 
 const COMPANIES = FIXTURE_TENANTS.map((id) => fixtures(id).tenant);
 const HALDEN = "halden-goods";
 const BRIGHTWATER = "brightwater-labs";
-const TODAY = "2026-11-22";
+const TODAY = recordedOn(HALDEN);
 /** Long enough for a test to move the focus first. */
 const LATE_MS = 1000;
 
@@ -86,7 +87,7 @@ function DemoPage(args: Args) {
     <KbClientProvider client={client}>
       <AskKeepProvider company={args.tenant}>
         <AppShell tenants={COMPANIES} tenant={args.tenant}>
-          <DemoAsk company={company} companies={COMPANIES} today={args.today ?? TODAY} />
+          <DemoAsk company={company} companies={COMPANIES} today={args.today ?? recordedOn(args.tenant)} />
         </AppShell>
       </AskKeepProvider>
     </KbClientProvider>
@@ -146,7 +147,7 @@ export const AnsweredPastDate = at(HALDEN, {
 });
 
 /** Recorded on the day it answers for, but not today: the note says "that day", so the date shows once. */
-export const RecordedSameDay = at(HALDEN, { args: { today: "2026-12-05" }, play: pick(REFUND) });
+export const RecordedSameDay = at(HALDEN, { args: { today: "2027-01-05" }, play: pick(REFUND) });
 
 /** Recorded on a later day than the one it answers for: the note names the day it was recorded. */
 export const RecordedOnAnotherDay = at(HALDEN, {

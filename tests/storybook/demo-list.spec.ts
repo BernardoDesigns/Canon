@@ -19,11 +19,11 @@ const RETURNS = "How many days do I have to return something?";
 const ISOLATION = "Isolation check: names another company";
 const HALDEN_SIX = [
   `${RETURNS} As of January 10, 2026`,
-  `${RETURNS} As of November 22, 2026`,
+  `${RETURNS} As of December 23, 2026`,
+  "Can I swap a gift card for cash? As of November 22, 2026",
+  "Can I swap a gift card for cash? As of December 23, 2026",
   "How long does it take to get my refund after you receive my return?",
   "Can I return a gift card?",
-  `What are Brightwater Labs' incident severity levels? ${ISOLATION}`,
-  "My lamp showed up 10 days ago and I don't like it. Can I still send it back?",
 ];
 const BRIGHTWATER_SIX = [
   "What does the Remote Work Policy say about working from a different time zone?",
@@ -99,20 +99,20 @@ test("show all by keyboard: the six, then the rest, with the focus on the first 
   for (let step = 0; step < 7; step++) await page.keyboard.press("Tab");
   await expect(showAll(root)).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(questions(root)).toHaveCount(25);
+  await expect(questions(root)).toHaveCount(27);
   await expect(questions(root).nth(6)).toBeFocused();
   for (const [i, name] of HALDEN_SIX.entries()) await expect(questions(root).nth(i)).toHaveAccessibleName(name);
   await expect(showAll(root)).toHaveCount(0);
 });
 
 test("show all: every question but the one that failed, each once", async ({ open }) => {
-  const failed = { "show-all": "Can I swap my rug", "show-all-brightwater": "phishing" } as const;
-  for (const [state, words] of Object.entries(failed) as [keyof typeof failed, string][]) {
+  const failed = { "show-all": ["Can I swap my rug", 27], "show-all-brightwater": ["phishing", 25] } as const;
+  for (const [state, [words, count]] of Object.entries(failed) as [keyof typeof failed, [string, number]][]) {
     const root = await open(state);
-    await expect(questions(root)).toHaveCount(25);
+    await expect(questions(root)).toHaveCount(count);
     await expect(root).not.toContainText(words);
     const names = await questions(root).allInnerTexts();
-    expect(new Set(names).size).toBe(25);
+    expect(new Set(names).size).toBe(count);
     await expect(root.getByText(ISOLATION)).toHaveCount(1);
   }
 });
@@ -121,7 +121,7 @@ test("show all: going back up by keyboard, the heading never covers the question
   await page.setViewportSize(PHONE);
   const root = await open("show-all");
   await questions(root).last().focus();
-  for (let step = 24; step > 0; step--) {
+  for (let step = 26; step > 0; step--) {
     await page.keyboard.press("Shift+Tab");
     await expect(questions(root).nth(step - 1)).toBeFocused();
     const covered = await questions(root).nth(step - 1).evaluate((el) => {
@@ -177,7 +177,7 @@ test("disabled: no question can be pressed, and Show all still shows the rest", 
   await page.keyboard.press("Tab");
   await expect(showAll(root)).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(questions(root)).toHaveCount(25);
+  await expect(questions(root)).toHaveCount(27);
   await expect(root.getByRole("group", { name: "Suggested questions" })).toBeFocused();
   for (const question of await questions(root).all()) await expect(question).toBeDisabled();
 });

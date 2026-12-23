@@ -3,7 +3,7 @@
  * (docs/specs/s4b-2a-live-asking.md). `replies` is what comes back each time a
  * question is sent, in order. Every question after those gets a recorded answer,
  * picked by its date and not by its question: sent January 10, 2026, it is Halden's
- * January 10 recording (30 days); any other date, or none, is the November 22 one (14
+ * January 10 recording (30 days); any other date, or none, is the newest one (14
  * days). Whoever walks the page can word the question any way they like, and a wrong
  * date shows the wrong policy.
  */
@@ -22,6 +22,7 @@ import { FIXTURE_TENANTS, fixtureClient, fixtures } from "../../lib/kb/fixtures/
 import type { Answer, ApiError, AskInput } from "../../lib/kb/types.ts";
 import { blockTabStorage, clearTabStorage } from "./tabStorage.ts";
 import { CLOCK_STOPPED_AT, setClock, stopClock } from "./stopClock.ts";
+import { recordedAnswer } from "../recordedOn.ts";
 const COMPANIES = FIXTURE_TENANTS.map((id) => fixtures(id).tenant);
 const HALDEN = "halden-goods";
 const BRIGHTWATER = "brightwater-labs";
@@ -57,10 +58,8 @@ const NOT_CANONS: ApiFailure = { status: 404, state: "bad_request", error: "Unex
 /** A reply with no state and no message. */
 const NO_STATE_OR_MESSAGE = { status: 404 } as ApiFailure;
 
-/** A recorded answer, by its question and the day it answers for. */
-function recorded(tenant: string, question: string, asOf = TODAY): Answer {
-  return fixtures(tenant).answers.find((e) => e.question === question && e.as_of === asOf)!.answer;
-}
+/** A recorded answer, by its question and the day it answers for, as if asked today. */
+const recorded = (tenant: string, question: string, asOf = TODAY) => recordedAnswer(tenant, question, TODAY, asOf);
 
 /** What the page's pasted question holds: line breaks, a joined family emoji, accents composed and decomposed. */
 const PASTED = "Can my team\u{1F468}‍\u{1F469}‍\u{1F467} return café and café stock?\nThanks \u{1F600}\u{1F600}\n";

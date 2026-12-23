@@ -81,8 +81,8 @@ test("opens on the first policy from 42rem up, with the policies on the left", a
     await page.setViewportSize({ width, height: 800 });
     const root = await open("default");
     await expect(root.getByRole("heading", { level: 2 })).toHaveText("Community guidelines");
-    await expect(root.getByText("What Canon knows about Halden Goods: 8 policies, 37 rules in force.")).toBeVisible();
-    await expect(policies(root)).toHaveCount(8);
+    await expect(root.getByText("What Canon knows about Halden Goods: 9 policies, 38 rules in force.")).toBeVisible();
+    await expect(policies(root)).toHaveCount(9);
     await expect(back(root)).toHaveCount(0);
     const [nav, pane] = [(await root.getByRole("navigation", { name: "Policies" }).boundingBox())!, (await rules(root).first().boundingBox())!];
     expect(pane.x, `side by side at ${width}`).toBeGreaterThan(nav.x + nav.width);
@@ -124,7 +124,7 @@ test("on a phone, Back to policies is at least 24px tall", async ({ page, open }
 test("on a phone the policies come first, a policy opens on its own, and the focus goes there and back", async ({ page, open }) => {
   await page.setViewportSize(PHONE);
   const root = await open("default");
-  await expect(policies(root)).toHaveCount(8);
+  await expect(policies(root)).toHaveCount(9);
   await expect(rules(root)).toHaveCount(0);
   await expect(root.locator("[aria-current='true']")).toHaveCount(0);
   await policy(root, "Warranty").press("Enter");
@@ -139,7 +139,7 @@ for (const [name, size] of [["a phone", PHONE], ["a desktop", DESKTOP]] as const
     await page.setViewportSize(size);
     const root = await open("searching");
     const lit = root.getByRole("navigation", { name: "Policies" }).locator("li").filter({ has: page.locator("button") });
-    await expect(lit).toHaveCount(8);
+    await expect(lit).toHaveCount(9);
     const read = () => lit.evaluateAll((items) => items.map((li) => ({ none: li.textContent!.includes("no matches"), color: getComputedStyle(li).backgroundColor })));
     const during = await read();
     expect(during.some(({ none }) => none)).toBe(true);
@@ -171,7 +171,7 @@ test("loading, a failure with Try again, a sign-in and a company with no rules",
   await expect(failed.getByText("The Wiki didn't load", { exact: true })).toBeVisible();
   await failed.getByRole("button", { name: "Try again" }).press("Enter");
   await expect(failed.getByRole("heading", { level: 1, name: "Wiki" })).toBeFocused();
-  await expect(policies(failed)).toHaveCount(8);
+  await expect(policies(failed)).toHaveCount(9);
 
   const out = await open("signed-out");
   await expect(out.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", /signin\?callbackUrl=%2Fhalden-goods%2Fwiki$/);
@@ -186,7 +186,7 @@ test("the clause page's way back says Back to the Wiki", async ({ page, open }) 
   const root = await open("longest-string");
   await ruleLinks(root).filter({ hasText: "Return shipping fee" }).click();
   await root.getByRole("link", { name: "Back to the Wiki" }).click();
-  await expect(policies(root)).toHaveCount(8);
+  await expect(policies(root)).toHaveCount(9);
 });
 
 test("in the read-only demo, no match offers the suggested questions and doesn't offer to ask", async ({ open }) => {
@@ -224,7 +224,7 @@ test("picking a policy doesn't move the list", async ({ page, open }) => {
   for (const width of [672, 768, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     const root = await open("default");
-    await expect(policies(root)).toHaveCount(8);
+    await expect(policies(root)).toHaveCount(9);
     const heights = () => policies(root).evaluateAll((all) => all.map((button) => button.getBoundingClientRect().height));
     const before = await heights();
     for (const button of await policies(root).all()) {

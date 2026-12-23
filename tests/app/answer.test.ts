@@ -77,7 +77,7 @@ describe("policy age", () => {
     for (const { answer } of FIXTURE_TENANTS.flatMap((t) => fixtures(t).answers)) {
       if (answer.policy_age_days === null) continue;
       const oldest = answer.citations.map((c) => c.effective_from).sort()[0]!;
-      expect(policyAge(oldest, answer.as_of).text).toContain(`${answer.policy_age_days} days old`);
+      expect(policyAge(oldest, answer.as_of).text).toContain(answer.policy_age_days === 0 ? "the day this answer is for" : `${answer.policy_age_days} days old`);
     }
   });
 });

@@ -16,10 +16,12 @@ import { AppShell } from "../../components/shell/AppShell.tsx";
 import { sectionHref } from "../../components/shell/sections.ts";
 import { FIXTURE_TENANTS, fixtures } from "../../lib/kb/fixtures/index.ts";
 import { SERVER_ERROR, SIGNED_OUT, scriptedClient, type Scripted } from "./scripted.ts";
+import { longDate } from "../../components/answer/answer.ts";
+import { recordedOn } from "../recordedOn.ts";
 
 const COMPANIES = FIXTURE_TENANTS.map((id) => fixtures(id).tenant);
 const HALDEN = "halden-goods";
-const TODAY = "2026-11-22";
+const TODAY = recordedOn(HALDEN);
 const RETURNS = "How many days do I have to return something?";
 const REFUNDS = "How long does it take to get my refund after you receive my return?";
 
@@ -52,8 +54,8 @@ type Context = { canvasElement: HTMLElement; args: Args };
 /** Picks the question, and with room for it presses the quote. Ends with the panel open and its title focused, or on the answer. */
 const opened = async ({ canvasElement, args }: Context) => {
   const canvas = within(canvasElement);
-  // The returns question is recorded on two days: the November 22 answer is the one in force.
-  const day = args.asOf ?? (args.question === RETURNS ? "November 22" : "");
+  // The returns question is recorded on two days: the newest answer is the one in force.
+  const day = args.asOf ?? (args.question === RETURNS ? longDate(TODAY) : "");
   const find = () => canvas.findAllByRole("button", { name: (name) => name.startsWith(args.question) && name.includes(day) }, { timeout: 1500 });
   // Six questions show first. The others are behind "Show all".
   const buttons = await find().catch(async () => {

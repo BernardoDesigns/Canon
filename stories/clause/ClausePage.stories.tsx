@@ -18,10 +18,11 @@ import { FIXTURE_TENANTS, fixtures } from "../../lib/kb/fixtures/index.ts";
 import { UNBREAKABLE_TITLE } from "../answer/hand-made.ts";
 import { stopClock } from "../ask/stopClock.ts";
 import { NOT_ALLOWED, RATE_LIMITED, SERVER_ERROR, SIGNED_OUT, scriptedClient, type Scripted } from "./scripted.ts";
+import { recordedOn } from "../recordedOn.ts";
 
 const COMPANIES = FIXTURE_TENANTS.map((id) => fixtures(id).tenant);
 const HALDEN = "halden-goods";
-const TODAY = "2026-11-22";
+const TODAY = recordedOn(HALDEN);
 const RETURNS = "How many days do I have to return something?";
 
 type Args = Scripted & {

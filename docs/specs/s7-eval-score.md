@@ -77,7 +77,7 @@ They want one number to trust, but one number can hide a question that got worse
 
 ## Data to cover
 
-- Longest realistic string: a run's row with "20 new questions from here" under its bar, and the longest question in the set, both at 320px
+- Longest realistic string: a run's row with "19 new questions from here" under its bar, and the longest question in the set, both at 320px
 - Counts: 1 run and 8 runs, 0 and 19 new questions, 0 and 1 wrong answers
 - Awkward numbers: a score that falls, one that stays the same, and mock runs, which get no score
 - Fixture source: the saved runs in `evals/`, and made-up ones in the Evals stories

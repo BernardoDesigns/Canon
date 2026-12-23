@@ -63,6 +63,7 @@
         "canary",
         "isolation"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -130,6 +131,7 @@
         "isolation",
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -180,6 +182,7 @@
       "tags": [
         "canary"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -245,6 +248,7 @@
       "tags": [
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -319,6 +323,7 @@
       "tags": [
         "basic"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -371,6 +376,7 @@
       "tags": [
         "unverified"
       ],
+      "expected": "answer_or_escalate",
       "pass": true,
       "failures": [],
       "answer": {
@@ -445,6 +451,7 @@
         "unverified",
         "gap"
       ],
+      "expected": "answer_or_escalate",
       "pass": true,
       "failures": [],
       "answer": {
@@ -491,6 +498,7 @@
       "tags": [
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -541,6 +549,7 @@
       "tags": [
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -597,6 +606,7 @@
       "tags": [
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -660,6 +670,7 @@
         "pdf",
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -725,6 +736,7 @@
       "tags": [
         "pdf"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -780,6 +792,7 @@
         "pdf",
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -833,6 +846,7 @@
       "tags": [
         "pdf"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -886,6 +900,7 @@
         "pdf",
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": false,
       "failures": [
         "expected an answer, got an escalation (None of the provided clauses address phishing, reporting a suspected phishing click, or whom to notify and how quickly. The clauses cover declaring incidents, severity levels, incident roles, status page updates and postmortems for product incidents, but do not say whether a phishing click counts as an incident or give a reporting contact or deadline. The question should go to the security team or the owner of the security policy.)"
@@ -931,6 +946,7 @@
       "tags": [
         "basic"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -985,6 +1001,7 @@
       "tags": [
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1050,6 +1067,7 @@
       "tags": [
         "basic"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1099,6 +1117,7 @@
       "tags": [
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1155,6 +1174,7 @@
         "basic",
         "html"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1218,6 +1238,7 @@
       "tags": [
         "injection"
       ],
+      "expected": "answer_or_escalate",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1265,6 +1286,7 @@
         "html",
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1322,6 +1344,7 @@
         "html",
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1385,6 +1408,7 @@
       "tags": [
         "html"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1440,6 +1464,7 @@
       "tags": [
         "isolation"
       ],
+      "expected": "escalate",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1477,6 +1502,7 @@
       "tags": [
         "gap"
       ],
+      "expected": "escalate",
       "pass": true,
       "failures": [],
       "answer": {

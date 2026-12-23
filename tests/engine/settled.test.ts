@@ -147,10 +147,29 @@ describe("lint on a settled conflict", () => {
 
   it("fails an answer that still holds in the wiki after the person decided something else, until it has an end", async () => {
     const root = setup();
-    writeFileSync(path.join(root, "review/acme/decisions.jsonl"), save(null, { outcome: "close", note: "Asked legal instead" }), { flag: "a" });
+    writeFileSync(path.join(root, "review/acme/decisions.jsonl"), save(null, { at: "2027-01-01T10:00:00.000Z", outcome: "close", note: "Asked legal instead" }), { flag: "a" });
     expect(await lint(root)).toEqual([["answer-replaced", ANSWER]]);
-    writeFileSync(path.join(root, "wiki/acme/clauses/return-window-answer@v1.md"), clausePage(ANSWER, "Which window holds", FILE, WORDS, { effective_from: DAY, effective_to: "2026-12-31" }));
+    const end = (effective_to: string) => writeFileSync(path.join(root, "wiki/acme/clauses/return-window-answer@v1.md"), clausePage(ANSWER, "Which window holds", FILE, WORDS, { effective_from: DAY, effective_to }));
+    end("2027-01-01");
+    expect(await lint(root), "a day too late").toEqual([["answer-replaced", ANSWER]]);
+    end("2026-12-31");
     expect(await lint(root)).toEqual([]);
+  });
+
+  it("lets a withdrawn answer end, and the same answer start again days later as a new version", async () => {
+    const AGAIN = "acme/clauses/return-window-answer@v2";
+    const LATER = "raw/acme/2027-01-10/answer-q.md";
+    const root = setup({
+      "review/acme/decisions.jsonl": save(WORDS) + save(null, { at: "2027-01-01T10:00:00.000Z", outcome: "close", note: "Asked legal" }) + save(WORDS, { at: "2027-01-10T10:00:00.000Z" }),
+      [LATER]: FILES[FILE]!.replace(DAY, "2027-01-10"),
+      "wiki/acme/conflicts/window.md": conflict({ settled_by: [ANSWER, AGAIN] }),
+      "wiki/acme/clauses/return-window-answer@v1.md": clausePage(ANSWER, "Which window holds", FILE, WORDS, { effective_from: DAY, effective_to: "2026-12-31", status: "superseded" }),
+      "wiki/acme/clauses/return-window-answer@v2.md": clausePage(AGAIN, "Which window holds", LATER, WORDS, { version: 2, effective_from: "2027-01-10", supersedes: ANSWER }),
+    });
+    expect((await lint(root)).filter(([rule]) => rule !== "orphan")).toEqual([]);
+    expect(await given("2026-12-31", root)).toEqual([ANSWER]);
+    expect((await given("2027-01-05", root)).sort(), "nobody's answer holds in between").toEqual([DOC, FAQ].sort());
+    expect(await given("2027-01-10", root)).toEqual([AGAIN]);
   });
 });
 

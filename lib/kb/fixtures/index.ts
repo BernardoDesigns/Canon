@@ -54,8 +54,9 @@ export function fixtureClient(tenant: string, scenario: Scenario = "ok", error: 
   const notFound = (what: string): Result<never> => ({ ok: false, status: 404, state: "not_found", error: `No fixture for ${what}` });
   const empty = scenario === "empty";
   // The pages don't say which conflicts are open. The recorded answers list the ones that are, and a settled one says so
-  // only on answers from that day on, so those come first. clauseView checks the day.
-  const conflicts = data.answers.flatMap((e) => e.answer.conflicts).sort((a, b) => Number(Boolean(b.settled_by)) - Number(Boolean(a.settled_by)));
+  // only on answers from that day on, so those win. clauseView checks the day.
+  const listed = data.answers.flatMap((e) => e.answer.conflicts).sort((a, b) => Number(Boolean(a.settled_by)) - Number(Boolean(b.settled_by)));
+  const conflicts = [...new Map(listed.map((c) => [c.id, c])).values()];
 
   return {
     ask: (input: AskInput) =>

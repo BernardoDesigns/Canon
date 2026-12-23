@@ -2,7 +2,7 @@
 
 ## Next
 
-The fixes from the review of PRs 79 to 97, which need Bernardo's yes to unlock `engine/` and `lib/kb/`. The fixes also need a rebuild of the Storybook test data, one Halden run behind (2026-12-23 17:28 UTC).
+Nothing is in progress in this lane: the next piece comes from the plan.
 
 ## Owed
 
@@ -25,14 +25,11 @@ The fixes from the review of PRs 79 to 97, which need Bernardo's yes to unlock `
 - In Wiki search results the policy name and "In plain words" use the same label style, so the policy reads as one more label (S2b finding 3, deferred). Owner: Builder, this lane.
 - Touch on a real phone: on the Wiki at 320px, search "refund", tap a light blue policy, then "Back to policies". Owner: Bernardo, this lane.
 - The read-only demo shows a settled question as open, because decisions name a person and need a sign-in to read. It matters once real decisions are committed. Owner: Bernardo, this lane.
-- A person's answer is lost when they save it, close the question, then save the same words again, because `engine/answers.ts` compares it with the last answer and not the last decision. Owner: Claude, this lane.
-- Lint accepts the question's own words as a person's answer, because it looks in the whole answer file and not under "Answer" (`engine/lint.ts`). Today's real answers are right. Owner: Claude, this lane.
-- Three of Halden's November eval scores show 1 point off, and one run says 20 new questions where 19 were, because old runs are read with today's rule for `hg-09`. Owner: Claude, this lane.
-- Smaller gaps from the same review: a withdrawn answer to a gap or a wrong end date passes lint, a made-up answer file passes lint in a subfolder, a lost reply says a decision wasn't saved when it may have been, and a clause in two conflicts shows only the first. Owner: Claude, this lane.
 - Asked as of a day before December 23, one eval question (`hg-04`) can be given one side of the refund conflict and not the other. Older than PR 79. The fix changes what the model reads, so it needs a paid eval run. Owner: Bernardo, this lane.
 
 ## Decisions
 
+2026-12-23 The review of PRs 79 to 97: on Bernardo's "Fix all of them", its fixes change four `engine/` and `lib/kb/` places in one pull request (`docs/specs/audit-4-fixes.md`). An old eval run is scored by the rules of its own day.
 2026-12-23 The model sees the question a person was answering, read from the heading of their answer file. It can't be quoted, and the prompt says to take nothing from it as fact. `engine/` changed on Bernardo's yes ("Ok do it."), and the lock was put back in the same pull request.
 2026-12-23 The responder moves from Sonnet 5.5 to Sonnet 5.6, on Bernardo's word: "yes unlock the engine and let's test sonnet 5.6", then "yes on the brightwater run". On the same Halden questions it passed 47 of 48, where 5.5 passed 45. Effort is low, the lowest there is, and `max_tokens` is 2,000 because thinking counts toward it. The lock was put back in the same pull request.
 2026-12-23 B3, part 3: the demo shows Halden's new run and keeps the Brightwater answers it had, because the new run answers for November 22 and every one of its questions would carry a date note.

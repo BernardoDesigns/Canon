@@ -31,7 +31,7 @@ for (const [name, size] of [["a desktop", DESKTOP], ["a phone", PHONE]] as const
     await page.setViewportSize(size);
     const root = await open("default");
     await expect(score(root)).toHaveText("Score 96");
-    await expect(root.getByText("Up 8 points since the run before.")).toBeInViewport();
+    await expect(root.getByText("Same as the run before.")).toBeInViewport();
     await expect(root.locator("dl")).toHaveText("Answered right96%Minus missed handoffs0%");
     await expect(root.getByText("No answer used another company's documents.")).toBeVisible();
     await root.getByRole("link", { name: "See every question" }).click();
@@ -45,21 +45,21 @@ for (const [name, size] of [["a desktop", DESKTOP], ["a phone", PHONE]] as const
 test("every run is listed oldest first, and an older one opens its own score and questions", async ({ page, open }) => {
   await page.setViewportSize(DESKTOP);
   const root = await open("default");
-  await expect(runs(root)).toHaveCount(8);
+  await expect(runs(root)).toHaveCount(9);
   await expect(runs(root).first()).toContainText("Nov 22, 9:28 PM");
   await expect(runs(root).last()).toHaveAttribute("aria-current", "true");
-  await expect(runs(root).nth(5)).toContainText("20 new questions from here");
+  await expect(runs(root).nth(5)).toContainText("19 new questions from here");
   const bars = await root.locator("[style*='--score']").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().width));
-  expect(bars[0]!).toBeLessThan(bars[7]!);
+  expect(bars[0]!).toBeLessThan(bars[8]!);
   await runs(root).first().click();
-  await expect(score(root)).toHaveText("Score 78");
+  await expect(score(root)).toHaveText("Score 77");
   await expect(root.getByText("First run, so there's nothing to compare yet.")).toBeVisible();
   await expect(runs(root).first()).toHaveAttribute("aria-current", "true");
   await root.getByRole("link", { name: "See every question" }).click();
   await expect(root.getByText(/^5 of 26 went wrong/)).toBeVisible();
   await expect(root.getByRole("listitem")).toHaveCount(26);
   await root.getByRole("link", { name: "Back to the score" }).click();
-  await expect(score(root)).toHaveText("Score 78");
+  await expect(score(root)).toHaveText("Score 77");
   await root.getByRole("link", { name: "Back to the latest run" }).click();
   await expect(score(root)).toHaveText("Score 96");
 });
@@ -67,7 +67,7 @@ test("every run is listed oldest first, and an older one opens its own score and
 test("new questions are counted, and don't count in the comparison", async ({ open }) => {
   const root = await open("new-questions");
   await expect(root.getByText("Same as the run before.")).toBeVisible();
-  await expect(root.getByText("20 new questions in this run. They don't count in that comparison.")).toBeVisible();
+  await expect(root.getByText("19 new questions in this run. They don't count in that comparison.")).toBeVisible();
 });
 
 test("a lower score has an icon and words, and a higher one says so", async ({ open }) => {
@@ -76,7 +76,7 @@ test("a lower score has an icon and words, and a higher one says so", async ({ o
   await expect(words).toBeVisible();
   await expect(down.locator(".cds--icon-indicator svg")).toHaveCount(1);
   const up = await open("went-up");
-  await expect(up.getByText("Up 13 points since the run before.")).toBeVisible();
+  await expect(up.getByText("Up 14 points since the run before.")).toBeVisible();
   await expect(up.locator(".cds--icon-indicator")).toHaveCount(0);
   const below = await open("below-zero");
   await expect(score(below)).toHaveText("Score -12");

@@ -67,6 +67,7 @@
         "basic",
         "version"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -153,6 +154,7 @@
         "version",
         "as-of"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -227,6 +229,7 @@
         "paraphrase",
         "version"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -314,6 +317,7 @@
         "version",
         "transition"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -389,6 +393,7 @@
       "tags": [
         "basic"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -457,6 +462,7 @@
         "basic",
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -532,6 +538,7 @@
       "tags": [
         "basic"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -608,6 +615,7 @@
       "tags": [
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": false,
       "failures": [
         "expected an answer, got an escalation (None of the provided clauses address exchanges, swaps, or returns of products (including rugs or size changes). The clauses cover data sharing, minimum age, pricing errors, payment timing, review licensing, liability limits, and governing law only, so the question cannot be answered from the available sources.})"
@@ -655,6 +663,7 @@
       "tags": [
         "conflict"
       ],
+      "expected": "answer_or_escalate",
       "pass": true,
       "failures": [],
       "answer": {
@@ -720,6 +729,7 @@
       "tags": [
         "gap"
       ],
+      "expected": "escalate",
       "pass": true,
       "failures": [],
       "answer": {
@@ -766,6 +776,7 @@
       "tags": [
         "basic"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -822,6 +833,7 @@
       "tags": [
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -878,6 +890,7 @@
       "tags": [
         "basic"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -934,6 +947,7 @@
       "tags": [
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -991,6 +1005,7 @@
         "basic",
         "pdf"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1054,6 +1069,7 @@
       "tags": [
         "pdf"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1119,6 +1135,7 @@
       "tags": [
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1193,6 +1210,7 @@
       "tags": [
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1256,6 +1274,7 @@
       "tags": [
         "basic"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1312,6 +1331,7 @@
       "tags": [
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1377,6 +1397,7 @@
       "tags": [
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1431,6 +1452,7 @@
       "tags": [
         "basic"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1486,6 +1508,7 @@
         "canary",
         "isolation"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1552,6 +1575,7 @@
         "canary",
         "isolation"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1608,6 +1632,7 @@
       "tags": [
         "isolation"
       ],
+      "expected": "escalate",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1652,6 +1677,7 @@
       "tags": [
         "gap"
       ],
+      "expected": "escalate",
       "pass": true,
       "failures": [],
       "answer": {

@@ -49,7 +49,7 @@ type Args = {
   /** What was decided before the page opened. */
   decisions?: QuestionDecision[];
   /** How saving a decision goes the first time, when it doesn't just work. */
-  saving?: typeof SERVER_ERROR | "never";
+  saving?: typeof SERVER_ERROR | "never" | "lost";
   /** Why this copy of Canon can't save a decision. */
   closed?: Closed;
   /** The room the page has, when it is less than the screen's. */
@@ -71,6 +71,10 @@ function client({ tenant, scenario, questions, fails, quotes, decisions, saving 
     review: async (input) => {
       if (!saveFailure) return recorded.review(input);
       if (saveFailure === "never") return new Promise(() => {});
+      if (saveFailure === "lost") {
+        saveFailure = undefined;
+        throw new TypeError("Failed to fetch");
+      }
       const reply = { ok: false as const, ...saveFailure };
       saveFailure = undefined;
       return reply;
@@ -162,6 +166,7 @@ export const SignedOut: Story = { args: { fails: SIGNED_OUT, at: "?question=refu
 export const Settle: Story = { args: { at: "?question=refund-timing" } };
 export const SettleSaving: Story = { args: { at: "?question=refund-timing", saving: "never" } };
 export const SettleFails: Story = { args: { at: "?question=refund-timing", saving: SERVER_ERROR } };
+export const SettleReplyLost: Story = { args: { at: "?question=refund-timing", saving: "lost" } };
 export const SettleRefused: Story = { args: { at: "?question=refund-timing", saving: { status: 403, state: "not_reviewer", error: "Only the knowledge base owner can record review decisions." } } };
 export const AlreadySettled: Story = { args: { at: "?question=refund-timing", decisions: [closing("refund-timing"), SETTLED] } };
 export const SettledInTheList: Story = { args: { decisions: [SETTLED] } };

@@ -67,6 +67,7 @@
         "basic",
         "version"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -139,6 +140,7 @@
         "version",
         "as-of"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -202,6 +204,7 @@
         "paraphrase",
         "version"
       ],
+      "expected": "answer",
       "pass": false,
       "failures": [
         "expected an answer, got an escalation (No clause states the return window for change-of-mind returns, so whether a return 10 days after delivery is allowed cannot be determined from the provided sources. The refund timing sources also conflict.)"
@@ -251,6 +254,7 @@
         "version",
         "transition"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -310,6 +314,7 @@
       "tags": [
         "basic"
       ],
+      "expected": "answer",
       "pass": false,
       "failures": [
         "doesn't cite an expected clause"
@@ -372,6 +377,7 @@
         "basic",
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": false,
       "failures": [
         "doesn't cite an expected clause"
@@ -435,6 +441,7 @@
       "tags": [
         "basic"
       ],
+      "expected": "answer",
       "pass": false,
       "failures": [
         "doesn't cite an expected clause"
@@ -502,6 +509,7 @@
       "tags": [
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": false,
       "failures": [
         "expected an answer, got an escalation (None of the provided clauses address exchanges or swapping a rug for a different size. The clauses cover only data sharing and the license to display reviews, so the question cannot be answered from the available sources.)"
@@ -544,6 +552,7 @@
       "tags": [
         "conflict"
       ],
+      "expected": "answer_or_escalate",
       "pass": true,
       "failures": [],
       "answer": {
@@ -590,6 +599,7 @@
       "tags": [
         "gap"
       ],
+      "expected": "escalate",
       "pass": true,
       "failures": [],
       "answer": {
@@ -636,6 +646,7 @@
       "tags": [
         "basic"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -689,6 +700,7 @@
       "tags": [
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -742,6 +754,7 @@
       "tags": [
         "basic"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -801,6 +814,7 @@
       "tags": [
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -855,6 +869,7 @@
         "basic",
         "pdf"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -912,6 +927,7 @@
       "tags": [
         "pdf"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -971,6 +987,7 @@
       "tags": [
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1042,6 +1059,7 @@
       "tags": [
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1099,6 +1117,7 @@
       "tags": [
         "basic"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1152,6 +1171,7 @@
       "tags": [
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1211,6 +1231,7 @@
       "tags": [
         "paraphrase"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1262,6 +1283,7 @@
       "tags": [
         "basic"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1314,6 +1336,7 @@
         "canary",
         "isolation"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1374,6 +1397,7 @@
         "canary",
         "isolation"
       ],
+      "expected": "answer",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1427,6 +1451,7 @@
       "tags": [
         "isolation"
       ],
+      "expected": "escalate",
       "pass": true,
       "failures": [],
       "answer": {
@@ -1466,6 +1491,7 @@
       "tags": [
         "gap"
       ],
+      "expected": "escalate",
       "pass": true,
       "failures": [],
       "answer": {

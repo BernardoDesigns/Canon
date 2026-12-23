@@ -1,12 +1,12 @@
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { ANSWER_PREFIX, answerFiles } from "./answers.ts";
 import { CONFLICT_KINDS, isConflictKind } from "./conflicts.ts";
 import { ROOT } from "./paths.ts";
 import { FLAG_KIND, QUESTION_FIELDS, QUESTION_KINDS, isQuestionKind, parseQuestions } from "./questions.ts";
-import { listRaw, sourceText } from "./raw.ts";
-import { normalize } from "./text.ts";
+import { sourceText } from "./raw.ts";
+import { markdownToText, normalize } from "./text.ts";
 import { PAGE_TYPES, STATUSES, TYPE_DIR, baseId, linksIn, loadWiki, type Page, type PageType } from "./wiki.ts";
 
 export type Level = "error" | "warning";
@@ -32,6 +32,14 @@ function dayBefore(date: string): string {
   const d = new Date(`${date}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() - 1);
   return d.toISOString().slice(0, 10);
+}
+
+/** Every file in a tenant's raw/ named like a person's answer, however deep, in any letter case and format. */
+async function answerLike(tenant: string, root: string): Promise<string[]> {
+  const base = path.join(root, "raw", tenant);
+  if (!existsSync(base)) return [];
+  const names = await readdir(base, { recursive: true });
+  return names.filter((n) => path.basename(n).toLowerCase().startsWith(ANSWER_PREFIX)).map((n) => path.posix.join("raw", tenant, ...n.split(path.sep))).sort();
 }
 
 export async function lintTenant(tenant: string, root = ROOT): Promise<Finding[]> {
@@ -79,10 +87,13 @@ export async function lintTenant(tenant: string, root = ROOT): Promise<Finding[]
   // A person's answer in raw/ is one they saved, word for word
   const { all, current } = await answerFiles(tenant, root);
   const answers = new Map(all.map((f) => [f.path, f]));
-  for (const { path: file } of await listRaw(tenant, root)) {
-    if (!path.basename(file).startsWith(ANSWER_PREFIX)) continue;
-    if ((await readFile(path.join(root, file), "utf8")) !== answers.get(file)?.text) add("error", "answer-not-saved", file, `doesn't match an answer saved in review/${tenant}/decisions.jsonl`);
+  const inRaw = await answerLike(tenant, root);
+  for (const file of inRaw) {
+    // Not in the list: nothing is read, so a folder with such a name is reported too.
+    const saved = answers.get(file);
+    if (!saved || (await readFile(path.join(root, file), "utf8")) !== saved.text) add("error", "answer-not-saved", file, `doesn't match an answer saved in review/${tenant}/decisions.jsonl`);
   }
+  for (const f of current) if (!inRaw.includes(f.path)) add("warning", "answer-not-written", f.path, `a saved answer isn't in raw/ yet: run npm run answers -- ${tenant}`);
 
   // Links: broken, cross-tenant, orphans
   const inbound = new Map<string, number>(pages.map((p) => [p.id, 0]));
@@ -116,7 +127,10 @@ export async function lintTenant(tenant: string, root = ROOT): Promise<Finding[]
     for (const s of sources) {
       const file = s.split("#")[0]!;
       if (!file.startsWith(`raw/${tenant}/`) || !existsSync(path.join(root, file))) continue;
-      if ((await sourceText(file, root)).includes(normalize(c.quote))) found = true;
+      // Of an answer file only the person's words count, never the question or Canon's own line above them.
+      const answer = answers.get(file);
+      const text = answer ? normalize(markdownToText(answer.words)) : await sourceText(file, root);
+      if (text.includes(normalize(c.quote))) found = true;
     }
     if (!found) add("error", "quote-not-verbatim", c.id, "quote not found verbatim in any of its sources");
     for (const field of ["effective_from"]) {
@@ -127,6 +141,12 @@ export async function lintTenant(tenant: string, root = ROOT): Promise<Finding[]
     else if (Number(c.id.split("@v")[1]) !== Number(c.data.version)) add("error", "clause-version-id", c.id, "version field doesn't match the id suffix");
     if (c.data.policy && byId.get(String(c.data.policy))?.data.type !== "policy") add("error", "bad-policy", c.id, "policy must point at a policy page");
   }
+  const answersOf = (c: Page) => (Array.isArray(c.data.sources) ? c.data.sources : []).map((s) => answers.get(String(s).split("#")[0]!));
+  /** The decision that took a clause's answer back without another answer in its place. Undefined while one of its answers holds. */
+  const withdrawn = (c: Page) => {
+    const from = answersOf(c).filter((f) => f !== undefined);
+    return from.length && from.every((f) => f.next && !f.next.answer) ? from.at(-1)!.next : undefined;
+  };
   const families = new Map<string, Page[]>();
   for (const c of clauses) families.set(baseId(c.id), [...(families.get(baseId(c.id)) ?? []), c]);
   for (const [base, versions] of families) {
@@ -137,10 +157,22 @@ export async function lintTenant(tenant: string, root = ROOT): Promise<Finding[]
       const prev = sorted[i - 1]!;
       const cur = sorted[i]!;
       if (cur.data.supersedes !== prev.id) add("error", "version-chain", cur.id, `supersedes should be ${prev.id}`);
-      if (prev.data.effective_to !== dayBefore(String(cur.data.effective_from))) {
+      // Between an answer taken back and the next one, no version holds. The check below has its end.
+      if (!withdrawn(prev) && prev.data.effective_to !== dayBefore(String(cur.data.effective_from))) {
         add("error", "overlapping-dates", prev.id, `effective_to should be ${dayBefore(String(cur.data.effective_from))}, the day before ${cur.id} takes effect`);
       }
       if (prev.data.status !== "superseded") add("error", "version-chain", prev.id, "an older version must be superseded");
+    }
+    // An answer stops being quoted the day before the person decided something else. When that was another answer with its own version, the dates above say when.
+    for (const c of versions) {
+      const from = answersOf(c).filter((f) => f !== undefined);
+      const next = withdrawn(c) ?? (c === sorted.at(-1) && from.every((f) => f.next) ? from.at(-1)?.next : undefined);
+      if (!next) continue;
+      const end = dayBefore(next.day);
+      const to = c.data.effective_to === null ? null : String(c.data.effective_to);
+      if (to === null || to > end) add("error", "answer-replaced", c.id, `the person decided something else on ${next.day}, so effective_to should be ${end}`);
+      // Right when the answer itself names an earlier end, so a person looks.
+      else if (to < end) add("warning", "answer-ends-early", c.id, `ends on ${to}, and the person's answer held until ${end}`);
     }
   }
 
@@ -176,7 +208,6 @@ export async function lintTenant(tenant: string, root = ROOT): Promise<Finding[]
 
   // A conflict is settled only by a clause that quotes a person's saved answer to it, for as long as the answer holds
   const settles = new Set<string>();
-  const answersOf = (c: Page) => (Array.isArray(c.data.sources) ? c.data.sources : []).map((s) => answers.get(String(s).split("#")[0]!));
   for (const p of pages.filter((p) => p.data.type === "conflict" && "settled_by" in p.data)) {
     if (!Array.isArray(p.data.settled_by)) add("error", "settled-by", p.id, "settled_by must be a list of clause ids");
     const asked = questions.filter((q) => q.fields.kind === "conflict" && q.about.includes(p.id)).map((q) => q.fields.id);
@@ -185,7 +216,6 @@ export async function lintTenant(tenant: string, root = ROOT): Promise<Finding[]
       settles.add(c.id);
       const from = answersOf(c);
       if (c.data.type !== "clause" || !from.length || !from.every((f) => f && asked.includes(f.question))) add("error", "settled-by", p.id, `${c.id} doesn't quote an answer a person saved to this question`);
-      else if (c.data.effective_to === null && !from.some((f) => current.includes(f!))) add("error", "answer-replaced", c.id, "the person has since decided something else, so it needs an effective_to");
     }
   }
   for (const c of clauses) {

@@ -35,9 +35,10 @@ export function clauseView(pages: IndexPage[], conflicts: OpenConflict[], id: st
     })),
   });
 
-  // One it is a side of comes first, then one it settles.
-  const conflict = conflicts.find((c) => c.between.includes(id)) ?? conflicts.find((c) => c.settled_by === id);
-  const answer = clauses.find((c) => c.id === conflict?.settled_by);
+  // One it is a side of comes first, and of those one nobody has settled today. Then one it settles.
+  const answerTo = (c?: OpenConflict) => clauses.find((a) => a.id === c?.settled_by && inForceOn(a, today));
+  const sides = conflicts.filter((c) => c.between.includes(id));
+  const conflict = sides.find((c) => !answerTo(c)) ?? sides[0] ?? conflicts.find((c) => c.settled_by === id);
   const disagrees = clauses.find((c) => c.id !== id && conflict?.between.includes(c.id));
   const version = disagrees ? undefined : otherVersion(clause, clauses, today);
   const other = disagrees ?? version;
@@ -49,7 +50,7 @@ export function clauseView(pages: IndexPage[], conflicts: OpenConflict[], id: st
     needs_review: clause.status === "needs-review",
     conflict: conflict?.title ?? null,
     conflict_kind: conflict?.kind ?? null,
-    settled_by: answer && inForceOn(answer, today) ? answer.id : null,
+    settled_by: answerTo(conflict)?.id ?? null,
     other: other ? { ...wording(other), relation: disagrees ? "disagrees" : other.version > clause.version ? "newer" : "older" } : null,
   };
 }

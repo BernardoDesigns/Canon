@@ -1,7 +1,10 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { EvalRun, QuestionResult } from "../../engine/eval-run.ts";
-import { type Expected, scoreRun, withExpected } from "../../engine/eval-score.ts";
+import { type Expected, isLive, scoreRun, withExpected } from "../../engine/eval-score.ts";
 import { loadQuestionSet } from "../../engine/evals.ts";
+import { EVALS_DIR } from "../../engine/paths.ts";
 import { loadTenants } from "../../engine/tenants.ts";
 import { runSummaries } from "../../lib/kb/server.ts";
 
@@ -48,6 +51,17 @@ describe("the eval score (docs/specs/s7-eval-score.md)", () => {
     expect(list.map((r) => [r.id, r.score?.moved])).toEqual([["3", 100], ["2", undefined], ["1", null]]);
     expect(list.every((r) => !("results" in r))).toBe(true);
   });
+});
+
+describe("the saved runs", () => {
+  for (const { id } of loadTenants()) {
+    const dir = path.join(EVALS_DIR, id, "runs");
+    const live = readdirSync(dir).sort().map((f) => [f, JSON.parse(readFileSync(path.join(dir, f), "utf8")) as EvalRun] as const).filter(([, r]) => isLive(r));
+    it(`${id}: every live run says what each question should have done, so a rule changed later never moves an old score`, () => {
+      expect(live.length).toBeGreaterThan(1);
+      for (const [file, r] of live) expect(r.results.filter((x) => !x.expected).map((x) => x.id), file).toEqual([]);
+    });
+  }
 });
 
 describe("the question sets", () => {

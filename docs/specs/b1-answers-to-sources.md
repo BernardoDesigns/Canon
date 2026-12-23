@@ -8,7 +8,7 @@ Core task: Turn the answer saved about gift cards into a document Canon can quot
 Core task done when: "answers halden-goods: 1 written"
 Form after an edit: none, it is a command
 Focus when gone: none, it is a command
-Button version: a command that copies text into a file. Model needed for: nothing, build the command
+Button version: a command that copies text into a file. Model needed for: nothing, build the button
 
 ## User and core tension
 
@@ -40,13 +40,19 @@ Promises:
 ## States to cover
 
 - default
-- no decisions
+- empty
+- longest string
 - answer written
 - run again
 - changed the same day
 - changed another day
 - skipped conflict
 - unknown question
+- one item
+- many items
+- least room | does not apply: nothing new on screen, only a button's label
+- selected | does not apply: nothing new on screen, only a button's label
+- shortest content | does not apply: nothing new on screen, only a button's label
 
 ## Data to cover
 

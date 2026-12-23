@@ -85,6 +85,18 @@ describe("a person's answer to documents that disagree", () => {
     expect(before.conflicts).toEqual([{ id: CONFLICT, title: "Window: 14 days vs 20 days", kind: "contradiction", between: [DOC, FAQ] }]);
   });
 
+  it("reaches the model with the question the person was answering, which can't be quoted", async () => {
+    const root = setup();
+    const { context, request } = await prepare("acme", "returns window", DAY, root);
+    expect(context.map((c) => c.answers_question)).toEqual(["Which one is right?"]);
+    expect(request.prompt).toContain(`answers_question="Which one is right?">\n${WORDS}\n</clause>`);
+    const quoting = await respond("acme", "returns window", DAY, { root, provider: citing(() => [{ id: ANSWER, quote: "Which one is right?" }]) });
+    expect(quoting.escalate).toBe(true);
+    const documents = await prepare("acme", "returns window", BEFORE, root);
+    expect(documents.context.every((c) => !("answers_question" in c))).toBe(true);
+    expect(documents.request.prompt).not.toContain("answers_question");
+  });
+
   it("stops standing in once it has ended", async () => {
     const ended = setup({ "wiki/acme/clauses/return-window-answer@v1.md": clausePage(ANSWER, "Which window holds", FILE, WORDS, { effective_from: DAY, effective_to: "2026-12-31" }) });
     expect(await given("2026-12-31", ended)).toEqual([ANSWER]);

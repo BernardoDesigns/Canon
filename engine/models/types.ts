@@ -10,6 +10,8 @@ export interface ContextClause {
   effective_from: string;
   effective_to: string | null;
   conflict?: string; // conflict page id when this clause is disputed
+  /** On a person's answer from Review: the question they were answering, as the file in raw/ has it. */
+  answers_question?: string;
 }
 
 export interface ModelRequest {

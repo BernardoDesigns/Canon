@@ -264,6 +264,8 @@ export const Hover: Story = { args: { answer: freeShipping } };
 export const Focus: Story = {
   args: { answer: freeShipping },
   play: async ({ canvasElement }) => {
+    // The line that opens the sources comes first.
+    await userEvent.tab();
     await userEvent.tab();
     await expect(within(canvasElement).getByRole("button", { name: "AI How this was made" })).toHaveFocus();
   },

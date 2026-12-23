@@ -5,7 +5,7 @@
  * link for the menu.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
-import { test as base } from "./fixtures.ts";
+import { sourcesLine, test as base } from "./fixtures.ts";
 
 const PHONE = { width: 375, height: 667 };
 const STATES = [
@@ -370,7 +370,9 @@ test.describe("from an answer", () => {
     await page.getByRole("button", { name: "Open menu" }).click();
     await page.getByRole("link", { name: "Ask", exact: true }).click();
     await expect(root.getByRole("group", { name: /^Answer to/ })).toBeVisible();
-    await expect(quoteLink(root)).not.toBeFocused();
+    // It is the answer as it first came: its sources are closed.
+    await expect(sourcesLine(root)).toHaveAttribute("aria-expanded", "false");
+    await expect(root.locator("a:focus")).toHaveCount(0);
     expect(await scrolled(page)).toBe(0);
   });
 });

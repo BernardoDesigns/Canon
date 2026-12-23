@@ -3,7 +3,7 @@
  * for storybook-static/, on a random local port, started and stopped per
  * worker. Run through `npm run test:storybook`, which builds it first.
  */
-import { expect, test as base } from "@playwright/test";
+import { expect, test as base, type Locator, type Page } from "@playwright/test";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -60,4 +60,13 @@ export const test = base.extend<{ openStory: (id: string, mode?: keyof typeof TH
 /** One story on its own, in one theme. */
 export function storyUrl(origin: string, id: string, mode: keyof typeof THEMES): string {
   return `${origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story&globals=theme:${mode}`;
+}
+
+/** The line on an answer that opens its sources. */
+export const sourcesLine = (root: Page | Locator) => root.getByRole("button", { name: /^(\d+ (sources?|quotes from)|Settled by a person)\b/ });
+
+/** Opens an answer's sources, as a person does before reading a quote, and waits until the card is still. */
+export async function openSources(root: Page | Locator) {
+  await sourcesLine(root).click();
+  await sourcesLine(root).evaluate((line) => Promise.all(line.parentElement!.getAnimations({ subtree: true }).map((motion) => motion.finished)));
 }

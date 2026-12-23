@@ -3,6 +3,7 @@
 
 @use "alignment" as a;
 @use "../type" as t;
+@use "@carbon/react/scss/motion" as m;
 
 .card, .head, .facts, .source, .settled, .handoff {
   display: flex;
@@ -39,6 +40,83 @@
 // Carbon caps a notification's width. Here it lines up with the tile and quotes.
 .marker {
   max-inline-size: 100%;
+}
+
+// The sources, across the foot of the answer's tile, whose own padding they reach over.
+.sources {
+  margin: var(--canon-space-stack) calc(-1 * var(--canon-space-stack)) calc(-1 * var(--canon-space-stack));
+  border-block-start: var(--canon-space-hairline) solid var(--canon-color-divider);
+}
+
+.line {
+  @include t.type(ui);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--canon-space-inline);
+  inline-size: 100%;
+  padding: var(--canon-space-stack);
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  background: none;
+  border: 0;
+
+  span {
+    flex: 1;
+  }
+
+  svg {
+    @include a.indicator-icon(warning-alt);
+  }
+
+  // A chevron's ink is centred, like a circle's.
+  .turn {
+    @include a.indicator-icon(checkmark-filled);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--canon-color-surface-hover);
+    }
+  }
+
+  &:focus-visible {
+    outline: var(--canon-space-hairline) solid var(--canon-color-focus);
+    outline-offset: calc(-1 * var(--canon-space-hairline));
+  }
+}
+
+// Slow, by the owner's pick (docs/sketches/fold-away-sources/). Sources.tsx reads the time and the curve from here.
+.turn, .fold {
+  transition: transform m.$duration-slow-01 m.motion(standard, productive);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+[aria-expanded='true'] > .turn {
+  transform: rotate(180deg);
+}
+
+.fold {
+  overflow: hidden;
+}
+
+.opened {
+  display: flex;
+  flex-direction: column;
+  gap: var(--canon-space-control-gap);
+  padding: 0 var(--canon-space-stack) var(--canon-space-stack);
+
+  .quote {
+    background: var(--canon-color-page);
+  }
+
+  // A disagreement's title, clear of the line above it.
+  > p:first-child {
+    padding-block-start: var(--canon-space-control-gap);
+  }
 }
 
 // A label and its tag, above the answer, a reason or a quote. The end padding

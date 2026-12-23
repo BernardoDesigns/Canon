@@ -60,6 +60,19 @@ export function conflictNames(clauseId: string, conflicts: readonly OpenConflict
   return conflicts.filter((conflict) => conflict.between.includes(clauseId)).map((conflict) => conflictShortName(conflict.title));
 }
 
+/** "4 quotes from 1 source", "2 sources, they disagree" or "Settled by a person, two documents still disagree". */
+export function sourcesLine({ conflicts, citations }: Pick<Answer, "conflicts" | "citations">): string {
+  const documents = new Set(citations.map(({ source }) => source.split("#")[0])).size;
+  const sources = `${documents} ${documents === 1 ? "source" : "sources"}`;
+  const count = citations.length > documents ? `${citations.length} quotes from ${sources}` : sources;
+  const { "Sources disagree": disagree, "Another source disagrees": another } = conflictMarkers({ conflicts, citations });
+  if (disagree.length > 0) return `${count}, ${citations.every(({ clause_id }) => disagree.some(({ between }) => between.includes(clause_id))) ? "they" : "some"} disagree`;
+  if (another.length > 0) return `${count}, another source disagrees`;
+  if (conflicts.length === 0) return count;
+  const settled = conflicts.length === 1 ? stillDisagree(conflicts[0]!) : "Documents still disagree";
+  return `Settled by a person, ${settled.charAt(0).toLowerCase()}${settled.slice(1)}`;
+}
+
 /** Above a quote: a person's answer from Review is a source file whose name starts with "answer-". */
 export const quotedFrom = (path = "") => (path.split("/").pop()!.startsWith("answer-") ? "Answered by a person" : "Quoted from source");
 

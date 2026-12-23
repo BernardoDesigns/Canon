@@ -12,6 +12,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { LiveAsk } from "../../components/ask/LiveAsk.tsx";
+import { openSources } from "../openSources.ts";
 import { PANEL_MIN } from "../../components/clause/useQuoteLinks.ts";
 import { AskKeepProvider } from "../../components/providers/AskKeepProvider.tsx";
 import { KbClientProvider } from "../../components/providers/KbClientProvider.tsx";
@@ -289,6 +290,7 @@ export const AnsweredToday = at({ play: then(typed(RETURNS), pressAsk, arrived) 
 export const ClauseInPanel = at({
   play: then(typed(RETURNS), pressAsk, arrived, async (c) => {
     const canvas = within(c.canvasElement);
+    await openSources(c.canvasElement);
     // This page's recorded answers come without the wiki's titles, so the quote is named from its id.
     const link = await canvas.findByRole("link", { name: "Returns window, version 2" });
     if (!matchMedia(PANEL_MIN).matches) return;

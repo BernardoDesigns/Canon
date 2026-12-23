@@ -6,7 +6,7 @@ import { expect, type Locator } from "@playwright/test";
 import { recordedAnswer } from "../../stories/recordedOn.ts";
 import { fixtures } from "../../lib/kb/fixtures/index.ts";
 import type { Answer } from "../../lib/kb/types.ts";
-import { test as base } from "./fixtures.ts";
+import { openSources, sourcesLine, test as base } from "./fixtures.ts";
 
 const STATES = [
   "answered", "answered-multiple-citations", "answered-sources-disagree", "answered-another-source-disagrees", "answered-several-conflicts",
@@ -20,12 +20,19 @@ type State = (typeof STATES)[number];
 const PHONE = { width: 375, height: 667 };
 const AI_TILE = ".cds--tile--decorator";
 
-/** `open` shows a state and waits for its play function, which must not fail. */
-const test = base.extend<{ open: (state: State) => Promise<Locator> }>({
-  open: async ({ page, openStory }, use) => {
+/** `arrive` shows a state as it first comes and waits for its play function, which must not fail. `open` also opens the sources, when it has any. */
+const test = base.extend<{ arrive: (state: State) => Promise<Locator>; open: (state: State) => Promise<Locator> }>({
+  arrive: async ({ page, openStory }, use) => {
     await use(async (state) => {
       await openStory(`answer-answer-card--${state}`);
       return page.getByRole("article");
+    });
+  },
+  open: async ({ arrive }, use) => {
+    await use(async (state) => {
+      const card = await arrive(state);
+      if (await sourcesLine(card).count()) await openSources(card);
+      return card;
     });
   },
 });
@@ -36,10 +43,9 @@ const aiLabel = (card: Locator) => card.getByRole("button", { name: "AI How this
 const quotes = (card: Locator) => card.getByRole("list", { name: "Quotes" }).getByRole("listitem");
 const popover = (card: Locator) => card.locator(".cds--ai-label-content");
 
-/** The quotes on the card are exactly the answer's, in order, outside the AI layer. */
+/** The quotes on the card are exactly the answer's, in order. */
 async function expectQuotes(card: Locator, answer: Answer) {
   expect(await card.locator("blockquote").allTextContents()).toEqual(answer.citations.map((c) => c.quote));
-  expect(await card.locator(`${AI_TILE} blockquote`).count()).toBe(0);
   for (const [i, c] of answer.citations.entries()) {
     const quote = quotes(card).nth(i);
     await expect(quote.getByText(`${i + 1}. Quoted from source`)).toBeVisible();
@@ -55,17 +61,18 @@ async function expectEscalated(card: Locator, title: string, { modelWrote, asOf 
   await expect(card.getByRole("button", { name: "Copy for a person" })).toBeVisible();
   await expect(card.locator("blockquote")).toHaveCount(0);
   await expect(card.getByText(/confidence$/)).toHaveCount(0);
-  await expect(card.getByText("Sources disagree")).toHaveCount(0);
+  await expect(sourcesLine(card)).toHaveCount(0);
   await expect(card.getByText("Answer", { exact: true })).toHaveCount(0);
   await expect(card.locator(AI_TILE)).toHaveCount(modelWrote ? 1 : 0);
   await expect(aiLabel(card)).toHaveCount(modelWrote ? 1 : 0);
 }
 
-test("no state scrolls sideways on a phone, and every control is at least 44px", async ({ page, open }) => {
+test("no state scrolls sideways on a phone, and every control is at least 44px", async ({ page, arrive, open }) => {
   test.setTimeout(STATES.length * 10_000);
   await page.setViewportSize(PHONE);
   for (const state of STATES) {
-    const card = await open(state);
+    // The open explanation covers the line that opens the sources.
+    const card = await (state === "explainability-open" ? arrive : open)(state);
     expect(await page.evaluate(() => document.scrollingElement!.scrollWidth), state).toBeLessThanOrEqual(PHONE.width);
     for (const button of await card.getByRole("button").all()) {
       const height = await button.evaluate((el) => {
@@ -87,14 +94,15 @@ test("answered: AI tile, one exact quote, and no tag, marker, label or date", as
   await expectQuotes(card, answer);
   await expect(quotes(card).getByText("Shipping costs, version 1")).toBeVisible();
   await expect(card.getByText("Last updated April 10, 2026, 226 days old")).toBeVisible();
-  for (const absent of [/confidence$/, "Sources disagree", "Conflicting", /^As of (?!today)/, /^Old policy/]) await expect(card.getByText(absent)).toHaveCount(0);
+  for (const absent of [/confidence$/, /disagree/, "Conflicting", /^As of (?!today)/, /^Old policy/]) await expect(card.getByText(absent)).toHaveCount(0);
   await expect(card.getByRole("link")).toHaveCount(0);
 });
 
 test("answered, settled by a person: two boxes, their words, and both documents named under them", async ({ open }) => {
   const card = await open("answered-settled-links");
   await expect(card.locator(".cds--inline-notification, .cds--actionable-notification")).toHaveCount(0);
-  await expect(card.getByText(/^(Sources disagree|Another source disagrees|Conflicting)/)).toHaveCount(0);
+  await expect(sourcesLine(card)).toHaveText("Settled by a person, two documents still disagree");
+  await expect(card.getByText(/^Conflicting/)).toHaveCount(0);
   await expect(card.locator("blockquote")).toHaveText(["Refunds take 10 business days from the day we receive your return."]);
   await expect(quotes(card).getByText("1. Answered by a person")).toBeVisible();
   await expect(quotes(card).getByText("Two documents still disagree")).toBeVisible();
@@ -105,21 +113,20 @@ test("answered, settled by a person: two boxes, their words, and both documents 
   const plain = await open("answered-settled");
   await expect(plain.getByRole("link")).toHaveCount(0);
   await expect(plain.getByText("Refund timing (Terms of Service)", { exact: true })).toBeVisible();
-  await expect((await open("answered-settled-twice")).getByText(/documents still disagree$/)).toHaveText(["Two documents still disagree", "3 documents still disagree"]);
+  await expect(quotes(await open("answered-settled-twice")).getByText(/documents still disagree$/)).toHaveText(["Two documents still disagree", "3 documents still disagree"]);
 });
 
 test("answered multiple citations: every quote, in the engine's order", async ({ open }) => {
   await expectQuotes(await open("answered-multiple-citations"), recorded("halden-goods", "What's the warranty on a dining table?"));
 });
 
-test("answered sources disagree: question, marker, answer, quotes, with both quotes marked the same", async ({ open }) => {
+test("answered sources disagree: question, answer, the line, quotes, with both quotes marked the same", async ({ open }) => {
   const answer = recorded("halden-goods", "How long does it take to get my refund after you receive my return?");
   const card = await open("answered-sources-disagree");
-  const marker = card.locator(".cds--inline-notification");
-  await expect(marker).toContainText("Sources disagree");
-  await expect(card.locator(AI_TILE).getByText("Sources disagree", { exact: true })).toHaveCount(0);
+  const line = sourcesLine(card);
+  await expect(line).toHaveText("2 sources, they disagree");
   await expectQuotes(card, answer);
-  const parts = [card.getByRole("heading"), marker, card.locator(AI_TILE), card.getByRole("list", { name: "Quotes" })];
+  const parts = [card.getByRole("heading"), card.getByText(answer.answer!), line, card.getByRole("list", { name: "Quotes" })];
   const tops = await Promise.all(parts.map(async (p) => (await p.boundingBox())!.y));
   expect(tops).toEqual([...tops].sort((a, b) => a - b));
   const looks = [];
@@ -136,24 +143,19 @@ test("answered sources disagree: question, marker, answer, quotes, with both quo
   expect(new Set(looks).size).toBe(1);
 });
 
-test("answered another source disagrees: the softer marker, and the one cited side names its conflict", async ({ open }) => {
+test("answered another source disagrees: the line says so, and the one cited side names its conflict", async ({ open }) => {
   const card = await open("answered-another-source-disagrees");
-  await expect(card.locator(".cds--inline-notification")).toHaveCount(1);
-  await expect(card.locator(".cds--inline-notification")).toContainText("Another source disagrees");
-  await expect(card.locator(".cds--inline-notification")).toContainText("Refund timing: 10 business days vs 5 days");
-  await expect(card.getByText("Sources disagree", { exact: true })).toHaveCount(0);
+  await expect(sourcesLine(card)).toHaveText("1 source, another source disagrees");
+  await expect(card.getByText("Refund timing: 10 business days vs 5 days")).toBeVisible();
   await expect(quotes(card)).toHaveCount(1);
   await expect(quotes(card).getByText("Conflicting: Refund timing", { exact: true })).toBeVisible();
 });
 
-test("answered several conflicts: one marker with both full titles, and each quote names its conflicts", async ({ open }) => {
+test("answered several conflicts: both full titles, and each quote names its conflicts", async ({ open }) => {
   const card = await open("answered-several-conflicts");
-  const markers = card.locator(".cds--inline-notification");
-  await expect(markers).toHaveCount(1);
-  await expect(markers).toContainText("Sources disagree");
-  await expect(markers).toContainText("Refund timing: 10 business days vs 5 days");
-  await expect(markers).toContainText("Return window: refund vs exchange");
-  await expect(card.locator(`${AI_TILE} .cds--inline-notification`)).toHaveCount(0);
+  await expect(sourcesLine(card)).toHaveText(/, they disagree$/);
+  await expect(card.getByText("Refund timing: 10 business days vs 5 days")).toBeVisible();
+  await expect(card.getByText("Return window: refund vs exchange")).toBeVisible();
   const tags = ["Conflicting: Refund timing, Return window", "Conflicting: Return window", "Conflicting: Refund timing"];
   for (const [i, tag] of tags.entries()) await expect(quotes(card).nth(i).getByText(tag, { exact: true }), `quote ${i + 1}`).toBeVisible();
 });
@@ -163,7 +165,7 @@ for (const width of [PHONE.width, 768, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     const card = await open("answered-conflict-title-with-no-colon");
     const title = "Refund timing differs between the terms and the shipping page";
-    await expect(card.locator(".cds--inline-notification")).toContainText(title);
+    await expect(card.getByText(title, { exact: true })).toBeVisible();
     for (const tag of await quotes(card).locator(".cds--tag").all()) {
       await expect(tag).toHaveText(`Conflicting: ${title}`);
       const label = tag.locator(".cds--tag__label");
@@ -174,7 +176,7 @@ for (const width of [PHONE.width, 768, 1280]) {
 
 test("answered mixed quotes: only the quotes in the conflict say so", async ({ open }) => {
   const card = await open("answered-mixed-quotes");
-  await expect(card.locator(".cds--inline-notification")).toContainText("Sources disagree");
+  await expect(sourcesLine(card)).toHaveText(/, some disagree$/);
   const refund = recorded("halden-goods", "How long does it take to get my refund after you receive my return?");
   const [terms, shipping] = refund.citations;
   const [other] = recorded("halden-goods", "How many days do I have to return something?").citations;
@@ -233,9 +235,9 @@ test("answered mock: the popover says no model was called", async ({ open }) => 
   await expect(popover(card)).not.toContainText("claude");
 });
 
-test("explainability open: every fact, inside a phone's screen", async ({ page, open }) => {
+test("explainability open: every fact, inside a phone's screen", async ({ page, arrive }) => {
   await page.setViewportSize(PHONE);
-  const card = await open("explainability-open");
+  const card = await arrive("explainability-open");
   for (const fact of ["claude-sonnet-5-5", "Passed, 1 attempt", "High", "November 22, 2026", "1,754 in, 448 out", "$0.0084"]) await expect(popover(card).getByText(fact, { exact: true })).toBeVisible();
   const given = popover(card).locator("dt", { hasText: "Clauses given" }).locator("~ dd");
   await expect(given).toHaveCount(8);
@@ -473,8 +475,71 @@ test("hover: the AI label changes under the pointer", async ({ open }) => {
   await expect.poll(background).not.toBe(before);
 });
 
-test("focus: the AI label takes the keyboard focus and shows it", async ({ open }) => {
-  const card = await open("focus");
+test("focus: the AI label takes the keyboard focus and shows it", async ({ arrive }) => {
+  const card = await arrive("focus");
   await expect(aiLabel(card)).toBeFocused();
   expect(await aiLabel(card).evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
+});
+
+test.describe("the sources", () => {
+  // Promise: a shaky answer never looks solid. What is wrong is said while the sources are closed.
+  test("are closed at first, and the line says how many there are and whether they agree", async ({ arrive }) => {
+    const says = {
+      "answered": "1 source", "answered-sources-disagree": "2 sources, they disagree", "answered-another-source-disagrees": "1 source, another source disagrees",
+      "answered-settled": "Settled by a person, two documents still disagree", "answered-settled-twice": "Settled by a person, documents still disagree",
+    } as const;
+    for (const [state, words] of Object.entries(says)) {
+      const card = await arrive(state as State);
+      await expect(sourcesLine(card), state).toHaveText(words);
+      await expect(sourcesLine(card), state).toHaveAttribute("aria-expanded", "false");
+      await expect(card.locator("blockquote").first(), state).toBeHidden();
+      await expect(card.getByRole("list", { name: "Quotes" }), state).toHaveCount(0);
+    }
+  });
+
+  test("open and close from the keyboard, and the focus stays on the line", async ({ page, arrive }) => {
+    const card = await arrive("answered-sources-disagree");
+    await sourcesLine(card).focus();
+    await page.keyboard.press("Enter");
+    await expect(sourcesLine(card)).toHaveAttribute("aria-expanded", "true");
+    await expect(card.locator("blockquote")).toHaveCount(2);
+    await expect(card.locator("blockquote").last()).toBeVisible();
+    await page.keyboard.press("Space");
+    await expect(card.locator("blockquote").first()).toBeHidden();
+    await expect(sourcesLine(card)).toBeFocused();
+  });
+
+  test("grow the card evenly over 400ms, and a press halfway turns it back from where it is", async ({ arrive }) => {
+    const card = await arrive("answered-sources-disagree");
+    const seen = await sourcesLine(card).evaluate(async (line) => {
+      const fold = line.nextElementSibling as HTMLElement;
+      const frame = () => new Promise(requestAnimationFrame);
+      const at = (ms: number) => { fold.getAnimations().forEach((motion) => (motion.pause(), (motion.currentTime = ms))); return fold.offsetHeight; };
+      (line as HTMLElement).click();
+      await frame();
+      const length = fold.getAnimations()[0]!.effect!.getComputedTiming().duration;
+      const heights = [at(0), at(200), at(399)];
+      const half = at(200);
+      (line as HTMLElement).click();
+      await frame();
+      return { length, heights, full: fold.scrollHeight, half, back: at(0) };
+    });
+    expect(seen.length).toBe(400);
+    expect(seen.heights[0]).toBe(0);
+    expect(seen.heights[1]).toBeGreaterThan(seen.full * 0.3);
+    expect(seen.heights[2]).toBeGreaterThan(seen.full * 0.97);
+    expect(Math.abs(seen.back - seen.half)).toBeLessThanOrEqual(1);
+  });
+
+  test("open at once when someone asks for less motion", async ({ page, arrive }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const card = await arrive("answered-sources-disagree");
+    const lengths = await sourcesLine(card).evaluate(async (line) => {
+      (line as HTMLElement).click();
+      await new Promise(requestAnimationFrame);
+      return line.parentElement!.getAnimations({ subtree: true }).map((motion) => motion.effect!.getComputedTiming().endTime);
+    });
+    expect(lengths.every((ms) => ms === 0)).toBe(true);
+    await expect(card.locator("blockquote").first()).toBeVisible();
+  });
 });

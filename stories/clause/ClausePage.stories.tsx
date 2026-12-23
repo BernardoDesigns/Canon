@@ -9,6 +9,7 @@ import { useState, type MouseEvent } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ClausePage } from "../../components/clause/ClausePage.tsx";
 import { DemoAsk } from "../../components/ask/DemoAsk.tsx";
+import { openSources } from "../openSources.ts";
 import { PANEL_MIN } from "../../components/clause/useQuoteLinks.ts";
 import { AskKeepProvider } from "../../components/providers/AskKeepProvider.tsx";
 import { KbClientProvider } from "../../components/providers/KbClientProvider.tsx";
@@ -131,6 +132,7 @@ export const TryAgain = at("returns-window@v2", {
 const answered = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
   const canvas = within(canvasElement);
   await userEvent.click((await canvas.findAllByRole("button", { name: new RegExp(`^${RETURNS}`) }))[0]!);
+  await openSources(canvasElement);
   await canvas.findByRole("link", { name: /^Return window, version/ });
 };
 

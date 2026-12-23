@@ -1,6 +1,6 @@
 # SPEC: B3 a written answer settles a disagreement
 
-Status: approved 2026-12-23, part 1 of 3 (the rule)
+Status: approved 2026-12-23. Part 1 shipped in PR #92, and part 2 is in `docs/specs/fold-away-sources.md`
 
 ## Goal
 

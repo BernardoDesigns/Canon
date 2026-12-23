@@ -6,7 +6,6 @@ Bernardo picks the next piece of work, now that the Graph view is a table with t
 
 ## Owed
 
-- The Review list's steps were checked in Storybook, which stands in for the router. In the real app, open Review, a reason, then a question, and press the browser's Back twice: each press should go one step back with no reload. Owner: Bernardo, this lane.
 - The demo list's disabled questions use the real disabled attribute, against the host file's ruling. Carbon's list item passes nothing else, so it needs its own ticket. Owner: Builder, this lane.
 - An email sign-in link opens a new tab, where the question box is empty, and nothing says the question waits in the first tab. It is due before Canon sends real emails. Owner: Phase 4, this lane.
 - In development every page shows two errors, a script tag in `app/layout.tsx` and a header theme menu that doesn't match between server and browser. They need their own small fix. Owner: Builder, this lane.

@@ -6,11 +6,12 @@ import type { GateState } from "../../auth/gate.ts";
 import type { ConflictKind, OpenConflict } from "../../engine/conflicts.ts";
 import type { DemoEntry, DemoResponses } from "../../engine/demo.ts";
 import type { EvalRun } from "../../engine/eval-run.ts";
+import type { EvalScore } from "../../engine/eval-score.ts";
 import type { IndexPage, TenantIndex } from "../../engine/indexer.ts";
 import type { QuestionKind } from "../../engine/questions.ts";
 import type { Answer } from "../../engine/respond.ts";
 
-export type { Answer, ConflictKind, DemoEntry, DemoResponses, EvalRun, IndexPage, OpenConflict, QuestionKind, TenantIndex };
+export type { Answer, ConflictKind, DemoEntry, DemoResponses, EvalRun, EvalScore, IndexPage, OpenConflict, QuestionKind, TenantIndex };
 
 export interface AskInput {
   question: string;
@@ -64,7 +65,8 @@ export interface PageDecision {
   override: string | null;
 }
 
-export type EvalRunSummary = Omit<EvalRun, "results"> & { id: string };
+/** `score` is null for a mock run, which can't measure missed handoffs. */
+export type EvalRunSummary = Omit<EvalRun, "results"> & { id: string; score: EvalScore | null };
 
 /** Every non-2xx response body. `state` is stable for the app to switch on. */
 export interface ApiError {

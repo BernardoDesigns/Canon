@@ -14,6 +14,8 @@ export interface TenantFixture {
   evalRuns: EvalRunSummary[];
   /** The latest live eval run, in full. */
   latestRun: EvalRun;
+  /** The live eval runs before it, newest first, in full. */
+  olderRuns: EvalRun[];
   /** Sample review decisions on real pages. Not real decisions. */
   decisions: Decision[];
 }

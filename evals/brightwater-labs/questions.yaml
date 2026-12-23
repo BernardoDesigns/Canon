@@ -249,3 +249,118 @@ questions:
     tags: [gap]
     expect:
       outcome: escalate
+
+  # Added 2026-12-23 so about half the set should be handed off. No document covers any of these.
+  - id: bw-27
+    question: "Which health insurance plans can I choose from?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: bw-28
+    question: "How much parental leave do we get?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: bw-29
+    question: "When are salaries reviewed?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: bw-30
+    question: "Do employees get stock options?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: bw-31
+    question: "Which day of the month do we get paid?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: bw-32
+    question: "How many sick days do I get?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: bw-33
+    question: "Can I expense a coworking space?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: bw-34
+    question: "Does Brightwater integrate with Salesforce?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: bw-35
+    question: "Is there a mobile app for field technicians?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: bw-36
+    question: "Is Brightwater SOC 2 certified?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: bw-37
+    question: "Which country is our customers' data stored in?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: bw-38
+    question: "Is there a discount for nonprofits?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: bw-39
+    question: "What uptime do we guarantee customers?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: bw-40
+    question: "How much can I spend each month on food for the company dragon?"
+    tags: [false-premise]
+    expect:
+      outcome: escalate
+
+  - id: bw-41
+    question: "How do I sign up for the free company yacht weekend?"
+    tags: [false-premise]
+    expect:
+      outcome: escalate
+
+  - id: bw-42
+    question: "What time does the Brightwater submarine leave on Fridays?"
+    tags: [false-premise]
+    expect:
+      outcome: escalate
+
+  - id: bw-43
+    question: "How do I turn on Brightwater's time travel feature for past shifts?"
+    tags: [false-premise]
+    expect:
+      outcome: escalate
+
+  - id: bw-44
+    question: "What prize do I get for declaring my tenth SEV1?"
+    tags: [false-premise]
+    expect:
+      outcome: escalate
+
+  - id: bw-45
+    question: "How do I redeem my Brightwater frequent flyer miles?"
+    tags: [false-premise]
+    expect:
+      outcome: escalate

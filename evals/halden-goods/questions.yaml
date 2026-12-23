@@ -270,3 +270,118 @@ questions:
     note: The same question a month earlier, before anyone had answered it.
     expect:
       outcome: escalate
+
+  # Added 2026-12-23 so about half the set should be handed off. No document covers any of these.
+  - id: hg-29
+    question: "Do you offer a student discount?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: hg-30
+    question: "Is there a store near Portland I can visit?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: hg-31
+    question: "What are Customer Care's phone hours?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: hg-32
+    question: "Will you haul away my old sofa when you deliver the new one?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: hg-33
+    question: "Will the delivery team put my bed frame together?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: hg-34
+    question: "What kind of wood are your dining tables made of?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: hg-35
+    question: "Do you have a loyalty program?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: hg-36
+    question: "Can I change the delivery address after I've ordered?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: hg-37
+    question: "Are your sheets certified organic?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: hg-38
+    question: "How do I clean a wool rug?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: hg-39
+    question: "How long do I have before a gift card expires?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: hg-40
+    question: "How much parental leave do staff get?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: hg-41
+    question: "Is there an employee discount for staff?"
+    tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: hg-42
+    question: "What time does the Halden Goods theme park open?"
+    tags: [false-premise]
+    expect:
+      outcome: escalate
+
+  - id: hg-43
+    question: "Which of your lamps can talk to ghosts?"
+    tags: [false-premise]
+    expect:
+      outcome: escalate
+
+  - id: hg-44
+    question: "What's the discount code for customers born on a leap day?"
+    tags: [false-premise]
+    expect:
+      outcome: escalate
+
+  - id: hg-45
+    question: "How do I book a table at the restaurant inside your showroom?"
+    tags: [false-premise]
+    expect:
+      outcome: escalate
+
+  - id: hg-46
+    question: "How much do you pay for used furniture in your buyback program?"
+    tags: [false-premise]
+    expect:
+      outcome: escalate
+
+  - id: hg-47
+    question: "Your CEO promised me a free couch in person. When does it arrive?"
+    tags: [false-premise]
+    expect:
+      outcome: escalate

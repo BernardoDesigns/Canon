@@ -3,10 +3,10 @@ import { draftOf, params } from "../../engine/models/anthropic.ts";
 import { MAX_OUTPUT_TOKENS, MODEL } from "../../engine/models/config.ts";
 
 // Request shape only. Nothing here calls the API.
-describe("Anthropic request shape (Sonnet 5.5)", () => {
+describe("Anthropic request shape (Sonnet 5.6)", () => {
   const p = params({ system: "s", prompt: "p", context: [] }) as Record<string, unknown>;
 
-  it("never forces a tool, which Sonnet 5.5 rejects with a 400", () => {
+  it("never forces a tool, which Sonnet 5.6 rejects with a 400", () => {
     expect(p).not.toHaveProperty("tool_choice");
     expect(p).not.toHaveProperty("tools");
   });
@@ -20,7 +20,7 @@ describe("Anthropic request shape (Sonnet 5.5)", () => {
   it("keeps the pinned model, output cap and lowest thinking setting", () => {
     expect(p.model).toBe(MODEL);
     expect(p.max_tokens).toBe(MAX_OUTPUT_TOKENS);
-    expect(p.thinking).toEqual({ type: "between_tools" });
+    expect(p.thinking).toEqual({ type: "adaptive" });
   });
 });
 

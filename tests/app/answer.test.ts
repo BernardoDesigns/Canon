@@ -34,7 +34,6 @@ import { mockDraft } from "../../engine/models/mock.ts";
 import type { AnswerDraft } from "../../engine/models/types.ts";
 import { FIXTURE_TENANTS, fixtures } from "../../lib/kb/fixtures/index.ts";
 import type { Answer, OpenConflict } from "../../lib/kb/types.ts";
-import { SETTLED_BY } from "../../stories/settled.ts";
 import * as stories from "../../stories/answer/AnswerCard.stories.tsx";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
@@ -196,7 +195,7 @@ describe("conflict markers", () => {
   });
 
   it("ignore the answer's wording and confidence", () => {
-    const refund = fixtures("halden-goods").answers.find((e) => e.question.startsWith("How long does it take to get my refund"))!.answer;
+    const refund = fixtures("halden-goods").answers.find((e) => e.question.startsWith("How long does it take to get my refund") && e.as_of === "2026-11-22")!.answer;
     expect(refund.answer).toContain("The sources disagree");
     expect(conflictMarkers({ ...refund, conflicts: [] })).toEqual(both());
   });
@@ -207,7 +206,9 @@ describe("conflict markers", () => {
       for (const { title } of answer.conflicts) expect(html, answer.question).toContain(title);
       const inConflict = answer.citations.filter((c) => answer.conflicts.some((x) => x.between.includes(c.clause_id)));
       expect(html.match(/>Conflicting: /g) ?? [], answer.question).toHaveLength(inConflict.length);
-      expect(/, (they|some) disagree|another source disagrees/.test(html), answer.question).toBe(answer.conflicts.length > 0);
+      const settled = answer.conflicts.filter((x) => x.settled_by);
+      expect(/Settled by a person, two documents still disagree/.test(html), answer.question).toBe(settled.length > 0);
+      expect(/, (they|some) disagree|another source disagrees/.test(html), answer.question).toBe(answer.conflicts.length > settled.length);
     }
   });
 
@@ -272,9 +273,9 @@ describe("answer card stories", () => {
 
   it.each(answers)("%s cites and lists only clauses in force on its as-of date", (_, answer) => {
     const clauses = new Map(fixtures(answer.tenant).index.pages.map((p) => [p.id, p]));
-    const notInForce = [...answer.citations.map((c) => c.clause_id), ...answer.context_ids].filter((id) => {
-      // The one made-up clause: nobody has settled a recorded disagreement yet.
-      if (id === SETTLED_BY) return false;
+    // Stories date the newest recordings November 22, 2026. The person's answer came a month later, so those list it among the clauses given.
+    const given = answer.context_ids.filter((id) => id !== "halden-goods/clauses/refund-timing-answer@v1");
+    const notInForce = [...answer.citations.map((c) => c.clause_id), ...given].filter((id) => {
       const { effective_from, effective_to } = clauses.get(id) ?? {};
       return !effective_from || effective_from > answer.as_of || (effective_to && effective_to < answer.as_of);
     });

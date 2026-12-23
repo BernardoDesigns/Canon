@@ -184,8 +184,8 @@ Changing a protected path, including regenerating `lib/kb/fixtures/` with `npm r
 - Never commit a key. `.env*` is ignored; `.env.example` holds names only.
 - The Anthropic key is read only in server code. No `NEXT_PUBLIC_` variable ever holds a key.
 - Mock mode is the default: no key, `NODE_ENV=test`, or Storybook means fixtures, never a real API call.
-- The responder model is pinned to `claude-sonnet-5-5` in one config file. Do not change it, add a model picker, or turn on extended thinking or fast mode.
-- No live eval runs in CI. At most one retry per question. Respect the retrieved-context cap (8K tokens) and `max_tokens` (800).
+- The responder model is pinned to `claude-sonnet-5-6` in one config file. Do not change it, add a model picker, raise its effort above `low` (it can't turn thinking off), or turn on fast mode.
+- No live eval runs in CI. At most one retry per question. Respect the retrieved-context cap (8K tokens) and `max_tokens` (2,000, thinking included).
 - Any new feature that calls a model adds a line to the cost table in `docs/PLAN.md` first.
 
 ## Versioning and releases

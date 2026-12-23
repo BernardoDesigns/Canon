@@ -20,7 +20,7 @@ import { UNBREAKABLE_TITLE } from "../answer/hand-made.ts";
 import { stopClock } from "../ask/stopClock.ts";
 import { NOT_ALLOWED, RATE_LIMITED, SERVER_ERROR, SIGNED_OUT, scriptedClient, type Scripted } from "./scripted.ts";
 import { recordedOn } from "../recordedOn.ts";
-import { asAnswer, settle } from "../settled.ts";
+import { unsettle } from "../settled.ts";
 
 const COMPANIES = FIXTURE_TENANTS.map((id) => fixtures(id).tenant);
 const HALDEN = "halden-goods";
@@ -88,27 +88,27 @@ export const Default = at("return-shipping-fee@v1");
 export const OlderVersionToCompare = at("returns-window@v2");
 /** The version that was replaced: the newer one is under its quote. */
 export const ReplacedRule = at("returns-window@v1");
-export const SourcesDisagree = at("refund-timing-terms@v1");
+export const SourcesDisagree = at("refund-timing-terms@v1", { args: { edit: unsettle } });
 /** The other two readings of a disagreement. The demo data has only a real conflict, so these change that clause's label. */
-export const MayBeOutOfDate = at("refund-timing-terms@v1", { args: { edit: (view) => ({ ...view, conflict_kind: "superseded" }) } });
-export const BothMayBeRight = at("refund-timing-terms@v1", { args: { edit: (view) => ({ ...view, conflict_kind: "two-views" }) } });
+export const MayBeOutOfDate = at("refund-timing-terms@v1", { args: { edit: (view) => ({ ...unsettle(view), conflict_kind: "superseded" }) } });
+export const BothMayBeRight = at("refund-timing-terms@v1", { args: { edit: (view) => ({ ...unsettle(view), conflict_kind: "two-views" }) } });
 /** A person has answered: a document's clause, and the page of the answer itself. */
-export const Settled = at("refund-timing-terms@v1", { args: { edit: settle } });
-export const SettledAnswer = at("refund-timing-terms@v1", { args: { edit: asAnswer } });
-export const SettledLeastRoom = at("refund-timing-terms@v1", { args: { width: "16rem", edit: settle } });
-export const ConflictAndNeedsReview = at("refund-timing-terms@v1", { args: { edit: (view) => ({ ...view, needs_review: true }) } });
+export const Settled = at("refund-timing-terms@v1");
+export const SettledAnswer = at("refund-timing-answer@v1");
+export const SettledLeastRoom = at("refund-timing-terms@v1", { args: { width: "16rem" } });
+export const ConflictAndNeedsReview = at("refund-timing-terms@v1", { args: { edit: (view) => ({ ...unsettle(view), needs_review: true }) } });
 /** A made-up title with nowhere to break, in the least room. */
-export const LongestConflictTitle = at("refund-timing-terms@v1", { args: { width: "16rem", edit: (view) => ({ ...view, conflict: UNBREAKABLE_TITLE }) } });
+export const LongestConflictTitle = at("refund-timing-terms@v1", { args: { width: "16rem", edit: (view) => ({ ...unsettle(view), conflict: UNBREAKABLE_TITLE }) } });
 /** The conflict's title names values that neither quote holds, so nothing is marked and both wordings still show. */
-export const NothingMarked = at("refund-timing-terms@v1", { args: { edit: (view) => ({ ...view, conflict: "Refund timing: 3 weeks vs 2 weeks" }) } });
+export const NothingMarked = at("refund-timing-terms@v1", { args: { edit: (view) => ({ ...unsettle(view), conflict: "Refund timing: 3 weeks vs 2 weeks" }) } });
 /** One version and no conflict: "No change since", and the Source and Versions sections stay. */
 export const NothingToCompare = at("cookies@v1");
 export const MissingOptionalFields = at("cookies@v1", { args: { edit: (view) => ({ ...view, policy: null }) } });
 export const RuleInTwoDocuments = at("damaged-or-wrong-items@v1");
 export const NeedsReviewUnverified = at("work-from-abroad@v1", { args: { tenant: "brightwater-labs" } });
-export const ShortestContent = at("refund-timing-shipping@v1");
-export const LongestString = at("refund-timing-terms@v1");
-export const LeastRoom = at("refund-timing-terms@v1", { args: { width: "16rem" } });
+export const ShortestContent = at("refund-timing-shipping@v1", { args: { edit: unsettle } });
+export const LongestString = at("refund-timing-terms@v1", { args: { edit: unsettle } });
+export const LeastRoom = at("refund-timing-terms@v1", { args: { width: "16rem", edit: unsettle } });
 export const OpenedFromSharedLink = at("returns-window@v2");
 
 export const Loading = at("returns-window@v2", { args: { replies: ["nothing yet"] } });

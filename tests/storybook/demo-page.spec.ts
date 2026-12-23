@@ -227,7 +227,8 @@ for (const width of WIDTHS) {
     const check = async (i: number, way: string) => {
       const box = (await questions(root).nth(i).boundingBox())!;
       expect(box.y, `question ${i + 1}, ${way}`).toBeGreaterThanOrEqual(top);
-      expect(box.y + box.height, `question ${i + 1}, ${way}`).toBeLessThanOrEqual(600);
+      // The browser scrolls by whole pixels, so a question can end a fraction of one past the edge.
+      expect(box.y + box.height, `question ${i + 1}, ${way}`).toBeLessThan(601);
     };
     await questions(root).first().focus();
     for (let i = 1; i < count; i++) {

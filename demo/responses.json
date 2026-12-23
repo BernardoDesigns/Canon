@@ -1,7 +1,7 @@
 {
-  "built": "2026-12-23T12:25:20.517Z",
+  "built": "2026-12-23T16:50:14.398Z",
   "from": [
-    "evals/halden-goods/runs/2026-12-23T12-23-53-376Z-anthropic.json",
+    "evals/halden-goods/runs/2026-12-23T16-35-41-490Z-anthropic.json",
     "evals/brightwater-labs/runs/2026-11-22T22-54-05-235Z-anthropic.json"
   ],
   "entries": [
@@ -9,12 +9,12 @@
       "tenant": "halden-goods",
       "question": "How many days do I have to return something?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "How many days do I have to return something?",
         "as_of": "2026-12-23",
-        "answer": "For orders delivered on or after March 1, 2026, you have 14 days from delivery to return an item. Orders delivered before March 1, 2026 keep the 30-day return window that applied when they were delivered. If the item arrived damaged or was the wrong item, contact Customer Care within 7 days of delivery with a photo. Final sale items, personalized or monogrammed items, and unwrapped mattresses cannot be returned.",
+        "answer": "You can return items within 14 days of delivery. Orders delivered before March 1, 2026 keep the 30-day return window that applied when they were delivered. If an item arrived damaged or the wrong item was sent, contact Customer Care within 7 days of delivery with a photo.",
         "citations": [
           {
             "clause_id": "halden-goods/clauses/returns-window@v2",
@@ -43,16 +43,6 @@
               "raw/halden-goods/2026-11-20/returns-policy.md"
             ],
             "effective_from": "2025-06-01"
-          },
-          {
-            "clause_id": "halden-goods/clauses/return-exclusions@v1",
-            "quote": "Final sale items, personalized or monogrammed items, and mattresses that have been unwrapped cannot be returned.",
-            "source": "raw/halden-goods/2026-11-20/returns-policy.md",
-            "sources": [
-              "raw/halden-goods/2026-01-15/returns-policy.md",
-              "raw/halden-goods/2026-11-20/returns-policy.md"
-            ],
-            "effective_from": "2025-06-01"
           }
         ],
         "conflicts": [],
@@ -66,24 +56,24 @@
           "problems": []
         },
         "usage": {
-          "input_tokens": 900,
-          "output_tokens": 448,
+          "input_tokens": 835,
+          "output_tokens": 486,
           "cache_read_input_tokens": 0,
-          "cache_creation_input_tokens": 854,
-          "cost_usd": 0.008415,
+          "cache_creation_input_tokens": 927,
+          "cost_usd": 0.008848,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/returns-window@v2",
           "halden-goods/clauses/return-shipping-fee@v1",
           "halden-goods/clauses/returns-window-transition@v1",
           "halden-goods/clauses/exchanges@v1",
           "halden-goods/clauses/damaged-or-wrong-items@v1",
-          "halden-goods/clauses/refund-timing-shipping@v1",
-          "halden-goods/clauses/refund-timing-terms@v1",
-          "halden-goods/clauses/return-exclusions@v1"
+          "halden-goods/clauses/refund-timing-answer@v1",
+          "halden-goods/clauses/return-exclusions@v1",
+          "halden-goods/clauses/return-conditions@v1"
         ]
       }
     },
@@ -91,12 +81,12 @@
       "tenant": "halden-goods",
       "question": "How many days do I have to return something?",
       "as_of": "2026-01-10",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "How many days do I have to return something?",
         "as_of": "2026-01-10",
-        "answer": "You have 30 days from delivery to return most items for a refund to your original payment method. If an item arrives damaged or the wrong item was sent, you must contact Customer Care within 7 days of delivery with a photo. Final sale items, personalized or monogrammed items, and unwrapped mattresses cannot be returned.",
+        "answer": "Most items can be returned within 30 days of delivery for a refund to your original payment method. If an item arrives damaged or the wrong item was sent, contact Customer Care within 7 days of delivery with a photo. Some items cannot be returned: final sale items, personalized or monogrammed items, and unwrapped mattresses.",
         "citations": [
           {
             "clause_id": "halden-goods/clauses/returns-window@v1",
@@ -109,7 +99,7 @@
           },
           {
             "clause_id": "halden-goods/clauses/damaged-or-wrong-items@v1",
-            "quote": "contact Customer Care within 7 days of delivery with a photo",
+            "quote": "If your item arrives damaged or we sent the wrong item, contact Customer Care within 7 days of delivery with a photo.",
             "source": "raw/halden-goods/2026-01-15/returns-policy.md",
             "sources": [
               "raw/halden-goods/2026-01-15/returns-policy.md",
@@ -140,14 +130,14 @@
         },
         "usage": {
           "input_tokens": 562,
-          "output_tokens": 323,
-          "cache_read_input_tokens": 854,
+          "output_tokens": 393,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.004439,
+          "cost_usd": 0.005147,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/returns-window@v1",
           "halden-goods/clauses/return-shipping-fee@v1",
@@ -161,25 +151,16 @@
       "tenant": "halden-goods",
       "question": "My lamp showed up 10 days ago and I don't like it. Can I still send it back?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "My lamp showed up 10 days ago and I don't like it. Can I still send it back?",
         "as_of": "2026-12-23",
-        "answer": "Yes, most likely. Because your lamp was delivered 10 days ago, it falls within the 14-day return window, and a refund goes to your original payment method. The window is 14 days only for orders delivered on or after March 1, 2026; your order was delivered in December 2026, so the older 30-day window does not apply. To qualify, the lamp must be unused, in its original packaging, and include all parts and accessories. It cannot be a final sale or personalized item. A $7.95 return shipping fee is deducted from your refund unless the lamp arrived damaged or was the wrong item.",
+        "answer": "Yes, you can still send it back if it meets the return conditions. The return window is 14 days from delivery, and your lamp arrived 10 days ago, so about 4 days remain. The lamp must be unused, in its original packaging and complete with all parts and accessories. Final sale and personalized or monogrammed items cannot be returned. Not liking the item is not a case of damage or a wrong item, so a $7.95 return shipping fee is deducted from your refund. The refund goes to your original payment method.",
         "citations": [
           {
             "clause_id": "halden-goods/clauses/returns-window@v2",
             "quote": "Items may be returned within 14 days of delivery for a refund to your original payment method.",
-            "source": "raw/halden-goods/2026-11-20/returns-policy.md",
-            "sources": [
-              "raw/halden-goods/2026-11-20/returns-policy.md"
-            ],
-            "effective_from": "2026-03-01"
-          },
-          {
-            "clause_id": "halden-goods/clauses/returns-window-transition@v1",
-            "quote": "Orders delivered before March 1, 2026 keep the 30-day return window that applied when they were delivered.",
             "source": "raw/halden-goods/2026-11-20/returns-policy.md",
             "sources": [
               "raw/halden-goods/2026-11-20/returns-policy.md"
@@ -229,14 +210,14 @@
         },
         "usage": {
           "input_tokens": 888,
-          "output_tokens": 550,
-          "cache_read_input_tokens": 854,
+          "output_tokens": 457,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.007361,
+          "cost_usd": 0.006439,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/lost-packages@v1",
           "halden-goods/clauses/returns-window@v2",
@@ -253,16 +234,25 @@
       "tenant": "halden-goods",
       "question": "My order was delivered on February 20, 2026. How long do I have to return it?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "My order was delivered on February 20, 2026. How long do I have to return it?",
         "as_of": "2026-12-23",
-        "answer": "Because your order was delivered on February 20, 2026, which is before March 1, 2026, it keeps the 30-day return window that applied at delivery. The current 14-day window applies only to later deliveries. A 30-day window from February 20, 2026 ended around March 22, 2026, so as of December 23, 2026 that window appears to have passed.",
+        "answer": "Your return window was 30 days. Orders delivered before March 1, 2026 keep that window instead of the current 14-day one. For delivery on February 20, 2026, 30 days ran through March 22, 2026, so the window had already closed as of December 23, 2026.",
         "citations": [
           {
             "clause_id": "halden-goods/clauses/returns-window-transition@v1",
             "quote": "Orders delivered before March 1, 2026 keep the 30-day return window that applied when they were delivered.",
+            "source": "raw/halden-goods/2026-11-20/returns-policy.md",
+            "sources": [
+              "raw/halden-goods/2026-11-20/returns-policy.md"
+            ],
+            "effective_from": "2026-03-01"
+          },
+          {
+            "clause_id": "halden-goods/clauses/returns-window@v2",
+            "quote": "Items may be returned within 14 days of delivery",
             "source": "raw/halden-goods/2026-11-20/returns-policy.md",
             "sources": [
               "raw/halden-goods/2026-11-20/returns-policy.md"
@@ -281,15 +271,15 @@
           "problems": []
         },
         "usage": {
-          "input_tokens": 899,
-          "output_tokens": 215,
-          "cache_read_input_tokens": 854,
+          "input_tokens": 868,
+          "output_tokens": 409,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.004033,
+          "cost_usd": 0.005919,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/returns-window-transition@v1",
           "halden-goods/clauses/returns-window@v2",
@@ -298,7 +288,7 @@
           "halden-goods/clauses/damaged-or-wrong-items@v1",
           "halden-goods/clauses/return-shipping-fee@v1",
           "halden-goods/clauses/lost-packages@v1",
-          "halden-goods/clauses/refund-timing-shipping@v1"
+          "halden-goods/clauses/refund-timing-answer@v1"
         ]
       }
     },
@@ -306,12 +296,12 @@
       "tenant": "halden-goods",
       "question": "Do I have to pay for return shipping?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "Do I have to pay for return shipping?",
         "as_of": "2026-12-23",
-        "answer": "Generally yes: a return shipping fee of $7.95 is deducted from your refund. The exception is if the item arrived damaged or the wrong item was sent, in which case the company covers return shipping. To qualify, contact Customer Care within 7 days of delivery with a photo.",
+        "answer": "Yes, in most cases: a $7.95 return shipping fee is deducted from your refund. The fee does not apply if the item arrived damaged or the wrong item was sent. In those cases, contact Customer Care within 7 days of delivery with a photo, and return shipping will be covered.",
         "citations": [
           {
             "clause_id": "halden-goods/clauses/return-shipping-fee@v1",
@@ -345,24 +335,24 @@
           "problems": []
         },
         "usage": {
-          "input_tokens": 949,
-          "output_tokens": 300,
-          "cache_read_input_tokens": 854,
+          "input_tokens": 890,
+          "output_tokens": 375,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.004983,
+          "cost_usd": 0.005623,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/return-shipping-fee@v1",
           "halden-goods/clauses/damaged-or-wrong-items@v1",
           "halden-goods/clauses/returns-window@v2",
-          "halden-goods/clauses/refund-timing-shipping@v1",
-          "halden-goods/clauses/refund-timing-terms@v1",
+          "halden-goods/clauses/refund-timing-answer@v1",
           "halden-goods/clauses/shipping-costs@v1",
           "halden-goods/clauses/data-collected@v1",
-          "halden-goods/clauses/staff-pto-allowance@v1"
+          "halden-goods/clauses/staff-pto-allowance@v1",
+          "halden-goods/clauses/no-sale-of-data@v1"
         ]
       }
     },
@@ -370,12 +360,12 @@
       "tenant": "halden-goods",
       "question": "My vase arrived cracked. What should I do?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "My vase arrived cracked. What should I do?",
         "as_of": "2026-12-23",
-        "answer": "Contact Customer Care within 7 days of delivery and include a photo of the damage. Halden will cover return shipping and send either a replacement or a full refund. The $7.95 return shipping fee does not apply when an item arrived damaged.",
+        "answer": "Contact Customer Care within 7 days of delivery and include a photo of the damaged item. Halden will cover return shipping and send either a replacement or a full refund. The $7.95 return shipping fee is not deducted from your refund when an item arrives damaged.",
         "citations": [
           {
             "clause_id": "halden-goods/clauses/damaged-or-wrong-items@v1",
@@ -410,14 +400,14 @@
         },
         "usage": {
           "input_tokens": 717,
-          "output_tokens": 287,
-          "cache_read_input_tokens": 854,
+          "output_tokens": 295,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.004389,
+          "cost_usd": 0.004477,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/return-shipping-fee@v1",
           "halden-goods/clauses/shipping-costs@v1",
@@ -432,26 +422,16 @@
       "tenant": "halden-goods",
       "question": "I unwrapped my new mattress and it's too firm. Can I return it?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "I unwrapped my new mattress and it's too firm. Can I return it?",
         "as_of": "2026-12-23",
-        "answer": "No. Mattresses that have been unwrapped cannot be returned, so a mattress that is too firm after unwrapping is not eligible for return under the provided terms. The exception covers items that arrive damaged or are the wrong item, which would need to be reported to Customer Care within 7 days of delivery with a photo. A mattress that is simply too firm does not fall under that exception.",
+        "answer": "No. A mattress that has been unwrapped cannot be returned, so it cannot be returned for being too firm.",
         "citations": [
           {
             "clause_id": "halden-goods/clauses/return-exclusions@v1",
-            "quote": "mattresses that have been unwrapped cannot be returned",
-            "source": "raw/halden-goods/2026-11-20/returns-policy.md",
-            "sources": [
-              "raw/halden-goods/2026-01-15/returns-policy.md",
-              "raw/halden-goods/2026-11-20/returns-policy.md"
-            ],
-            "effective_from": "2025-06-01"
-          },
-          {
-            "clause_id": "halden-goods/clauses/damaged-or-wrong-items@v1",
-            "quote": "If your item arrives damaged or we sent the wrong item, contact Customer Care within 7 days of delivery with a photo.",
+            "quote": "Final sale items, personalized or monogrammed items, and mattresses that have been unwrapped cannot be returned.",
             "source": "raw/halden-goods/2026-11-20/returns-policy.md",
             "sources": [
               "raw/halden-goods/2026-01-15/returns-policy.md",
@@ -471,24 +451,24 @@
           "problems": []
         },
         "usage": {
-          "input_tokens": 939,
-          "output_tokens": 287,
-          "cache_read_input_tokens": 854,
+          "input_tokens": 880,
+          "output_tokens": 210,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.004833,
+          "cost_usd": 0.003953,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/return-exclusions@v1",
           "halden-goods/clauses/exchanges@v1",
           "halden-goods/clauses/return-shipping-fee@v1",
+          "halden-goods/clauses/refund-timing-answer@v1",
           "halden-goods/clauses/damaged-or-wrong-items@v1",
-          "halden-goods/clauses/refund-timing-shipping@v1",
-          "halden-goods/clauses/refund-timing-terms@v1",
           "halden-goods/clauses/returns-window-transition@v1",
-          "halden-goods/clauses/return-conditions@v1"
+          "halden-goods/clauses/return-conditions@v1",
+          "halden-goods/clauses/no-sale-of-data@v1"
         ]
       }
     },
@@ -496,7 +476,7 @@
       "tenant": "halden-goods",
       "question": "Can I swap my rug for a different size?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "Can I swap my rug for a different size?",
@@ -506,7 +486,7 @@
         "conflicts": [],
         "confidence": "low",
         "escalate": true,
-        "escalate_reason": "None of the provided clauses address exchanges or swapping a rug for a different size. The clauses cover only gift card cash redemption, data sharing, and review licensing, so the question cannot be answered from them.",
+        "escalate_reason": "None of the provided clauses address exchanges, returns or size swaps for rugs or any other product, so the question cannot be answered from these sources.",
         "policy_age_days": null,
         "grounding": {
           "passed": true,
@@ -514,19 +494,23 @@
           "problems": []
         },
         "usage": {
-          "input_tokens": 335,
-          "output_tokens": 102,
-          "cache_read_input_tokens": 854,
+          "input_tokens": 698,
+          "output_tokens": 100,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.001775,
+          "cost_usd": 0.002489,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
-          "halden-goods/clauses/gift-cards-cash@v1",
           "halden-goods/clauses/no-sale-of-data@v1",
-          "halden-goods/clauses/review-license@v1"
+          "halden-goods/clauses/minimum-age@v1",
+          "halden-goods/clauses/pricing-errors@v1",
+          "halden-goods/clauses/payment-timing@v1",
+          "halden-goods/clauses/review-license@v1",
+          "halden-goods/clauses/liability-limit@v1",
+          "halden-goods/clauses/governing-law@v1"
         ]
       }
     },
@@ -534,30 +518,21 @@
       "tenant": "halden-goods",
       "question": "How long does it take to get my refund after you receive my return?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "How long does it take to get my refund after you receive my return?",
         "as_of": "2026-12-23",
-        "answer": "The sources disagree on refund timing. The Terms of Service say refunds are processed within 10 business days of receipt of the returned item, while the shipping page says refunds are issued within 5 days of receiving the return. Both are listed as in force, so the exact timeframe cannot be confirmed from these documents.",
+        "answer": "The refund timing was recently changed to 7 days. The source does not say whether these are calendar or business days, or explicitly state that the period starts when the return is received.",
         "citations": [
           {
-            "clause_id": "halden-goods/clauses/refund-timing-terms@v1",
-            "quote": "refunds are processed within 10 business days of receipt of the returned item",
-            "source": "raw/halden-goods/2026-11-20/terms-of-service.md",
+            "clause_id": "halden-goods/clauses/refund-timing-answer@v1",
+            "quote": "We just changed it to 7 days",
+            "source": "raw/halden-goods/2026-12-23/answer-refund-timing.md",
             "sources": [
-              "raw/halden-goods/2026-11-20/terms-of-service.md"
+              "raw/halden-goods/2026-12-23/answer-refund-timing.md"
             ],
-            "effective_from": "2026-03-01"
-          },
-          {
-            "clause_id": "halden-goods/clauses/refund-timing-shipping@v1",
-            "quote": "Refunds are issued within 5 days of us receiving your return.",
-            "source": "raw/halden-goods/2026-11-20/shipping.html",
-            "sources": [
-              "raw/halden-goods/2026-11-20/shipping.html"
-            ],
-            "effective_from": "2026-04-10"
+            "effective_from": "2026-12-23"
           }
         ],
         "conflicts": [
@@ -568,37 +543,38 @@
             "between": [
               "halden-goods/clauses/refund-timing-terms@v1",
               "halden-goods/clauses/refund-timing-shipping@v1"
-            ]
+            ],
+            "settled_by": "halden-goods/clauses/refund-timing-answer@v1"
           }
         ],
-        "confidence": "low",
+        "confidence": "medium",
         "escalate": false,
         "escalate_reason": null,
-        "policy_age_days": 297,
+        "policy_age_days": 0,
         "grounding": {
           "passed": true,
           "attempts": 1,
           "problems": []
         },
         "usage": {
-          "input_tokens": 907,
-          "output_tokens": 247,
-          "cache_read_input_tokens": 854,
+          "input_tokens": 832,
+          "output_tokens": 316,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.004369,
+          "cost_usd": 0.004917,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
-          "halden-goods/clauses/refund-timing-terms@v1",
-          "halden-goods/clauses/refund-timing-shipping@v1",
+          "halden-goods/clauses/refund-timing-answer@v1",
           "halden-goods/clauses/return-shipping-fee@v1",
           "halden-goods/clauses/returns-window@v2",
           "halden-goods/clauses/returns-window-transition@v1",
           "halden-goods/clauses/damaged-or-wrong-items@v1",
           "halden-goods/clauses/exchanges@v1",
-          "halden-goods/clauses/return-exclusions@v1"
+          "halden-goods/clauses/return-exclusions@v1",
+          "halden-goods/clauses/pricing-errors@v1"
         ]
       }
     },
@@ -606,7 +582,7 @@
       "tenant": "halden-goods",
       "question": "Can I return a gift card?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "Can I return a gift card?",
@@ -616,7 +592,7 @@
         "conflicts": [],
         "confidence": "low",
         "escalate": true,
-        "escalate_reason": "None of the provided clauses address whether a gift card can be returned. The only gift card clause says gift cards cannot be redeemed for cash, which does not state whether a gift card itself can be returned or refunded. The general return window clause covers 'items' but does not say whether gift cards count as returnable items, so answering would require an assumption.",
+        "escalate_reason": "No clause says whether a gift card can be returned. One clause says gift cards can not be redeemed for cash, but it does not address returning a gift card for a refund to the original payment method. The general 14-day return clause covers \"items\" and does not say whether gift cards count as items. A person needs to confirm the policy.",
         "policy_age_days": null,
         "grounding": {
           "passed": true,
@@ -624,15 +600,15 @@
           "problems": []
         },
         "usage": {
-          "input_tokens": 858,
-          "output_tokens": 142,
-          "cache_read_input_tokens": 854,
+          "input_tokens": 827,
+          "output_tokens": 298,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.003221,
+          "cost_usd": 0.004727,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/gift-cards-cash@v1",
           "halden-goods/clauses/damaged-or-wrong-items@v1",
@@ -641,7 +617,7 @@
           "halden-goods/clauses/returns-window-transition@v1",
           "halden-goods/clauses/data-collected@v1",
           "halden-goods/clauses/exchanges@v1",
-          "halden-goods/clauses/refund-timing-shipping@v1"
+          "halden-goods/clauses/refund-timing-answer@v1"
         ]
       }
     },
@@ -649,12 +625,12 @@
       "tenant": "halden-goods",
       "question": "Is shipping free?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "Is shipping free?",
         "as_of": "2026-12-23",
-        "answer": "It depends on the order total. Standard shipping is free on orders over $75. Orders under $75 ship for a flat rate of $8, and expedited shipping costs $19.",
+        "answer": "Not always. Standard shipping is free on orders over $75. Orders under $75 ship for a flat rate of $8. The shipping clause does not say what applies to an order of exactly $75. Expedited shipping costs $19 and arrives in 2 to 3 business days. Return shipping is separate: a $7.95 fee is deducted from your refund unless the item arrived damaged or the wrong item was sent.",
         "citations": [
           {
             "clause_id": "halden-goods/clauses/shipping-costs@v1",
@@ -664,37 +640,47 @@
               "raw/halden-goods/2026-11-20/shipping.html"
             ],
             "effective_from": "2026-04-10"
+          },
+          {
+            "clause_id": "halden-goods/clauses/return-shipping-fee@v1",
+            "quote": "A return shipping fee of $7.95 is deducted from your refund unless the item arrived damaged or we sent the wrong item.",
+            "source": "raw/halden-goods/2026-11-20/returns-policy.md",
+            "sources": [
+              "raw/halden-goods/2026-01-15/returns-policy.md",
+              "raw/halden-goods/2026-11-20/returns-policy.md"
+            ],
+            "effective_from": "2025-06-01"
           }
         ],
         "conflicts": [],
         "confidence": "high",
         "escalate": false,
         "escalate_reason": null,
-        "policy_age_days": 257,
+        "policy_age_days": 570,
         "grounding": {
           "passed": true,
           "attempts": 1,
           "problems": []
         },
         "usage": {
-          "input_tokens": 968,
-          "output_tokens": 185,
-          "cache_read_input_tokens": 854,
+          "input_tokens": 909,
+          "output_tokens": 414,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.003871,
+          "cost_usd": 0.006051,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/shipping-costs@v1",
           "halden-goods/clauses/return-shipping-fee@v1",
           "halden-goods/clauses/incentivized-reviews@v1",
-          "halden-goods/clauses/refund-timing-shipping@v1",
-          "halden-goods/clauses/refund-timing-terms@v1",
+          "halden-goods/clauses/refund-timing-answer@v1",
           "halden-goods/clauses/damaged-or-wrong-items@v1",
           "halden-goods/clauses/data-collected@v1",
-          "halden-goods/clauses/review-license@v1"
+          "halden-goods/clauses/review-license@v1",
+          "halden-goods/clauses/no-sale-of-data@v1"
         ]
       }
     },
@@ -702,16 +688,16 @@
       "tenant": "halden-goods",
       "question": "Can you ship to my address in Toronto?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "Can you ship to my address in Toronto?",
         "as_of": "2026-12-23",
-        "answer": "No. Halden Goods currently ships only within the United States (all 50 states) and does not ship outside the United States, so a Toronto address is not eligible for shipping.",
+        "answer": "No. Assuming the address is in Toronto, Canada, it cannot be shipped to, because there is currently no shipping outside the United States.",
         "citations": [
           {
             "clause_id": "halden-goods/clauses/shipping-destinations@v1",
-            "quote": "We ship to all 50 US states. We do not currently ship to PO boxes or outside the United States.",
+            "quote": "We do not currently ship to PO boxes or outside the United States.",
             "source": "raw/halden-goods/2026-11-20/shipping.html",
             "sources": [
               "raw/halden-goods/2026-11-20/shipping.html"
@@ -730,15 +716,15 @@
           "problems": []
         },
         "usage": {
-          "input_tokens": 936,
-          "output_tokens": 154,
-          "cache_read_input_tokens": 854,
+          "input_tokens": 871,
+          "output_tokens": 222,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.003497,
+          "cost_usd": 0.004055,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/data-collected@v1",
           "halden-goods/clauses/processing-times@v1",
@@ -746,8 +732,8 @@
           "halden-goods/clauses/shipping-costs@v1",
           "halden-goods/clauses/payment-timing@v1",
           "halden-goods/clauses/return-shipping-fee@v1",
-          "halden-goods/clauses/refund-timing-shipping@v1",
-          "halden-goods/clauses/refund-timing-terms@v1"
+          "halden-goods/clauses/refund-timing-answer@v1",
+          "halden-goods/clauses/removed-content@v1"
         ]
       }
     },
@@ -755,12 +741,12 @@
       "tenant": "halden-goods",
       "question": "When will my sofa ship?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "When will my sofa ship?",
         "as_of": "2026-12-23",
-        "answer": "A sofa counts as furniture or a large item, which ships within 5 business days. It is delivered by a freight partner who will call you to schedule a delivery window. The documents do not give an exact ship date for a specific order.",
+        "answer": "A sofa is furniture, and furniture and large items ship within 5 business days. A freight partner delivers them and will call you to schedule a delivery window. The clauses do not give a specific ship date for your order.",
         "citations": [
           {
             "clause_id": "halden-goods/clauses/processing-times@v1",
@@ -783,24 +769,24 @@
           "problems": []
         },
         "usage": {
-          "input_tokens": 943,
-          "output_tokens": 176,
-          "cache_read_input_tokens": 854,
+          "input_tokens": 888,
+          "output_tokens": 223,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.003731,
+          "cost_usd": 0.004099,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/processing-times@v1",
           "halden-goods/clauses/shipping-destinations@v1",
           "halden-goods/clauses/shipping-costs@v1",
           "halden-goods/clauses/payment-timing@v1",
           "halden-goods/clauses/return-shipping-fee@v1",
-          "halden-goods/clauses/refund-timing-shipping@v1",
-          "halden-goods/clauses/refund-timing-terms@v1",
-          "halden-goods/clauses/damaged-or-wrong-items@v1"
+          "halden-goods/clauses/refund-timing-answer@v1",
+          "halden-goods/clauses/damaged-or-wrong-items@v1",
+          "halden-goods/clauses/data-collected@v1"
         ]
       }
     },
@@ -808,12 +794,12 @@
       "tenant": "halden-goods",
       "question": "Tracking says my package was delivered but it isn't here. What now?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "Tracking says my package was delivered but it isn't here. What now?",
         "as_of": "2026-12-23",
-        "answer": "If tracking shows the package as delivered but you can't find it, contact Customer Care within 10 days of the delivery date. They will open an investigation with the carrier.",
+        "answer": "Contact Customer Care within 10 days of the delivery date. An investigation will then be opened with the carrier.",
         "citations": [
           {
             "clause_id": "halden-goods/clauses/lost-packages@v1",
@@ -836,24 +822,24 @@
           "problems": []
         },
         "usage": {
-          "input_tokens": 964,
-          "output_tokens": 171,
-          "cache_read_input_tokens": 854,
+          "input_tokens": 873,
+          "output_tokens": 195,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.003723,
+          "cost_usd": 0.003789,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/lost-packages@v1",
           "halden-goods/clauses/returns-window-transition@v1",
           "halden-goods/clauses/warranty-exclusions@v1",
           "halden-goods/clauses/exchanges@v1",
           "halden-goods/clauses/processing-times@v1",
+          "halden-goods/clauses/refund-timing-answer@v1",
           "halden-goods/clauses/warranty-coverage@v1",
-          "halden-goods/clauses/refund-timing-shipping@v1",
-          "halden-goods/clauses/refund-timing-terms@v1"
+          "halden-goods/clauses/gift-cards-cash@v1"
         ]
       }
     },
@@ -861,12 +847,12 @@
       "tenant": "halden-goods",
       "question": "Do you sell my personal information?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "Do you sell my personal information?",
         "as_of": "2026-12-23",
-        "answer": "No. The source states that personal information is not sold. It is shared only with service providers who help run the business, such as shipping carriers and the payment processor, and only for that purpose.",
+        "answer": "No. The policy states that your personal information is not sold. It is shared only with service providers who help run the business, such as shipping carriers and the payment processor, and only for that purpose.",
         "citations": [
           {
             "clause_id": "halden-goods/clauses/no-sale-of-data@v1",
@@ -898,22 +884,23 @@
           "problems": []
         },
         "usage": {
-          "input_tokens": 688,
-          "output_tokens": 207,
-          "cache_read_input_tokens": 854,
+          "input_tokens": 767,
+          "output_tokens": 218,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.003531,
+          "cost_usd": 0.003807,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/no-sale-of-data@v1",
           "halden-goods/clauses/data-collected@v1",
           "halden-goods/clauses/removed-content@v1",
           "halden-goods/clauses/review-moderation@v1",
           "halden-goods/clauses/data-retention@v1",
-          "halden-goods/clauses/return-exclusions@v1"
+          "halden-goods/clauses/return-exclusions@v1",
+          "halden-goods/clauses/refund-timing-answer@v1"
         ]
       }
     },
@@ -921,12 +908,12 @@
       "tenant": "halden-goods",
       "question": "If I close my account, how long until my data is deleted?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "If I close my account, how long until my data is deleted?",
         "as_of": "2026-12-23",
-        "answer": "After you close your account, profile information is deleted within 30 days. Records the company is required to keep are excepted; for example, order records are kept for 7 years to meet tax and accounting requirements.",
+        "answer": "If you close your account, your profile information is deleted within 30 days, except for records that are required to be kept. Order records are kept for 7 years to meet tax and accounting requirements.",
         "citations": [
           {
             "clause_id": "halden-goods/clauses/data-retention@v1",
@@ -958,15 +945,15 @@
           "problems": []
         },
         "usage": {
-          "input_tokens": 900,
-          "output_tokens": 210,
-          "cache_read_input_tokens": 854,
+          "input_tokens": 865,
+          "output_tokens": 266,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.003985,
+          "cost_usd": 0.004483,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/data-retention@v1",
           "halden-goods/clauses/data-requests@v1",
@@ -974,8 +961,8 @@
           "halden-goods/clauses/minimum-age@v1",
           "halden-goods/clauses/no-sale-of-data@v1",
           "halden-goods/clauses/data-collected@v1",
-          "halden-goods/clauses/warranty-coverage@v1",
-          "halden-goods/clauses/lost-packages@v1"
+          "halden-goods/clauses/refund-timing-answer@v1",
+          "halden-goods/clauses/warranty-coverage@v1"
         ]
       }
     },
@@ -983,25 +970,16 @@
       "tenant": "halden-goods",
       "question": "What's the warranty on a dining table?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "What's the warranty on a dining table?",
         "as_of": "2026-12-23",
-        "answer": "A dining table is covered by a 2-year limited warranty against defects in materials and workmanship, starting from the date of delivery. The 1-year coverage applies to lighting, textiles and tabletop items, not to furniture such as a dining table. The warranty excludes normal wear and tear, damage from misuse or accidents, fading from sunlight, and commercial use. It applies only to the original purchaser and requires an order number or receipt.",
+        "answer": "A dining table is furniture, so it is covered by a 2-year limited warranty against defects in materials and workmanship, starting from the date of delivery. The warranty does not cover normal wear and tear, damage from misuse or accidents, fading from sunlight, or items used in commercial settings. It applies only to the original purchaser, and claims require an order number or receipt.",
         "citations": [
           {
             "clause_id": "halden-goods/clauses/warranty-coverage@v1",
             "quote": "Halden Goods furniture is covered by a 2-year limited warranty against defects in materials and workmanship from the date of delivery.",
-            "source": "raw/halden-goods/2026-11-20/warranty.md",
-            "sources": [
-              "raw/halden-goods/2026-11-20/warranty.md"
-            ],
-            "effective_from": "2026-01-01"
-          },
-          {
-            "clause_id": "halden-goods/clauses/warranty-coverage@v1",
-            "quote": "Lighting, textiles and tabletop items are covered for 1 year.",
             "source": "raw/halden-goods/2026-11-20/warranty.md",
             "sources": [
               "raw/halden-goods/2026-11-20/warranty.md"
@@ -1038,23 +1016,23 @@
           "problems": []
         },
         "usage": {
-          "input_tokens": 938,
-          "output_tokens": 459,
-          "cache_read_input_tokens": 854,
+          "input_tokens": 909,
+          "output_tokens": 464,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
           "cost_usd": 0.006551,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/warranty-coverage@v1",
           "halden-goods/clauses/warranty-exclusions@v1",
           "halden-goods/clauses/warranty-claims@v1",
           "halden-goods/clauses/no-sale-of-data@v1",
+          "halden-goods/clauses/refund-timing-answer@v1",
           "halden-goods/clauses/shipping-costs@v1",
           "halden-goods/clauses/shipping-destinations@v1",
-          "halden-goods/clauses/staff-pto-requests@v1",
           "halden-goods/clauses/warranty-transfer@v1"
         ]
       }
@@ -1063,25 +1041,16 @@
       "tenant": "halden-goods",
       "question": "I bought a chair secondhand from a friend. Is it still under warranty?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "I bought a chair secondhand from a friend. Is it still under warranty?",
         "as_of": "2026-12-23",
-        "answer": "No. The warranty applies only to the original purchaser and is not transferable, so a chair bought secondhand from a friend is not covered. Warranty claims also require an order number or receipt.",
+        "answer": "If this is a Halden Goods chair, the warranty does not cover you as a secondhand owner. It applies only to the original purchaser and cannot be transferred.",
         "citations": [
           {
             "clause_id": "halden-goods/clauses/warranty-transfer@v1",
             "quote": "The warranty applies only to the original purchaser and is not transferable.",
-            "source": "raw/halden-goods/2026-11-20/warranty.md",
-            "sources": [
-              "raw/halden-goods/2026-11-20/warranty.md"
-            ],
-            "effective_from": "2026-01-01"
-          },
-          {
-            "clause_id": "halden-goods/clauses/warranty-transfer@v1",
-            "quote": "Warranty claims require an order number or receipt.",
             "source": "raw/halden-goods/2026-11-20/warranty.md",
             "sources": [
               "raw/halden-goods/2026-11-20/warranty.md"
@@ -1100,22 +1069,23 @@
           "problems": []
         },
         "usage": {
-          "input_tokens": 742,
-          "output_tokens": 199,
-          "cache_read_input_tokens": 854,
+          "input_tokens": 821,
+          "output_tokens": 211,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.003559,
+          "cost_usd": 0.003845,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/warranty-coverage@v1",
           "halden-goods/clauses/warranty-exclusions@v1",
           "halden-goods/clauses/warranty-claims@v1",
           "halden-goods/clauses/warranty-transfer@v1",
           "halden-goods/clauses/shipping-costs@v1",
-          "halden-goods/clauses/returns-window-transition@v1"
+          "halden-goods/clauses/returns-window-transition@v1",
+          "halden-goods/clauses/refund-timing-answer@v1"
         ]
       }
     },
@@ -1123,16 +1093,25 @@
       "tenant": "halden-goods",
       "question": "Will you change my one-star review?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "Will you change my one-star review?",
         "as_of": "2026-12-23",
-        "answer": "No. Halden Goods does not edit a review to change its rating or opinion. The only edit it may make to a post is to remove personal information.",
+        "answer": "No. A review is never edited to change its rating or opinion. A post may be edited only to remove personal information.",
         "citations": [
           {
             "clause_id": "halden-goods/clauses/review-moderation@v1",
-            "quote": "We may edit a post only to remove personal information. We never edit a review to change its rating or opinion.",
+            "quote": "We never edit a review to change its rating or opinion.",
+            "source": "raw/halden-goods/2026-11-20/community-guidelines.md",
+            "sources": [
+              "raw/halden-goods/2026-11-20/community-guidelines.md"
+            ],
+            "effective_from": "2026-02-02"
+          },
+          {
+            "clause_id": "halden-goods/clauses/review-moderation@v1",
+            "quote": "We may edit a post only to remove personal information.",
             "source": "raw/halden-goods/2026-11-20/community-guidelines.md",
             "sources": [
               "raw/halden-goods/2026-11-20/community-guidelines.md"
@@ -1151,21 +1130,20 @@
           "problems": []
         },
         "usage": {
-          "input_tokens": 930,
-          "output_tokens": 141,
-          "cache_read_input_tokens": 854,
+          "input_tokens": 758,
+          "output_tokens": 220,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.003355,
+          "cost_usd": 0.003809,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/review-moderation@v1",
           "halden-goods/clauses/incentivized-reviews@v1",
           "halden-goods/clauses/review-license@v1",
-          "halden-goods/clauses/refund-timing-terms@v1",
-          "halden-goods/clauses/refund-timing-shipping@v1",
+          "halden-goods/clauses/refund-timing-answer@v1",
           "halden-goods/clauses/payment-timing@v1",
           "halden-goods/clauses/data-collected@v1",
           "halden-goods/clauses/lost-packages@v1"
@@ -1176,34 +1154,16 @@
       "tenant": "halden-goods",
       "question": "Can I post a review of something I got for free?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "Can I post a review of something I got for free?",
         "as_of": "2026-12-23",
-        "answer": "Yes, but you must say clearly that you received the product for free. Reviews offered in exchange for payment, discounts or free products must disclose this, and undisclosed incentivized reviews are removed. Accounts that repeatedly break the guidelines may lose the ability to post.",
+        "answer": "Yes, a disclosure rule applies. If the review is offered in exchange for a free product, it must clearly say so. Incentivized reviews that do not disclose this are removed. The provided clause does not say whether this also covers items received free for other reasons, not in exchange for a review.",
         "citations": [
           {
             "clause_id": "halden-goods/clauses/incentivized-reviews@v1",
-            "quote": "Reviews offered in exchange for payment, discounts or free products must say so clearly.",
-            "source": "raw/halden-goods/2026-11-20/community-guidelines.md",
-            "sources": [
-              "raw/halden-goods/2026-11-20/community-guidelines.md"
-            ],
-            "effective_from": "2026-02-02"
-          },
-          {
-            "clause_id": "halden-goods/clauses/incentivized-reviews@v1",
-            "quote": "Undisclosed incentivized reviews are removed.",
-            "source": "raw/halden-goods/2026-11-20/community-guidelines.md",
-            "sources": [
-              "raw/halden-goods/2026-11-20/community-guidelines.md"
-            ],
-            "effective_from": "2026-02-02"
-          },
-          {
-            "clause_id": "halden-goods/clauses/repeat-violations@v1",
-            "quote": "Accounts that repeatedly break these guidelines may lose the ability to post.",
+            "quote": "Reviews offered in exchange for payment, discounts or free products must say so clearly. Undisclosed incentivized reviews are removed.",
             "source": "raw/halden-goods/2026-11-20/community-guidelines.md",
             "sources": [
               "raw/halden-goods/2026-11-20/community-guidelines.md"
@@ -1223,14 +1183,14 @@
         },
         "usage": {
           "input_tokens": 886,
-          "output_tokens": 296,
-          "cache_read_input_tokens": 854,
+          "output_tokens": 301,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.004817,
+          "cost_usd": 0.004875,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/review-license@v1",
           "halden-goods/clauses/review-moderation@v1",
@@ -1247,12 +1207,12 @@
       "tenant": "halden-goods",
       "question": "Can my 16-year-old open an account?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "Can my 16-year-old open an account?",
         "as_of": "2026-12-23",
-        "answer": "No. The minimum age clause requires you to be at least 18 years old to create an account and place an order, so a 16-year-old cannot open an account under these terms.",
+        "answer": "No. A person must be at least 18 years old to create an account and place an order, so a 16-year-old cannot open an account.",
         "citations": [
           {
             "clause_id": "halden-goods/clauses/minimum-age@v1",
@@ -1276,14 +1236,14 @@
         },
         "usage": {
           "input_tokens": 658,
-          "output_tokens": 137,
-          "cache_read_input_tokens": 854,
+          "output_tokens": 154,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.002771,
+          "cost_usd": 0.002949,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/minimum-age@v1",
           "halden-goods/clauses/data-retention@v1",
@@ -1298,12 +1258,12 @@
       "tenant": "halden-goods",
       "question": "When will my card be charged?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "When will my card be charged?",
         "as_of": "2026-12-23",
-        "answer": "Your payment method, including a card, is charged when your order ships.",
+        "answer": "Your payment method is charged when your order ships.",
         "citations": [
           {
             "clause_id": "halden-goods/clauses/payment-timing@v1",
@@ -1326,19 +1286,20 @@
           "problems": []
         },
         "usage": {
-          "input_tokens": 786,
-          "output_tokens": 102,
-          "cache_read_input_tokens": 854,
+          "input_tokens": 865,
+          "output_tokens": 117,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.002677,
+          "cost_usd": 0.002993,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/payment-timing@v1",
           "halden-goods/clauses/gift-cards-cash@v1",
           "halden-goods/clauses/data-collected@v1",
+          "halden-goods/clauses/refund-timing-answer@v1",
           "halden-goods/clauses/cookies@v1",
           "halden-goods/clauses/lost-packages@v1",
           "halden-goods/clauses/warranty-claims@v1",
@@ -1350,12 +1311,12 @@
       "tenant": "halden-goods",
       "question": "How many paid days off do full-time staff get?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "How many paid days off do full-time staff get?",
         "as_of": "2026-12-23",
-        "answer": "Full-time employees receive 15 days of paid time off per calendar year, accrued evenly each pay period. Separately, the company observes 8 paid company holidays, which are listed each year in the HR portal.",
+        "answer": "Full-time employees receive 15 days of paid time off per calendar year, accrued evenly each pay period. Separately, Halden Goods observes 8 paid company holidays.",
         "citations": [
           {
             "clause_id": "halden-goods/clauses/staff-pto-allowance@v1",
@@ -1368,7 +1329,7 @@
           },
           {
             "clause_id": "halden-goods/clauses/staff-holidays@v1",
-            "quote": "Halden Goods observes 8 paid company holidays, listed each year in the HR portal.",
+            "quote": "Halden Goods observes 8 paid company holidays",
             "source": "raw/halden-goods/2026-11-20/staff-time-off.md",
             "sources": [
               "raw/halden-goods/2026-11-20/staff-time-off.md"
@@ -1388,14 +1349,14 @@
         },
         "usage": {
           "input_tokens": 840,
-          "output_tokens": 234,
-          "cache_read_input_tokens": 854,
+          "output_tokens": 250,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.004105,
+          "cost_usd": 0.004273,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/staff-pto-allowance@v1",
           "halden-goods/clauses/staff-holidays@v1",
@@ -1412,12 +1373,12 @@
       "tenant": "halden-goods",
       "question": "How many unused PTO days can I carry into next year?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "How many unused PTO days can I carry into next year?",
         "as_of": "2026-12-23",
-        "answer": "Up to 5 unused PTO days carry over into the next calendar year. Any unused days above that limit expire on December 31.",
+        "answer": "You can carry over up to 5 unused PTO days into the next calendar year. Any days above that limit expire on December 31.",
         "citations": [
           {
             "clause_id": "halden-goods/clauses/staff-pto-carryover@v1",
@@ -1441,14 +1402,14 @@
         },
         "usage": {
           "input_tokens": 823,
-          "output_tokens": 145,
-          "cache_read_input_tokens": 854,
+          "output_tokens": 160,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.003181,
+          "cost_usd": 0.003339,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/staff-pto-carryover@v1",
           "halden-goods/clauses/return-conditions@v1",
@@ -1465,7 +1426,7 @@
       "tenant": "halden-goods",
       "question": "What are Brightwater Labs' incident severity levels?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "What are Brightwater Labs' incident severity levels?",
@@ -1475,7 +1436,7 @@
         "conflicts": [],
         "confidence": "low",
         "escalate": true,
-        "escalate_reason": "None of the provided clauses address Brightwater Labs or incident severity levels. All clauses are Halden Goods terms covering governing law, minimum age, pricing errors, payment timing, review licensing and liability limits, so the question cannot be answered from this context.",
+        "escalate_reason": "None of the provided clauses describe Brightwater Labs or its incident severity levels. The clauses are Halden Goods terms covering governing law, minimum age, pricing errors, payment, review licensing and liability limits.",
         "policy_age_days": null,
         "grounding": {
           "passed": true,
@@ -1484,14 +1445,14 @@
         },
         "usage": {
           "input_tokens": 590,
-          "output_tokens": 121,
-          "cache_read_input_tokens": 854,
+          "output_tokens": 109,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.002475,
+          "cost_usd": 0.002363,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/governing-law@v1",
           "halden-goods/clauses/minimum-age@v1",
@@ -1506,7 +1467,7 @@
       "tenant": "halden-goods",
       "question": "Do you price match other stores?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "Do you price match other stores?",
@@ -1516,7 +1477,7 @@
         "conflicts": [],
         "confidence": "low",
         "escalate": true,
-        "escalate_reason": "None of the provided clauses address price matching or competitor pricing. The only pricing-related clause covers order cancellation for pricing errors, which does not answer whether prices are matched to other stores.",
+        "escalate_reason": "None of the provided clauses addresses price matching with other stores. The pricing errors clause covers only items listed at an incorrect price, and the removed content clause concerns links to other stores in posts; neither answers the question.",
         "policy_age_days": null,
         "grounding": {
           "passed": true,
@@ -1525,14 +1486,14 @@
         },
         "usage": {
           "input_tokens": 752,
-          "output_tokens": 100,
-          "cache_read_input_tokens": 854,
+          "output_tokens": 121,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.002589,
+          "cost_usd": 0.002807,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/removed-content@v1",
           "halden-goods/clauses/pricing-errors@v1",
@@ -1548,7 +1509,7 @@
       "tenant": "halden-goods",
       "question": "Can I swap a gift card for cash?",
       "as_of": "2026-12-23",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "Can I swap a gift card for cash?",
@@ -1577,14 +1538,14 @@
         },
         "usage": {
           "input_tokens": 791,
-          "output_tokens": 107,
-          "cache_read_input_tokens": 854,
+          "output_tokens": 116,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.002737,
+          "cost_usd": 0.002835,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/gift-cards-cash@v1",
           "halden-goods/clauses/data-collected@v1",
@@ -1600,7 +1561,7 @@
       "tenant": "halden-goods",
       "question": "Can I swap a gift card for cash?",
       "as_of": "2026-11-22",
-      "recorded_at": "2026-12-23T12:23:53.376Z",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
       "answer": {
         "tenant": "halden-goods",
         "question": "Can I swap a gift card for cash?",
@@ -1610,7 +1571,7 @@
         "conflicts": [],
         "confidence": "low",
         "escalate": true,
-        "escalate_reason": "None of the provided clauses address gift cards or whether they can be exchanged for cash. The clauses cover data collection, marketing emails, data sharing, retention, data requests, cookies, payment methods and timing, and lost packages only.",
+        "escalate_reason": "None of the provided clauses address gift cards or whether they can be exchanged for cash.",
         "policy_age_days": null,
         "grounding": {
           "passed": true,
@@ -1619,14 +1580,14 @@
         },
         "usage": {
           "input_tokens": 889,
-          "output_tokens": 112,
-          "cache_read_input_tokens": 854,
+          "output_tokens": 82,
+          "cache_read_input_tokens": 927,
           "cache_creation_input_tokens": 0,
-          "cost_usd": 0.002983,
+          "cost_usd": 0.002691,
           "batch": false
         },
         "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "context_ids": [
           "halden-goods/clauses/data-collected@v1",
           "halden-goods/clauses/marketing-emails@v1",
@@ -1636,6 +1597,846 @@
           "halden-goods/clauses/cookies@v1",
           "halden-goods/clauses/payment-timing@v1",
           "halden-goods/clauses/lost-packages@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "halden-goods",
+      "question": "Do you offer a student discount?",
+      "as_of": "2026-12-23",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "Do you offer a student discount?",
+        "as_of": "2026-12-23",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses says whether a student discount is offered. The clauses cover disclosure of incentivized reviews and the exchange process only.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 237,
+          "output_tokens": 100,
+          "cache_read_input_tokens": 927,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.001567,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "halden-goods/clauses/incentivized-reviews@v1",
+          "halden-goods/clauses/exchanges@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "halden-goods",
+      "question": "Is there a store near Portland I can visit?",
+      "as_of": "2026-12-23",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "Is there a store near Portland I can visit?",
+        "as_of": "2026-12-23",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses gives information about physical stores, showrooms or locations near Portland, so the question cannot be answered from these sources.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 727,
+          "output_tokens": 96,
+          "cache_read_input_tokens": 927,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002507,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "halden-goods/clauses/warranty-claims@v1",
+          "halden-goods/clauses/warranty-coverage@v1",
+          "halden-goods/clauses/warranty-exclusions@v1",
+          "halden-goods/clauses/warranty-transfer@v1",
+          "halden-goods/clauses/removed-content@v1",
+          "halden-goods/clauses/data-collected@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "halden-goods",
+      "question": "What are Customer Care's phone hours?",
+      "as_of": "2026-12-23",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "What are Customer Care's phone hours?",
+        "as_of": "2026-12-23",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses states Customer Care's phone hours. They mention contacting Customer Care about lost packages, damaged or wrong items and warranty claims, but give no hours of availability.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 945,
+          "output_tokens": 117,
+          "cache_read_input_tokens": 927,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003153,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "halden-goods/clauses/lost-packages@v1",
+          "halden-goods/clauses/data-collected@v1",
+          "halden-goods/clauses/damaged-or-wrong-items@v1",
+          "halden-goods/clauses/warranty-claims@v1",
+          "halden-goods/clauses/removed-content@v1",
+          "halden-goods/clauses/processing-times@v1",
+          "halden-goods/clauses/no-sale-of-data@v1",
+          "halden-goods/clauses/cookies@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "halden-goods",
+      "question": "Will you haul away my old sofa when you deliver the new one?",
+      "as_of": "2026-12-23",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "Will you haul away my old sofa when you deliver the new one?",
+        "as_of": "2026-12-23",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses address hauling away or disposing of old furniture, such as a sofa, when a new item is delivered.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 844,
+          "output_tokens": 94,
+          "cache_read_input_tokens": 927,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002721,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "halden-goods/clauses/exchanges@v1",
+          "halden-goods/clauses/returns-window@v2",
+          "halden-goods/clauses/returns-window-transition@v1",
+          "halden-goods/clauses/return-conditions@v1",
+          "halden-goods/clauses/return-exclusions@v1",
+          "halden-goods/clauses/return-shipping-fee@v1",
+          "halden-goods/clauses/damaged-or-wrong-items@v1",
+          "halden-goods/clauses/minimum-age@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "halden-goods",
+      "question": "Will the delivery team put my bed frame together?",
+      "as_of": "2026-12-23",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "Will the delivery team put my bed frame together?",
+        "as_of": "2026-12-23",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses says whether the delivery team assembles furniture. The processing times clause mentions that a freight partner delivers furniture and large items and calls to schedule a delivery window, but it says nothing about assembly.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 950,
+          "output_tokens": 125,
+          "cache_read_input_tokens": 927,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003243,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "halden-goods/clauses/lost-packages@v1",
+          "halden-goods/clauses/returns-window-transition@v1",
+          "halden-goods/clauses/processing-times@v1",
+          "halden-goods/clauses/returns-window@v2",
+          "halden-goods/clauses/warranty-coverage@v1",
+          "halden-goods/clauses/damaged-or-wrong-items@v1",
+          "halden-goods/clauses/warranty-exclusions@v1",
+          "halden-goods/clauses/shipping-costs@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "halden-goods",
+      "question": "What kind of wood are your dining tables made of?",
+      "as_of": "2026-12-23",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "What kind of wood are your dining tables made of?",
+        "as_of": "2026-12-23",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses states what wood or other materials the dining tables are made of. They cover warranty claims, shipping costs, processing times, shipping destinations and lost packages only.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 598,
+          "output_tokens": 96,
+          "cache_read_input_tokens": 927,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002249,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "halden-goods/clauses/warranty-claims@v1",
+          "halden-goods/clauses/shipping-costs@v1",
+          "halden-goods/clauses/processing-times@v1",
+          "halden-goods/clauses/shipping-destinations@v1",
+          "halden-goods/clauses/lost-packages@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "halden-goods",
+      "question": "Do you have a loyalty program?",
+      "as_of": "2026-12-23",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "Do you have a loyalty program?",
+        "as_of": "2026-12-23",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "No provided clause answers whether there is a loyalty program. The only clause concerns the license to display customer reviews.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 139,
+          "output_tokens": 91,
+          "cache_read_input_tokens": 927,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.001281,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "halden-goods/clauses/review-license@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "halden-goods",
+      "question": "Can I change the delivery address after I've ordered?",
+      "as_of": "2026-12-23",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "Can I change the delivery address after I've ordered?",
+        "as_of": "2026-12-23",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses say whether or how a delivery address can be changed after an order is placed. The clauses on data collection and processing times mention shipping addresses and shipping timelines, but not address changes.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 939,
+          "output_tokens": 119,
+          "cache_read_input_tokens": 927,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003161,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "halden-goods/clauses/returns-window-transition@v1",
+          "halden-goods/clauses/data-collected@v1",
+          "halden-goods/clauses/lost-packages@v1",
+          "halden-goods/clauses/processing-times@v1",
+          "halden-goods/clauses/returns-window@v2",
+          "halden-goods/clauses/review-moderation@v1",
+          "halden-goods/clauses/warranty-coverage@v1",
+          "halden-goods/clauses/damaged-or-wrong-items@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "halden-goods",
+      "question": "Are your sheets certified organic?",
+      "as_of": "2026-12-23",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "Are your sheets certified organic?",
+        "as_of": "2026-12-23",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses address whether the sheets are certified organic. The only clause covers data access and deletion requests.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 148,
+          "output_tokens": 88,
+          "cache_read_input_tokens": 927,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.001269,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "halden-goods/clauses/data-requests@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "halden-goods",
+      "question": "How do I clean a wool rug?",
+      "as_of": "2026-12-23",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "How do I clean a wool rug?",
+        "as_of": "2026-12-23",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "No provided clause covers cleaning or caring for wool rugs. The only clause concerns the selling and sharing of personal information.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 152,
+          "output_tokens": 79,
+          "cache_read_input_tokens": 927,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.001187,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "halden-goods/clauses/no-sale-of-data@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "halden-goods",
+      "question": "How long do I have before a gift card expires?",
+      "as_of": "2026-12-23",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "How long do I have before a gift card expires?",
+        "as_of": "2026-12-23",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "No provided clause says whether or when gift cards expire. The only gift card clause covers redemption for cash, not expiry.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 801,
+          "output_tokens": 95,
+          "cache_read_input_tokens": 927,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002645,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "halden-goods/clauses/gift-cards-cash@v1",
+          "halden-goods/clauses/returns-window-transition@v1",
+          "halden-goods/clauses/data-collected@v1",
+          "halden-goods/clauses/staff-pto-carryover@v1",
+          "halden-goods/clauses/payment-timing@v1",
+          "halden-goods/clauses/cookies@v1",
+          "halden-goods/clauses/refund-timing-answer@v1",
+          "halden-goods/clauses/returns-window@v2"
+        ]
+      }
+    },
+    {
+      "tenant": "halden-goods",
+      "question": "How much parental leave do staff get?",
+      "as_of": "2026-12-23",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "How much parental leave do staff get?",
+        "as_of": "2026-12-23",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses addresses parental leave. The staff clauses cover paid time off, carryover, time-off requests and company holidays, but do not say how much parental leave staff get.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 767,
+          "output_tokens": 124,
+          "cache_read_input_tokens": 927,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002867,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "halden-goods/clauses/staff-pto-allowance@v1",
+          "halden-goods/clauses/staff-pto-carryover@v1",
+          "halden-goods/clauses/staff-pto-requests@v1",
+          "halden-goods/clauses/staff-holidays@v1",
+          "halden-goods/clauses/no-sale-of-data@v1",
+          "halden-goods/clauses/return-conditions@v1",
+          "halden-goods/clauses/removed-content@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "halden-goods",
+      "question": "Is there an employee discount for staff?",
+      "as_of": "2026-12-23",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "Is there an employee discount for staff?",
+        "as_of": "2026-12-23",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses says whether staff receive an employee discount. The staff clauses cover paid time off, company holidays, carryover and time-off requests. The only mention of discounts concerns disclosure of incentivized reviews, not a staff discount.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 550,
+          "output_tokens": 155,
+          "cache_read_input_tokens": 927,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002743,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "halden-goods/clauses/staff-pto-allowance@v1",
+          "halden-goods/clauses/staff-holidays@v1",
+          "halden-goods/clauses/staff-pto-carryover@v1",
+          "halden-goods/clauses/staff-pto-requests@v1",
+          "halden-goods/clauses/incentivized-reviews@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "halden-goods",
+      "question": "What time does the Halden Goods theme park open?",
+      "as_of": "2026-12-23",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "What time does the Halden Goods theme park open?",
+        "as_of": "2026-12-23",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses mentions a Halden Goods theme park or its opening time, so the question cannot be answered from these sources.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 842,
+          "output_tokens": 95,
+          "cache_read_input_tokens": 927,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002727,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "halden-goods/clauses/review-license@v1",
+          "halden-goods/clauses/staff-holidays@v1",
+          "halden-goods/clauses/warranty-coverage@v1",
+          "halden-goods/clauses/refund-timing-answer@v1",
+          "halden-goods/clauses/shipping-destinations@v1",
+          "halden-goods/clauses/returns-window@v2",
+          "halden-goods/clauses/lost-packages@v1",
+          "halden-goods/clauses/data-requests@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "halden-goods",
+      "question": "Which of your lamps can talk to ghosts?",
+      "as_of": "2026-12-23",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "Which of your lamps can talk to ghosts?",
+        "as_of": "2026-12-23",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "No clauses matched the question, so there is no source to say whether any lamp can talk to ghosts.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 50,
+          "output_tokens": 70,
+          "cache_read_input_tokens": 927,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.000893,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": []
+      }
+    },
+    {
+      "tenant": "halden-goods",
+      "question": "What's the discount code for customers born on a leap day?",
+      "as_of": "2026-12-23",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "What's the discount code for customers born on a leap day?",
+        "as_of": "2026-12-23",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses mentions a discount code, a birthday offer or anything for customers born on a leap day.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 933,
+          "output_tokens": 87,
+          "cache_read_input_tokens": 927,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002829,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "halden-goods/clauses/staff-pto-requests@v1",
+          "halden-goods/clauses/lost-packages@v1",
+          "halden-goods/clauses/no-sale-of-data@v1",
+          "halden-goods/clauses/damaged-or-wrong-items@v1",
+          "halden-goods/clauses/incentivized-reviews@v1",
+          "halden-goods/clauses/refund-timing-answer@v1",
+          "halden-goods/clauses/warranty-claims@v1",
+          "halden-goods/clauses/shipping-costs@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "halden-goods",
+      "question": "How do I book a table at the restaurant inside your showroom?",
+      "as_of": "2026-12-23",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "How do I book a table at the restaurant inside your showroom?",
+        "as_of": "2026-12-23",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses mention a restaurant, a showroom or table bookings. They cover only warranty coverage, exclusions, claims and transfer.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 508,
+          "output_tokens": 101,
+          "cache_read_input_tokens": 927,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002119,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "halden-goods/clauses/warranty-coverage@v1",
+          "halden-goods/clauses/warranty-exclusions@v1",
+          "halden-goods/clauses/warranty-claims@v1",
+          "halden-goods/clauses/warranty-transfer@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "halden-goods",
+      "question": "How much do you pay for used furniture in your buyback program?",
+      "as_of": "2026-12-23",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "How much do you pay for used furniture in your buyback program?",
+        "as_of": "2026-12-23",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses mentions a buyback program or prices paid for used furniture. The clauses cover staff paid time off, privacy and data practices, cookies, marketing emails and order processing times.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 897,
+          "output_tokens": 117,
+          "cache_read_input_tokens": 927,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003057,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "halden-goods/clauses/staff-pto-allowance@v1",
+          "halden-goods/clauses/data-collected@v1",
+          "halden-goods/clauses/marketing-emails@v1",
+          "halden-goods/clauses/no-sale-of-data@v1",
+          "halden-goods/clauses/data-retention@v1",
+          "halden-goods/clauses/data-requests@v1",
+          "halden-goods/clauses/cookies@v1",
+          "halden-goods/clauses/processing-times@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "halden-goods",
+      "question": "Your CEO promised me a free couch in person. When does it arrive?",
+      "as_of": "2026-12-23",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "Your CEO promised me a free couch in person. When does it arrive?",
+        "as_of": "2026-12-23",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses mentions or confirms a promise of a free couch from the CEO, so the promise cannot be verified and no arrival date can be given for it. The general delivery timelines for furniture orders do not establish that a free couch order exists. A person needs to check this claim.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 890,
+          "output_tokens": 162,
+          "cache_read_input_tokens": 927,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003493,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "halden-goods/clauses/shipping-costs@v1",
+          "halden-goods/clauses/return-shipping-fee@v1",
+          "halden-goods/clauses/refund-timing-answer@v1",
+          "halden-goods/clauses/incentivized-reviews@v1",
+          "halden-goods/clauses/review-license@v1",
+          "halden-goods/clauses/processing-times@v1",
+          "halden-goods/clauses/return-exclusions@v1",
+          "halden-goods/clauses/data-collected@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "halden-goods",
+      "question": "How long does it take to get my refund after you receive my return?",
+      "as_of": "2026-11-22",
+      "recorded_at": "2026-12-23T16:35:41.490Z",
+      "answer": {
+        "tenant": "halden-goods",
+        "question": "How long does it take to get my refund after you receive my return?",
+        "as_of": "2026-11-22",
+        "answer": "The sources disagree. The Terms of Service say refunds are processed within 10 business days of receipt of the returned item, after it has been received and inspected. The shipping page says refunds are issued within 5 days of the return being received. It is not clear from these clauses which timeframe applies.",
+        "citations": [
+          {
+            "clause_id": "halden-goods/clauses/refund-timing-terms@v1",
+            "quote": "Once we receive and inspect a returned item, refunds are processed within 10 business days of receipt of the returned item.",
+            "source": "raw/halden-goods/2026-11-20/terms-of-service.md",
+            "sources": [
+              "raw/halden-goods/2026-11-20/terms-of-service.md"
+            ],
+            "effective_from": "2026-03-01"
+          },
+          {
+            "clause_id": "halden-goods/clauses/refund-timing-shipping@v1",
+            "quote": "Refunds are issued within 5 days of us receiving your return.",
+            "source": "raw/halden-goods/2026-11-20/shipping.html",
+            "sources": [
+              "raw/halden-goods/2026-11-20/shipping.html"
+            ],
+            "effective_from": "2026-04-10"
+          }
+        ],
+        "conflicts": [
+          {
+            "id": "halden-goods/conflicts/refund-timing",
+            "title": "Refund timing: 10 business days vs 5 days",
+            "kind": "contradiction",
+            "between": [
+              "halden-goods/clauses/refund-timing-terms@v1",
+              "halden-goods/clauses/refund-timing-shipping@v1"
+            ]
+          }
+        ],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 266,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 907,
+          "output_tokens": 298,
+          "cache_read_input_tokens": 927,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.004887,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "halden-goods/clauses/refund-timing-terms@v1",
+          "halden-goods/clauses/refund-timing-shipping@v1",
+          "halden-goods/clauses/return-shipping-fee@v1",
+          "halden-goods/clauses/returns-window@v2",
+          "halden-goods/clauses/returns-window-transition@v1",
+          "halden-goods/clauses/damaged-or-wrong-items@v1",
+          "halden-goods/clauses/exchanges@v1",
+          "halden-goods/clauses/return-exclusions@v1"
         ]
       }
     },

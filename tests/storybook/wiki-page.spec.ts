@@ -43,9 +43,13 @@ function expected(tenant: string) {
   const today = new Date().toISOString().slice(0, 10);
   const clauses = index.pages.filter((p) => p.type === "clause" && p.quote);
   const inForce = clauses.filter((c) => c.status !== "draft" && c.effective_from! <= today && (!c.effective_to || today <= c.effective_to));
-  const disputed = new Set(answers.flatMap((e) => e.answer.conflicts).flatMap((c) => c.between));
+  // The newest answer that lists a conflict says whether a person has settled it. Their answer carries the mark too.
+  const newest = new Map(answers.toSorted((a, b) => a.as_of.localeCompare(b.as_of)).flatMap((e) => e.answer.conflicts).map((c) => [c.id, c]));
+  const disputed = new Set([...newest.values()].filter((c) => !c.settled_by).flatMap((c) => c.between));
+  const settled = new Set([...newest.values()].flatMap((c) => (c.settled_by ? [...c.between, c.settled_by] : [])));
   const flags = (id: string) => ({
     "Sources disagree": disputed.has(id),
+    "Settled by a person": settled.has(id),
     "Changed": clauses.some((o) => o.id.split("@")[0] === id.split("@")[0] && o.version! < clauses.find((c) => c.id === id)!.version!),
     "Needs review": clauses.find((c) => c.id === id)!.status === "needs-review",
   });
@@ -68,6 +72,7 @@ test("every rule I'm shown is in force, with its warnings", async ({ page, open 
         const flags = want.get(name);
         expect(flags, `${name} is in force`).toBeTruthy();
         await expect(rule.getByText("Sources disagree", { exact: true }), name).toHaveCount(flags!["Sources disagree"] ? 1 : 0);
+        await expect(rule.getByText("Settled by a person", { exact: true }), name).toHaveCount(flags!["Settled by a person"] ? 1 : 0);
         await expect(rule.getByText(/^Changed \w+ \d+, \d{4}$/), name).toHaveCount(flags!.Changed ? 1 : 0);
         await expect(rule.getByText("Needs review", { exact: true }), name).toHaveCount(flags!["Needs review"] ? 1 : 0);
       }
@@ -81,7 +86,7 @@ test("opens on the first policy from 42rem up, with the policies on the left", a
     await page.setViewportSize({ width, height: 800 });
     const root = await open("default");
     await expect(root.getByRole("heading", { level: 2 })).toHaveText("Community guidelines");
-    await expect(root.getByText("What Canon knows about Halden Goods: 9 policies, 38 rules in force.")).toBeVisible();
+    await expect(root.getByText("What Canon knows about Halden Goods: 9 policies, 39 rules in force.")).toBeVisible();
     await expect(policies(root)).toHaveCount(9);
     await expect(back(root)).toHaveCount(0);
     const [nav, pane] = [(await root.getByRole("navigation", { name: "Policies" }).boundingBox())!, (await rules(root).first().boundingBox())!];
@@ -94,13 +99,13 @@ test("a search narrows the counts, marks the words and is announced, with the fo
   const root = await open("default");
   await search(root).pressSequentially("refund");
   await expect(search(root)).toBeFocused();
-  await said(page, "7 rules match “refund”");
-  await expect(policy(root, "Refunds")).toContainText("2 matches");
+  await said(page, "8 rules match “refund”");
+  await expect(policy(root, "Refunds")).toContainText("3 matches");
   await expect(policy(root, "Privacy")).toContainText("no matches");
-  await expect(rules(root)).toHaveCount(7);
+  await expect(rules(root)).toHaveCount(8);
   for (const rule of await rules(root).all()) await expect(rule.locator("mark").first()).toBeVisible();
   await policy(root, "Refunds").click();
-  await expect(rules(root)).toHaveCount(2);
+  await expect(rules(root)).toHaveCount(3);
   await policy(root, "Privacy").click();
   await expect(root.getByText("No rule in Privacy mentions “refund”")).toBeVisible();
 });
@@ -204,7 +209,7 @@ test("on a phone the search text is 16px, so that iOS doesn't zoom", async ({ pa
 test("every rule's plain words carry the clause page's AI label", async ({ page, open }) => {
   await page.setViewportSize(DESKTOP);
   const root = await open("selected");
-  await expect(rules(root)).toHaveCount(2);
+  await expect(rules(root)).toHaveCount(3);
   for (const rule of await rules(root).all()) {
     await expect(rule.getByText("In plain words")).toBeVisible();
     await expect(rule.getByRole("button", { name: /How this was made/ })).toBeVisible();
@@ -257,6 +262,6 @@ test("no state scrolls sideways, down to 320px", async ({ page, open }) => {
 test("a disagreement a person settled says that instead", async ({ page, open }) => {
   await page.setViewportSize(DESKTOP);
   const root = await open("settled");
-  await expect(rules(root).getByText("Settled by a person", { exact: true })).toHaveCount(2);
+  await expect(rules(root).getByText("Settled by a person", { exact: true })).toHaveCount(3);
   await expect(rules(root).getByText("Sources disagree")).toHaveCount(0);
 });

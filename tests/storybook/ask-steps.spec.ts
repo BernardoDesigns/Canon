@@ -269,7 +269,7 @@ test.describe("the demo", () => {
     const root = page.locator("#storybook-root");
     await expect(root.getByText("You can't type your own here, because no AI model runs in the demo.")).toBeVisible();
     await expect(nav(page)).toBeVisible();
-    await list(root).getByRole("button", { name: REFUND }).click();
+    await list(root).getByRole("button", { name: `${REFUND} As of November 22, 2026` }).click();
     await expect(answer(root)).toBeFocused();
     await expect(list(root)).toHaveCount(0);
     await expect(nav(page)).toBeHidden();

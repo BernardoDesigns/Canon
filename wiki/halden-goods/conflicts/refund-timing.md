@@ -5,10 +5,11 @@ tenant: "halden-goods"
 title: "Refund timing: 10 business days vs 5 days"
 sources: ["raw/halden-goods/2026-11-20/terms-of-service.md#4-returns-and-refunds", "raw/halden-goods/2026-11-20/shipping.html#returns-and-refunds"]
 status: "needs-review"
-updated: "2026-12-22"
+updated: "2026-12-23"
 between: ["halden-goods/clauses/refund-timing-terms@v1", "halden-goods/clauses/refund-timing-shipping@v1"]
 kind: "contradiction"
 resolution: "open"
+settled_by: ["halden-goods/clauses/refund-timing-answer@v1"]
 ---
 
 Two current sources give different refund times.
@@ -20,4 +21,4 @@ They may describe different steps (processing vs issuing) or one may be out of d
 
 [Inference] Labelled a contradiction because both pages are current, both count from receiving the return, and neither says it means a different step.
 
-Not resolved. Until a human decides in the review console, an answer about refund timing must cite both or escalate.
+A person answered this in Review on December 23, 2026: [[halden-goods/clauses/refund-timing-answer@v1]]. From that day an answer about refund timing quotes the person. For an earlier day it must cite both documents or escalate. The conflict stays open, because the documents still disagree.

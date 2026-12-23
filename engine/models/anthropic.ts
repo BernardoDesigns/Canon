@@ -20,8 +20,8 @@ export function params(r: ModelRequest) {
     max_tokens: MAX_OUTPUT_TOKENS,
     system: [{ type: "text" as const, text: r.system, cache_control: { type: "ephemeral" as const } }],
     messages: [{ role: "user" as const, content: r.prompt }],
-    // Lowest thinking setting on Sonnet 5.5 (no extended thinking, plan 7.1).
-    thinking: { type: "between_tools" as const },
+    // Sonnet 5.6 can't turn thinking off. Adaptive at low effort is its lowest setting (plan 7.1).
+    thinking: { type: "adaptive" as const },
     // The API guarantees the reply is JSON matching ANSWER_SCHEMA.
     output_config: { effort: "low" as const, format: { type: "json_schema" as const, schema: ANSWER_SCHEMA } },
   };

@@ -19,6 +19,7 @@ import { FIXTURE_TENANTS, fixtures } from "../../lib/kb/fixtures/index.ts";
 import { SERVER_ERROR, SIGNED_OUT, scriptedClient, type Scripted } from "./scripted.ts";
 import { longDate } from "../../components/answer/answer.ts";
 import { recordedOn } from "../recordedOn.ts";
+import { unsettle } from "../settled.ts";
 
 const COMPANIES = FIXTURE_TENANTS.map((id) => fixtures(id).tenant);
 const HALDEN = "halden-goods";
@@ -95,15 +96,15 @@ const at = (story: Story = {}): Story => ({
 export const Default = at();
 /** The version that was replaced, from the answer recorded in January: the newer one is under its quote. */
 export const NewerVersion = at({ args: { quote: "Return window, version 1", asOf: "January 10" } });
-export const SourcesDisagree = at({ args: { question: REFUNDS, quote: "Refund timing (Terms of Service), version 1" } });
+export const SourcesDisagree = at({ args: { question: REFUNDS, asOf: "November 22", edit: unsettle, quote: "Refund timing (Terms of Service), version 1" } });
 export const NoChange = at({ args: { question: "When will my sofa ship?", quote: "Processing times, version 1" } });
 /** The clause has a policy, and here the policy is left out: nothing else moves. */
 export const MissingOptionalFields = at({ args: { edit: (view) => ({ ...view, policy: null }) } });
-export const ShortestContent = at({ args: { question: REFUNDS, quote: "Refund timing (shipping page), version 1" } });
+export const ShortestContent = at({ args: { question: REFUNDS, asOf: "November 22", edit: unsettle, quote: "Refund timing (shipping page), version 1" } });
 /** The data's longest quote, 174 characters, with the shipping page's under it. */
-export const LongestString = at({ args: { question: REFUNDS, quote: "Refund timing (Terms of Service), version 1" } });
+export const LongestString = at({ args: { question: REFUNDS, asOf: "November 22", edit: unsettle, quote: "Refund timing (Terms of Service), version 1" } });
 /** The widest content, which the browser test shows in the narrowest room, 66rem, on a short screen. */
-export const LeastRoom = at({ args: { question: REFUNDS, quote: "Refund timing (Terms of Service), version 1" } });
+export const LeastRoom = at({ args: { question: REFUNDS, asOf: "November 22", edit: unsettle, quote: "Refund timing (Terms of Service), version 1" } });
 
 /**
  * The same page in a frame exactly 66rem wide (Carbon's lg), the least room the panel has, whatever the screen: the

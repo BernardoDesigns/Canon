@@ -1,6 +1,6 @@
 # SPEC: B3 a written answer settles a disagreement
 
-Status: approved 2026-12-23. Part 1 shipped in PR #92, and part 2 is in `docs/specs/fold-away-sources.md`
+Status: approved 2026-12-23. Part 1 shipped in PR #92, part 2 in PR #93 (`docs/specs/fold-away-sources.md`). Part 3 is the refund example
 
 ## Goal
 

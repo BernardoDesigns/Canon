@@ -34,7 +34,8 @@ const LATE_MS = 1000;
 const RETURNS ="How many days do I have to return something?";
 const REFUND = "How long does it take to get my refund after you receive my return?";
 const GIFT_CARD = "Can I return a gift card?";
-const SHIPPING = "Is shipping free?";
+const SOFA = "When will my sofa ship?";
+const LAMP = "My lamp showed up 10 days ago and I don't like it. Can I still send it back?";
 
 type ApiFailure = { status: number } & ApiError;
 /** The "held" ones come back when `window.releaseHeldReply()` is called, which a test does: over the daily limit, as a server error, too many requests, signed out, or as the recorded answer. */
@@ -310,7 +311,8 @@ export const AnsweredPastDate = at({
   }),
 });
 
-export const LowConfidence = at({ args: { replies: [recorded(HALDEN, REFUND)] }, play: then(typed(REFUND), pressAsk, arrived) });
+/** The recorded answer with its confidence cut to low, by hand: no recorded Halden answer is low. */
+export const LowConfidence = at({ args: { replies: [{ ...recorded(HALDEN, REFUND), confidence: "low" }] }, play: then(typed(REFUND), pressAsk, arrived) });
 
 export const AnsweredQuestionEdited = at({
   play: then(typed(RETURNS), pressAsk, arrived, askAnother, typed(" Thanks."), async (c) => expect(await askButton(c)).toHaveAttribute("aria-disabled", "false")),
@@ -337,10 +339,10 @@ export const HandoffWithNoReason = at({
   play: then(typed(GIFT_CARD), pressAsk, arrived),
 });
 
-export const OneCitation = at({ args: { replies: [recorded(HALDEN, SHIPPING)] }, play: then(typed(SHIPPING), pressAsk, arrived) });
+export const OneCitation = at({ args: { replies: [recorded(HALDEN, SOFA)] }, play: then(typed(SOFA), pressAsk, arrived) });
 
 /** The most the data has: four. The longest string is the box's own, at the server's cap. */
-export const FourCitations = at({ play: then(typed(RETURNS), pressAsk, arrived) });
+export const FourCitations = at({ args: { replies: [recorded(HALDEN, LAMP)] }, play: then(typed(LAMP), pressAsk, arrived) });
 
 export const LongestString = at({ play: then(pasted(pastedOf(1000)), pressAsk, arrived) });
 

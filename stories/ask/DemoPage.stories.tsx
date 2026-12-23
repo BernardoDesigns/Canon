@@ -118,6 +118,8 @@ const pick = (question: string) => async ({ canvasElement }: { canvasElement: HT
 };
 
 const REFUND = "How long does it take to get my refund after you receive my return?";
+/** The same words are recorded for November 22 too, before a person answered. */
+const REFUND_TODAY = `${REFUND} As of December 23, 2026`;
 const RETURNS = "How many days do I have to return something?";
 const GIFT_CARD = "Can I return a gift card?";
 
@@ -128,11 +130,11 @@ export const BrightwaterReady = at(BRIGHTWATER);
 
 export const ListError = at(HALDEN, { args: { listFails: SERVER_ERROR } });
 
-export const AnswerLoading = at(HALDEN, { args: { replies: ["nothing yet"] }, play: pick(REFUND) });
+export const AnswerLoading = at(HALDEN, { args: { replies: ["nothing yet"] }, play: pick(REFUND_TODAY) });
 
 export const Answered = at(HALDEN, {
   play: async (context) => {
-    await pick(REFUND)(context);
+    await pick(REFUND_TODAY)(context);
     const result = await within(context.canvasElement).findByRole("group", { name: /^(Answer to|Result)/ });
     await waitFor(() => expect(result).toHaveFocus());
   },
@@ -147,7 +149,7 @@ export const AnsweredPastDate = at(HALDEN, {
 });
 
 /** Recorded on the day it answers for, but not today: the note says "that day", so the date shows once. */
-export const RecordedSameDay = at(HALDEN, { args: { today: "2027-01-05" }, play: pick(REFUND) });
+export const RecordedSameDay = at(HALDEN, { args: { today: "2027-01-05" }, play: pick(REFUND_TODAY) });
 
 /** Recorded on a later day than the one it answers for: the note names the day it was recorded. */
 export const RecordedOnAnotherDay = at(HALDEN, {
@@ -159,10 +161,10 @@ export const RecordedOnAnotherDay = at(HALDEN, {
 /** Back at the list: nothing else shows, and the question picked has the focus. */
 export const BackOnTheList = at(HALDEN, {
   play: async (context) => {
-    await pick(REFUND)(context);
+    await pick(REFUND_TODAY)(context);
     const canvas = within(context.canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "All questions" }));
-    await waitFor(() => expect(canvas.getByRole("button", { name: REFUND })).toHaveFocus());
+    await waitFor(() => expect(canvas.getByRole("button", { name: REFUND_TODAY })).toHaveFocus());
   },
 });
 
@@ -170,7 +172,7 @@ export const BackOnTheList = at(HALDEN, {
 export const SameQuestionAgain = at(HALDEN, {
   play: async (context) => {
     await BackOnTheList.play!(context as never);
-    await pick(REFUND)(context);
+    await pick(REFUND_TODAY)(context);
     await within(context.canvasElement).findByRole("group", { name: /^Answer to/ });
     await expect(context.args.onAsk).toHaveBeenCalledTimes(1);
   },
@@ -180,15 +182,15 @@ export const HandedOff = at(HALDEN, { play: pick(GIFT_CARD) });
 
 export const BrightwaterAnswered = at(BRIGHTWATER, { play: pick("How many PTO days do I get a year?") });
 
-export const NotInDemo = at(HALDEN, { args: { replies: ["not in demo"] }, play: pick(REFUND) });
+export const NotInDemo = at(HALDEN, { args: { replies: ["not in demo"] }, play: pick(REFUND_TODAY) });
 
-export const Failed = at(HALDEN, { args: { replies: [SERVER_ERROR] }, play: pick(REFUND) });
+export const Failed = at(HALDEN, { args: { replies: [SERVER_ERROR] }, play: pick(REFUND_TODAY) });
 
 /** "Ask again" finds the demo has ended: the same button, with the focus, now says "Reload page". */
 export const FailedThenEnded = at(HALDEN, {
   args: { replies: [SERVER_ERROR, SIGNED_OUT] },
   play: async (context) => {
-    await pick(REFUND)(context);
+    await pick(REFUND_TODAY)(context);
     const button = await within(context.canvasElement).findByRole("button", { name: "Ask again" });
     button.focus();
     await userEvent.keyboard("{Enter}");
@@ -197,13 +199,13 @@ export const FailedThenEnded = at(HALDEN, {
   },
 });
 
-export const EndedOnQuestion = at(HALDEN, { args: { replies: [SIGNED_OUT] }, play: pick(REFUND) });
+export const EndedOnQuestion = at(HALDEN, { args: { replies: [SIGNED_OUT] }, play: pick(REFUND_TODAY) });
 
 /** "Ask again" sends the same question and date again. */
 export const AskAgain = at(HALDEN, {
   args: { replies: [SERVER_ERROR] },
   play: async (context) => {
-    await pick(REFUND)(context);
+    await pick(REFUND_TODAY)(context);
     await userEvent.click(await within(context.canvasElement).findByRole("button", { name: "Ask again" }));
     await waitFor(() => expect(context.args.onAsk).toHaveBeenCalledTimes(2));
     await expect(context.args.onAsk).toHaveBeenNthCalledWith(2, { question: REFUND, as_of: TODAY });
@@ -211,13 +213,13 @@ export const AskAgain = at(HALDEN, {
 });
 
 /** No question can be picked while "Ask again" counts down. */
-export const Disabled = at(HALDEN, { args: { replies: [RATE_LIMITED] }, beforeEach: stopClock, play: pick(REFUND) });
+export const Disabled = at(HALDEN, { args: { replies: [RATE_LIMITED] }, beforeEach: stopClock, play: pick(REFUND_TODAY) });
 
 export const DisabledWaitOver = at(HALDEN, {
   args: { replies: [RATE_LIMITED] },
   beforeEach: stopClock,
   play: async (context) => {
-    await pick(REFUND)(context);
+    await pick(REFUND_TODAY)(context);
     const questions = within(context.canvasElement).getByRole("group", { name: "Suggested questions" }).querySelectorAll("li button");
     await waitFor(() => expect(questions[0]).toBeDisabled());
     setClock(CLOCK_STOPPED_AT + (RATE_LIMITED.retry_after_seconds ?? 0) * 1000);

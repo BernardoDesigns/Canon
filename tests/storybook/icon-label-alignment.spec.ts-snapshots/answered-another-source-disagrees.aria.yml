@@ -1,7 +1,7 @@
 - article "How long does it take to get my refund after you receive my return?":
   - heading "How long does it take to get my refund after you receive my return?" [level=2]
   - paragraph: /As of today, November \d+, \d+ \(UTC\)/
-  - text: Answer Low confidence
+  - text: Answer Medium confidence
   - paragraph: Refunds are issued within 5 days of receiving your return.
   - button "1 source, another source disagrees" [expanded]
   - paragraph: "/Refund timing: \\d+ business days vs 5 days/"

@@ -77,10 +77,10 @@ describe("the recorded demo's first six", () => {
     expect((await shown(HALDEN)).first.map(({ question, as_of }) => [question, as_of])).toEqual([
       ["How many days do I have to return something?", JANUARY],
       ["How many days do I have to return something?", RECORDED],
-      ["Can I swap a gift card for cash?", TODAY],
-      ["Can I swap a gift card for cash?", RECORDED],
+      ["How long does it take to get my refund after you receive my return?", TODAY],
       ["How long does it take to get my refund after you receive my return?", RECORDED],
       ["Can I return a gift card?", RECORDED],
+      ["What are Brightwater Labs' incident severity levels?", RECORDED],
     ]);
   });
 
@@ -443,14 +443,14 @@ describe("what is said under a question", () => {
     expect(labelled.every((q) => q.escalate)).toBe(true);
   });
 
-  it("Halden's other notes are the dates of its two pairs, and Brightwater has none, so its policy and upgrade questions carry no label", async () => {
+  it("Halden's other notes are the dates of its three pairs, and Brightwater has none, so its policy and upgrade questions carry no label", async () => {
     const notes = async (tenant: string) => {
       const { first, rest } = (await loadDemoQuestions(fixtureClient(tenant)))!;
       const others = names.filter((name) => name !== fixtures(tenant).tenant.name);
       return [...first, ...rest].flatMap((q) => questionNotes(q, [...first, ...rest], others));
     };
     const isolation = "Isolation check: names another company";
-    expect(await notes(HALDEN)).toEqual(["As of January 10, 2026", "As of December 23, 2026", "As of November 22, 2026", "As of December 23, 2026", isolation]);
+    expect(await notes(HALDEN)).toEqual(["As of January 10, 2026", "As of December 23, 2026", "As of November 22, 2026", "As of December 23, 2026", isolation, "As of December 23, 2026", "As of November 22, 2026"]);
     expect(await notes(BRIGHTWATER)).toEqual([isolation]);
   });
 

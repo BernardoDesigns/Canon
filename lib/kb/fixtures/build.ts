@@ -20,23 +20,24 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEMO_FILE, type DemoResponses } from "../../../engine/demo.ts";
-import type { EvalRun } from "../../../engine/eval-run.ts";
+import type { EvalRun as SavedRun } from "../../../engine/eval-run.ts";
 import { isLive, withExpected } from "../../../engine/eval-score.ts";
 import { readIndex } from "../../../engine/indexer.ts";
 import { EVALS_DIR, ROOT } from "../../../engine/paths.ts";
 import { loadTenants } from "../../../engine/tenants.ts";
 import { loadWiki } from "../../../engine/wiki.ts";
 import { expectedToday, openQuestions, runSummaries } from "../server.ts";
-import type { Decision, EvalRunSummary } from "../types.ts";
+import { traceRun } from "../trace.ts";
+import type { Decision, EvalRun, EvalRunSummary } from "../types.ts";
 import type { TenantFixture } from "./types.ts";
 
 const OUT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const SAMPLE_REVIEWER = "owner@example.com";
 
-/** What an older run's pages need: the questions and how each went, without the quotes, so stories stay light. */
+/** What an older run's pages need: the questions and how each went. Only a wrong one keeps its quotes, so stories stay light. */
 const withoutEvidence = (run: EvalRun): EvalRun => ({
   ...run,
-  results: run.results.map((r) => ({ ...r, answer: { ...r.answer, citations: [], conflicts: [], context_ids: [] } })),
+  results: run.results.map((r) => (r.pass ? { ...r, answer: { ...r.answer, citations: [], conflicts: [] } } : r)),
 });
 
 async function evalRuns(tenant: string): Promise<{ summaries: EvalRunSummary[]; live: EvalRun[] }> {
@@ -44,11 +45,11 @@ async function evalRuns(tenant: string): Promise<{ summaries: EvalRunSummary[]; 
   const files = (await readdir(dir)).filter((f) => f.endsWith(".json"));
   const today = await expectedToday(tenant);
   const runs = await Promise.all(
-    files.map(async (f) => ({ id: f.slice(0, -".json".length), run: withExpected(JSON.parse(await readFile(path.join(dir, f), "utf8")) as EvalRun, today) })),
+    files.map(async (f) => ({ id: f.slice(0, -".json".length), run: withExpected(JSON.parse(await readFile(path.join(dir, f), "utf8")) as SavedRun, today) })),
   );
   const live = runs.map(({ run }) => run).filter(isLive).sort((a, b) => b.started.localeCompare(a.started));
   if (!live.length) throw new Error(`fixtures:build: ${tenant} has no live eval run`);
-  return { summaries: runSummaries(runs, today), live };
+  return { summaries: runSummaries(runs, today), live: await Promise.all(live.map((run) => traceRun(run, live))) };
 }
 
 /** Three sample decisions on real pages of this tenant: an approve, a reject and an override. */

@@ -35,7 +35,7 @@ for (const [name, size] of [["a desktop", DESKTOP], ["a phone", PHONE]] as const
     await expect(root.locator("dl")).toHaveText("Answered right96%Minus missed handoffs0%");
     await expect(root.getByText("No answer used another company's documents.")).toBeVisible();
     await root.getByRole("link", { name: "See every question" }).click();
-    await expect(root.getByRole("listitem")).toHaveCount(48);
+    await expect(root.getByRole("listitem")).toHaveCount(49);
     await expect(root.getByRole("listitem").first()).toContainText(RUG);
     await expect(root.getByRole("listitem").first()).toContainText("Handed off to a person. It should have answered.");
     await expect(root.getByRole("listitem").first()).toBeInViewport();
@@ -45,12 +45,12 @@ for (const [name, size] of [["a desktop", DESKTOP], ["a phone", PHONE]] as const
 test("every run is listed oldest first, and an older one opens its own score and questions", async ({ page, open }) => {
   await page.setViewportSize(DESKTOP);
   const root = await open("default");
-  await expect(runs(root)).toHaveCount(9);
+  await expect(runs(root)).toHaveCount(10);
   await expect(runs(root).first()).toContainText("Nov 22, 9:28 PM");
   await expect(runs(root).last()).toHaveAttribute("aria-current", "true");
   await expect(runs(root).nth(5)).toContainText("19 new questions from here");
   const bars = await root.locator("[style*='--score']").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().width));
-  expect(bars[0]!).toBeLessThan(bars[8]!);
+  expect(bars[0]!).toBeLessThan(bars[9]!);
   await runs(root).first().click();
   await expect(score(root)).toHaveText("Score 77");
   await expect(root.getByText("First run, so there's nothing to compare yet.")).toBeVisible();
@@ -93,7 +93,7 @@ test("another company's documents are said above the score", async ({ open }) =>
 test("a question asked about another day says which", async ({ open }) => {
   const root = await open("every-question");
   await expect(root.getByText("As of January 10, 2026")).toHaveCount(1);
-  await expect(root.getByText(/^As of /)).toHaveCount(3);
+  await expect(root.getByText(/^As of /)).toHaveCount(4);
 });
 
 test("by keyboard, each view starts at its title", async ({ page, open }) => {
@@ -132,7 +132,7 @@ test("loading, a failure with Try again, a sign-in and a company with no live ru
   const questions = await open("questions-failed");
   await expect(questions.getByText("The questions didn't load", { exact: true })).toBeVisible();
   await questions.getByRole("button", { name: "Try again" }).press("Enter");
-  await expect(questions.getByRole("listitem")).toHaveCount(48);
+  await expect(questions.getByRole("listitem")).toHaveCount(49);
   await expect(title(questions)).toBeFocused();
 
   const out = await open("signed-out");

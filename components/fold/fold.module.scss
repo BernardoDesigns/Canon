@@ -1,0 +1,60 @@
+// The line that opens a fold, and the fold itself. Colors, spacing and type come only from Canon tokens.
+
+@use "../answer/alignment" as a;
+@use "../type" as t;
+@use "@carbon/react/scss/motion" as m;
+
+.line {
+  @include t.type(ui);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--canon-space-inline);
+  inline-size: 100%;
+  padding: var(--canon-space-stack);
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  background: none;
+  border: 0;
+
+  span {
+    flex: 1;
+  }
+
+  svg {
+    @include a.indicator-icon(warning-alt);
+  }
+
+  // A chevron's ink is centred, like a circle's.
+  .turn {
+    @include a.indicator-icon(checkmark-filled);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--canon-color-surface-hover);
+    }
+  }
+
+  &:focus-visible {
+    outline: var(--canon-space-hairline) solid var(--canon-color-focus);
+    outline-offset: calc(-1 * var(--canon-space-hairline));
+  }
+}
+
+// Slow, by the owner's pick (docs/sketches/fold-away-sources/). Fold.tsx reads the time and the curve from here.
+.turn, .fold {
+  transition: transform m.$duration-slow-01 m.motion(standard, productive);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+[aria-expanded='true'] > .turn {
+  transform: rotate(180deg);
+}
+
+.fold {
+  overflow: hidden;
+}

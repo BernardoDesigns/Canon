@@ -5,13 +5,13 @@
 import type { GateState } from "../../auth/gate.ts";
 import type { ConflictKind, OpenConflict } from "../../engine/conflicts.ts";
 import type { DemoEntry, DemoResponses } from "../../engine/demo.ts";
-import type { EvalRun } from "../../engine/eval-run.ts";
+import type { EvalRun as SavedRun } from "../../engine/eval-run.ts";
 import type { EvalScore } from "../../engine/eval-score.ts";
 import type { IndexPage, TenantIndex } from "../../engine/indexer.ts";
 import type { QuestionKind } from "../../engine/questions.ts";
 import type { Answer } from "../../engine/respond.ts";
 
-export type { Answer, ConflictKind, DemoEntry, DemoResponses, EvalRun, EvalScore, IndexPage, OpenConflict, QuestionKind, TenantIndex };
+export type { Answer, ConflictKind, DemoEntry, DemoResponses, EvalScore, IndexPage, OpenConflict, QuestionKind, TenantIndex };
 
 export interface AskInput {
   question: string;
@@ -65,8 +65,38 @@ export interface PageDecision {
   override: string | null;
 }
 
+/** A rule an eval question's test names, and what one run did with it. */
+export interface NeededRule {
+  id: string;
+  title: string;
+  /** Character for character from the source. */
+  quote: string;
+  /** On the day the question was asked about. */
+  in_force: boolean;
+  /** The search gave it to the model. */
+  found: boolean;
+  /** The answer quoted it. */
+  quoted: boolean;
+}
+
+/** What tells a search miss from an answer miss. The rules are the ones today's test names, whatever the run's age. */
+export interface QuestionTrace {
+  /** Empty when the test names no rule. */
+  needs: NeededRule[];
+  /** Whether the test wants every one of them, or any. */
+  needs_all: boolean;
+  /** Whether it passed in each live run before this one that asked the same question, oldest first. */
+  earlier: boolean[];
+}
+
+/** One eval run as the API sends it. A live run is traced, and names the clauses it read and quoted by id. */
+export type EvalRun = Omit<SavedRun, "results"> & {
+  results: (SavedRun["results"][number] & { trace?: QuestionTrace })[];
+  clause_titles?: Record<string, string>;
+};
+
 /** `score` is null for a mock run, which can't measure missed handoffs. */
-export type EvalRunSummary = Omit<EvalRun, "results"> & { id: string; score: EvalScore | null };
+export type EvalRunSummary = Omit<SavedRun, "results"> & { id: string; score: EvalScore | null };
 
 /** Every non-2xx response body. `state` is stable for the app to switch on. */
 export interface ApiError {

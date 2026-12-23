@@ -11,7 +11,7 @@ import { appendFile, mkdir, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import type { AuthorizedTenant, GateUser } from "../../auth/gate.ts";
 import { openConflicts } from "../../engine/conflicts.ts";
-import type { EvalRun } from "../../engine/eval-run.ts";
+import type { EvalRun as SavedRun } from "../../engine/eval-run.ts";
 import { type ExpectedById, isLive, scoreRun, withExpected } from "../../engine/eval-score.ts";
 import { loadQuestionSet } from "../../engine/evals.ts";
 import { readIndex } from "../../engine/indexer.ts";
@@ -20,7 +20,8 @@ import { type QuestionKind, parseQuestions } from "../../engine/questions.ts";
 import { respond } from "../../engine/respond.ts";
 import { inForce, loadWiki, type Page } from "../../engine/wiki.ts";
 import { clauseTitles, clauseView } from "./clause.ts";
-import type { AskInput, ClauseView, Decision, EvalRunSummary, IndexPage, OpenQuestion, ReviewInput, TenantIndex, TitledAnswer, WikiRule } from "./types.ts";
+import { traceRun } from "./trace.ts";
+import type { AskInput, ClauseView, Decision, EvalRun, EvalRunSummary, IndexPage, OpenQuestion, ReviewInput, TenantIndex, TitledAnswer, WikiRule } from "./types.ts";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const RUN_ID = /^[0-9A-Za-z-]+$/;
@@ -141,7 +142,7 @@ async function runIds(t: AuthorizedTenant): Promise<string[]> {
   return (await readdir(dir)).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -".json".length)).filter((id) => RUN_ID.test(id));
 }
 
-const readRun = async (t: AuthorizedTenant, id: string) => JSON.parse(await readFile(path.join(runsDir(t), `${id}.json`), "utf8")) as EvalRun;
+const readRun = async (t: AuthorizedTenant, id: string) => JSON.parse(await readFile(path.join(runsDir(t), `${id}.json`), "utf8")) as SavedRun;
 
 /** What each of this company's eval questions should do today, for runs that didn't save it. */
 export async function expectedToday(tenant: string, root = ROOT): Promise<ExpectedById> {
@@ -150,8 +151,8 @@ export async function expectedToday(tenant: string, root = ROOT): Promise<Expect
 }
 
 /** Runs as the list sends them: newest first, without the per-question results, each live one with its score. */
-export function runSummaries(runs: readonly { id: string; run: EvalRun }[], today: ExpectedById): EvalRunSummary[] {
-  let before: EvalRun | null = null;
+export function runSummaries(runs: readonly { id: string; run: SavedRun }[], today: ExpectedById): EvalRunSummary[] {
+  let before: SavedRun | null = null;
   const oldestFirst = [...runs].sort((a, b) => a.run.started.localeCompare(b.run.started)).map(({ id, run: saved }) => {
     const run = withExpected(saved, today);
     const { results: _results, ...rest } = run;
@@ -168,8 +169,11 @@ export async function listEvalRuns(t: AuthorizedTenant): Promise<EvalRunSummary[
   return runSummaries(runs, await expectedToday(t.id));
 }
 
-/** One run with every question's result, or null. Only ids that exist in this tenant's runs folder resolve. */
+/** One run with every question's result, traced when it is live, or null. Only ids that exist in this tenant's runs folder resolve. */
 export async function getEvalRun(t: AuthorizedTenant, id: string): Promise<EvalRun | null> {
-  if (!(await runIds(t)).includes(id)) return null;
-  return withExpected(await readRun(t, id), await expectedToday(t.id));
+  const ids = await runIds(t);
+  if (!ids.includes(id)) return null;
+  const run = withExpected(await readRun(t, id), await expectedToday(t.id));
+  if (!isLive(run)) return run;
+  return traceRun(run, (await Promise.all(ids.map((other) => readRun(t, other)))).filter(isLive));
 }

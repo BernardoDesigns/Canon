@@ -173,6 +173,56 @@ describe("lint on a settled conflict", () => {
   });
 });
 
+describe("lint on the days of two answers", () => {
+  const V2 = "acme/clauses/return-window-answer@v2";
+  const OTHER = "It is 20 days now.";
+  const file = (day: string, words: string) => `# Which one is right?\n\nA person answered this in Review on ${day}.\n\n## Answer\n\n${words}\n`;
+  const on = (day: string, answer: string | null) => save(answer, { at: `${day}T10:00:00.000Z`, ...(answer ? {} : { outcome: "close", note: "Asked legal" }) });
+  /** The first answer from December 23 to `to`, then a second version from `from` that quotes `words`, answered on `day`. */
+  const found = async (decisions: string[], to: string | null, day: string, from: string, words: string) => {
+    const root = setup({
+      "review/acme/decisions.jsonl": decisions.join(""),
+      [`raw/acme/${day}/answer-q.md`]: file(day, words),
+      "wiki/acme/conflicts/window.md": conflict({ settled_by: [ANSWER, V2] }),
+      "wiki/acme/clauses/return-window-answer@v1.md": clausePage(ANSWER, "Which window holds", FILE, WORDS, { effective_from: DAY, effective_to: to, status: "superseded" }),
+      "wiki/acme/clauses/return-window-answer@v2.md": clausePage(V2, "Which window holds", `raw/acme/${day}/answer-q.md`, words, { version: 2, effective_from: from, supersedes: ANSWER }),
+    });
+    await buildIndex("acme", root);
+    return (await lintTenant("acme", root)).filter((f) => ["overlapping-dates", "answer-replaced", "answer-runs-on", "answer-ends-early"].includes(f.rule)).map((f) => [f.level, f.rule]);
+  };
+
+  it("one that names its own end may end early, with nothing in force until the next", async () => {
+    expect(await found([on(DAY, WORDS), on("2027-03-01", OTHER)], "2026-12-31", "2027-03-01", "2027-03-01", OTHER)).toEqual([["warning", "answer-ends-early"]]);
+  });
+  it("one replaced by an answer nobody compiled still ends when it was replaced", async () => {
+    const history = [on(DAY, WORDS), on("2027-01-02", OTHER), on("2027-01-05", null), on("2027-01-10", WORDS)];
+    expect(await found(history, "2027-01-01", "2027-01-10", "2027-01-10", WORDS)).toEqual([]);
+    expect(await found(history, "2027-01-04", "2027-01-10", "2027-01-10", WORDS)).toEqual([["error", "answer-replaced"]]);
+    expect(await found(history, "2027-01-09", "2027-01-10", "2027-01-10", WORDS), "quoted for days when another answer held").toEqual([["error", "answer-replaced"]]);
+  });
+  it("one that runs on until a later start is a warning", async () => {
+    expect(await found([on(DAY, WORDS), on("2027-01-02", OTHER)], "2027-01-19", "2027-01-02", "2027-01-20", OTHER)).toEqual([["warning", "answer-runs-on"]]);
+    expect(await found([on(DAY, WORDS), on("2027-01-02", OTHER)], "2027-01-01", "2027-01-02", "2027-01-02", OTHER)).toEqual([]);
+  });
+  it("two never hold on the same day", async () => {
+    const history = [on(DAY, WORDS), on("2026-12-28", null), on("2027-01-05", WORDS)];
+    expect(await found(history, "2026-12-27", "2027-01-05", "2026-12-25", WORDS)).toEqual([["error", "overlapping-dates"]]);
+    expect(await found(history, "2026-12-27", "2027-01-05", "2027-01-05", WORDS)).toEqual([]);
+  });
+  it("one clause can't quote two answers", async () => {
+    const again = "raw/acme/2027-01-05/answer-q.md";
+    const root = setup({
+      "review/acme/decisions.jsonl": on(DAY, WORDS) + on("2026-12-28", null) + on("2027-01-05", WORDS),
+      [again]: file("2027-01-05", WORDS),
+      "wiki/acme/clauses/return-window-answer@v1.md": clausePage(ANSWER, "Which window holds", FILE, WORDS, { effective_from: DAY, sources: [FILE, again] }),
+    });
+    expect(await lint(root)).toContainEqual(["bad-sources", ANSWER]);
+  });
+  it("an answer never settles a conflict where both sides can be right", async () => {
+    expect(await lint(setup({ "wiki/acme/conflicts/window.md": conflict({ kind: "two-views" }) }))).toEqual([["settled-by", CONFLICT]]);
+  });
+});
+
 describe("what the app is told", () => {
   it("names the answer on each document's clause and on the answer itself, from its day on", async () => {
     const { pages } = await loadWiki("acme", setup());

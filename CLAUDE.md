@@ -9,7 +9,7 @@ Prove the architecture: compile, grounding, versioning, isolation, review, swapp
 ## Layers
 
 - `raw/` is immutable. Never edit, rename or delete a file there. A new source drop is a new dated folder: `raw/<tenant>/YYYY-MM-DD/`.
-- `raw/<tenant>/<date>/answer-<question id>.md` is a person's answer from Review, word for word. Only `npm run answers` writes one. Never write, change or suggest one by hand: lint fails any that doesn't match a decision saved in `review/`.
+- `raw/<tenant>/<date>/answer-<question id>.md` is a person's answer from Review, word for word. Only `npm run answers` writes one. Never write, change or suggest one by hand: lint fails any that doesn't match a decision saved in `review/`. No other file in `raw/` may have a name that starts with `answer-`, in any letter case.
 - `wiki/` is written by the compile workflow only. Every claim traces to a `raw/` file. Conclusions are tagged `[Inference]`, unconfirmed claims `[Unverified]`. Contradictions get a conflict page and are never resolved silently.
 - `review/` holds human decisions, append-only. Agents never write approvals.
 - One tenant never links to, reads or quotes another tenant's files.
@@ -99,7 +99,7 @@ A person can settle a `contradiction` or a `superseded` conflict by writing an a
 - From the clause's `effective_from`, the responder quotes the person's answer and none of the clauses in `between`. For an earlier day it still quotes both sides.
 - `resolution` stays `open` and the clauses in `between` stay as they are, because the documents still disagree. The answer card says so.
 - `settled_by` is a list: a changed answer is a new version of the clause, and its id is added.
-- When the person later decides something else, set `effective_to` on the clause to the day before that decision, and lint says which day. Do the same for an answer to a gap or a missing document. If they later give an answer again, it is a new version, and no version holds in between.
+- When the person later decides something else, set `effective_to` on the clause to the day before that decision, and lint says which day. Do the same for an answer to a gap or a missing document. If they later give an answer again, it is a new version with that answer file as its source, and no version holds in between.
 - A newer document that disagrees with the answer gets a new conflict page between the two. The old answer never hides it.
 - A `two-views` conflict is never settled this way, because both sides can be right.
 
@@ -159,7 +159,7 @@ The Terms of Service say refunds take 10 business days, the shipping page says 5
 - **A clause quote that is not found verbatim in its raw source** (after whitespace normalization)
 - Two active versions of one clause, or overlapping effective dates
 - An `answer-*.md` file anywhere in `raw/` that doesn't match an answer saved in `review/`, or a clause that quotes anything in one but the person's own words
-- An answer the person has since taken back or replaced, still quoted after the day before that decision
+- An answer the person has since taken back or replaced, still quoted after the day before that decision, unless the new answer has its own version from a later day (a warning)
 - A `settled_by` clause that doesn't quote a saved answer to that conflict's question, or an answer to a conflict that no `settled_by` lists
 - An open question missing a field, with a status other than `open`, a repeated `id`, or a source that isn't in the tenant's `raw/`
 - An open conflict or a flagged source with no open question of the matching kind

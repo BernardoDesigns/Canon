@@ -23,6 +23,10 @@ Lint has to catch every invented or outdated answer, and must never fail an hone
 - [x] Saving an answer, closing the question, then saving the same words again makes a new answer file. Saving the same words twice in a row still doesn't.
 - [x] A clause that quotes an answer file is checked against the person's words only, not the question or Canon's own line.
 - [x] When an answer is taken back, its clause must end the day before, for a gap or a missing document as for a conflict. Lint names the day. An earlier end is a warning.
+- [x] The same holds for an answer replaced by another. When the new one starts later than the day it was given, that is a warning, because it may say so itself.
+- [x] A clause quotes one answer, no two versions hold on the same day, and an answer never settles a conflict where both sides can be right.
+- [x] A document's clause that also cites an answer never has to end when the answer does.
+- [x] A source path has to be spelled the way the disk has it.
 - [x] An answer taken back and given again days later passes lint as two versions, with no answer in force between them.
 - [x] A file named like an answer fails lint anywhere in the company's `raw/`, in any letter case or format, unless a person saved it.
 - [x] Lint warns when an answer that holds isn't in `raw/` yet.

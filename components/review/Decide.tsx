@@ -55,7 +55,7 @@ export function Decide({ question, settled, closed, onSave }: Props) {
     setSaving(false);
     if (!reply?.ok) {
       const { why } = failureOf(reply, Date.now());
-      return setFailed(canonSaidNo(reply) ? { title: "Your decision wasn't saved", why } : { title: "Your decision may not have been saved", why: `${why} You can save it again: the same decision twice counts once.` });
+      return setFailed(canonSaidNo(reply) ? { title: "Your decision wasn't saved", why } : { title: "Your decision may not have been saved", why: `${why} It's safe to save it again.` });
     }
     setChanging(false);
   };

@@ -63,7 +63,7 @@ test("a failed or refused save says why and keeps what was typed", async ({ open
   const cases = [
     ["settle-fails", "Your decision wasn't saved", "Something went wrong on Canon's side."],
     ["settle-refused", "Your decision wasn't saved", "Only the knowledge base owner can record review decisions."],
-    ["settle-reply-lost", "Your decision may not have been saved", "You can save it again: the same decision twice counts once."],
+    ["settle-reply-lost", "Your decision may not have been saved", "It's safe to save it again."],
   ] as const;
   for (const [story, title, why] of cases) {
     const root = await open(story);

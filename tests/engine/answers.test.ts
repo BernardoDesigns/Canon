@@ -166,4 +166,23 @@ describe("lint on a clause that quotes an answer no document covers", () => {
     // An earlier end is only a warning: the answer itself may name it.
     for (const effective_to of ["2026-12-27", "2026-12-26"]) expect(await compiled("Gift cards never expire.", decisions, { effective_to }), effective_to).toEqual([]);
   });
+
+  const Z = "Gift cards never expire.";
+  const compiledFrom = (sources: string[], quote: string, decisions: string[], more: Record<string, unknown> = {}) => compiled(quote, decisions, { sources, ...more });
+
+  it("never asks a document's clause to end because an answer it also cites was withdrawn", async () => {
+    const decisions = [save("2026-12-23", Z), save("2026-12-28", null, { outcome: "close", note: "Ask legal" })];
+    expect(await compiledFrom(["raw/acme/2026-06-01/policy.md", FILE], "Returns are accepted within 14 days of delivery.", decisions)).toEqual([]);
+  });
+
+  it("fails a source path spelled another way, so nothing gets past the check on a person's words", async () => {
+    for (const odd of ["raw/acme/2026-12-23/./answer-q.md", "raw/acme/2026-12-23/Answer-q.md", "raw/acme//2026-12-23/answer-q.md"]) {
+      expect(await compiledFrom([odd], "Which one is right?", [save("2026-12-23", Z)]), odd).toEqual([["missing-source", CLAUSE], ["quote-not-verbatim", CLAUSE]]);
+    }
+  });
+
+  it("a folder named like an answer doesn't stop lint", async () => {
+    const root = setup([save("2026-12-23", Z)], gap, { [`${FILE}/note.txt`]: "x" });
+    expect(await lintErrors(root)).toEqual([]);
+  });
 });

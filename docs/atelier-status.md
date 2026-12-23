@@ -25,6 +25,7 @@ Nothing is in progress in this lane: the next piece comes from the plan.
 - In Wiki search results the policy name and "In plain words" use the same label style, so the policy reads as one more label (S2b finding 3, deferred). Owner: Builder, this lane.
 - Touch on a real phone: on the Wiki at 320px, search "refund", tap a light blue policy, then "Back to policies". Owner: Bernardo, this lane.
 - The read-only demo shows a settled question as open, because decisions name a person and need a sign-in to read. It matters once real decisions are committed. Owner: Bernardo, this lane.
+- A clause can only carry one disagreement's mark. If one clause is ever in two, an answer could cite the second one's other side alone and still pass the check. No clause is in two today. Older than PR 102, and the fix is in the locked `engine/`. Owner: Bernardo, this lane.
 
 ## Decisions
 

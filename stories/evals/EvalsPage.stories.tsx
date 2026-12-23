@@ -88,13 +88,15 @@ const meta: Meta<Args> = {
 export default meta;
 type Story = StoryObj<Args>;
 
-/** The same score as the run before, with new questions. */
+/** The first run on Sonnet 5.6, up from the one before it. */
 export const Default: Story = {};
 export const OtherCompany: Story = { args: { tenant: "brightwater-labs" } };
 export const WentUp: Story = { args: { runs: REAL.slice(0, 2) } };
 export const WentDown: Story = { args: { runs: after({ score: 86, answered_right: 91, missed_handoffs: 5, moved: -10 }) } };
 export const BelowZero: Story = { args: { runs: after({ score: -12, answered_right: 38, missed_handoffs: 50, moved: -108 }) } };
 export const FirstRunOnly: Story = { args: { runs: REAL.slice(0, 1) } };
+/** The same score as the run before, with new questions. */
+export const NewQuestions: Story = { args: { at: at(REAL[5]!) } };
 export const OlderRun: Story = { args: { at: at(REAL[1]!) } };
 /** An address for a run that isn't there opens the latest. */
 export const UnknownRun: Story = { args: { at: "?run=nope" } };

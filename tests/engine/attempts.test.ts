@@ -228,6 +228,8 @@ describe("a batch", () => {
   });
 
   describe("in an eval run, when its results never come", () => {
+    // The fake clock runs on while files are really read and written, so on a slow machine it can pass midnight. Every day it may reach counts.
+    const spentOnAnyDay = async (dir: string) => (await Promise.all(["2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25"].map((day) => spentToday(dir, day)))).reduce((n, usd) => n + usd, 0);
     const root = () => makeFixture({ "evals/acme/questions.yaml": "tenant: acme\ndefault_as_of: 2026-11-22\nquestions:\n  - {id: a, question: returns window, expect: {outcome: answer}}\n  - {id: b, question: gift cards, expect: {outcome: escalate}}\n" });
     async function worst(dir: string) {
       let n = 0;
@@ -246,14 +248,14 @@ describe("a batch", () => {
       batchNetwork(q);
       const out = await settle(runEval("acme", anthropicProvider, { batch: true, root: dir, write: false }));
       expect((out as Error).message).toMatch(error);
-      expect(await spentToday(dir)).toBeCloseTo(expected, 5);
+      expect(await spentOnAnyDay(dir)).toBeCloseTo(expected, 5);
       expect(sent.filter((x) => x === "create")).toHaveLength(1);
     });
     it.each([["refused", fails(400)], ["overloaded", fails(529)]] as [string, Reply][])("a submission that is %s charges nothing", async (_, reply) => {
       const dir = root();
       batchNetwork({ create: [reply] });
       expect(await settle(runEval("acme", anthropicProvider, { batch: true, root: dir, write: false }))).toBeInstanceOf(Error);
-      expect(await spentToday(dir)).toBe(0);
+      expect(await spentOnAnyDay(dir)).toBe(0);
     });
   });
 });

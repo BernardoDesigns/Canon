@@ -24,3 +24,11 @@ Append-only. One entry per operation.
 - Pages updated: `open-questions.md`, now one item per question: `refund-timing` and `gift-cards`. The note about brand voice left the list, because it is about Canon and the decisions log has it
 - Flags: none
 - Lint: 0 errors, 1 warning (open conflict, expected)
+
+## 2026-12-23 · compile · a person's answer about gift cards
+
+- Raw files compiled (1): `raw/halden-goods/2026-12-23/answer-gift-cards.md`, written by `npm run answers` from a decision saved in Review
+- Pages created: 1 source, 1 policy, 1 clause: [[halden-goods/clauses/gift-cards-cash@v1]], in force from the day it was answered
+- Open questions: `gift-cards` stays as filed. Its decision is in `review/`
+- Flags: none
+- Lint: 0 errors, 1 warning (open conflict, expected)

@@ -84,17 +84,17 @@ test("picking a question shows its recorded answer and the day it was recorded, 
   await expect(card.getByRole("heading", { name: REFUND })).toBeVisible();
   await expect(card).toContainText("This answer was recorded today.");
   // The date line says the day, so the note doesn't say it again.
-  await expect(card).toContainText("As of today, November 22, 2026 (UTC)");
-  await expect(card).not.toContainText("recorded on November 22");
+  await expect(card).toContainText("As of today, December 23, 2026 (UTC)");
+  await expect(card).not.toContainText("recorded on December 23");
 });
 
 test("recorded on the day it answers for, but not today, the note says that day; on another day it names it", async ({ open }) => {
   const same = await open("recorded-same-day");
-  await expect(result(same)).toContainText("As of November 22, 2026");
+  await expect(result(same)).toContainText("As of December 23, 2026");
   await expect(result(same)).toContainText("This answer was recorded that day.");
   const other = await open("recorded-on-another-day");
   await expect(result(other)).toContainText("As of January 10, 2026");
-  await expect(result(other)).toContainText("This answer was recorded on November 22, 2026.");
+  await expect(result(other)).toContainText("This answer was recorded on December 23, 2026.");
 });
 
 test("a question about the past is sent with its own date and answers as of then", async ({ open }) => {

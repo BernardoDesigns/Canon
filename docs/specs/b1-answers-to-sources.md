@@ -1,5 +1,7 @@
 # SPEC: B1 a written answer becomes a source
 
+Status: shipped 2026-12-23, PR #90
+
 ## Goal
 
 An answer a person wrote in Review becomes a dated document in `raw/`, word for word, so compile can quote it like any other source.

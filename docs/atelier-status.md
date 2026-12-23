@@ -2,7 +2,7 @@
 
 ## Next
 
-Item B, part 2: compile a written answer, with gift cards as the example. It adds a file to `raw/`, changes one eval, and needs one paid model run, so it waits for Bernardo's yes on each. After that, a rule for written answers to sources that disagree.
+A rule for written answers to sources that disagree: which document stops being quoted, and from when.
 
 ## Owed
 
@@ -29,6 +29,7 @@ Item B, part 2: compile a written answer, with gift cards as the example. It add
 
 ## Decisions
 
+2026-12-23 B2: a person's answer is in force from the day it was given, so a question about an earlier day is still handed off. Halden's test questions now ask as of 2026-12-23. The gift card question stays as filed, because its decision lives in `review/`.
 2026-12-23 B1: a written answer becomes a source through its own command, not on Save, so Save still writes only to `review/`. The file leaves out the person's email. Answers to sources that disagree wait. Three `engine/` files changed on Bernardo's yes, and the lock was put back in the same pull request.
 2026-12-23 S6b: a decision names its question by id, not a wiki page. Settled questions leave the counts and stand under "Settled". Four `lib/kb/` files changed on Bernardo's yes, and the lock was put back in the same pull request.
 2026-12-23 S6a: a question is settled three ways: a document is right, the person's own answer, or closed without one and with a reason. "Follow up on a date" is dropped, because an unsettled question already stays open. Claude's recommendation, on Bernardo's word: "I accept all your recommendations".

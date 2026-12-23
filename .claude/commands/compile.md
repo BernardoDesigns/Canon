@@ -6,7 +6,7 @@ argument-hint: <tenant>
 Compile the wiki for tenant `$ARGUMENTS`.
 
 1. Check `$ARGUMENTS` is listed in `config/tenants.yaml`. If it isn't, stop and say so.
-2. Run `npm run ingest -- $ARGUMENTS` so every raw file has a fresh text extract.
+2. Run `npm run answers -- $ARGUMENTS`, which copies answers people wrote in Review into `raw/`. Never write one yourself. Then run `npm run ingest -- $ARGUMENTS` so every raw file has a fresh text extract.
 3. Follow **Compile workflow** in `CLAUDE.md` exactly, reading only `raw/$ARGUMENTS/` and writing only `wiki/$ARGUMENTS/`. The rules that matter most:
    - Clause quotes are copied character for character from the source. Never paraphrase inside a `>` block.
    - A changed clause in a newer drop is a new `@v<n>` page. An unchanged clause keeps its version and adds the new drop to `sources`.

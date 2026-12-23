@@ -3,6 +3,7 @@
  * Storybook. Run with `npm run test:storybook`.
  */
 import { expect, type Locator } from "@playwright/test";
+import { recordedAnswer } from "../../stories/recordedOn.ts";
 import { fixtures } from "../../lib/kb/fixtures/index.ts";
 import type { Answer } from "../../lib/kb/types.ts";
 import { test as base } from "./fixtures.ts";
@@ -28,8 +29,7 @@ const test = base.extend<{ open: (state: State) => Promise<Locator> }>({
   },
 });
 
-const recorded = (tenant: string, question: string, asOf = "2026-11-22"): Answer =>
-  fixtures(tenant).answers.find((e) => e.question === question && e.as_of === asOf)!.answer;
+const recorded = (tenant: string, question: string, asOf?: string): Answer => recordedAnswer(tenant, question, "2026-11-22", asOf);
 
 const aiLabel = (card: Locator) => card.getByRole("button", { name: "AI How this was made" });
 const quotes = (card: Locator) => card.getByRole("list", { name: "Quotes" }).getByRole("listitem");
@@ -218,7 +218,7 @@ test("answered mock: the popover says no model was called", async ({ open }) => 
 test("explainability open: every fact, inside a phone's screen", async ({ page, open }) => {
   await page.setViewportSize(PHONE);
   const card = await open("explainability-open");
-  for (const fact of ["claude-sonnet-5-5", "Passed, 1 attempt", "High", "November 22, 2026", "1,754 in, 430 out", "$0.0082"]) await expect(popover(card).getByText(fact, { exact: true })).toBeVisible();
+  for (const fact of ["claude-sonnet-5-5", "Passed, 1 attempt", "High", "November 22, 2026", "1,754 in, 448 out", "$0.0084"]) await expect(popover(card).getByText(fact, { exact: true })).toBeVisible();
   const given = popover(card).locator("dt", { hasText: "Clauses given" }).locator("~ dd");
   await expect(given).toHaveCount(8);
   await expect(given.first()).toHaveText("Returns window, version 2");

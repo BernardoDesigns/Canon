@@ -17,9 +17,10 @@ import { KbClientProvider } from "../../components/providers/KbClientProvider.ts
 import type { KbClient, Result } from "../../lib/kb/client.ts";
 import { fixtureClient } from "../../lib/kb/fixtures/index.ts";
 import type { Answer, ApiError, AskInput } from "../../lib/kb/types.ts";
+import { recordedOn } from "../recordedOn.ts";
 
 const TENANT = "halden-goods";
-const TODAY = "2026-11-22";
+const TODAY = recordedOn(TENANT);
 const ASKED: AskInput = { question: "How many days do I have to return something?", as_of: "2026-01-10" };
 const ASKED_NEXT: AskInput = { question: "Is shipping free?", as_of: TODAY };
 

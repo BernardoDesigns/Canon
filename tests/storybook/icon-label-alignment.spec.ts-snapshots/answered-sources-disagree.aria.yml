@@ -5,7 +5,7 @@
     - img "warning icon"
     - text: "/Sources disagree Refund timing: \\d+ business days vs 5 days/"
   - text: Answer Low confidence
-  - paragraph: /The sources disagree\. The Terms of Service say refunds are processed within \d+ business days of receipt of the returned item \(after inspection\), while the shipping page says refunds are issued within 5 days of receiving your return\. Both refunds go to your original payment method per the Terms; the exact timeframe is not consistent across the documents\./
+  - paragraph: /The sources disagree on refund timing\. The Terms of Service say refunds are processed within \d+ business days of receipt of the returned item, while the shipping page says refunds are issued within 5 days of receiving the return\. Both are listed as in force, so the exact timeframe cannot be confirmed from these documents\./
   - button "AI How this was made"
   - list "Quotes":
     - listitem:

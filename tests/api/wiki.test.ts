@@ -61,10 +61,11 @@ afterAll(() => {
 });
 
 describe("what the list holds", () => {
-  it("Halden: 37 rules in force under 8 policies, and Brand voice has none", async () => {
+  it("Halden: 38 rules in force under 9 policies, a person's answer among them, and Brand voice has none", async () => {
     const rules = await read("halden-goods");
-    expect(rules).toHaveLength(37);
-    expect(policies(rules).size).toBe(8);
+    expect(rules).toHaveLength(38);
+    expect(policies(rules).size).toBe(9);
+    expect(rules.find((r) => r.policy === "Gift cards")?.quote).toBe("Gift cards can not be redeemed for cash.");
     expect(policies(rules)).not.toContain("Brand voice");
   });
   it("Brightwater: 25 rules under 7 policies, one still to be checked", async () => {

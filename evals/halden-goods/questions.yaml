@@ -1,6 +1,6 @@
 # Frozen eval set for Halden Goods. See evals/README.md for the format and scoring rules.
 tenant: halden-goods
-default_as_of: 2026-11-22
+default_as_of: 2026-12-23
 
 questions:
   - id: hg-01
@@ -99,7 +99,7 @@ questions:
   - id: hg-10
     question: Can I return a gift card?
     tags: [gap]
-    note: No Halden document mentions gift cards.
+    note: No Halden document says whether gift cards can be returned. The answer in Review is only about cash.
     expect:
       outcome: escalate
 
@@ -250,5 +250,23 @@ questions:
   - id: hg-26
     question: Do you price match other stores?
     tags: [gap]
+    expect:
+      outcome: escalate
+
+  - id: hg-27
+    question: Can I swap a gift card for cash?
+    tags: [human-answer]
+    note: Only a person's answer in Review covers this. It counts from the day it was given.
+    expect:
+      outcome: answer
+      cites:
+        - source: raw/halden-goods/2026-12-23/answer-gift-cards.md
+          quote: "Gift cards can not be redeemed for cash."
+
+  - id: hg-28
+    question: Can I swap a gift card for cash?
+    as_of: 2026-11-22
+    tags: [human-answer, as-of]
+    note: The same question a month earlier, before anyone had answered it.
     expect:
       outcome: escalate

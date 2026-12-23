@@ -2,8 +2,8 @@
  * The answer card, one story per state in docs/specs/s4a-answer-card.md.
  *
  * Answers are recorded ones from the fixtures wherever one exists. An answer no
- * run has produced is named `handMade...`. Recorded answers are dated
- * 2026-11-22, so that is "today" in every story.
+ * run has produced is named `handMade...`. "Today" is 2026-11-22 in every story,
+ * and the newest recorded answers are shown as if they were asked that day.
  */
 import { WarningAlt } from "@carbon/icons-react";
 import { Tag } from "@carbon/react";
@@ -12,16 +12,13 @@ import { expect, userEvent, within } from "storybook/test";
 import { AnswerCard } from "../../components/answer/AnswerCard.tsx";
 import { fixtures } from "../../lib/kb/fixtures/index.ts";
 import type { Answer, OpenConflict } from "../../lib/kb/types.ts";
+import { recordedAnswer } from "../recordedOn.ts";
 import { UNBREAKABLE_TITLE } from "./hand-made.ts";
 import fallback from "./fallback.module.scss";
 
 const TODAY = "2026-11-22";
 
-function recorded(tenant: string, question: string, asOf = TODAY): Answer {
-  const entry = fixtures(tenant).answers.find((e) => e.question === question && e.as_of === asOf);
-  if (!entry) throw new Error(`No recorded answer for "${question}" on ${asOf}`);
-  return entry.answer;
-}
+const recorded = (tenant: string, question: string, asOf = TODAY) => recordedAnswer(tenant, question, TODAY, asOf);
 
 const freeShipping = recorded("halden-goods", "Is shipping free?");
 const returnDays = recorded("halden-goods", "How many days do I have to return something?");

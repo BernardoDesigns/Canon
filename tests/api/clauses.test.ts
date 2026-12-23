@@ -155,6 +155,20 @@ describe("whether it holds, and what to compare it with", () => {
   });
 });
 
+describe("a clause in two conflicts", () => {
+  const rule = (id: string) => ({ id, type: "clause", tenant: "t", title: id, sources: ["raw/t/2026-01-01/p.md"], status: "active", updated: "2026-01-01", links: [], body: "", summary: "s", quote: id, version: 1, effective_from: "2026-01-01", effective_to: null }) as unknown as IndexPage;
+  const pages = ["t/clauses/a@v1", "t/clauses/b@v1", "t/clauses/c@v1", "t/clauses/person@v1"].map(rule);
+  const settled: OpenConflict = { id: "t/conflicts/1", title: "Settled", kind: "contradiction", between: ["t/clauses/a@v1", "t/clauses/b@v1"], settled_by: "t/clauses/person@v1" };
+  const open: OpenConflict = { id: "t/conflicts/2", title: "Not settled", kind: "contradiction", between: ["t/clauses/a@v1", "t/clauses/c@v1"] };
+
+  it("shows the one nobody settled, whichever comes first", () => {
+    for (const conflicts of [[settled, open], [open, settled]]) {
+      expect(clauseView(pages, conflicts, "t/clauses/a@v1", "2026-03-15")).toMatchObject({ conflict: "Not settled", settled_by: null, other: { id: "t/clauses/c@v1" } });
+      expect(clauseView(pages, conflicts, "t/clauses/b@v1", "2026-03-15")).toMatchObject({ conflict: "Settled", settled_by: "t/clauses/person@v1" });
+    }
+  });
+});
+
 describe("who can read it", () => {
   it("another company's clause and one that doesn't exist get the same reply", async () => {
     const tries: [string, string][] = [

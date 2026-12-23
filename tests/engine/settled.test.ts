@@ -147,10 +147,114 @@ describe("lint on a settled conflict", () => {
 
   it("fails an answer that still holds in the wiki after the person decided something else, until it has an end", async () => {
     const root = setup();
-    writeFileSync(path.join(root, "review/acme/decisions.jsonl"), save(null, { outcome: "close", note: "Asked legal instead" }), { flag: "a" });
+    writeFileSync(path.join(root, "review/acme/decisions.jsonl"), save(null, { at: "2027-01-01T10:00:00.000Z", outcome: "close", note: "Asked legal instead" }), { flag: "a" });
     expect(await lint(root)).toEqual([["answer-replaced", ANSWER]]);
-    writeFileSync(path.join(root, "wiki/acme/clauses/return-window-answer@v1.md"), clausePage(ANSWER, "Which window holds", FILE, WORDS, { effective_from: DAY, effective_to: "2026-12-31" }));
+    const end = (effective_to: string) => writeFileSync(path.join(root, "wiki/acme/clauses/return-window-answer@v1.md"), clausePage(ANSWER, "Which window holds", FILE, WORDS, { effective_from: DAY, effective_to }));
+    end("2027-01-01");
+    expect(await lint(root), "a day too late").toEqual([["answer-replaced", ANSWER]]);
+    end("2026-12-31");
     expect(await lint(root)).toEqual([]);
+  });
+
+  it("lets a withdrawn answer end, and the same answer start again days later as a new version", async () => {
+    const AGAIN = "acme/clauses/return-window-answer@v2";
+    const LATER = "raw/acme/2027-01-10/answer-q.md";
+    const root = setup({
+      "review/acme/decisions.jsonl": save(WORDS) + save(null, { at: "2027-01-01T10:00:00.000Z", outcome: "close", note: "Asked legal" }) + save(WORDS, { at: "2027-01-10T10:00:00.000Z" }),
+      [LATER]: FILES[FILE]!.replace(DAY, "2027-01-10"),
+      "wiki/acme/conflicts/window.md": conflict({ settled_by: [ANSWER, AGAIN] }),
+      "wiki/acme/clauses/return-window-answer@v1.md": clausePage(ANSWER, "Which window holds", FILE, WORDS, { effective_from: DAY, effective_to: "2026-12-31", status: "superseded" }),
+      "wiki/acme/clauses/return-window-answer@v2.md": clausePage(AGAIN, "Which window holds", LATER, WORDS, { version: 2, effective_from: "2027-01-10", supersedes: ANSWER }),
+    });
+    expect((await lint(root)).filter(([rule]) => rule !== "orphan")).toEqual([]);
+    expect(await given("2026-12-31", root)).toEqual([ANSWER]);
+    expect((await given("2027-01-05", root)).sort(), "nobody's answer holds in between").toEqual([DOC, FAQ].sort());
+    expect(await given("2027-01-10", root)).toEqual([AGAIN]);
+  });
+});
+
+describe("lint on the days of two answers", () => {
+  const V2 = "acme/clauses/return-window-answer@v2";
+  const OTHER = "It is 20 days now.";
+  const file = (day: string, words: string) => `# Which one is right?\n\nA person answered this in Review on ${day}.\n\n## Answer\n\n${words}\n`;
+  const on = (day: string, answer: string | null) => save(answer, { at: `${day}T10:00:00.000Z`, ...(answer ? {} : { outcome: "close", note: "Asked legal" }) });
+  /** The first answer from December 23 to `to`, then a second version from `from` that quotes `words`, answered on `day`. */
+  const found = async (decisions: string[], to: string | null, day: string, from: string, words: string) => {
+    const root = setup({
+      "review/acme/decisions.jsonl": decisions.join(""),
+      [`raw/acme/${day}/answer-q.md`]: file(day, words),
+      "wiki/acme/conflicts/window.md": conflict({ settled_by: [ANSWER, V2] }),
+      "wiki/acme/clauses/return-window-answer@v1.md": clausePage(ANSWER, "Which window holds", FILE, WORDS, { effective_from: DAY, effective_to: to, status: "superseded" }),
+      "wiki/acme/clauses/return-window-answer@v2.md": clausePage(V2, "Which window holds", `raw/acme/${day}/answer-q.md`, words, { version: 2, effective_from: from, supersedes: ANSWER }),
+    });
+    await buildIndex("acme", root);
+    return (await lintTenant("acme", root)).filter((f) => ["overlapping-dates", "answer-replaced", "answer-runs-on", "answer-ends-early", "answer-starts-early"].includes(f.rule)).map((f) => [f.level, f.rule]);
+  };
+
+  it("one that names its own end may end early, with nothing in force until the next", async () => {
+    expect(await found([on(DAY, WORDS), on("2027-03-01", OTHER)], "2026-12-31", "2027-03-01", "2027-03-01", OTHER)).toEqual([["warning", "answer-ends-early"]]);
+  });
+  it("one replaced by an answer nobody compiled still ends when it was replaced", async () => {
+    const history = [on(DAY, WORDS), on("2027-01-02", OTHER), on("2027-01-05", null), on("2027-01-10", WORDS)];
+    expect(await found(history, "2027-01-01", "2027-01-10", "2027-01-10", WORDS)).toEqual([]);
+    expect(await found(history, "2027-01-04", "2027-01-10", "2027-01-10", WORDS)).toEqual([["error", "answer-replaced"]]);
+    expect(await found(history, "2027-01-09", "2027-01-10", "2027-01-10", WORDS), "quoted for days when another answer held").toEqual([["error", "answer-replaced"]]);
+  });
+  it("one that runs on until a later start is a warning", async () => {
+    expect(await found([on(DAY, WORDS), on("2027-01-02", OTHER)], "2027-01-19", "2027-01-02", "2027-01-20", OTHER)).toEqual([["warning", "answer-runs-on"]]);
+    expect(await found([on(DAY, WORDS), on("2027-01-02", OTHER)], "2027-01-01", "2027-01-02", "2027-01-02", OTHER)).toEqual([]);
+  });
+  it("one reworded before anyone compiled it can still start later", async () => {
+    const history = [on(DAY, WORDS), on("2027-01-02", "From January 20 it is 20 days."), on("2027-01-03", OTHER)];
+    expect(await found(history, "2027-01-19", "2027-01-03", "2027-01-20", OTHER)).toEqual([["warning", "answer-runs-on"]]);
+  });
+  it("one waiting for a later start still ends the day before the question is closed", async () => {
+    const history = [on(DAY, WORDS), on("2027-01-02", OTHER), on("2027-01-10", null)];
+    const second: [string, string] = ["error", "answer-replaced"]; // the second version has no end here, so it is always wrong
+    expect(await found(history, "2027-01-19", "2027-01-02", "2027-01-20", OTHER)).toEqual([["error", "answer-replaced"], second]);
+    expect(await found(history, "2027-01-09", "2027-01-02", "2027-01-20", OTHER)).toEqual([["warning", "answer-runs-on"], second]);
+  });
+  it("a clause that starts before its answer was saved is a warning", async () => {
+    const history = [on(DAY, WORDS), on("2026-12-28", null), on("2027-01-05", WORDS)];
+    expect(await found(history, "2026-12-27", "2027-01-05", "2026-12-28", WORDS)).toEqual([["warning", "answer-starts-early"]]);
+  });
+  it("versions that aren't neighbors never hold on the same day", async () => {
+    const V3 = "acme/clauses/return-window-answer@v3";
+    const third = (to: string) => setup({
+      "review/acme/decisions.jsonl": on(DAY, WORDS) + on("2027-01-02", OTHER) + on("2027-01-10", "Now 5."),
+      "raw/acme/2027-01-02/answer-q.md": file("2027-01-02", OTHER),
+      "raw/acme/2027-01-10/answer-q.md": file("2027-01-10", "Now 5."),
+      "wiki/acme/conflicts/window.md": conflict({ settled_by: [ANSWER, V2, V3] }),
+      "wiki/acme/clauses/return-window-answer@v1.md": clausePage(ANSWER, "W", FILE, WORDS, { effective_from: DAY, effective_to: to, status: "superseded" }),
+      "wiki/acme/clauses/return-window-answer@v2.md": clausePage(V2, "W", "raw/acme/2027-01-02/answer-q.md", OTHER, { version: 2, effective_from: "2027-02-01", effective_to: "2027-01-09", supersedes: ANSWER, status: "superseded" }),
+      "wiki/acme/clauses/return-window-answer@v3.md": clausePage(V3, "W", "raw/acme/2027-01-10/answer-q.md", "Now 5.", { version: 3, effective_from: "2027-01-10", supersedes: V2 }),
+    });
+    const dates = async (to: string) => (await lint(third(to))).filter(([rule]) => rule !== "orphan");
+    expect(await dates("2027-01-31")).toEqual([["overlapping-dates", ANSWER]]);
+    expect(await dates("2027-01-09"), "the first one applies until the third").toEqual([]);
+  });
+  it("two never hold on the same day", async () => {
+    const history = [on(DAY, WORDS), on("2026-12-28", null), on("2027-01-05", WORDS)];
+    expect(await found(history, "2026-12-27", "2027-01-05", "2026-12-25", WORDS)).toContainEqual(["error", "overlapping-dates"]);
+    expect(await found(history, "2026-12-27", "2027-01-05", "2027-01-05", WORDS)).toEqual([]);
+  });
+  it("a date that can't be read is reported, not a crash", async () => {
+    expect((await lint(setup({ "wiki/acme/clauses/return-window-answer@v1.md": clausePage(ANSWER, "W", FILE, WORDS, { effective_from: "soon", effective_to: "2026-13-45" }) }))).map(([rule]) => rule)).toContain("bad-date");
+  });
+  it("one clause can't quote two answers", async () => {
+    const again = "raw/acme/2027-01-05/answer-q.md";
+    const root = setup({
+      "review/acme/decisions.jsonl": on(DAY, WORDS) + on("2026-12-28", null) + on("2027-01-05", WORDS),
+      [again]: file("2027-01-05", WORDS),
+      "wiki/acme/clauses/return-window-answer@v1.md": clausePage(ANSWER, "Which window holds", FILE, WORDS, { effective_from: DAY, sources: [FILE, again] }),
+    });
+    expect(await lint(root)).toContainEqual(["bad-sources", ANSWER]);
+  });
+  it("an answer never settles a conflict where both sides can be right", async () => {
+    expect(await lint(setup({ "wiki/acme/conflicts/window.md": conflict({ kind: "two-views" }) }))).toEqual([["settled-by", CONFLICT]]);
+    // One read as such only after the answer ended keeps its history.
+    const ended = { "review/acme/decisions.jsonl": on(DAY, WORDS) + on("2026-12-28", null), "wiki/acme/clauses/return-window-answer@v1.md": clausePage(ANSWER, "Which window holds", FILE, WORDS, { effective_from: DAY, effective_to: "2026-12-27" }) };
+    expect(await lint(setup({ ...ended, "wiki/acme/conflicts/window.md": conflict({ kind: "two-views" }) }))).toEqual([]);
   });
 });
 

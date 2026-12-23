@@ -9,7 +9,7 @@ import type { Result } from "../../lib/kb/client.ts";
 import type { OpenQuestion } from "../../lib/kb/types.ts";
 import { longDate } from "../answer/answer.ts";
 import answer from "../answer/answer.module.scss";
-import { failureOf } from "../ask/outcome.ts";
+import { canonSaidNo, failureOf } from "../ask/outcome.ts";
 import { useAnnouncement } from "../ask/RetryButton.tsx";
 import { choicesOf, decidedOf, draftOf, EMPTY, problemsOf, saidOf, type Decided, type Draft, type Problems, type Settled } from "./decide.ts";
 import styles from "./review.module.scss";
@@ -22,7 +22,7 @@ export function Decide({ question, settled, closed, onSave }: Props) {
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [problems, setProblems] = useState<Problems>({});
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState("");
+  const [failed, setFailed] = useState<{ title: string; why: string } | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const status = useAnnouncement(saving ? "Saving your decision" : "");
@@ -49,11 +49,14 @@ export function Decide({ question, settled, closed, onSave }: Props) {
     setProblems(found);
     if (Object.keys(found).length) return;
     setSaving(true);
-    setFailed("");
+    setFailed(null);
     // A lost connection rejects. Every other failure is a result.
     const reply = await onSave(decidedOf(draft)).catch(() => null);
     setSaving(false);
-    if (!reply?.ok) return setFailed(failureOf(reply, Date.now()).why);
+    if (!reply?.ok) {
+      const { why } = failureOf(reply, Date.now());
+      return setFailed(canonSaidNo(reply) ? { title: "Your decision wasn't saved", why } : { title: "Your decision may not have been saved", why: `${why} It's safe to save it again.` });
+    }
     setChanging(false);
   };
 
@@ -94,11 +97,11 @@ export function Decide({ question, settled, closed, onSave }: Props) {
       {draft.pick && (
         <TextArea id={`why-${question.id}`} labelText={draft.pick === "close" ? "Why it can be closed" : "Why (optional)"} rows={2} value={draft.why} readOnly={saving} invalid={Boolean(problems.why)} invalidText={problems.why} onChange={(e) => change({ why: e.target.value })} />
       )}
-      {failed && <InlineNotification className={styles.notice} kind="error" role="alert" lowContrast hideCloseButton title="Your decision wasn't saved" subtitle={failed} />}
+      {failed && <InlineNotification className={styles.notice} kind="error" role="alert" lowContrast hideCloseButton title={failed.title} subtitle={failed.why} />}
       <div className={styles.actions}>
         {/* Not the disabled attribute while it saves: that would drop the keyboard's place on the page. */}
         <Button type="submit" aria-disabled={saving}>{saving ? "Saving" : "Save the decision"}</Button>
-        {settled && <Button kind="ghost" onClick={() => { setChanging(false); setProblems({}); setFailed(""); }}>Cancel</Button>}
+        {settled && <Button kind="ghost" onClick={() => { setChanging(false); setProblems({}); setFailed(null); }}>Cancel</Button>}
       </div>
     </form>
   );

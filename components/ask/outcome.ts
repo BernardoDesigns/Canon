@@ -145,6 +145,9 @@ function isAnswer(data: Partial<TitledAnswer> | null | undefined): data is Title
   return Array.isArray(data?.citations) && Array.isArray(data.conflicts) && isObject(data.grounding) && isObject(data.usage);
 }
 
+/** Whether Canon itself said it failed. Without that, what was sent may have arrived: the reply was lost, or came from something in between. */
+export const canonSaidNo = (reply: Result<unknown> | null): boolean => reply !== null && !reply.ok && isCanonError(reply);
+
 /** Whether the API itself said it. A reply can come from something in between, and hold anything. */
 function isCanonError({ status, state, error }: { status: number } & ApiError): boolean {
   if (typeof state !== "string" || !Object.hasOwn(CANON_STATES, state)) return false;

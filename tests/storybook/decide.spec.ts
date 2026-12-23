@@ -60,12 +60,17 @@ test("while it saves, the button keeps the focus and says so", async ({ open }) 
 });
 
 test("a failed or refused save says why and keeps what was typed", async ({ open }) => {
-  for (const [story, why] of [["settle-fails", "Something went wrong on Canon's side."], ["settle-refused", "Only the knowledge base owner can record review decisions."]] as const) {
+  const cases = [
+    ["settle-fails", "Your decision wasn't saved", "Something went wrong on Canon's side."],
+    ["settle-refused", "Your decision wasn't saved", "Only the knowledge base owner can record review decisions."],
+    ["settle-reply-lost", "Your decision may not have been saved", "It's safe to save it again."],
+  ] as const;
+  for (const [story, title, why] of cases) {
     const root = await open(story);
     await pick(root, "I'll write the answer");
     await root.getByRole("textbox", { name: "The answer" }).fill("Refunds take 10 business days.");
     await save(root).click();
-    await expect(root.getByRole("alert").filter({ hasText: "Your decision wasn't saved" })).toContainText(why);
+    await expect(root.getByRole("alert").filter({ hasText: title })).toContainText(why);
     await expect(root.getByRole("textbox", { name: "The answer" })).toHaveValue("Refunds take 10 business days.");
     await save(root).click();
     await expect(settled(root)).toBeFocused();

@@ -30,6 +30,14 @@ export interface AnswerFile {
   path: string; // repo-relative
   text: string;
   question: string; // the id of the question it answers
+  words: string; // the person's own, and the only ones a clause may quote
+  day: string; // YYYY-MM-DD, when it was saved
+  /** The day of the first decision after it that says something else. Left out while this one holds. */
+  replaced?: string;
+  /** The day the question was settled without an answer, after this one and any that followed it. */
+  withdrawn?: string;
+  /** Answers with the same number follow each other with no such decision in between. */
+  run: number;
 }
 
 const read = async (file: string) => (existsSync(file) ? readFile(file, "utf8") : "");
@@ -68,14 +76,28 @@ export async function answerFiles(tenant: string, root = ROOT): Promise<{ all: A
     }
     const bothHold = q.about.some((id) => twoViews.has(id));
     if (holds && bothHold) skipped.push(`${id}: both documents may be right, for different cases, so one answer can't replace them`);
-    // Saving the same words again isn't a new answer.
-    const answers = decisions.filter((d) => d.outcome === "answer" && d.answer).filter((d, i, list) => d.answer !== list[i - 1]?.answer);
+    const isAnswer = (d?: SavedDecision) => d?.outcome === "answer" && Boolean(d.answer);
+    // Saving the same words twice in a row isn't a new answer. After any other decision it is: they were withdrawn, and hold again.
+    const changes = decisions.filter((d, i) => !isAnswer(d) || !isAnswer(decisions[i - 1]) || d.answer !== decisions[i - 1]!.answer);
+    const answers = changes.filter(isAnswer);
     const perDay = new Map<string, number>();
     const files = answers.map((d) => {
       const day = d.at.slice(0, 10);
       const n = (perDay.get(day) ?? 0) + 1;
       perDay.set(day, n);
-      return { path: `raw/${tenant}/${day}/${ANSWER_PREFIX}${id}${n > 1 ? `.${n}` : ""}.md`, text: render(q.title, day, d.answer!), question: id };
+      const at = changes.indexOf(d);
+      const replaced = changes[at + 1]?.at.slice(0, 10);
+      const withdrawn = changes.slice(at).find((c) => !isAnswer(c))?.at.slice(0, 10);
+      return {
+        path: `raw/${tenant}/${day}/${ANSWER_PREFIX}${id}${n > 1 ? `.${n}` : ""}.md`,
+        text: render(q.title, day, d.answer!),
+        question: id,
+        words: d.answer!,
+        day,
+        run: changes.slice(0, at).filter((c) => !isAnswer(c)).length,
+        ...(replaced ? { replaced } : {}),
+        ...(withdrawn ? { withdrawn } : {}),
+      };
     });
     all.push(...files);
     if (holds && !bothHold && files.length) current.push(files.at(-1)!);

@@ -1,6 +1,6 @@
 /** What a person can decide about an open question (docs/specs/s6a-decide.md). */
 import { describe, expect, it } from "vitest";
-import { choicesOf, decidedOf, draftOf, problemsOf, saidOf } from "../../components/review/decide.ts";
+import { choicesOf, decidedOf, draftOf, inputOf, problemsOf, saidOf, settledOf, withDecisions, type Decided } from "../../components/review/decide.ts";
 import { fixtures } from "../../lib/kb/fixtures/index.ts";
 import { MAX_OVERRIDE_CHARS } from "../../lib/kb/validate.ts";
 
@@ -27,5 +27,15 @@ describe("settling a question", () => {
     expect(decided).toEqual({ outcome: "source", source: TERMS, why: "It is the contract." });
     expect(saidOf(decided, conflict!)).toBe("Terms of Service is right");
     expect(draftOf(decided)).toEqual({ pick: TERMS, answer: "", why: "It is the contract." });
+  });
+
+  it("comes back from the server as it was sent, and the last one holds", () => {
+    const by = { at: "2026-12-23T12:00:00.000Z", reviewer: "owner@example.com" };
+    const kept = (d: Decided, question = conflict!.id) => ({ ...by, ...inputOf(question, d) }) as Parameters<typeof settledOf>[0];
+    const all: Decided[] = [{ outcome: "source", source: TERMS, why: "" }, { outcome: "answer", answer: "7 days", why: "New rule." }, { outcome: "close", why: "Not asked." }];
+    for (const d of all) expect(settledOf(kept(d))).toEqual({ ...d, by: by.reviewer, at: by.at });
+    const page = { ...by, target: "halden-goods/conflicts/refund-timing", decision: "approve", note: null, override: null } as const;
+    const list = withDecisions([conflict!, gap!], [...all.map((d) => kept(d)), page]);
+    expect(list.map((q) => q.settled?.outcome)).toEqual(["close", undefined]);
   });
 });

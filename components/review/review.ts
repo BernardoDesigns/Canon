@@ -4,6 +4,7 @@
  */
 import type { OpenQuestion } from "../../lib/kb/types.ts";
 import { sectionHref } from "../shell/sections.ts";
+import type { Asked } from "./decide.ts";
 
 type Kind = OpenQuestion["kind"];
 
@@ -15,14 +16,21 @@ export const REASONS: Record<Kind, { name: string; means: string }> = {
   gap: { name: "Not covered", means: "No document answers this." },
 };
 
-export type Reason = { kind: Kind; questions: OpenQuestion[] };
+export type Reason = { kind: Kind; questions: Asked[] };
 
 /** The reasons that have a question, each with its questions in the order they were filed. */
-export const reasonsOf = (questions: OpenQuestion[]): Reason[] =>
+export const reasonsOf = (questions: Asked[]): Reason[] =>
   (Object.keys(REASONS) as Kind[]).map((kind) => ({ kind, questions: questions.filter((q) => q.kind === kind) })).filter((r) => r.questions.length > 0);
 
 export const countOfOpen = (n: number) => (n === 1 ? "1 open question" : `${n} open questions`);
 export const ownerOf = (question: OpenQuestion) => (question.owner === "unassigned" ? "No owner" : question.owner);
+
+/** Why this copy of Canon can't save a decision, when it can't: it is the read-only demo, or it is on a server. */
+export type Closed = "demo" | "hosted";
+export const CLOSED: Record<Closed, string> = {
+  demo: "This demo is read-only. Decisions are made in a local copy of Canon.",
+  hosted: "Decisions are made in a local copy of Canon, not here.",
+};
 
 /** Which step the address asks for. A question brings its own reason. */
 export type Place = { reason?: string; question?: string };

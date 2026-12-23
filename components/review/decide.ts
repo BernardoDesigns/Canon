@@ -1,8 +1,8 @@
 /**
- * What a person can decide about an open question, and what the form says about it (docs/specs/s6a-decide.md).
- * No React, no saving.
+ * What a person can decide about an open question, what the form says about it (docs/specs/s6a-decide.md), and how a
+ * decision is sent and read back (docs/specs/s6b-save-decisions.md). No React, no saving.
  */
-import type { OpenQuestion } from "../../lib/kb/types.ts";
+import type { Decision, OpenQuestion, QuestionReviewInput } from "../../lib/kb/types.ts";
 import { MAX_NOTE_CHARS, MAX_OVERRIDE_CHARS } from "../../lib/kb/validate.ts";
 
 /** One decision. `source` is the path of the document that is right, and `answer` is the person's own words. */
@@ -51,3 +51,30 @@ export function saidOf(d: Decided, { sources }: OpenQuestion): string {
   if (d.outcome === "answer") return d.answer;
   return d.outcome === "close" ? "Closed without an answer" : `${sources.find(({ path }) => path === d.source)?.title ?? d.source} is right`;
 }
+
+/** The decision as the server takes it. */
+export const inputOf = (question: string, d: Decided): QuestionReviewInput => ({
+  question,
+  outcome: d.outcome,
+  source: d.outcome === "source" ? d.source : null,
+  answer: d.outcome === "answer" ? d.answer : null,
+  note: d.why || null,
+});
+
+/** A kept decision as the page shows it, or undefined for one about a wiki page. */
+export function settledOf(d: Decision): Settled | undefined {
+  if (!("question" in d)) return undefined;
+  const kept = { why: d.note ?? "", by: d.reviewer, at: d.at };
+  if (d.outcome === "source") return { ...kept, outcome: "source", source: d.source ?? "" };
+  return d.outcome === "answer" ? { ...kept, outcome: "answer", answer: d.answer ?? "" } : { ...kept, outcome: "close" };
+}
+
+/** An open question, with what settled it once something has. */
+export type Asked = OpenQuestion & { settled?: Settled };
+
+/** Each question with its last decision. They come oldest first. */
+export const withDecisions = (questions: OpenQuestion[], decisions: Decision[]): Asked[] =>
+  questions.map((q) => {
+    const last = decisions.findLast((d) => "question" in d && d.question === q.id);
+    return last ? { ...q, settled: settledOf(last) } : q;
+  });

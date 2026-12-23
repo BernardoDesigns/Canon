@@ -2,7 +2,7 @@
 
 ## Next
 
-Bernardo's design edits to Review (S5) and to settling a question (S6a), then his yes, by name, to the locked files S6b needs.
+Bernardo's design edits to Review, with settling a question now in the app. After that, item B: a written answer becomes a new source.
 
 ## Owed
 
@@ -25,9 +25,11 @@ Bernardo's design edits to Review (S5) and to settling a question (S6a), then hi
 - Touch on a real phone: open a shared Graph view link, see "View this from a larger screen", then tap "Back to the Wiki". Owner: Bernardo, this lane.
 - In Wiki search results the policy name and "In plain words" use the same label style, so the policy reads as one more label (S2b finding 3, deferred). Owner: Builder, this lane.
 - Touch on a real phone: on the Wiki at 320px, search "refund", tap a light blue policy, then "Back to policies". Owner: Bernardo, this lane.
+- The read-only demo shows a settled question as open, because decisions name a person and need a sign-in to read. It matters once real decisions are committed. Owner: Bernardo, this lane.
 
 ## Decisions
 
+2026-12-23 S6b: a decision names its question by id, not a wiki page. Settled questions leave the counts and stand under "Settled". Four `lib/kb/` files changed on Bernardo's yes, and the lock was put back in the same pull request.
 2026-12-23 S6a: a question is settled three ways: a document is right, the person's own answer, or closed without one and with a reason. "Follow up on a date" is dropped, because an unsettled question already stays open. Claude's recommendation, on Bernardo's word: "I accept all your recommendations".
 2026-12-19 S4b-2b: when someone has to sign in, a panel takes the place of the question box. The daily limit's message sits at the box.
 2026-12-19 S4b-2b: the newest words in the box survive signing in. The sent question is kept only when the box is empty. "Use another account" clears the question, and the panel says so first. A typed date that can't be read gives way to the date the question was last sent with.

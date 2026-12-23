@@ -8,9 +8,10 @@ import { useSearchParams } from "next/navigation.js";
 import type { MouseEvent } from "react";
 import { plainPress } from "../clause/clause.ts";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
+import type { Closed } from "./review.ts";
 import { ReviewPage } from "./ReviewPage.tsx";
 
-export function ReviewRoute({ company }: { company: TenantOption }) {
+export function ReviewRoute({ company, closed }: { company: TenantOption; closed?: Closed }) {
   const at = useSearchParams();
   const step = (e: MouseEvent<HTMLElement>) => {
     const link = (e.target as Element).closest("a");
@@ -21,7 +22,7 @@ export function ReviewRoute({ company }: { company: TenantOption }) {
   };
   return (
     <div onClickCapture={step}>
-      <ReviewPage company={company} reason={at.get("reason") ?? undefined} question={at.get("question") ?? undefined} />
+      <ReviewPage company={company} reason={at.get("reason") ?? undefined} question={at.get("question") ?? undefined} closed={closed} />
     </div>
   );
 }

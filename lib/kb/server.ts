@@ -108,12 +108,24 @@ export async function listDecisions(t: AuthorizedTenant): Promise<Decision[]> {
 export class NotFoundError extends Error {}
 
 /**
- * Appends one human decision. The target must be a page in this tenant's wiki.
+ * Appends one human decision, about a page in this tenant's wiki or one of its open questions.
  * The reviewer is the signed-in user. Append-only: earlier lines are never touched.
  */
 export async function recordDecision(t: AuthorizedTenant, reviewer: GateUser, input: Required<ReviewInput>, now = new Date()): Promise<Decision> {
-  if (!(await getPage(t, input.target))) throw new NotFoundError(`No page ${input.target} in this knowledge base`);
-  const decision: Decision = { at: now.toISOString(), reviewer: reviewer.email, target: input.target, decision: input.decision, note: input.note, override: input.override };
+  const by = { at: now.toISOString(), reviewer: reviewer.email };
+  let decision: Decision;
+  if ("question" in input) {
+    const { question, outcome, source, answer, note } = input;
+    const asked = (await getQuestions(t)).find((q) => q.id === question);
+    if (!asked) throw new NotFoundError(`No open question ${question} in this knowledge base`);
+    // Only sources that disagree can have a right one.
+    if (source && !(asked.kind === "conflict" && asked.sources.some((s) => s.path === source))) throw new NotFoundError(`${source} isn't one of the documents that disagree on ${question}`);
+    decision = { ...by, question, outcome, source, answer, note };
+  } else {
+    const { target, decision: kind, note, override } = input;
+    if (!(await getPage(t, target))) throw new NotFoundError(`No page ${target} in this knowledge base`);
+    decision = { ...by, target, decision: kind, note, override };
+  }
   const file = decisionsFile(t);
   await mkdir(path.dirname(file), { recursive: true });
   await appendFile(file, JSON.stringify(decision) + "\n");

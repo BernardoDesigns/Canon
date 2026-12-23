@@ -42,7 +42,7 @@ describe("fixtures (plan section 5)", () => {
         expect(f.evalRuns.every((r) => r.tenant === tenant)).toBe(true);
         expect(f.latestRun.tenant).toBe(tenant);
         const ids = new Set(f.index.pages.map((p) => p.id));
-        expect(f.decisions.every((d) => ids.has(d.target))).toBe(true);
+        expect(f.decisions.every((d) => "target" in d && ids.has(d.target))).toBe(true);
       });
 
       it("contains no other tenant's canary or tenant id", () => {

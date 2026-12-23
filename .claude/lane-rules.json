@@ -1,1 +1,1 @@
-{ "protected": ["app/api/", "lib/kb/", "auth/", "raw/"] }
+{ "protected": ["engine/", "app/api/", "lib/kb/", "auth/", "raw/"] }

@@ -1,5 +1,7 @@
 # SPEC: S6a settling a question, in Storybook
 
+Status: shipped 2026-12-23, PR #88
+
 ## Goal
 
 A person can say what settles an open question, right under what the documents say about it. This ticket builds the step in Storybook. S6b saves the decision and turns it on in the app.

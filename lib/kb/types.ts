@@ -21,7 +21,8 @@ export interface AskInput {
 export const DECISIONS = ["approve", "reject", "override"] as const;
 export type DecisionKind = (typeof DECISIONS)[number];
 
-export interface ReviewInput {
+/** What a person says about a wiki page. */
+export interface PageReviewInput {
   /** A page id in this tenant, such as `halden-goods/clauses/returns-window@v2`. */
   target: string;
   decision: DecisionKind;
@@ -30,8 +31,31 @@ export interface ReviewInput {
   override?: string | null;
 }
 
-/** One line of review/<tenant>/decisions.jsonl. */
-export interface Decision {
+/** How an open question can be settled: one of its documents is right, the person's own answer, or no answer. */
+export const OUTCOMES = ["source", "answer", "close"] as const;
+export type Outcome = (typeof OUTCOMES)[number];
+
+/** What a person says about an open question. */
+export interface QuestionReviewInput {
+  /** The question's id, such as `refund-timing`. */
+  question: string;
+  outcome: Outcome;
+  /** Required for `source`: the path of the document that is right. */
+  source?: string | null;
+  /** Required for `answer`: the person's own words. */
+  answer?: string | null;
+  /** Why. Required for `close`. */
+  note?: string | null;
+}
+
+export type ReviewInput = PageReviewInput | QuestionReviewInput;
+
+/** One line of review/<tenant>/decisions.jsonl. The last one about a page or a question is the one that holds. */
+export type Decision = PageDecision | QuestionDecision;
+
+export type QuestionDecision = { at: string; reviewer: string } & Required<QuestionReviewInput>;
+
+export interface PageDecision {
   at: string;
   reviewer: string;
   target: string;

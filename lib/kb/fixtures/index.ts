@@ -99,17 +99,16 @@ export function fixtureClient(tenant: string, scenario: Scenario = "ok", error: 
           : data.answers.map(({ question, as_of, recorded_at, answer }) => ({ question, as_of, recorded_at, escalate: answer.escalate, conflicts: answer.conflicts.length })),
       })),
     review: (input: ReviewInput) =>
-      respond<Decision>(() => ({
-        ok: true,
-        data: {
-          at: "2026-11-23T12:00:00.000Z",
-          reviewer: "owner@example.com",
-          target: input.target,
-          decision: input.decision,
-          note: input.note ?? null,
-          override: input.override ?? null,
-        },
-      })),
+      respond<Decision>(() => {
+        const by = { at: "2026-11-23T12:00:00.000Z", reviewer: "owner@example.com", note: input.note ?? null };
+        return {
+          ok: true,
+          data:
+            "question" in input
+              ? { ...by, question: input.question, outcome: input.outcome, source: input.source ?? null, answer: input.answer ?? null }
+              : { ...by, target: input.target, decision: input.decision, override: input.override ?? null },
+        };
+      }),
     decisions: () => respond<Decision[]>(() => ({ ok: true, data: empty ? [] : data.decisions })),
     evalRuns: () => respond<EvalRunSummary[]>(() => ({ ok: true, data: empty ? [] : data.evalRuns })),
     evalRun: (id: string) =>

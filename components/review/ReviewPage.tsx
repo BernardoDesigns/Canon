@@ -1,12 +1,14 @@
 "use client";
 /**
  * The Review page (docs/specs/s5-review-list.md): what the company's documents leave open, in three steps. The reasons
- * with a count each, then one reason's questions, then one question with what the documents say. The number leads every
- * step. Each step is an address, so the browser's Back button goes one step back. Nothing here decides anything.
+ * with a count each, then one reason's questions, then one question with what the documents say and the form that settles it
+ * (docs/specs/s6b-save-decisions.md). The number leads every step. Each step is an address, so the browser's Back button
+ * goes one step back. A settled question leaves the counts and stands in its own list on the first step.
  */
 import { ClickableTile, Link as CarbonLink, SkeletonPlaceholder, SkeletonText } from "@carbon/react";
 import { ChevronRight } from "@carbon/icons-react";
-import { Fragment, useLayoutEffect, useRef, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { Fragment, useCallback, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
+import type { Result } from "../../lib/kb/client.ts";
 import type { OpenQuestion } from "../../lib/kb/types.ts";
 import { longDate } from "../answer/answer.ts";
 import answer from "../answer/answer.module.scss";
@@ -20,7 +22,9 @@ import { Link } from "../shell/link.ts";
 import { SECTIONS } from "../shell/sections.ts";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
 import { ListFailed, useList, useRules } from "../wiki/WikiPage.tsx";
-import { countOfOpen, ownerOf, REASONS, reasonsOf, reviewHref, type Place, type Reason } from "./review.ts";
+import { Decide } from "./Decide.tsx";
+import { inputOf, settledOf, withDecisions, type Asked, type Decided, type Settled } from "./decide.ts";
+import { CLOSED, countOfOpen, ownerOf, REASONS, reasonsOf, reviewHref, type Closed, type Place, type Reason } from "./review.ts";
 import styles from "./review.module.scss";
 
 const SECTION = SECTIONS.find((s) => s.id === "review")!;
@@ -28,22 +32,36 @@ const LOADING = "Loading the open questions";
 const NOT_LOADED = "The open questions didn't load";
 const QUOTES_NOT_LOADED = "The quotes didn't load";
 
-const isList = (data: unknown): data is OpenQuestion[] =>
+const isList = (data: unknown): data is Asked[] =>
   Array.isArray(data) && data.every((q) => typeof q?.id === "string" && typeof q.title === "string" && q.kind in REASONS && Array.isArray(q.sources) && Array.isArray(q.about));
 
 /** Carbon hands `as` on to its own link, but the tile's types don't list it. */
 const AS_LINK = { as: Link } as object;
 
 type Title = RefObject<HTMLHeadingElement | null>;
-/** What stands under a question to settle it. The app gives none until decisions can be saved (S6b). */
-type Settle = { settle?: (question: OpenQuestion) => ReactNode };
+type Save = (question: string, decided: Decided) => Promise<Result<unknown>>;
 
-export function ReviewPage({ company, reason, question, settle }: { company: TenantOption } & Place & Settle) {
+/** `closed` says why decisions can't be saved here. The demo has no sign-in, and reading decisions needs one. */
+export function ReviewPage({ company, reason, question, closed }: { company: TenantOption; closed?: Closed } & Place) {
   const kb = useKbClient();
-  const { list, failure, waiting, load, title } = useList(kb.questions, isList);
+  const get = useCallback(async (): Promise<Result<Asked[]>> => {
+    const [questions, decisions] = await Promise.all([kb.questions(), closed === "demo" ? undefined : kb.decisions()]);
+    // Without the decisions a settled question would look open, so their failure is the page's.
+    if (!questions.ok || !decisions) return questions;
+    return decisions.ok ? { ok: true, data: withDecisions(questions.data, decisions.data) } : decisions;
+  }, [kb, closed]);
+  const { list: loaded, failure, waiting, load, title } = useList(get, isList);
+  /** What was settled since the page loaded, by question. */
+  const [made, setMade] = useState<Record<string, Settled | undefined>>({});
+  const list = loaded?.map((q) => (made[q.id] ? { ...q, settled: made[q.id] } : q));
+  const save: Save = async (id, decided) => {
+    const reply = await kb.review(inputOf(id, decided));
+    if (reply.ok) setMade((was) => ({ ...was, [id]: settledOf(reply.data) }));
+    return reply;
+  };
   const status = useAnnouncement(failure ? `${NOT_LOADED}. ${failure.why}` : list ? "" : LOADING);
   if (list?.length === 0) return <EmptyState section={SECTION} tenantName={company.name} note={`Nothing is open for ${company.name}.`} />;
-  if (list) return <Steps company={company} questions={list} title={title} reason={reason} question={question} settle={settle} />;
+  if (list) return <Steps company={company} questions={list} title={title} reason={reason} question={question} closed={closed} onSave={save} />;
 
   return (
     <div className={styles.page}>
@@ -64,10 +82,13 @@ export function ReviewPage({ company, reason, question, settle }: { company: Ten
   );
 }
 
-function Steps({ company, questions, title, settle, ...place }: { company: TenantOption; questions: OpenQuestion[]; title: Title } & Place & Settle) {
-  const reasons = reasonsOf(questions);
+function Steps({ company, questions, title, closed, onSave, ...place }: { company: TenantOption; questions: Asked[]; title: Title; closed?: Closed; onSave: Save } & Place) {
+  const settled = questions.filter((q) => q.settled);
+  const open = questions.filter((q) => !q.settled);
+  const reasons = reasonsOf(open);
   const picked = questions.find((q) => q.id === place.question);
-  const reason = reasons.find((r) => r.kind === (picked?.kind ?? place.reason));
+  // A settled question is counted among the settled ones, whatever its reason was.
+  const reason = picked?.settled ? { kind: picked.kind, questions: settled } : reasons.find((r) => r.kind === (picked?.kind ?? place.reason));
 
   // What was pressed is gone, and the focus with it: on to the new step's title, or back to where the person came from.
   const page = useRef<HTMLDivElement>(null);
@@ -86,7 +107,7 @@ function Steps({ company, questions, title, settle, ...place }: { company: Tenan
       {picked && reason ? (
         <Fragment key={picked.id}>
           <Question company={company.id} question={picked} reason={reason} title={title} />
-          {settle?.(picked)}
+          {closed && !picked.settled ? <p className={answer.asOf}>{CLOSED[closed]}</p> : <Decide question={picked} settled={picked.settled} onSave={(decided) => onSave(picked.id, decided)} closed={Boolean(closed)} />}
         </Fragment>
       ) : reason ? (
         <Questions key={reason.kind} company={company.id} reason={reason} title={title} />
@@ -94,9 +115,9 @@ function Steps({ company, questions, title, settle, ...place }: { company: Tenan
         <>
           <header className={styles.intro}>
             <h1 ref={title} tabIndex={-1} className={styles.title}>{SECTION.label}</h1>
-            <p className={answer.asOf}>{countOfOpen(questions.length)} for {company.name}. Canon files one when the documents don't settle something.</p>
+            <p className={answer.asOf}>{open.length ? `${countOfOpen(open.length)} for ${company.name}. Canon files one when the documents don't settle something.` : `Nothing is open for ${company.name}. Every question is settled.`}</p>
           </header>
-          <ul className={styles.cards}>
+          {open.length > 0 && <ul className={styles.cards}>
             {reasons.map(({ kind, questions: held }) => (
               <li key={kind}>
                 <ClickableTile {...AS_LINK} className={styles.card} href={reviewHref(company.id, { reason: kind })} data-key={kind}>
@@ -106,7 +127,13 @@ function Steps({ company, questions, title, settle, ...place }: { company: Tenan
                 </ClickableTile>
               </li>
             ))}
-          </ul>
+          </ul>}
+          {settled.length > 0 && (
+            <section>
+              <h2 className={answer.title}>Settled</h2>
+              <Rows company={company.id} questions={settled} />
+            </section>
+          )}
         </>
       )}
     </div>
@@ -132,31 +159,42 @@ function Questions({ company, reason: { kind, questions }, title }: { company: s
   return (
     <>
       <Head back="Back to all reasons" backTo={reviewHref(company)} number={questions.length} said={countOfOpen(questions.length)} title={title} name={name} line={means} />
-      <ol className={styles.questions}>
-        {questions.map((q, i) => (
-          <li key={q.id}>
-            <Link className={styles.question} href={reviewHref(company, { question: q.id })} data-key={q.id}>
-              <span className={styles.nth} aria-hidden>{i + 1}</span>
-              <span className={styles.words}>
-                <span className={styles.name}>{q.title}</span>
-                <span className={styles.meta}><span>Opened {longDate(q.opened)}</span> <span>{ownerOf(q)}</span></span>
-              </span>
-              <ChevronRight aria-hidden />
-            </Link>
-          </li>
-        ))}
-      </ol>
+      <Rows company={company} questions={questions} />
     </>
   );
 }
 
-function Question({ company, question: q, reason: { kind, questions }, title }: { company: string; question: OpenQuestion; reason: Reason; title: Title }) {
+/** One row per question. A settled one says when it was decided, in place of when it was opened. */
+function Rows({ company, questions }: { company: string; questions: Asked[] }) {
+  return (
+    <ol className={styles.questions}>
+      {questions.map((q, i) => (
+        <li key={q.id}>
+          <Link className={styles.question} href={reviewHref(company, { question: q.id })} data-key={q.id}>
+            <span className={styles.nth} aria-hidden>{i + 1}</span>
+            <span className={styles.words}>
+              <span className={styles.name}>{q.title}</span>
+              {q.settled ? (
+                <span className={styles.meta}><span>Decided {longDate(q.settled.at.slice(0, 10))}</span> <span>{REASONS[q.kind].name}</span></span>
+              ) : (
+                <span className={styles.meta}><span>Opened {longDate(q.opened)}</span> <span>{ownerOf(q)}</span></span>
+              )}
+            </span>
+            <ChevronRight aria-hidden />
+          </Link>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Question({ company, question: q, reason: { kind, questions }, title }: { company: string; question: Asked; reason: Reason; title: Title }) {
   const { name } = REASONS[kind];
   const nth = questions.indexOf(q) + 1;
-  const facts = <><Fact name="Why it's open">{name}</Fact><Fact name="Owner">{ownerOf(q)}</Fact><Fact name="Opened">{longDate(q.opened)}</Fact></>;
+  const facts = <><Fact name={q.settled ? "Why it was open" : "Why it's open"}>{name}</Fact><Fact name="Owner">{ownerOf(q)}</Fact><Fact name="Opened">{longDate(q.opened)}</Fact></>;
   return (
     <>
-      <Head back={`Back to ${name}`} backTo={reviewHref(company, { reason: kind })} number={nth} of={questions.length} said={`question ${nth} of ${questions.length}`} title={title} name={q.title} line={q.note} />
+      <Head back={q.settled ? "Back to all reasons" : `Back to ${name}`} backTo={reviewHref(company, q.settled ? {} : { reason: kind })} number={nth} of={questions.length} said={`${q.settled ? "settled " : ""}question ${nth} of ${questions.length}`} title={title} name={q.title} line={q.note} />
       {kind === "conflict" ? <Disagreement company={company} question={q} facts={facts} title={title} /> : <><dl className={styles.facts}>{facts}</dl><Documents question={q} /></>}
     </>
   );

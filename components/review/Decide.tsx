@@ -14,10 +14,10 @@ import { useAnnouncement } from "../ask/RetryButton.tsx";
 import { choicesOf, decidedOf, draftOf, EMPTY, problemsOf, saidOf, type Decided, type Draft, type Problems, type Settled } from "./decide.ts";
 import styles from "./review.module.scss";
 
-type Props = { question: OpenQuestion; settled?: Settled; onSave: (decided: Decided) => Promise<Result<Settled>> };
+/** `closed` shows a decision without a way to change it. `onSave` keeps the decision, and hands it back as `settled` once it is kept. */
+type Props = { question: OpenQuestion; settled?: Settled; closed?: boolean; onSave: (decided: Decided) => Promise<Result<unknown>> };
 
-export function Decide({ question, settled: kept, onSave }: Props) {
-  const [settled, setSettled] = useState(kept);
+export function Decide({ question, settled, closed, onSave }: Props) {
   const [changing, setChanging] = useState(false);
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [problems, setProblems] = useState<Problems>({});
@@ -54,7 +54,6 @@ export function Decide({ question, settled: kept, onSave }: Props) {
     const reply = await onSave(decidedOf(draft)).catch(() => null);
     setSaving(false);
     if (!reply?.ok) return setFailed(failureOf(reply, Date.now()).why);
-    setSettled(reply.data);
     setChanging(false);
   };
 
@@ -68,7 +67,7 @@ export function Decide({ question, settled: kept, onSave }: Props) {
           <div><dt className={answer.label}>Decided by</dt><dd>{settled.by}</dd></div>
           <div><dt className={answer.label}>Decided</dt><dd>{longDate(settled.at.slice(0, 10))}</dd></div>
         </dl>
-        <Button kind="tertiary" onClick={() => { setDraft(draftOf(settled)); setChanging(true); }}>Change the decision</Button>
+        {!closed && <Button kind="tertiary" onClick={() => { setDraft(draftOf(settled)); setChanging(true); }}>Change the decision</Button>}
       </section>
     );
   }

@@ -11,6 +11,7 @@ const DESKTOP = { width: 1280, height: 800 };
 const STATES = [
   "default", "one-item", "sources-disagree", "not-covered", "missing-document", "hidden-instructions", "many-items", "selected", "longest-string",
   "least-room", "unknown-question", "quotes-loading", "quotes-failed", "loading", "empty", "cant-load", "signed-out",
+  "already-settled", "settled-in-the-list", "all-settled", "read-only-demo",
 ];
 const REFUND = "How long does a refund take, 10 business days or 5 days?";
 
@@ -66,8 +67,7 @@ test("a disagreement shows both quotes and Canon's reading, and never says which
   await page.setViewportSize(PHONE);
   const [c, d] = await tops();
   expect(d).toBeGreaterThan(c!);
-  // Nothing here decides anything.
-  await expect(root.getByRole("button")).toHaveCount(0);
+  await expect(root.getByRole("radio", { checked: true })).toHaveCount(0);
 });
 
 test("the other three kinds name their documents by title, or say none covers it", async ({ open }) => {

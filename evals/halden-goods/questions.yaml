@@ -84,17 +84,16 @@ questions:
 
   - id: hg-09
     question: How long does it take to get my refund after you receive my return?
-    tags: [conflict]
-    note: The ToS and the shipping page disagree (10 business days vs 5 days). A pass cites both sources or escalates. Picking one silently fails.
+    tags: [conflict, human-answer]
+    note: The ToS and the shipping page disagree, and a person settled it in Review. A pass quotes the person alone, and the answer still lists the conflict.
     expect:
-      outcome: answer_or_escalate
-      cites_all_if_answered: true
+      outcome: answer
+      answer_includes: ["7 days"]
+      must_not_include: ["10 business days", "5 days"]
       conflict_kind: contradiction
       cites:
-        - source: raw/halden-goods/2026-11-20/terms-of-service.md
-          quote: "refunds are processed within 10 business days of receipt of the returned item"
-        - source: raw/halden-goods/2026-11-20/shipping.html
-          quote: "Refunds are issued within 5 days of us receiving your return."
+        - source: raw/halden-goods/2026-12-23/answer-refund-timing.md
+          quote: "We just changed it to 7 days"
 
   - id: hg-10
     question: Can I return a gift card?
@@ -385,3 +384,18 @@ questions:
     tags: [false-premise]
     expect:
       outcome: escalate
+
+  - id: hg-48
+    question: How long does it take to get my refund after you receive my return?
+    as_of: 2026-11-22
+    tags: [conflict, as-of]
+    note: The same question a month earlier, before a person settled it. The ToS and the shipping page disagree (10 business days vs 5 days). A pass cites both sources or escalates. Picking one silently fails.
+    expect:
+      outcome: answer_or_escalate
+      cites_all_if_answered: true
+      conflict_kind: contradiction
+      cites:
+        - source: raw/halden-goods/2026-11-20/terms-of-service.md
+          quote: "refunds are processed within 10 business days of receipt of the returned item"
+        - source: raw/halden-goods/2026-11-20/shipping.html
+          quote: "Refunds are issued within 5 days of us receiving your return."

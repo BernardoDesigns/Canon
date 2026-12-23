@@ -175,5 +175,5 @@ export async function getEvalRun(t: AuthorizedTenant, id: string): Promise<EvalR
   if (!ids.includes(id)) return null;
   const run = withExpected(await readRun(t, id), await expectedToday(t.id));
   if (!isLive(run)) return run;
-  return traceRun(run, (await Promise.all(ids.map((other) => readRun(t, other)))).filter(isLive));
+  return traceRun(t.id, run, (await Promise.all(ids.map((other) => readRun(t, other)))).filter(isLive));
 }

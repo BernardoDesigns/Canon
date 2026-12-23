@@ -49,7 +49,7 @@ async function evalRuns(tenant: string): Promise<{ summaries: EvalRunSummary[]; 
   );
   const live = runs.map(({ run }) => run).filter(isLive).sort((a, b) => b.started.localeCompare(a.started));
   if (!live.length) throw new Error(`fixtures:build: ${tenant} has no live eval run`);
-  return { summaries: runSummaries(runs, today), live: await Promise.all(live.map((run) => traceRun(run, live))) };
+  return { summaries: runSummaries(runs, today), live: await Promise.all(live.map((run) => traceRun(tenant, run, live))) };
 }
 
 /** Three sample decisions on real pages of this tenant: an approve, a reject and an override. */

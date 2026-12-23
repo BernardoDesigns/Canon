@@ -29,7 +29,7 @@ describe("the rules a run needed", () => {
 
   it("the rug question: the rule was in force, never found and never quoted, in every run so far", async () => {
     const latest = halden.at(-1)!;
-    const { trace } = (await traceRun(latest, halden)).results.find((r) => r.id === RUG)!;
+    const { trace } = (await traceRun("halden-goods", latest, halden)).results.find((r) => r.id === RUG)!;
     expect(trace!.needs).toHaveLength(1);
     expect(trace!.needs[0]).toMatchObject({ in_force: true, found: false, quoted: false });
     expect(trace!.needs[0]!.quote).toContain("We don't offer direct exchanges.");
@@ -37,27 +37,45 @@ describe("the rules a run needed", () => {
   });
 
   it("the first run has nothing before it, and a run never counts itself or a later one", async () => {
-    expect((await traceRun(halden[0]!, halden)).results.every((r) => r.trace!.earlier.length === 0)).toBe(true);
-    expect((await traceRun(halden[1]!, halden)).results.find((r) => r.id === RUG)!.trace!.earlier).toHaveLength(1);
+    expect((await traceRun("halden-goods", halden[0]!, halden)).results.every((r) => r.trace!.earlier.length === 0)).toBe(true);
+    expect((await traceRun("halden-goods", halden[1]!, halden)).results.find((r) => r.id === RUG)!.trace!.earlier).toHaveLength(1);
   });
 
   it("a question reworded since isn't counted as the same one", async () => {
     const [first, second] = halden as [SavedRun, SavedRun];
     const reworded = { ...first, results: first.results.map((r) => ({ ...r, question: `${r.question} Really?` })) };
-    expect((await traceRun(second, [reworded, second])).results.every((r) => r.trace!.earlier.length === 0)).toBe(true);
+    expect((await traceRun("halden-goods", second, [reworded, second])).results.every((r) => r.trace!.earlier.length === 0)).toBe(true);
+  });
+
+  it("a test that has changed since the run says so, whether its question or what it should do", async () => {
+    const changed = async (over: Partial<SavedRun["results"][number]>) => {
+      const latest = halden.at(-1)!;
+      const run = { ...latest, results: latest.results.map((r) => ({ ...r, ...over })) };
+      return (await traceRun("halden-goods", run, [])).results.find((r) => r.id === RUG)!.trace!.changed;
+    };
+    expect(await changed({})).toBe(false);
+    expect(await changed({ question: "Something else?" })).toBe(true);
+    expect(await changed({ expected: "answer_or_escalate" })).toBe(true);
+    // The real one: the refund question's rule was written after this run, and its test changed with it.
+    const run = halden.find((r) => r.started.startsWith("2026-12-23T16:02"))!;
+    expect((await traceRun("halden-goods", run, halden)).results.find((r) => r.id === "hg-09")!.trace!.changed).toBe(true);
+  });
+
+  it("refuses a run of another company", async () => {
+    await expect(traceRun("brightwater-labs", halden[0]!, [])).rejects.toThrow("another company");
   });
 
   it("a rule asked about before it took effect isn't in force", async () => {
     const latest = halden.at(-1)!;
     const long = { ...latest, results: latest.results.map((r) => ({ ...r, as_of: "1999-01-01" })) };
-    const needs = (await traceRun(long, [])).results.flatMap((r) => r.trace!.needs);
+    const needs = (await traceRun("halden-goods", long, [])).results.flatMap((r) => r.trace!.needs);
     expect(needs.length).toBeGreaterThan(0);
     expect(needs.some((rule) => rule.in_force)).toBe(false);
   });
 
   it("names every rule a run read and quoted, and gives every quote a list of sources", async () => {
     for (const run of halden) {
-      const { results, clause_titles } = await traceRun(run, halden);
+      const { results, clause_titles } = await traceRun("halden-goods", run, halden);
       const ids = results.flatMap((r) => [...r.answer.context_ids, ...r.answer.citations.map((c) => c.clause_id)]);
       expect(ids.filter((id) => !clause_titles![id])).toEqual([]);
       expect(results.flatMap((r) => r.answer.citations).every((c) => c.sources.length > 0)).toBe(true);

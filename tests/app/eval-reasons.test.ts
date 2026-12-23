@@ -1,7 +1,7 @@
 /** The sentence each eval question gets (the table in docs/specs/s8-eval-question.md). */
 import { describe, expect, it } from "vitest";
 import type { Result } from "../../components/evals/evals.ts";
-import { type Reason, reasonFor, SENTENCES } from "../../components/evals/reasons.ts";
+import { history, type Reason, reasonFor, SENTENCES } from "../../components/evals/reasons.ts";
 import { fixtures } from "../../lib/kb/fixtures/index.ts";
 import type { NeededRule } from "../../lib/kb/types.ts";
 
@@ -10,9 +10,9 @@ const rule = (over: Partial<NeededRule> = {}): NeededRule => ({ id: "x", title: 
 const missed = rule({ found: false, quoted: false });
 const unquoted = rule({ quoted: false });
 
-type Case = Partial<Pick<Result, "pass" | "expected" | "failures">> & { escalate?: boolean; grounded?: boolean; needs?: NeededRule[]; all?: boolean };
-const why = ({ escalate = false, grounded = true, needs = [rule()], all = false, ...over }: Case) =>
-  reasonFor({ ...real!, pass: false, expected: "answer", failures: ["answer is missing"], ...over, answer: { ...real!.answer, escalate, grounding: { ...real!.answer.grounding, passed: grounded } }, trace: { needs, needs_all: all, earlier: [] } });
+type Case = Partial<Pick<Result, "pass" | "expected" | "failures">> & { escalate?: boolean; grounded?: boolean; needs?: NeededRule[]; all?: boolean; changed?: boolean };
+const why = ({ escalate = false, grounded = true, needs = [rule()], all = false, changed = false, ...over }: Case) =>
+  reasonFor({ ...real!, pass: false, expected: "answer", failures: ["answer is missing"], ...over, answer: { ...real!.answer, escalate, grounding: { ...real!.answer.grounding, passed: grounded } }, trace: { needs, needs_all: all, changed, earlier: [] } });
 const HANDED_OFF = { escalate: true, failures: ["expected an answer, got an escalation (x)"] };
 
 describe("why a question passed or failed", () => {
@@ -28,6 +28,8 @@ describe("why a question passed or failed", () => {
     ["noRule", { needs: [] }],
     ["handoffFailed", { needs: [], escalate: true }],
     ["testChanged", { needs: [rule({ in_force: false, found: false, quoted: false })] }],
+    // The rule may have come with the new test, so the search isn't blamed for missing it.
+    ["testChanged", { needs: [missed], changed: true }],
     ["missedHandedOff", { ...HANDED_OFF, needs: [missed] }],
     ["missedAnswered", { needs: [missed] }],
     ["foundSome", { needs: [rule(), missed], all: true }],
@@ -44,6 +46,18 @@ describe("why a question passed or failed", () => {
   it("covers every sentence, and no two are the same", () => {
     expect(new Set(cases.map(([reason]) => reason))).toEqual(new Set(Object.keys(SENTENCES)));
     expect(new Set(Object.values(SENTENCES)).size).toBe(Object.keys(SENTENCES).length);
+  });
+
+  it.each([
+    [false, [], "First run with this question."],
+    [false, [false, false], "Wrong in all 3 runs so far."],
+    [false, [false, true], "It was right in the run before."],
+    [false, [true, false], "Wrong in 2 of 3 runs so far."],
+    [true, [true, true], "Right in all 3 runs so far."],
+    [true, [false, true], "Right this time. Wrong in 1 earlier run."],
+    [true, [false, false], "Right this time. Wrong in 2 earlier runs."],
+  ])("history: %s after %j", (pass, earlier, words) => {
+    expect(history({ ...real!, pass, trace: { needs: [], needs_all: false, changed: false, earlier } })).toBe(words);
   });
 
   // Every saved live result, so a change to a test, a rule or the table that moves a sentence shows here.

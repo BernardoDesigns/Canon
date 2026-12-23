@@ -85,6 +85,8 @@ export interface QuestionTrace {
   needs: NeededRule[];
   /** Whether the test wants every one of them, or any. */
   needs_all: boolean;
+  /** The question, or what it should do, has changed since the run. */
+  changed: boolean;
   /** Whether it passed in each live run before this one that asked the same question, oldest first. */
   earlier: boolean[];
 }

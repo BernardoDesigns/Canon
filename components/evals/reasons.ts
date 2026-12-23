@@ -25,6 +25,17 @@ export const SENTENCES = {
 } as const;
 export type Reason = keyof typeof SENTENCES;
 
+/** How the question went up to this run, over the live runs that asked it. */
+export function history({ pass, trace }: Result): string {
+  const earlier = trace?.earlier ?? [];
+  const runs = earlier.length + 1;
+  const wrongBefore = earlier.filter((passed) => !passed).length;
+  if (!earlier.length) return "First run with this question.";
+  if (pass) return wrongBefore ? `Right this time. Wrong in ${wrongBefore} earlier run${wrongBefore === 1 ? "" : "s"}.` : `Right in all ${runs} runs so far.`;
+  if (wrongBefore === earlier.length) return `Wrong in all ${runs} runs so far.`;
+  return earlier.at(-1) ? "It was right in the run before." : `Wrong in ${wrongBefore + 1} of ${runs} runs so far.`;
+}
+
 /** The first line of the table that fits. */
 export function reasonFor({ pass, expected, failures, answer, trace }: Result): Reason {
   const failed = (start: string) => failures.some((failure) => failure.startsWith(start));
@@ -40,6 +51,7 @@ export function reasonFor({ pass, expected, failures, answer, trace }: Result): 
   if (pass && escalate) return expected === "escalate" ? "rightHandoff" : "fineHandoff";
   if (pass) return needs.length > 0 && quoted >= enough ? "rightRule" : "passed";
   if (expected === "escalate" && !escalate) return "shouldHandOff";
+  if (trace?.changed) return "testChanged";
   if (!needs.length) return other;
   if (inForce < enough) return "testChanged";
   if (!found) return escalate ? "missedHandedOff" : "missedAnswered";

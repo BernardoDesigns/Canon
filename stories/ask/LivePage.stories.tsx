@@ -92,17 +92,20 @@ type Args = {
   backGivesFirst: boolean;
   /** False opens the page as someone who hasn't signed in. */
   signedIn: boolean;
+  /** The company's rules can't be loaded, so there is no shelf beside the question. */
+  rulesFail: boolean;
   onAsk: (input: AskInput) => void;
 };
 
 /** The fixtures' own client, except for how it answers. */
-function scriptedClient(tenant: string, { replies, onAsk }: Args, left: Reply[]): KbClient {
+function scriptedClient(tenant: string, { replies, rulesFail, onAsk }: Args, left: Reply[]): KbClient {
   const recordedClient = fixtureClient(tenant);
   const byDate = ({ as_of }: AskInput): Answer =>
     tenant === HALDEN ? recorded(tenant, RETURNS, as_of === "2026-01-10" ? "2026-01-10" : TODAY) : recorded(tenant, "How many PTO days do I get a year?");
   const answered = (data: Answer) => Promise.resolve({ ok: true as const, data });
   return {
     ...recordedClient,
+    ...(rulesFail && { wiki: () => Promise.reject(new TypeError("Failed to fetch")) }),
     ask: (input) => {
       onAsk(input);
       const reply = left.shift();
@@ -219,7 +222,7 @@ function LivePage(args: Args) {
 const meta: Meta<Args> = {
   title: "Ask/Live page",
   parameters: { layout: "fullscreen" },
-  args: { tenant: HALDEN, replies: [], today: TODAY, tall: false, stillWorkingAfterMs: 10_000, switcher: false, pages: false, signedInOnReturn: true, signInCheck: "no", lateInDay: false, backGivesFirst: false, signedIn: true, onAsk: fn() },
+  args: { tenant: HALDEN, replies: [], today: TODAY, tall: false, stillWorkingAfterMs: 10_000, switcher: false, pages: false, signedInOnReturn: true, signInCheck: "no", lateInDay: false, backGivesFirst: false, signedIn: true, rulesFail: false, onAsk: fn() },
   argTypes: { replies: { control: false } },
   render: (args) => <LivePage {...args} />,
 };
@@ -264,6 +267,9 @@ const then = (...steps: ((c: Context) => Promise<unknown>)[]) => async (c: Conte
 };
 
 export const Idle = at();
+
+/** The question works the same without the shelf. */
+export const NoShelf = at({ args: { rulesFail: true } });
 
 export const QuestionTyped = at({ play: typed(RETURNS) });
 

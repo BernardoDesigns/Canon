@@ -1,5 +1,7 @@
 # SPEC: the Ask page in two steps
 
+Status: shipped 2026-12-22, PRs #82 and #83
+
 ## Goal
 
 Someone asks or picks a question first, and then sees only that question's answer with all of its quotes, instead of everything on one page.

@@ -1,5 +1,7 @@
 # SPEC: C2 the kind of disagreement, on the clause
 
+Status: shipped 2026-12-22, PR #80
+
 ## Goal
 
 Someone reading a disputed clause sees what kind of disagreement it is, in a small tag with the "Another source disagrees" notice, on the clause page and in the panel beside an answer.

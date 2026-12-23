@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { CONFLICT_KINDS, isConflictKind } from "./conflicts.ts";
 import { ROOT } from "./paths.ts";
+import { FLAG_KIND, QUESTION_FIELDS, QUESTION_KINDS, isQuestionKind, parseQuestions } from "./questions.ts";
 import { sourceText } from "./raw.ts";
 import { normalize } from "./text.ts";
 import { PAGE_TYPES, STATUSES, TYPE_DIR, baseId, linksIn, loadWiki, type Page, type PageType } from "./wiki.ts";
@@ -130,6 +131,36 @@ export async function lintTenant(tenant: string, root = ROOT): Promise<Finding[]
         add("error", "overlapping-dates", prev.id, `effective_to should be ${dayBefore(String(cur.data.effective_from))}, the day before ${cur.id} takes effect`);
       }
       if (prev.data.status !== "superseded") add("error", "version-chain", prev.id, "an older version must be superseded");
+    }
+  }
+
+  // Open questions: every item complete and open, and nothing that needs a person left unfiled
+  const file = "open-questions.md";
+  const questions = parseQuestions(rootFiles[file] ?? "");
+  const seen = new Set<string>();
+  for (const q of questions) {
+    const { id, kind, status, opened, source } = q.fields;
+    const name = `"${id || q.title}"`;
+    for (const f of QUESTION_FIELDS) if (!q.fields[f]) add("error", "question-field", file, `${name} is missing "${f}"`);
+    if (id && seen.has(id)) add("error", "question-id", file, `${name} is used by more than one question`);
+    seen.add(id);
+    if (kind && !isQuestionKind(kind)) add("error", "question-kind", file, `${name}: kind "${kind}" is not one of ${QUESTION_KINDS.join(", ")}`);
+    if (status && status !== "open") add("error", "question-status", file, `${name}: status "${status}" is not "open". A person closes a question in review/, never here`);
+    if (opened && !DATE.test(opened)) add("error", "bad-date", file, `${name}: opened must be YYYY-MM-DD`);
+    if (source && !q.sources.length && kind !== "gap") add("error", "question-source", file, `${name}: only a gap has no source`);
+    for (const s of q.sources) {
+      const raw = s.split("#")[0]!;
+      if (!raw.startsWith(`raw/${tenant}/`)) add("error", "cross-tenant-source", file, `${name}: source ${s} is outside raw/${tenant}/`);
+      else if (!existsSync(path.join(root, raw))) add("error", "missing-source", file, `${name}: source ${raw} does not exist`);
+    }
+  }
+  const filed = (page: string, kind?: string) => questions.some((q) => q.about.includes(page) && (!kind || q.fields.kind === kind));
+  for (const p of pages) {
+    if (p.data.type === "conflict" && p.data.resolution === "open" && !filed(p.id, "conflict")) add("error", "unfiled", p.id, `open conflict with no conflict question about it in ${file}`);
+    if (p.data.type === "source") {
+      for (const flag of (Array.isArray(p.data.flags) ? p.data.flags : []) as string[]) {
+        if (!filed(p.id, FLAG_KIND[flag])) add("error", "unfiled", p.id, `flagged ${flag}, with no ${FLAG_KIND[flag] ?? "question"} item about it in ${file}`);
+      }
     }
   }
 

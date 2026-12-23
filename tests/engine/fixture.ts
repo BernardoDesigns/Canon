@@ -44,3 +44,10 @@ export function clause(version: number, from: string, to: string | null, status:
     `> ${quote}\n\nHow long you have to return something.`,
   );
 }
+
+/** An open-questions.md with one valid conflict question. A field set to null is left out. */
+export function question(fields: Record<string, string | null> = {}): string {
+  const all = { id: "q", kind: "conflict", owner: "unassigned", status: "open", opened: "2026-11-22", source: "raw/acme/2026-06-01/policy.md#returns", ...fields };
+  const lines = Object.entries(all).filter(([, v]) => v !== null).map(([k, v]) => `- ${k}: ${v}`);
+  return `# Open questions\n\nIntro.\n\n## Which one is right?\n\n${lines.join("\n")}\n\nThey differ.\n`;
+}

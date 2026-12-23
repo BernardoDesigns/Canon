@@ -17,3 +17,10 @@ Append-only. One entry per operation.
 - Pages updated: [[halden-goods/conflicts/refund-timing]], labelled `contradiction`, still open
 - Flags: none
 - Lint: 0 errors, 1 warning (open conflict, expected)
+
+## 2026-12-22 · compile · open questions as items
+
+- Raw files compiled (0): no new sources. The schema now asks for one item per question, with an id, kind, owner, status, date and source
+- Pages updated: `open-questions.md`, now one item per question: `refund-timing` and `gift-cards`. The note about brand voice left the list, because it is about Canon and the decisions log has it
+- Flags: none
+- Lint: 0 errors, 1 warning (open conflict, expected)

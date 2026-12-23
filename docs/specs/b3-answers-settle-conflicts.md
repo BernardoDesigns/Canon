@@ -1,16 +1,16 @@
 # SPEC: B3 a written answer settles a disagreement
 
-Status: approved 2026-12-23. Part 1 shipped in PR #92, part 2 in PR #93 (`docs/specs/fold-away-sources.md`). Part 3 is the refund example
+Status: shipped 2026-12-23, PRs #92, #93 (`docs/specs/fold-away-sources.md`) and #97
 
 ## Goal
 
 When a person answers a question where two documents disagree, Canon quotes the person from that day on, and still says that the documents disagree.
 
 Core task: Ask something two documents disagree on, after a person has answered it.
-Core task done when: the one quote is the person's words, and the answer names the disagreement
+Core task done when: "Answered by a person" + "We just changed it to 7 days"
 Form after an edit: none, nothing new on screen in this part
 Focus when gone: none, nothing new on screen in this part
-Button version: a rule in code, no judgment. Model needed for: nothing new, and the prompt doesn't change
+Button version: a rule in code, no judgment. Model needed for: nothing, build the button
 
 ## User and core tension
 
@@ -31,13 +31,15 @@ Promises:
   Check: `npx vitest run tests/engine/settled.test.ts` | against: fake
   Kept when: "fails one with no saved answer of a person behind it"
 
-## Parts
+## Acceptance criteria
+
+### Parts
 
 1. The rule (this part): the engine, lint, the compile steps, and the data the app needs
 2. How it looks on the answer card, the clause page, the Wiki and the Graph view. The owner picks the look in Storybook
 3. The refund example from start to finish, with a made-up answer from the owner and one live run
 
-## Acceptance criteria
+### Criteria
 
 - [x] `npm run answers` writes an answer to sources that disagree into `raw/`, like any other. When the conflict is `two-views` it is skipped, and the command says why.
 - [x] A conflict page lists the clause that quotes the answer in `settled_by`. `resolution` stays `open`.
@@ -51,6 +53,8 @@ Promises:
 
 ## States to cover
 
+Nothing visible: part 1 is a rule in the engine, and part 2's SPEC covers what shows
+
 - default
 - not settled
 - the day before the answer
@@ -63,6 +67,10 @@ Promises:
 - least room | does not apply: nothing new on screen
 - selected | does not apply: nothing new on screen
 - shortest content | does not apply: nothing new on screen
+- longest string
+- empty
+- one item
+- many items
 
 ## Data to cover
 
@@ -79,7 +87,7 @@ none, no motion
 
 none, nothing new on screen in this part
 
-Sketch: none in this part. Part 2 brings options
+Sketch: none, part 2 brings the options
 
 ## Out of scope and protected paths
 

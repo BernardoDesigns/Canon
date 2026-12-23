@@ -72,20 +72,22 @@ Elsewhere, for a settled disagreement
 - longest string
 - shortest content
 - selected | does not apply: nothing stays selected
+- empty
 
 ## Data to cover
 
 - Longest realistic string: "Settled by a person, two documents still disagree", which wraps on a phone
-- Counts: 1 and 4 quotes, 1 and 2 documents, 1 and 2 conflicts
+- Counts: 0 quotes (a question handed to a person, so no line to press), 1 and 4 quotes, 1 and 2 documents, 1 and 2 conflicts
 - Fixture source: the recorded answers in `lib/kb/fixtures/`, and made-up settled answers in `stories/settled.ts`
 
 ## Motion to cover
 
-- Open: the card grows over 400ms on Carbon's standard curve, and the quotes rise in one after the other, 100ms apart
-- Close: the same time, and the quotes go together. Pressed halfway, it turns back from where it is
-- Reduced motion: it opens at once
+- open | state: sources open | starts: click on the line about the sources
+- close | state: default | starts: click on the same line
 
 ## Visual baseline
+
+The motion: on opening, the card grows over 400ms on Carbon's standard curve, and the quotes rise in one after the other, 100ms apart. Closing takes the same time, and the quotes go together. Pressed halfway, it turns back from where it is. With reduced motion it opens at once.
 
 The picked sketch.
 

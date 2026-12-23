@@ -18,7 +18,7 @@ import { clauseHref, plainPress } from "../clause/clause.ts";
 import { useAskKeep } from "../providers/AskKeepProvider.tsx";
 import { EmptyState } from "../shell/EmptyState.tsx";
 import { Link } from "../shell/link.ts";
-import { SECTIONS } from "../shell/sections.ts";
+import { backToWiki, SECTIONS } from "../shell/sections.ts";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
 import { ListFailed, useRules, useWide } from "../wiki/WikiPage.tsx";
 import { policiesOf } from "../wiki/wiki.ts";
@@ -125,7 +125,7 @@ function Built({ company, rules, policy, title }: { company: TenantOption; rules
               <div className={answer.partHead}><span className={answer.label}>Quoted from source</span></div>
               <blockquote className={answer.quoteText}>{rule.quote}</blockquote>
             </figure>
-            <CarbonLink as={Link} className={styles.way} href={clauseHref(company.id, rule.id)} onClick={(e) => plainPress(e) && (keep.fromWiki = true)}>Open this rule</CarbonLink>
+            <CarbonLink as={Link} className={styles.way} href={clauseHref(company.id, rule.id)} onClick={(e) => plainPress(e) && (keep.from = backToWiki(company.id))}>Open this rule</CarbonLink>
             <LinkList company={company.id} graph={graph} id={rule.id} />
           </>
         ) : (
@@ -222,7 +222,7 @@ function LinkList({ company, graph, id }: { company: string; graph: Graph; id: s
           <div className={styles.link}>
             <span className={answer.label}>{kind}</span>
             {page.rule ? (
-              <CarbonLink as={Link} href={clauseHref(company, page.rule)} onClick={(e) => plainPress(e) && (keep.fromWiki = true)}>{page.name}</CarbonLink>
+              <CarbonLink as={Link} href={clauseHref(company, page.rule)} onClick={(e) => plainPress(e) && (keep.from = backToWiki(company))}>{page.name}</CarbonLink>
             ) : (
               <span>{page.name}</span>
             )}

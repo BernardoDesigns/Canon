@@ -1,0 +1,162 @@
+// The Review page (docs/specs/s5-review-list.md). Colors, spacing and type come from Canon tokens
+// (theme/canon-tokens.css). The cards are Carbon's clickable tiles.
+@use '@carbon/styles/scss/type' as type;
+@use '@carbon/styles/scss/components/ui-shell/functions' as shell;
+@use '../type' as t;
+
+.page, .intro, .words {
+  display: flex;
+  flex-direction: column;
+}
+
+.page {
+  gap: var(--canon-space-block);
+  max-inline-size: 48rem;
+  color: var(--canon-color-text);
+  overflow-wrap: anywhere;
+}
+
+.intro {
+  gap: var(--canon-space-inline);
+}
+
+.title {
+  @include t.type(page-title);
+
+  // It takes the focus only when what had it is gone, and is not a control, so it has no ring.
+  &:focus {
+    outline: none;
+  }
+}
+
+// The number leads each step. Canon has no token for a size this large, so it is Carbon's own.
+.number {
+  @include type.type-style('heading-06');
+}
+
+.of {
+  @include t.type(section-title);
+  color: var(--canon-color-text-muted);
+}
+
+// Two cards to a row where each has 16rem, and one where it doesn't.
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, shell.mini-units(32)), 1fr));
+  gap: var(--canon-space-stack);
+}
+
+.cards, .questions, .documents {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card:global(.cds--tile) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--canon-space-inline);
+  block-size: 100%;
+  color: var(--canon-color-text);
+}
+
+.name {
+  @include t.type(reading);
+  font-weight: var(--cds-heading-compact-01-font-weight);
+}
+
+.small {
+  @include t.type(ui);
+}
+
+.questions {
+  border-block-start: 1px solid var(--canon-color-divider);
+}
+
+.question {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--canon-space-stack);
+  padding: var(--canon-space-stack) var(--canon-space-inline);
+  border-block-end: 1px solid var(--canon-color-divider);
+  color: var(--canon-color-text);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--cds-layer-hover);
+  }
+
+  &:focus-visible {
+    outline: var(--canon-space-hairline) solid var(--canon-color-focus);
+    outline-offset: calc(-1 * var(--canon-space-hairline));
+  }
+
+  svg {
+    flex: none;
+    align-self: center;
+  }
+}
+
+// Room for two digits, so that every question starts at the same place.
+.nth {
+  @include t.type(section-title);
+  flex: none;
+  min-inline-size: var(--canon-space-section);
+}
+
+.words {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.meta {
+  @include t.type(ui);
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--canon-space-stack);
+  color: var(--canon-color-text-muted);
+}
+
+// The only way back on the page, so it is a 24px target at least.
+.way {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  min-block-size: var(--canon-space-block);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(shell.mini-units(17), 1fr));
+  gap: var(--canon-space-stack);
+  margin: 0;
+  padding-block: var(--canon-space-stack);
+  border-block: 1px solid var(--canon-color-divider);
+
+  dd {
+    @include t.type(ui);
+    margin: 0;
+  }
+}
+
+.documents {
+  @include t.type(ui);
+  margin-block-start: var(--canon-space-inline);
+}
+
+// The clause page's own quotes, side by side where each has 20rem. They are what was asked for, so they don't rise in.
+.quotes > section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, shell.mini-units(40)), 1fr));
+  animation: none;
+
+  > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.held {
+  display: block;
+  inline-size: 100%;
+  block-size: shell.mini-units(16);
+}

@@ -1,5 +1,7 @@
 # SPEC: the open questions queue
 
+Status: shipped 2026-12-22, PRs #85 and #86
+
 ## Goal
 
 When Canon finds something the documents don't settle, it files one question for a person instead of guessing, and the app can list a company's questions in one call. Nothing on screen changes until the Review list (S5) uses it.

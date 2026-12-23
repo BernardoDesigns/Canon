@@ -8,7 +8,8 @@
 import { Button, ContainedList, ContainedListItem, InlineNotification, Link as CarbonLink, Search, SkeletonPlaceholder, SkeletonText, Tag } from "@carbon/react";
 import { ChevronRight } from "@carbon/icons-react";
 import { breakpoints } from "@carbon/layout";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent, type RefObject } from "react";
+import type { Result } from "../../lib/kb/client.ts";
 import type { WikiRule } from "../../lib/kb/types.ts";
 import { longDate } from "../answer/answer.ts";
 import answer from "../answer/answer.module.scss";
@@ -23,7 +24,7 @@ import { useKbClient } from "../providers/KbClientProvider.tsx";
 import { graphHref } from "../graph/graph.ts";
 import { EmptyState } from "../shell/EmptyState.tsx";
 import { Link } from "../shell/link.ts";
-import { sectionHref, SECTIONS } from "../shell/sections.ts";
+import { backToWiki, sectionHref, SECTIONS } from "../shell/sections.ts";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
 import { countOfMatches, countOfRules, found, inWords, knownText, matchMessage, mentions, NO_POLICY, noMention, pieces, policiesOf } from "./wiki.ts";
 import styles from "./wiki.module.scss";
@@ -33,35 +34,41 @@ const SECTION = SECTIONS.find((s) => s.id === "wiki")!;
 const TWO_PANES = `(min-width: ${breakpoints.md.width})`;
 const LOADING = "Loading the wiki";
 const NOT_LOADED = "The Wiki didn't load";
-const SIGN_IN_WHY = {
-  signed_out: "The Wiki is for people on Canon's list. You'll come back to it.",
-  not_allowed: "Use an account that is on Canon's list to read the Wiki.",
-};
+const signInWhy = (page: string) => ({
+  signed_out: `${page[0]!.toUpperCase()}${page.slice(1)} is for people on Canon's list. You'll come back to it.`,
+  not_allowed: `Use an account that is on Canon's list to read ${page}.`,
+});
 
 /** What loading gave so far. A failure stays while it is tried again, with `waiting`. */
-type State = { rules?: WikiRule[]; failure?: Failure; waiting: boolean };
+type State<T> = { list?: T[]; failure?: Failure; waiting: boolean };
 
 const isList = (data: unknown): data is WikiRule[] =>
   Array.isArray(data) && data.every((rule) => typeof rule?.title === "string" && typeof rule.quote === "string" && typeof rule.summary === "string" && Array.isArray(rule.topics));
 
-/** The company's rules in force, loaded once, and the ref of the title that takes the focus after "Try again". */
-export function useRules() {
-  const kb = useKbClient();
-  const [state, setState] = useState<State>({ waiting: true });
+/** The company's rules in force, loaded once. */
+export function useRules(focus?: RefObject<HTMLHeadingElement | null>) {
+  const { list: rules, ...rest } = useList(useKbClient().wiki, isList, focus);
+  return { rules, ...rest };
+}
+
+/** A list from the data client, loaded once, and the ref of the title that takes the focus after "Try again": `focus`, or its own. */
+export function useList<T>(get: () => Promise<Result<T[]>>, valid: (data: unknown) => data is T[], focus?: RefObject<HTMLHeadingElement | null>) {
+  const [state, setState] = useState<State<T>>({ waiting: true });
   const latest = useRef(0);
-  const title = useRef<HTMLHeadingElement>(null);
+  const own = useRef<HTMLHeadingElement>(null);
+  const title = focus ?? own;
   const failedBefore = useRef(false);
 
   const load = useCallback(() => {
     const mine = ++latest.current;
     setState((was) => ({ ...was, waiting: true }));
     // A lost connection rejects. Every other failure is a result.
-    void kb.wiki().catch(() => null).then((reply) => {
+    void get().catch(() => null).then((reply) => {
       if (mine !== latest.current) return;
-      if (reply?.ok && isList(reply.data)) return setState({ rules: reply.data, waiting: false });
+      if (reply?.ok && valid(reply.data)) return setState({ list: reply.data, waiting: false });
       setState({ failure: failureOf(reply, Date.now()), waiting: false });
     });
-  }, [kb]);
+  }, [get, valid]);
   useEffect(() => {
     load();
     return () => void latest.current++;
@@ -69,15 +76,15 @@ export function useRules() {
 
   // "Try again" goes when the list loads, and the focus goes with it: to the page's title.
   useEffect(() => {
-    if (state.rules && failedBefore.current && document.activeElement === document.body) title.current?.focus();
+    if (state.list && failedBefore.current && document.activeElement === document.body) title.current?.focus();
     failedBefore.current = Boolean(state.failure);
-  }, [state.rules, state.failure]);
+  }, [state.list, state.failure]);
 
   return { ...state, load, title };
 }
 
-/** The list didn't load: why, and the one way on. `back` is where signing in comes back to. */
-export function ListFailed({ company, back, title, failure, waiting, onRetry }: { company: string; back: string; title: string; failure: Failure; waiting: boolean; onRetry: () => void }) {
+/** The list didn't load: why, and the one way on. `back` is where signing in comes back to, and `page` is what it is for. */
+export function ListFailed({ company, back, title, page = "the Wiki", failure, waiting, onRetry }: { company: string; back: string; title: string; page?: string; failure: Failure; waiting: boolean; onRetry: () => void }) {
   return (
     <div className={styles.failed}>
       <InlineNotification
@@ -87,7 +94,7 @@ export function ListFailed({ company, back, title, failure, waiting, onRetry }: 
         lowContrast
         hideCloseButton
         title={title}
-        subtitle={failure.signIn ? SIGN_IN_WHY[failure.signIn] : failure.why}
+        subtitle={failure.signIn ? signInWhy(page)[failure.signIn] : failure.why}
       />
       {failure.signIn ? (
         <Button size="lg" href={authHref(failure.signIn, company, back)}>{PANELS[failure.signIn].action}</Button>
@@ -286,7 +293,7 @@ function Rule({ rule, company, query, showPolicy }: { rule: WikiRule; company: s
   return (
     <li className={styles.rule}>
       <div className={styles.name}>
-        <CarbonLink as={Link} href={clauseHref(company, rule.id)} onClick={(e) => plainPress(e) && (keep.fromWiki = true)}>
+        <CarbonLink as={Link} href={clauseHref(company, rule.id)} onClick={(e) => plainPress(e) && (keep.from = backToWiki(company))}>
           <Marked text={rule.title} query={query} />
         </CarbonLink>
         {rule.conflict && <Tag className={styles.flag} type="warm-gray">Sources disagree</Tag>}

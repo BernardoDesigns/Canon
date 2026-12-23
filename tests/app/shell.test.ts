@@ -18,8 +18,8 @@ describe("sections", () => {
     for (const s of SECTIONS) {
       const page = read(`app/[tenant]/${s.id}/page.tsx`);
       expect(page).toContain(`s.id === "${s.id}"`);
-      // Ask (S4b-2a) and the Wiki (S2b) are built.
-      if (s.id !== "ask" && s.id !== "wiki") expect(page).toContain("<EmptyState");
+      // Only Evals (S7) is left to build.
+      if (s.id === "evals") expect(page).toContain("<EmptyState");
       expect(s.description.length).toBeGreaterThan(20);
     }
     expect(DEFAULT_SECTION).toBe("wiki");

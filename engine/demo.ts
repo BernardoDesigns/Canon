@@ -48,11 +48,11 @@ export async function buildDemoResponses(root = ROOT, now = new Date()): Promise
     const name = rel(file, root);
     if (run.tenant !== tenant) throw new Error(`${name} says tenant ${run.tenant}, expected ${tenant}`);
     if (run.summary.leak_test !== "pass") throw new Error(`${name} failed the leak test; refusing to replay it`);
-    const open = openConflicts((await loadWiki(tenant, root)).pages);
+    const { pages } = await loadWiki(tenant, root);
     for (const r of run.results) {
       const a: Answer = {
         ...r.answer,
-        conflicts: conflictsFor(r.answer.citations, open),
+        conflicts: conflictsFor(r.answer.citations, openConflicts(pages, r.as_of)),
         escalate_reason: r.answer.escalate_reason && trimStrayBraces(r.answer.escalate_reason, `${name} ${r.id}`),
       };
       if (a.tenant !== tenant) throw new Error(`${name} ${r.id}: answer belongs to ${a.tenant}`);

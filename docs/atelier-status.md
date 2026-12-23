@@ -2,7 +2,7 @@
 
 ## Next
 
-A rule for written answers to sources that disagree: which document stops being quoted, and from when.
+B3, part 2: how a disagreement that a person settled looks on the answer card, the clause page, the Wiki and the Graph view. Bernardo picks the look in Storybook. Then part 3, the refund example.
 
 ## Owed
 
@@ -29,6 +29,7 @@ A rule for written answers to sources that disagree: which document stops being 
 
 ## Decisions
 
+2026-12-23 B3, part 1: a person's answer stands in for both documents before the model sees anything, so the prompt didn't change. The conflict stays open and names the answer in `settled_by`. Six `engine/` and four `lib/kb/` files changed on Bernardo's yes, and the lock was put back in the same pull request.
 2026-12-23 B2: a person's answer is in force from the day it was given, so a question about an earlier day is still handed off. Halden's test questions now ask as of 2026-12-23. The gift card question stays as filed, because its decision lives in `review/`.
 2026-12-23 B1: a written answer becomes a source through its own command, not on Save, so Save still writes only to `review/`. The file leaves out the person's email. Answers to sources that disagree wait. Three `engine/` files changed on Bernardo's yes, and the lock was put back in the same pull request.
 2026-12-23 S6b: a decision names its question by id, not a wiki page. Settled questions leave the counts and stand under "Settled". Four `lib/kb/` files changed on Bernardo's yes, and the lock was put back in the same pull request.

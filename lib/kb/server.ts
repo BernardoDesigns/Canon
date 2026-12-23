@@ -16,8 +16,7 @@ import { readIndex } from "../../engine/indexer.ts";
 import { ROOT } from "../../engine/paths.ts";
 import { type QuestionKind, parseQuestions } from "../../engine/questions.ts";
 import { respond } from "../../engine/respond.ts";
-import { inForce } from "../../engine/retrieve.ts";
-import { type Page, loadWiki } from "../../engine/wiki.ts";
+import { inForce, loadWiki, type Page } from "../../engine/wiki.ts";
 import { clauseTitles, clauseView } from "./clause.ts";
 import type { AskInput, ClauseView, Decision, EvalRunSummary, IndexPage, OpenQuestion, ReviewInput, TenantIndex, TitledAnswer, WikiRule } from "./types.ts";
 
@@ -47,7 +46,7 @@ export async function clausesInForce(t: AuthorizedTenant, asOf = today()): Promi
 /** One clause by its name and version (`returns-window@v2`), with the wording to compare it with, or null. */
 export async function getClause(t: AuthorizedTenant, name: string): Promise<ClauseView | null> {
   const [{ pages }, wiki] = await Promise.all([getIndex(t), loadWiki(t.id, ROOT)]);
-  return clauseView(pages, openConflicts(wiki.pages), `${t.id}/clauses/${name}`, today());
+  return clauseView(pages, openConflicts(wiki.pages, today()), `${t.id}/clauses/${name}`, today());
 }
 
 /** Every rule in force today, each with its other wording, and whether an earlier version exists. Kept in step with the fixture copy by tests/api/wiki.test.ts. */
@@ -56,7 +55,7 @@ export async function getWiki(t: AuthorizedTenant): Promise<WikiRule[]> {
   // The engine's own rule decides what is in force, so the Wiki lists what Ask answers from.
   const [{ pages }, wiki] = await Promise.all([getIndex(t), loadWiki(t.id, ROOT)]);
   const live = inForceIds(wiki.pages, day);
-  const conflicts = openConflicts(wiki.pages);
+  const conflicts = openConflicts(wiki.pages, day);
   const clauses = pages.filter((p) => p.type === "clause" && p.quote);
   const name = (id: string) => id.split("@")[0];
   return clauses

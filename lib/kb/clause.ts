@@ -35,7 +35,9 @@ export function clauseView(pages: IndexPage[], conflicts: OpenConflict[], id: st
     })),
   });
 
-  const conflict = conflicts.find((c) => c.between.includes(id));
+  // One it is a side of comes first, then one it settles.
+  const conflict = conflicts.find((c) => c.between.includes(id)) ?? conflicts.find((c) => c.settled_by === id);
+  const answer = clauses.find((c) => c.id === conflict?.settled_by);
   const disagrees = clauses.find((c) => c.id !== id && conflict?.between.includes(c.id));
   const version = disagrees ? undefined : otherVersion(clause, clauses, today);
   const other = disagrees ?? version;
@@ -47,6 +49,7 @@ export function clauseView(pages: IndexPage[], conflicts: OpenConflict[], id: st
     needs_review: clause.status === "needs-review",
     conflict: conflict?.title ?? null,
     conflict_kind: conflict?.kind ?? null,
+    settled_by: answer && inForceOn(answer, today) ? answer.id : null,
     other: other ? { ...wording(other), relation: disagrees ? "disagrees" : other.version > clause.version ? "newer" : "older" } : null,
   };
 }
@@ -61,8 +64,8 @@ function otherVersion(clause: Clause, clauses: Clause[], today: string): Clause 
   return others.find((c) => inForceOn(c, today)) ?? before ?? others[0];
 }
 
-/** The wiki's own title for each clause an answer quotes, by clause id. */
-export function clauseTitles(pages: IndexPage[], { citations }: Pick<Answer, "citations">): Record<string, string> {
-  const cited = new Set(citations.map((c) => c.clause_id));
-  return Object.fromEntries(pages.filter((p) => cited.has(p.id)).map((p) => [p.id, p.title]));
+/** The wiki's own title for each clause an answer quotes, and for both sides of a conflict it settles, by clause id. */
+export function clauseTitles(pages: IndexPage[], { citations, conflicts }: Pick<Answer, "citations" | "conflicts">): Record<string, string> {
+  const named = new Set([...citations.map((c) => c.clause_id), ...conflicts.flatMap((c) => (c.settled_by ? c.between : []))]);
+  return Object.fromEntries(pages.filter((p) => named.has(p.id)).map((p) => [p.id, p.title]));
 }

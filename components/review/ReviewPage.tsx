@@ -6,7 +6,7 @@
  */
 import { ClickableTile, Link as CarbonLink, SkeletonPlaceholder, SkeletonText } from "@carbon/react";
 import { ChevronRight } from "@carbon/icons-react";
-import { useLayoutEffect, useRef, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { Fragment, useLayoutEffect, useRef, type MouseEvent, type ReactNode, type RefObject } from "react";
 import type { OpenQuestion } from "../../lib/kb/types.ts";
 import { longDate } from "../answer/answer.ts";
 import answer from "../answer/answer.module.scss";
@@ -35,13 +35,15 @@ const isList = (data: unknown): data is OpenQuestion[] =>
 const AS_LINK = { as: Link } as object;
 
 type Title = RefObject<HTMLHeadingElement | null>;
+/** What stands under a question to settle it. The app gives none until decisions can be saved (S6b). */
+type Settle = { settle?: (question: OpenQuestion) => ReactNode };
 
-export function ReviewPage({ company, reason, question }: { company: TenantOption } & Place) {
+export function ReviewPage({ company, reason, question, settle }: { company: TenantOption } & Place & Settle) {
   const kb = useKbClient();
   const { list, failure, waiting, load, title } = useList(kb.questions, isList);
   const status = useAnnouncement(failure ? `${NOT_LOADED}. ${failure.why}` : list ? "" : LOADING);
   if (list?.length === 0) return <EmptyState section={SECTION} tenantName={company.name} note={`Nothing is open for ${company.name}.`} />;
-  if (list) return <Steps company={company} questions={list} title={title} reason={reason} question={question} />;
+  if (list) return <Steps company={company} questions={list} title={title} reason={reason} question={question} settle={settle} />;
 
   return (
     <div className={styles.page}>
@@ -62,7 +64,7 @@ export function ReviewPage({ company, reason, question }: { company: TenantOptio
   );
 }
 
-function Steps({ company, questions, title, ...place }: { company: TenantOption; questions: OpenQuestion[]; title: Title } & Place) {
+function Steps({ company, questions, title, settle, ...place }: { company: TenantOption; questions: OpenQuestion[]; title: Title } & Place & Settle) {
   const reasons = reasonsOf(questions);
   const picked = questions.find((q) => q.id === place.question);
   const reason = reasons.find((r) => r.kind === (picked?.kind ?? place.reason));
@@ -82,7 +84,10 @@ function Steps({ company, questions, title, ...place }: { company: TenantOption;
   return (
     <div ref={page} className={styles.page}>
       {picked && reason ? (
-        <Question key={picked.id} company={company.id} question={picked} reason={reason} title={title} />
+        <Fragment key={picked.id}>
+          <Question company={company.id} question={picked} reason={reason} title={title} />
+          {settle?.(picked)}
+        </Fragment>
       ) : reason ? (
         <Questions key={reason.kind} company={company.id} reason={reason} title={title} />
       ) : (

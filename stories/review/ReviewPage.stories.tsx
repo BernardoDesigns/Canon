@@ -7,6 +7,8 @@ import { useState, type MouseEvent } from "react";
 import { ClausePage } from "../../components/clause/ClausePage.tsx";
 import { AskKeepProvider } from "../../components/providers/AskKeepProvider.tsx";
 import { KbClientProvider } from "../../components/providers/KbClientProvider.tsx";
+import type { Settled } from "../../components/review/decide.ts";
+import { Decide } from "../../components/review/Decide.tsx";
 import { ReviewPage } from "../../components/review/ReviewPage.tsx";
 import { AppShell } from "../../components/shell/AppShell.tsx";
 import { sectionHref } from "../../components/shell/sections.ts";
@@ -45,6 +47,8 @@ type Args = {
   /** The failure the questions, or the quotes, get the first time they are asked for. */
   fails?: typeof SERVER_ERROR;
   quotes?: typeof SERVER_ERROR | "never";
+  /** Settling a question, and how saving it goes the first time. "settled" opens with a decision already made. */
+  settle?: "saves" | "never" | "settled" | typeof SERVER_ERROR;
   /** The room the page has, when it is less than the screen's. */
   width?: string;
 };
@@ -70,7 +74,26 @@ function client({ tenant, scenario, questions, fails, quotes }: Args): KbClient 
   };
 }
 
+/** Made up: nothing in the data has been settled. */
+const SETTLED: Settled = { outcome: "source", source: "", why: "The Terms are what customers agree to at checkout.", by: "owner@example.com", at: "2026-12-23T12:00:00.000Z" };
+
 function ReviewPageStory(args: Args) {
+  const [settle] = useState(() => {
+    let how = args.settle;
+    if (!how) return undefined;
+    return (question: OpenQuestion) => (
+      <Decide
+        question={question}
+        settled={args.settle === "settled" ? { ...SETTLED, outcome: "source", source: question.sources[0]!.path } : undefined}
+        onSave={async (decided) => {
+          if (how === "never") return new Promise(() => {});
+          const failure = typeof how === "object" ? how : undefined;
+          how = "saves";
+          return failure ? { ok: false, ...failure } : { ok: true, data: { ...decided, by: SETTLED.by, at: SETTLED.at } };
+        }}
+      />
+    );
+  });
   const [kb] = useState(() => client(args));
   const [url, setUrl] = useState(() => new URL(sectionHref(args.tenant, "review") + args.at, "http://story"));
   const company = fixtures(args.tenant).tenant;
@@ -91,7 +114,7 @@ function ReviewPageStory(args: Args) {
               {clause ? (
                 <ClausePage company={company} name={decodeURIComponent(clause)} />
               ) : (
-                <ReviewPage company={company} reason={url.searchParams.get("reason") ?? undefined} question={url.searchParams.get("question") ?? undefined} />
+                <ReviewPage company={company} reason={url.searchParams.get("reason") ?? undefined} question={url.searchParams.get("question") ?? undefined} settle={settle} />
               )}
             </div>
           </AppShell>
@@ -105,7 +128,7 @@ const meta: Meta<Args> = {
   title: "Review/Review page",
   parameters: { layout: "fullscreen", nextjs: { appDirectory: true, navigation: { pathname: sectionHref(HALDEN, "review") } } },
   args: { tenant: HALDEN, scenario: "ok", at: "" },
-  argTypes: { questions: { control: false }, fails: { control: false }, quotes: { control: false } },
+  argTypes: { questions: { control: false }, settle: { control: false }, fails: { control: false }, quotes: { control: false } },
   render: (args) => <ReviewPageStory {...args} />,
 };
 export default meta;
@@ -130,3 +153,12 @@ export const Loading: Story = { args: { scenario: "loading" } };
 export const Empty: Story = { args: { scenario: "empty" } };
 export const CantLoad: Story = { args: { fails: SERVER_ERROR } };
 export const SignedOut: Story = { args: { fails: SIGNED_OUT, at: "?question=refund-timing" } };
+
+/** Settling a question (docs/specs/s6a-decide.md). The app doesn't show it until decisions can be saved. */
+export const Settle: Story = { args: { at: "?question=refund-timing", settle: "saves" } };
+export const SettleGap: Story = { args: { at: "?question=gift-cards", settle: "saves" } };
+export const SettleSaving: Story = { args: { at: "?question=refund-timing", settle: "never" } };
+export const SettleFails: Story = { args: { at: "?question=refund-timing", settle: SERVER_ERROR } };
+export const SettleRefused: Story = { args: { at: "?question=refund-timing", settle: { status: 403, state: "not_reviewer", error: "Only the knowledge base owner can record review decisions." } } };
+export const AlreadySettled: Story = { args: { at: "?question=refund-timing", settle: "settled" } };
+export const SettleLeastRoom: Story = { args: { width: "16rem", at: "?question=refund-timing", settle: "saves" } };

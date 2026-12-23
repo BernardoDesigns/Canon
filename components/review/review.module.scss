@@ -160,3 +160,27 @@
   inline-size: 100%;
   block-size: shell.mini-units(16);
 }
+
+// Settling a question (docs/specs/s6a-decide.md), at a width that is easy to read.
+.decide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--canon-space-block);
+  max-inline-size: 40rem;
+
+  .facts, .notice, > :global(.cds--form-item) {
+    inline-size: 100%;
+    max-inline-size: none;
+  }
+}
+
+.focused:focus {
+  outline: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--canon-space-inline);
+}

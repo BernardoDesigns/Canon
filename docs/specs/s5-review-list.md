@@ -1,5 +1,7 @@
 # SPEC: S5 the Review list
 
+Status: shipped 2026-12-23, PR #87
+
 ## Goal
 
 Someone can see everything a company's documents leave open, why each one is open, and what the documents say about it. The Review page replaces its "coming soon" state with the questions Canon has filed.

@@ -61,7 +61,7 @@
   border-block-start: 1px solid var(--canon-color-divider);
 }
 
-.parts > div, .questions > li, .run {
+.parts > div, .question, .run {
   padding-block: var(--canon-space-control-gap);
   border-block-end: 1px solid var(--canon-color-divider);
 }
@@ -77,11 +77,66 @@
   margin: 0;
 }
 
-.questions > li {
+.question {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--canon-space-hairline);
+}
+
+.question, .run {
+  color: var(--canon-color-text);
+  text-decoration: none;
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--canon-color-surface-hover);
+    }
+  }
+
+  &:focus-visible {
+    outline: var(--canon-space-hairline) solid var(--canon-color-focus);
+    outline-offset: calc(-1 * var(--canon-space-hairline));
+  }
+}
+
+// Why a question passed or failed leads its page. Canon has no token for the size, so it is Carbon's 32px heading, in light.
+.sentence {
+  @include type.type-style('heading-05');
+  font-weight: type.font-weight('light');
+  text-wrap: pretty;
+}
+
+.fold {
+  border-block: 1px solid var(--canon-color-divider);
+}
+
+.evidence {
+  display: flex;
+  flex-direction: column;
+  gap: var(--canon-space-section);
+  padding: var(--canon-space-stack) var(--canon-space-stack) var(--canon-space-block);
+
+  figcaption {
+    margin-block-end: var(--canon-space-inline);
+  }
+
+  // The shared quotes have their caption under the quote.
+  li figcaption {
+    margin-block-end: 0;
+  }
+}
+
+.part {
+  @include t.type(ui);
+  font-weight: var(--cds-heading-compact-01-font-weight);
+}
+
+.read {
+  @include t.type(reading);
+  display: flex;
+  flex-direction: column;
+  gap: var(--canon-space-inline);
 }
 
 // The date, the bar, then the score. What is new in a run stands under its bar.
@@ -91,17 +146,6 @@
   grid-template-columns: shell.mini-units(15) minmax(0, 1fr) var(--canon-space-section);
   align-items: center;
   gap: var(--canon-space-hairline) var(--canon-space-stack);
-  color: var(--canon-color-text);
-  text-decoration: none;
-
-  &:hover {
-    background: var(--cds-layer-hover);
-  }
-
-  &:focus-visible {
-    outline: var(--canon-space-hairline) solid var(--canon-color-focus);
-    outline-offset: calc(-1 * var(--canon-space-hairline));
-  }
 
   &[aria-current] {
     font-weight: var(--cds-heading-compact-01-font-weight);

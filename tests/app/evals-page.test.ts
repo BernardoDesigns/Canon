@@ -61,5 +61,8 @@ describe("the Evals page's words", () => {
     expect(evalsHref("halden-goods", { questions: true })).toBe("/halden-goods/evals?show=questions");
     const place = { run: "2026-11-22T21-28-45-565Z-anthropic", questions: true };
     expect(placeOf(new URL(evalsHref("halden-goods", place), "http://x").searchParams)).toEqual(place);
+    expect(evalsHref("halden-goods", { questions: true, question: "hg-08" })).toBe("/halden-goods/evals?question=hg-08");
+    const one = { run: place.run, question: "hg-08" };
+    expect(placeOf(new URL(evalsHref("halden-goods", one), "http://x").searchParams)).toMatchObject(one);
   });
 });

@@ -51,12 +51,12 @@ export function usualDay(results: readonly Result[]): string | undefined {
 /** Wrong ones first, then in the order they were asked. */
 export const wrongFirst = (results: readonly Result[]) => [...results].sort((a, b) => Number(a.pass) - Number(b.pass));
 
-/** What the address asks for: a run, and whether its questions are open. Without a run it is the latest. */
-export type Place = { run?: string; questions?: boolean };
+/** What the address asks for: a run, and whether its questions are open, or one of them. Without a run it is the latest. */
+export type Place = { run?: string; questions?: boolean; question?: string };
 
-export function evalsHref(company: string, { run, questions }: Place = {}): string {
-  const query = new URLSearchParams({ ...(run && { run }), ...(questions && { show: "questions" }) }).toString();
+export function evalsHref(company: string, { run, questions, question }: Place = {}): string {
+  const query = new URLSearchParams({ ...(run && { run }), ...(question ? { question } : questions && { show: "questions" }) }).toString();
   return sectionHref(company, "evals") + (query && `?${query}`);
 }
 
-export const placeOf = (query: URLSearchParams): Place => ({ run: query.get("run") ?? undefined, questions: query.get("show") === "questions" });
+export const placeOf = (query: URLSearchParams): Place => ({ run: query.get("run") ?? undefined, questions: query.get("show") === "questions", question: query.get("question") ?? undefined });

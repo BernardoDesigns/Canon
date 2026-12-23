@@ -141,7 +141,7 @@ Protected paths:
 - `engine/`
 - `app/api/`
 - `raw/`
-- `lib/kb/`, until the owner says yes to S8a's four files there: `server.ts`, `types.ts`, a new `trace.ts`, and `fixtures/` (its builder, its client and the two generated files)
+- `lib/kb/`, except S8a's changes to `server.ts`, `types.ts`, a new `trace.ts` and `fixtures/` (its builder, its client and the two generated files), on the owner's yes of 2026-12-23. S8b changes nothing there
 
 ## Definition of done
 
@@ -176,6 +176,4 @@ Build-session artefacts the PR gate checks:
 
 ## Open questions
 
-- This is a draft. The acceptance criteria, the sentences, the states, the promises and their checks wait for a yes. Owner: Bernardo
-- May S8a change `lib/kb/`, the files named above? Owner: Bernardo
-- Keep the line with tokens and cost inside the evidence? The plan asks for it and the sketch didn't show it. Recommended: keep it. Owner: Bernardo
+none. On 2026-12-23 the owner answered "yes to both": this SPEC, and unlocking the `lib/kb/` files named above for S8a. He was asked about the line with tokens and cost and didn't say, so it stays as written.

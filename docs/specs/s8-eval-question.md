@@ -178,4 +178,4 @@ Build-session artefacts the PR gate checks:
 
 ## Open questions
 
-none. On 2026-12-23 the owner answered "yes to both": this SPEC, and unlocking the `lib/kb/` files named above for S8a. He was asked about the line with tokens and cost and didn't say, so it stays as written.
+none. On 2026-12-23 the owner answered "yes to both": this SPEC, and unlocking the `lib/kb/` files named above for S8a. The line with tokens and cost was asked about and not answered, so it stays as written.

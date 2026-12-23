@@ -3,7 +3,7 @@
  * output, so Storybook stories can show every state without calling the API
  * (docs/plans/phase-2.md, section 5).
  *
- * Per tenant: the wiki index (pages and links), the recorded live answers from
+ * Per tenant: the wiki index (pages and links), the open questions, the recorded live answers from
  * demo/responses.json, every eval run summary, the latest live eval run in full,
  * and three sample review decisions on real pages. Nothing crosses tenants.
  * Every file is read back after writing; a write that didn't land fails loudly.
@@ -24,6 +24,8 @@ import type { EvalRun } from "../../../engine/eval-run.ts";
 import { readIndex } from "../../../engine/indexer.ts";
 import { EVALS_DIR, ROOT } from "../../../engine/paths.ts";
 import { loadTenants } from "../../../engine/tenants.ts";
+import { loadWiki } from "../../../engine/wiki.ts";
+import { openQuestions } from "../server.ts";
 import type { Decision, EvalRunSummary } from "../types.ts";
 import type { TenantFixture } from "./types.ts";
 
@@ -79,6 +81,7 @@ export async function buildFixtures(now = new Date()): Promise<string[]> {
       built: now.toISOString(),
       tenant: { id: t.id, name: t.name },
       index,
+      questions: openQuestions(await loadWiki(t.id, ROOT)),
       answers: demo.entries.filter((e) => e.tenant === t.id),
       evalRuns: summaries,
       latestRun: latestLive,

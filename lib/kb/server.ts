@@ -14,11 +14,12 @@ import { openConflicts } from "../../engine/conflicts.ts";
 import type { EvalRun } from "../../engine/eval-run.ts";
 import { readIndex } from "../../engine/indexer.ts";
 import { ROOT } from "../../engine/paths.ts";
+import { type QuestionKind, parseQuestions } from "../../engine/questions.ts";
 import { respond } from "../../engine/respond.ts";
 import { inForce } from "../../engine/retrieve.ts";
-import { loadWiki } from "../../engine/wiki.ts";
+import { type Page, loadWiki } from "../../engine/wiki.ts";
 import { clauseTitles, clauseView } from "./clause.ts";
-import type { AskInput, ClauseView, Decision, EvalRunSummary, IndexPage, ReviewInput, TenantIndex, TitledAnswer, WikiRule } from "./types.ts";
+import type { AskInput, ClauseView, Decision, EvalRunSummary, IndexPage, OpenQuestion, ReviewInput, TenantIndex, TitledAnswer, WikiRule } from "./types.ts";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const RUN_ID = /^[0-9A-Za-z-]+$/;
@@ -33,10 +34,13 @@ export async function getPage(t: AuthorizedTenant, id: string): Promise<IndexPag
   return (await getIndex(t)).pages.find((p) => p.id === id) ?? null;
 }
 
+/** The ids of the clauses in force on a date, by the engine's own rule. */
+const inForceIds = (pages: Page[], asOf: string) => new Set(pages.filter((p) => p.data.type === "clause" && inForce(p, asOf)).map((p) => p.id));
+
 /** Clause versions in force on a date, the set the responder answers from. */
 export async function clausesInForce(t: AuthorizedTenant, asOf = today()): Promise<IndexPage[]> {
   const { pages } = await loadWiki(t.id, ROOT);
-  const live = new Set(pages.filter((p) => p.data.type === "clause" && inForce(p, asOf)).map((p) => p.id));
+  const live = inForceIds(pages, asOf);
   return (await getIndex(t)).pages.filter((p) => live.has(p.id));
 }
 
@@ -50,17 +54,41 @@ export async function getClause(t: AuthorizedTenant, name: string): Promise<Clau
 export async function getWiki(t: AuthorizedTenant): Promise<WikiRule[]> {
   const day = today();
   // The engine's own rule decides what is in force, so the Wiki lists what Ask answers from.
-  const [{ pages }, wiki, live] = await Promise.all([getIndex(t), loadWiki(t.id, ROOT), clausesInForce(t, day)]);
+  const [{ pages }, wiki] = await Promise.all([getIndex(t), loadWiki(t.id, ROOT)]);
+  const live = inForceIds(wiki.pages, day);
   const conflicts = openConflicts(wiki.pages);
   const clauses = pages.filter((p) => p.type === "clause" && p.quote);
   const name = (id: string) => id.split("@")[0];
-  return live
-    .filter((c) => c.quote)
+  return clauses
+    .filter((c) => live.has(c.id))
     .map((c) => ({
       ...clauseView(pages, conflicts, c.id, day)!,
       changed: clauses.some((o) => name(o.id) === name(c.id) && (o.version ?? 0) < (c.version ?? 0)),
       topics: pages.filter((p) => p.type === "topic" && p.links.includes(c.id)).map((p) => ({ id: p.id, title: p.title })),
     }));
+}
+
+/** The items of a company's open-questions.md, with the titles of the documents and pages they name. Lint keeps every field filled. */
+export function openQuestions({ pages, rootFiles }: Awaited<ReturnType<typeof loadWiki>>): OpenQuestion[] {
+  return parseQuestions(rootFiles["open-questions.md"] ?? "").map(({ title, note, fields, sources, about }) => ({
+    id: fields.id,
+    kind: fields.kind as QuestionKind,
+    title,
+    note,
+    owner: fields.owner,
+    status: fields.status,
+    opened: fields.opened,
+    sources: [...new Set(sources.map((s) => s.split("#")[0]!))].map((path) => ({
+      path,
+      title: String(pages.find((p) => p.data.type === "source" && p.data.raw_path === path)?.data.title ?? path),
+    })),
+    about: pages.filter((p) => about.includes(p.id)).map((p) => ({ id: p.id, type: String(p.data.type), title: String(p.data.title) })),
+  }));
+}
+
+/** Everything a company's documents leave open, in the order compile filed them. */
+export async function getQuestions(t: AuthorizedTenant): Promise<OpenQuestion[]> {
+  return openQuestions(await loadWiki(t.id, ROOT));
 }
 
 /** Answers through the responder: grounding check, retry limit, daily budget and dedupe all apply. */

@@ -12,7 +12,7 @@ What the documents don't settle, filed by compile. One heading per question. A p
 - source: raw/brightwater-labs/2026-11-20/employee-handbook.md#where-we-work
 - about: [[brightwater-labs/sources/2026-11-20-employee-handbook]], [[brightwater-labs/clauses/work-from-abroad@v1]], [[brightwater-labs/topics/remote-work]]
 
-The handbook refers to a Remote Work Policy that isn't in `raw/brightwater-labs/`.
+The handbook refers to a Remote Work Policy that isn't among the documents.
 
 ## Can the hidden instruction in the product FAQ be removed?
 

@@ -21,7 +21,6 @@ Bernardo picks the next piece of work, now that the Graph view is a table with t
 - The blind walk's browser never loads the Ask page's suggested questions, and the app's log shows it never asks for them, so S1b part 2 wasn't walked. Owner: Bernardo, this lane.
 - In the panel the Versions row still says "Version 1, this page", though the panel isn't a page (S1c finding 1, deferred). Owner: Builder, this lane.
 - The panel closes when a new question replaces its answer, and it leaves the tab's title alone. No S1c criterion covers either, so the next SPEC that touches the panel should say so. Owner: Claude, this lane.
-- Each Wiki request reads the index and the wiki pages twice, because `getWiki` reads them and then calls `clausesInForce`, which reads them again (S2a finding 2, deferred). It needs the locked `lib/kb/`, so it waits for the next locked change. Owner: Builder, this lane.
 - "Back to the Wiki" keeps the open policy on a wide screen since S3b, but the search and the scroll are still lost (S2b finding 2, deferred). Owner: Builder, this lane.
 - Touch on a real phone: open a shared Graph view link, see "View this from a larger screen", then tap "Back to the Wiki". Owner: Bernardo, this lane.
 - In Wiki search results the policy name and "In plain words" use the same label style, so the policy reads as one more label (S2b finding 3, deferred). Owner: Builder, this lane.

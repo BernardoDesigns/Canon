@@ -50,7 +50,7 @@ PR 2, sending it to the app:
 - [ ] One call returns every open question of a company, each with all of the above and its note in plain words.
 - [ ] Reading it needs the same sign-in as asking. The read-only demo is open to everyone. An unknown company gets "No such knowledge base."
 - [ ] Storybook's test data returns the same list as the route, and its loading, error and empty cases work.
-- [ ] The Wiki list reads its pages once per request instead of twice, and returns what it did before.
+- [ ] The Wiki list reads the index once and the wiki pages once per request, instead of twice each, and returns what it did before.
 
 Both:
 

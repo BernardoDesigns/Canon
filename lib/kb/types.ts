@@ -7,9 +7,10 @@ import type { ConflictKind, OpenConflict } from "../../engine/conflicts.ts";
 import type { DemoEntry, DemoResponses } from "../../engine/demo.ts";
 import type { EvalRun } from "../../engine/eval-run.ts";
 import type { IndexPage, TenantIndex } from "../../engine/indexer.ts";
+import type { QuestionKind } from "../../engine/questions.ts";
 import type { Answer } from "../../engine/respond.ts";
 
-export type { Answer, ConflictKind, DemoEntry, DemoResponses, EvalRun, IndexPage, OpenConflict, TenantIndex };
+export type { Answer, ConflictKind, DemoEntry, DemoResponses, EvalRun, IndexPage, OpenConflict, QuestionKind, TenantIndex };
 
 export interface AskInput {
   question: string;
@@ -105,6 +106,27 @@ export type WikiRule = ClauseView & {
   /** The topic pages that list this rule. The compile workflow ties them together, so no quote backs these links. */
   topics: { id: string; title: string }[];
 };
+
+/** Something the company's documents leave open, filed by compile for a person to settle. */
+export interface OpenQuestion {
+  /** Unique within the company, such as `refund-timing`. Never changes. */
+  id: string;
+  kind: QuestionKind;
+  /** The question itself. */
+  title: string;
+  /** Why it is open, in plain words. */
+  note: string;
+  /** `unassigned` until a person takes it. */
+  owner: string;
+  /** Always `open`: a person's decision lives in review/, not here. */
+  status: string;
+  /** YYYY-MM-DD, the day compile filed it. */
+  opened: string;
+  /** The documents it comes from. Empty for a gap, which no document covers. */
+  sources: { path: string; title: string }[];
+  /** The wiki pages it is about. */
+  about: { id: string; type: string; title: string }[];
+}
 
 /** Added to ask answers in read-only demo mode. */
 export interface ReplayInfo {

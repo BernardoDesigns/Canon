@@ -32,3 +32,12 @@ Append-only. One entry per operation.
 - Open questions: `gift-cards` stays as filed. Its decision is in `review/`
 - Flags: none
 - Lint: 0 errors, 1 warning (open conflict, expected)
+
+## 2026-12-23 · compile · a person's answer about refund timing
+
+- Raw files compiled (1): `raw/halden-goods/2026-12-23/answer-refund-timing.md`, written by `npm run answers` from a decision saved in Review
+- Pages created: 1 source, 1 clause: [[halden-goods/clauses/refund-timing-answer@v1]], in force from the day it was answered
+- Pages updated: [[halden-goods/conflicts/refund-timing]] lists the clause in `settled_by` and stays open, [[halden-goods/policies/refunds]], [[halden-goods/topics/refunds]]
+- Open questions: `refund-timing` stays as filed. Its decision is in `review/`
+- Flags: none
+- Lint: 0 errors, 1 warning (open conflict, expected)

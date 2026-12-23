@@ -2,17 +2,18 @@
 /**
  * The clauses an answer rests on, in the engine's order, each quoted character
  * for character. Every quote looks the same, conflicting or not: the tag names
- * the conflicts a quote is in and nothing says which side is right.
+ * the conflicts a quote is in and nothing says which side is right. A person's
+ * answer that settles one also names the documents that still disagree.
  */
 import { WarningAlt } from "@carbon/icons-react";
 import { preview__IconIndicator as IconIndicator, Link as CarbonLink, Tag } from "@carbon/react";
-import { useEffect, useRef, type MouseEvent } from "react";
+import { Fragment, useEffect, useRef, type MouseEvent } from "react";
 import type { Answer, OpenConflict } from "../../lib/kb/types.ts";
 import { quoteName } from "../clause/clause.ts";
 import { holdPlace } from "../clause/holdPlace.ts";
 import type { QuoteLinks } from "../clause/useQuoteLinks.ts";
 import { Link } from "../shell/link.ts";
-import { conflictNames, policyAge } from "./answer.ts";
+import { clauseName, conflictNames, policyAge, quotedFrom, stillDisagree } from "./answer.ts";
 import styles from "./answer.module.scss";
 
 /** How long the page above an answer may take to fill in while the quote that was opened is held in its place. */
@@ -39,6 +40,19 @@ export function Quotes({ citations, asOf, conflicts, titles, links }: Props) {
     // The quote goes back to where it stood on the screen, and again as what is above it fills in, until the reader scrolls.
     return holdPlace(link, was.top, SETTLES_MS);
   }, []);
+  const nameLink = (id: string, name: string) =>
+    links ? (
+      <CarbonLink
+        as={Link}
+        ref={links.opened?.clause === id ? back : undefined}
+        href={links.href(id)}
+        onClick={(e: MouseEvent<HTMLElement>) => links.onOpen(id, e)}
+      >
+        {name}
+      </CarbonLink>
+    ) : (
+      <span>{name}</span>
+    );
   return (
     <ol className={styles.quotes} aria-label="Quotes">
       {citations.map(({ clause_id, quote, source, effective_from }, i) => {
@@ -48,7 +62,7 @@ export function Quotes({ citations, asOf, conflicts, titles, links }: Props) {
           <li key={i}>
             <figure className={styles.quote}>
               <div className={styles.partHead}>
-                <span className={styles.label}>{i + 1}. Quoted from source</span>
+                <span className={styles.label}>{i + 1}. {quotedFrom(source)}</span>
                 {names.length > 0 && (
                   <Tag className={styles.conflictTag} type="outline" renderIcon={WarningAlt}>
                     Conflicting: {names.join(", ")}
@@ -57,18 +71,7 @@ export function Quotes({ citations, asOf, conflicts, titles, links }: Props) {
               </div>
               <blockquote className={styles.quoteText}>{quote}</blockquote>
               <figcaption className={styles.source}>
-                {links ? (
-                  <CarbonLink
-                    as={Link}
-                    ref={links.opened?.clause === clause_id ? back : undefined}
-                    href={links.href(clause_id)}
-                    onClick={(e: MouseEvent<HTMLElement>) => links.onOpen(clause_id, e)}
-                  >
-                    {quoteName(clause_id, titles)}
-                  </CarbonLink>
-                ) : (
-                  <span>{quoteName(clause_id, titles)}</span>
-                )}
+                {nameLink(clause_id, quoteName(clause_id, titles))}
                 {age.old ? (
                   <IconIndicator className={`${styles.status} ${styles.oldAge}`} kind="caution-minor" label={age.text} />
                 ) : (
@@ -76,6 +79,15 @@ export function Quotes({ citations, asOf, conflicts, titles, links }: Props) {
                 )}
                 <span className={styles.path}>{source}</span>
               </figcaption>
+              {conflicts
+                .filter(({ settled_by }) => settled_by === clause_id)
+                .map((conflict) => (
+                  <div key={conflict.id} className={styles.settled}>
+                    <strong>{stillDisagree(conflict)}</strong>
+                    <span>{conflict.title}</span>
+                    {conflict.between.map((id) => <Fragment key={id}>{nameLink(id, titles?.[id] ?? clauseName(id))}</Fragment>)}
+                  </div>
+                ))}
             </figure>
           </li>
         );

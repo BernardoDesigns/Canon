@@ -11,7 +11,7 @@ import { breakpoints } from "@carbon/layout";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent, type RefObject } from "react";
 import type { Result } from "../../lib/kb/client.ts";
 import type { WikiRule } from "../../lib/kb/types.ts";
-import { longDate } from "../answer/answer.ts";
+import { longDate, quotedFrom } from "../answer/answer.ts";
 import answer from "../answer/answer.module.scss";
 import { failureOf, type Failure } from "../ask/outcome.ts";
 import { RetryButton, useAnnouncement } from "../ask/RetryButton.tsx";
@@ -296,7 +296,7 @@ function Rule({ rule, company, query, showPolicy }: { rule: WikiRule; company: s
         <CarbonLink as={Link} href={clauseHref(company, rule.id)} onClick={(e) => plainPress(e) && (keep.from = backToWiki(company))}>
           <Marked text={rule.title} query={query} />
         </CarbonLink>
-        {rule.conflict && <Tag className={styles.flag} type="warm-gray">Sources disagree</Tag>}
+        {rule.conflict && <Tag className={styles.flag} type={rule.settled_by ? "gray" : "warm-gray"}>{rule.settled_by ? "Settled by a person" : "Sources disagree"}</Tag>}
         {rule.changed && <Tag className={styles.flag} type="outline">Changed {longDate(rule.effective_from)}</Tag>}
         {rule.needs_review && <Tag className={styles.flag} type="gray">Needs review</Tag>}
       </div>
@@ -315,7 +315,7 @@ function Rule({ rule, company, query, showPolicy }: { rule: WikiRule; company: s
       {/* A match only in the quote is shown with the quote, whole, so that there is something to mark. */}
       {query && !inWords(rule, query) && mentions(rule.quote, query) && (
         <figure className={`${answer.quote} ${styles.quoted}`}>
-          <div className={answer.partHead}><span className={answer.label}>Quoted from source</span></div>
+          <div className={answer.partHead}><span className={answer.label}>{quotedFrom(rule.sources[0]?.path)}</span></div>
           <blockquote className={answer.quoteText}><Marked text={rule.quote} query={query} /></blockquote>
         </figure>
       )}

@@ -22,6 +22,8 @@ import {
   longDate,
   modelWroteReason,
   policyAge,
+  quotedFrom,
+  stillDisagree,
 } from "../../components/answer/answer.ts";
 import { AnswerCard } from "../../components/answer/AnswerCard.tsx";
 import { DAILY_BUDGET_REASON } from "../../engine/models/cost.ts";
@@ -31,6 +33,7 @@ import { mockDraft } from "../../engine/models/mock.ts";
 import type { AnswerDraft } from "../../engine/models/types.ts";
 import { FIXTURE_TENANTS, fixtures } from "../../lib/kb/fixtures/index.ts";
 import type { Answer, OpenConflict } from "../../lib/kb/types.ts";
+import { SETTLED_BY } from "../../stories/settled.ts";
 import * as stories from "../../stories/answer/AnswerCard.stories.tsx";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
@@ -45,6 +48,20 @@ describe("dates", () => {
     expect(asOfLabel("2026-01-10", "2026-11-22")).toBe("As of January 10, 2026");
     expect(asOfLabel("2027-03-01", "2026-11-22")).toBe("As of March 1, 2027");
     expect(asOfLabel("2026-11-22", "2026-11-22")).toBe("As of today, November 22, 2026 (UTC)");
+  });
+});
+
+describe("a person's answer", () => {
+  it("is named by its file, and any other source is quoted as a document", () => {
+    expect(quotedFrom("raw/t/2026-12-23/answer-refund-timing.md")).toBe("Answered by a person");
+    expect(quotedFrom("raw/t/2026-11-20/terms-of-service.md")).toBe("Quoted from source");
+    expect(quotedFrom("raw/t/2026-11-20/faq-answer-list.md")).toBe("Quoted from source");
+    expect(quotedFrom(undefined)).toBe("Quoted from source");
+  });
+
+  it("counts the documents that still disagree", () => {
+    expect(stillDisagree({ between: ["a", "b"] })).toBe("Two documents still disagree");
+    expect(stillDisagree({ between: ["a", "b", "c"] })).toBe("3 documents still disagree");
   });
 });
 
@@ -148,6 +165,12 @@ describe("conflict markers", () => {
     });
   });
 
+  it("leave out one that a quoted answer from a person settles, and keep it when that answer isn't quoted", () => {
+    const settled = { ...open, settled_by: "t/clauses/p@v1" };
+    expect(conflictMarkers({ citations: cite("t/clauses/p@v1"), conflicts: [settled] })).toEqual(both());
+    expect(conflictMarkers({ citations: cite("t/clauses/a@v1"), conflicts: [settled] })).toEqual(oneSide(settled));
+  });
+
   it("ignore the answer's wording and confidence", () => {
     const refund = fixtures("halden-goods").answers.find((e) => e.question.startsWith("How long does it take to get my refund"))!.answer;
     expect(refund.answer).toContain("The sources disagree");
@@ -226,6 +249,8 @@ describe("answer card stories", () => {
   it.each(answers)("%s cites and lists only clauses in force on its as-of date", (_, answer) => {
     const clauses = new Map(fixtures(answer.tenant).index.pages.map((p) => [p.id, p]));
     const notInForce = [...answer.citations.map((c) => c.clause_id), ...answer.context_ids].filter((id) => {
+      // The one made-up clause: nobody has settled a recorded disagreement yet.
+      if (id === SETTLED_BY) return false;
       const { effective_from, effective_to } = clauses.get(id) ?? {};
       return !effective_from || effective_from > answer.as_of || (effective_to && effective_to < answer.as_of);
     });

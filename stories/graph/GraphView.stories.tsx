@@ -15,6 +15,7 @@ import { sectionHref } from "../../components/shell/sections.ts";
 import { WikiPage } from "../../components/wiki/WikiPage.tsx";
 import type { KbClient } from "../../lib/kb/client.ts";
 import { FIXTURE_TENANTS, fixtureClient, fixtures, type Scenario } from "../../lib/kb/fixtures/index.ts";
+import { settle } from "../settled.ts";
 import { SERVER_ERROR } from "../clause/scripted.ts";
 
 const COMPANIES = FIXTURE_TENANTS.map((id) => fixtures(id).tenant);
@@ -26,17 +27,22 @@ type Args = {
   policy: string;
   /** The failure the list gets the first time it is asked for. */
   fails?: typeof SERVER_ERROR;
+  /** A person has settled the refund timing disagreement. */
+  settled?: boolean;
   /** Opens on the Wiki, on this policy, and not on the Graph view. */
   fromWiki?: boolean;
 };
 
-function client({ tenant, scenario, fails }: Args): KbClient {
+function client({ tenant, scenario, fails, settled }: Args): KbClient {
   const recorded = fixtureClient(tenant, scenario);
   let failure = fails;
   return {
     ...recorded,
     wiki: async () => {
-      if (!failure) return recorded.wiki();
+      if (!failure) {
+        const list = await recorded.wiki();
+        return settled && list.ok ? { ok: true, data: list.data.map(settle) } : list;
+      }
       const reply = { ok: false as const, ...failure };
       failure = undefined;
       return reply;
@@ -124,6 +130,7 @@ export const OneItem: Story = { args: { tenant: "brightwater-labs", policy: "Exp
 export const NothingRelated: Story = { args: { policy: "Warranty" } };
 /** Refunds' two rules disagree, and nothing is related. */
 export const SourcesDisagree: Story = { args: { policy: "Refunds" } };
+export const Settled: Story = { args: { policy: "Refunds", settled: true } };
 /** A rule of another policy, named in one of these rules' plain words. */
 export const RuleFromElsewhere: Story = { args: { tenant: "brightwater-labs", policy: "Information security" } };
 export const FromTheWiki: Story = { args: { fromWiki: true } };

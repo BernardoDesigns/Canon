@@ -100,6 +100,14 @@ test("a rule whose sources contradict each other says so under its name", async 
   await expect(table(await open("default")).getByText("Sources disagree")).toHaveCount(0);
 });
 
+test("a disagreement a person settled says that instead", async ({ page, open }) => {
+  await page.setViewportSize(DESKTOP);
+  const headers = table(await open("settled")).getByRole("rowheader");
+  await expect(headers).toHaveCount(2);
+  for (const header of await headers.all()) await expect(header).toContainText("Settled by a person");
+  await expect(headers.getByText("Sources disagree")).toHaveCount(0);
+});
+
 test("let's us see the language of the selected node: a pressed rule shows its exact words, its link and its links", async ({ page, open }) => {
   await page.setViewportSize(DESKTOP);
   const root = await open("default");

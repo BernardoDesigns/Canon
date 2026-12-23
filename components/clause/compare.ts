@@ -3,14 +3,14 @@
  * quote are marked. No React. A mark only wraps the quote's own characters, so joining the runs gives the quote back.
  */
 import type { ClauseView } from "../../lib/kb/types.ts";
-import { longDate } from "../answer/answer.ts";
+import { longDate, quotedFrom } from "../answer/answer.ts";
 
 export type Run = { text: string; marked: boolean };
 type Other = NonNullable<ClauseView["other"]>;
 
-/** "Earlier version, until March 1, 2026", "Newer version, from ..." or "Another source". */
+/** "Earlier version, until March 1, 2026", "Newer version, from ...", "Another source" or, for a person's own words, "Answered by a person". */
 export function wordingLabel(other: Other): string {
-  if (other.relation === "disagrees") return "Another source";
+  if (other.relation === "disagrees") return quotedFrom(other.sources[0]?.path) === "Answered by a person" ? "Answered by a person" : "Another source";
   if (other.relation === "newer") return `Newer version, from ${longDate(other.effective_from)}`;
   return other.effective_to ? `Earlier version, until ${longDate(other.effective_to)}` : "Earlier version";
 }

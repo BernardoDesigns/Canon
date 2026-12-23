@@ -4,8 +4,8 @@
  * words, any warning, then the evidence, the exact quote with the other wording under it. The data comes only through
  * the KbClient provider. It can't use up a question.
  */
-import { AILabel, AILabelContent, Button, InlineLoading, InlineNotification, Link as CarbonLink, Tag } from "@carbon/react";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { AILabel, AILabelContent, Button, Callout, InlineLoading, InlineNotification, Link as CarbonLink, Tag } from "@carbon/react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { ClauseView } from "../../lib/kb/types.ts";
 import { longDate } from "../answer/answer.ts";
 import answer from "../answer/answer.module.scss";
@@ -18,7 +18,7 @@ import { sectionHref } from "../shell/sections.ts";
 import { Link } from "../shell/link.ts";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
 import { clausePath, CONFLICT_READING, datesOf, sentences } from "./clause.ts";
-import { Evidence } from "./Evidence.tsx";
+import { ClauseLink, Evidence } from "./Evidence.tsx";
 import styles from "./clause.module.scss";
 
 export const NOT_FOUND = "No such clause for this company.";
@@ -135,6 +135,19 @@ export function PlainWordsHead({ align = "bottom-end" }: { align?: "bottom-end" 
   );
 }
 
+/** In place of "Another source disagrees" once a person has answered: who Canon quotes now, and that the documents still differ. */
+function Settled({ view, by, company, onSwap }: { view: ClauseView; by: string; company: string; onSwap?: (clauseId: string) => void }) {
+  const titleId = useId();
+  return (
+    <Callout className={answer.marker} kind="info" lowContrast titleId={titleId} title="Settled by a person" subtitle={view.conflict ?? undefined}>
+      <div className={styles.reading}>
+        <p>{by === view.id ? "This is the person's answer, and Canon quotes it on this. The documents still disagree." : "The documents still disagree. Canon quotes the person's answer on this."}</p>
+        {by !== view.id && <ClauseLink company={company} id={by} onSwap={onSwap} aria-describedby={titleId}>Read the person's answer</ClauseLink>}
+      </div>
+    </Callout>
+  );
+}
+
 type ClauseProps ={ view: ClauseView; company: string; way: React.ReactNode; title: React.RefObject<HTMLHeadingElement | null>; panel?: { onSwap: (clauseId: string) => void } };
 
 function Clause({ view, company, way, title, panel }: ClauseProps) {
@@ -177,7 +190,8 @@ function Clause({ view, company, way, title, panel }: ClauseProps) {
           subtitle={other?.relation === "newer" ? `Version ${other.version} replaced it on ${longDate(other.effective_from)}.` : `It ended on ${longDate(view.effective_to)}.`}
         />
       )}
-      {view.conflict && (
+      {view.settled_by && <Settled view={view} by={view.settled_by} company={company} onSwap={panel?.onSwap} />}
+      {view.conflict && !view.settled_by && (
         <InlineNotification className={answer.marker} kind="warning" lowContrast hideCloseButton title="Another source disagrees" subtitle={view.conflict}>
           {reading && (
             <div className={styles.reading}>

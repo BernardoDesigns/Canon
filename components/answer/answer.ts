@@ -37,10 +37,12 @@ export function policyAge(effectiveFrom: string, asOf: string): { text: string; 
 
 /**
  * The conflicts an answer lists, by how much of each it cites. A listed conflict
- * is always in one of the two, so it can never go unmarked.
+ * is always in one of the two, so it can never go unmarked. One that a cited
+ * answer from a person settles is left out: that quote says so itself.
  */
-export function conflictMarkers({ conflicts, citations }: Pick<Answer, "conflicts" | "citations">) {
+export function conflictMarkers({ conflicts: listed, citations }: Pick<Answer, "conflicts" | "citations">) {
   const cited = new Set(citations.map((c) => c.clause_id));
+  const conflicts = listed.filter(({ settled_by }) => !settled_by || !cited.has(settled_by));
   const bothSidesCited = (conflict: OpenConflict) => new Set(conflict.between.filter((id) => cited.has(id))).size > 1;
   return {
     "Sources disagree": conflicts.filter((conflict) => bothSidesCited(conflict)),
@@ -57,6 +59,12 @@ export function conflictShortName(title: string): string {
 export function conflictNames(clauseId: string, conflicts: readonly OpenConflict[]): string[] {
   return conflicts.filter((conflict) => conflict.between.includes(clauseId)).map((conflict) => conflictShortName(conflict.title));
 }
+
+/** Above a quote: a person's answer from Review is a source file whose name starts with "answer-". */
+export const quotedFrom = (path = "") => (path.split("/").pop()!.startsWith("answer-") ? "Answered by a person" : "Quoted from source");
+
+/** Above the documents a person's answer settled. */
+export const stillDisagree = ({ between }: Pick<OpenConflict, "between">) => `${between.length === 2 ? "Two" : between.length} documents still disagree`;
 
 /** The grounding check's result and how many attempts it took. */
 export function groundingText({ passed, attempts }: Pick<Answer["grounding"], "passed" | "attempts">): string {

@@ -10,6 +10,7 @@ import { test as base } from "./fixtures.ts";
 
 const STATES = [
   "answered", "answered-multiple-citations", "answered-sources-disagree", "answered-another-source-disagrees", "answered-several-conflicts",
+  "answered-settled", "answered-settled-links", "answered-settled-twice",
   "answered-conflict-title-with-no-colon", "answered-mixed-quotes", "answered-medium-confidence", "answered-old-policy", "answered-mock",
   "explainability-open", "as-of-past-date", "as-of-future-date", "escalated-no-clause", "escalated-failed-check", "escalated-daily-budget",
   "escalated-not-in-demo", "escalated-as-of-past-date", "copied", "copy-blocked", "hover", "focus",
@@ -88,6 +89,23 @@ test("answered: AI tile, one exact quote, and no tag, marker, label or date", as
   await expect(card.getByText("Last updated April 10, 2026, 226 days old")).toBeVisible();
   for (const absent of [/confidence$/, "Sources disagree", "Conflicting", /^As of (?!today)/, /^Old policy/]) await expect(card.getByText(absent)).toHaveCount(0);
   await expect(card.getByRole("link")).toHaveCount(0);
+});
+
+test("answered, settled by a person: two boxes, their words, and both documents named under them", async ({ open }) => {
+  const card = await open("answered-settled-links");
+  await expect(card.locator(".cds--inline-notification, .cds--actionable-notification")).toHaveCount(0);
+  await expect(card.getByText(/^(Sources disagree|Another source disagrees|Conflicting)/)).toHaveCount(0);
+  await expect(card.locator("blockquote")).toHaveText(["Refunds take 10 business days from the day we receive your return."]);
+  await expect(quotes(card).getByText("1. Answered by a person")).toBeVisible();
+  await expect(quotes(card).getByText("Two documents still disagree")).toBeVisible();
+  await expect(quotes(card).getByText("Refund timing: 10 business days vs 5 days")).toBeVisible();
+  for (const [name, page] of [["Refund timing (Terms of Service)", "refund-timing-terms@v1"], ["Refund timing (shipping page)", "refund-timing-shipping@v1"]] as const)
+    await expect(card.getByRole("link", { name, exact: true })).toHaveAttribute("href", new RegExp(`/clauses/${encodeURIComponent(page)}$`));
+  // Without a page to open, the names stay and the links go.
+  const plain = await open("answered-settled");
+  await expect(plain.getByRole("link")).toHaveCount(0);
+  await expect(plain.getByText("Refund timing (Terms of Service)", { exact: true })).toBeVisible();
+  await expect((await open("answered-settled-twice")).getByText(/documents still disagree$/)).toHaveText(["Two documents still disagree", "3 documents still disagree"]);
 });
 
 test("answered multiple citations: every quote, in the engine's order", async ({ open }) => {

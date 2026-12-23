@@ -12,6 +12,8 @@ import { expect, userEvent, within } from "storybook/test";
 import { AnswerCard } from "../../components/answer/AnswerCard.tsx";
 import { fixtures } from "../../lib/kb/fixtures/index.ts";
 import type { Answer, OpenConflict } from "../../lib/kb/types.ts";
+import { clauseHref } from "../../components/clause/clause.ts";
+import { settledAnswer } from "../settled.ts";
 import { recordedAnswer } from "../recordedOn.ts";
 import { UNBREAKABLE_TITLE } from "./hand-made.ts";
 import fallback from "./fallback.module.scss";
@@ -158,6 +160,32 @@ export const AnsweredAnotherSourceDisagrees: Story = {
 export const AnsweredSeveralConflicts: Story = {
   name: "Answered Several Conflicts (hand-made)",
   args: { answer: handMadeSeveralConflictsAnswer },
+};
+
+/** A person's answer quoted alone, with the documents that still disagree under it. */
+export const AnsweredSettled: Story = { name: "Answered Settled By A Person (hand-made)", args: { answer: settledAnswer, today: settledAnswer.as_of } };
+
+/** As on the Ask page, where every name opens its clause. */
+export const AnsweredSettledLinks: Story = {
+  name: "Answered Settled By A Person, With Links (hand-made)",
+  args: {
+    ...AnsweredSettled.args,
+    links: {
+      href: (id) => clauseHref("halden-goods", id),
+      opened: null,
+      onOpen: (_, e) => e.preventDefault(),
+      panel: { open: null, swap: () => {}, close: () => {}, asPage: () => {} },
+    },
+  },
+};
+
+/** One answer that settles two disagreements, one of them between three clauses. */
+export const AnsweredSettledTwice: Story = {
+  name: "Answered Settled Two Disagreements (hand-made)",
+  args: {
+    ...AnsweredSettled.args,
+    answer: { ...settledAnswer, conflicts: [...settledAnswer.conflicts, { ...handMadeConflict, title: UNBREAKABLE_TITLE, settled_by: settledAnswer.citations[0]!.clause_id }] },
+  },
 };
 
 export const AnsweredConflictTitleWithNoColon: Story = {

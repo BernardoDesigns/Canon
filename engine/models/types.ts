@@ -71,7 +71,7 @@ export interface ModelProvider {
 
 /**
  * JSON schema for the answer, sent as a structured output (`output_config.format`).
- * Sonnet 5.5 rejects forced tool use, so the API constrains the reply to this shape instead.
+ * Sonnet 5.6 rejects forced tool use, so the API constrains the reply to this shape instead.
  */
 export const ANSWER_SCHEMA = {
   type: "object",

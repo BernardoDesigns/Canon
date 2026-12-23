@@ -3,10 +3,10 @@
  * Changing the model is a deliberate edit here, reviewed in a pull request.
  * Tests fail if MODEL changes or another model id appears anywhere in engine/.
  */
-export const MODEL = "claude-sonnet-5-5" as const;
+export const MODEL = "claude-sonnet-5-6" as const;
 
-/** Most tokens an answer may produce. */
-export const MAX_OUTPUT_TOKENS = 800;
+/** Most tokens one reply may use. Sonnet 5.6 can think before it answers, and its thinking counts here too. */
+export const MAX_OUTPUT_TOKENS = 2000;
 
 /** Most tokens of retrieved clause text sent with one question. */
 export const MAX_CONTEXT_TOKENS = 8000;
@@ -30,8 +30,8 @@ export const DEFAULT_DAILY_BUDGET_USD = 2;
 export const EVAL_CONFIRM_ABOVE_USD = 1;
 
 /**
- * Claude Sonnet 5.5 list prices in USD per million tokens
- * (platform.claude.com/docs/en/about-claude/pricing, checked 2026-11-22).
+ * Claude Sonnet 5.6 list prices in USD per million tokens
+ * (platform.claude.com/docs/en/about-claude/pricing, checked 2026-12-23).
  * The Batch API halves input and output.
  */
 export const PRICE_PER_MTOK = {

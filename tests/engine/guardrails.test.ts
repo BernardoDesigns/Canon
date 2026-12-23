@@ -23,9 +23,9 @@ function files(dir: string, out: string[] = []): string[] {
 }
 
 describe("cost guardrails (plan 7.1)", () => {
-  it("pins the model to Sonnet 5.5 with the agreed limits", () => {
-    expect(MODEL).toBe("claude-sonnet-5-5");
-    expect(MAX_OUTPUT_TOKENS).toBe(800);
+  it("pins the model to Sonnet 5.6 with the agreed limits", () => {
+    expect(MODEL).toBe("claude-sonnet-5-6");
+    expect(MAX_OUTPUT_TOKENS).toBe(2000);
     expect(MAX_CONTEXT_TOKENS).toBe(8000);
     expect(MAX_RETRIES).toBe(1);
   });

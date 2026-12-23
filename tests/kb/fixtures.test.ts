@@ -40,7 +40,7 @@ describe("fixtures (plan section 5)", () => {
         expect(f.index.pages.every((p) => p.id.startsWith(`${tenant}/`))).toBe(true);
         expect(f.answers.every((a) => a.tenant === tenant)).toBe(true);
         expect(f.evalRuns.every((r) => r.tenant === tenant)).toBe(true);
-        expect(f.latestRun.tenant).toBe(tenant);
+        expect([f.latestRun, ...f.olderRuns].every((r) => r.tenant === tenant)).toBe(true);
         const ids = new Set(f.index.pages.map((p) => p.id));
         expect(f.decisions.every((d) => "target" in d && ids.has(d.target))).toBe(true);
       });
@@ -80,6 +80,13 @@ describe("fixtures (plan section 5)", () => {
         const latestId = f.evalRuns.find((r) => r.started === f.latestRun.started)!.id;
         const run = await ok.evalRun(latestId);
         expect(run.ok && run.data.results.length).toBe(f.latestRun.results.length);
+
+        // Every live run opens with its own questions, not only the latest.
+        for (const s of f.evalRuns.filter((r) => r.score)) {
+          const opened = await ok.evalRun(s.id);
+          expect(opened.ok && [opened.data.started, opened.data.results.length], s.id).toEqual([s.started, s.summary.total]);
+          expect(opened.ok && opened.data.results.every((r) => r.expected), s.id).toBe(true);
+        }
 
         const listed = await ok.demoQuestions();
         expect(listed.ok && listed.data).toEqual(recordedQuestions(tenant));

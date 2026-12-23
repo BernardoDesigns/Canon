@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildDemoResponses } from "../../engine/demo.ts";
@@ -47,6 +47,14 @@ describe("npm run demo:build", () => {
     expect(responses.entries.map((e) => `${e.tenant}:${e.question}`)).toEqual(["acme:Question a1?", "acme:Question a2?", "other:Question o1?"]);
     expect(responses.entries[0]!.recorded_at).toBe("2026-11-20T00:00:00.000Z");
     expect(JSON.parse(readFileSync(path.join(root, "demo/responses.json"), "utf8"))).toEqual(responses);
+  });
+  it("keeps the runs it was built from when a newer one lands, until it's asked for the latest", async () => {
+    const root = repo();
+    const first = (await buildDemoResponses(root)).responses.from;
+    const newer = "evals/acme/runs/2026-11-25T00-00-00-000Z-anthropic.json";
+    writeFileSync(path.join(root, newer), run("acme", "2026-11-25T00:00:00.000Z", [result("acme", "new")]));
+    expect((await buildDemoResponses(root)).responses.from).toEqual(first);
+    expect((await buildDemoResponses(root, undefined, { latest: true })).responses.from).toEqual([newer, first[1]]);
   });
   it("refuses a tenant with no live run", async () => {
     await expect(buildDemoResponses(repo({ "evals/other/runs/2026-11-20T00-00-00-000Z-anthropic.json": null }))).rejects.toThrow(/No live eval run for other/);

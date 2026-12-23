@@ -99,8 +99,9 @@ describe("the recorded demo's first six", () => {
     [HALDEN, "hg-08", "Can I swap my rug for a different size?"],
     [BRIGHTWATER, "bw-15", "I think I clicked a phishing link. Who do I tell and how fast?"],
   ])("%s: %s is the only question that failed, and the only one left out", async (tenant, id, question) => {
-    const { latestRun, answers: recorded } = fixtures(tenant);
-    expect(latestRun.results.filter((r) => !r.pass).map((r) => [r.id, r.question])).toEqual([[id, question]]);
+    const { latestRun, olderRuns, answers: recorded } = fixtures(tenant);
+    const run = [latestRun, ...olderRuns].find((r) => r.started === recorded[0]!.recorded_at)!;
+    expect(run.results.filter((r) => !r.pass).map((r) => [r.id, r.question])).toEqual([[id, question]]);
     const { first, rest } = await shown(tenant);
     const listed = [...first, ...rest].map((q) => `${q.question} ${q.as_of}`);
     const passed = recorded.filter((r) => r.question !== question).map((r) => `${r.question} ${r.as_of}`);

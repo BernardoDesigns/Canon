@@ -15,6 +15,8 @@ export interface QuestionResult {
   question: string;
   as_of: string;
   tags: string[];
+  /** What the question should have done. Missing on runs saved before S7: read it through `withExpected`. */
+  expected?: Question["expect"]["outcome"];
   pass: boolean;
   failures: string[];
   answer: RecordedAnswer;
@@ -173,7 +175,7 @@ export async function runEval(tenant: string, provider: ModelProvider, opts: { b
   }
   const results: QuestionResult[] = set.questions.map((q, i) => {
     const failures = [...(noReply.has(i) ? [`no answer: ${noReply.get(i)}`] : []), ...score(q, answers[i]!, tenant)];
-    return { id: q.id, question: q.question, as_of: q.as_of ?? set.default_as_of, tags: q.tags ?? [], pass: failures.length === 0, failures, answer: answers[i]! };
+    return { id: q.id, question: q.question, as_of: q.as_of ?? set.default_as_of, tags: q.tags ?? [], expected: q.expect.outcome, pass: failures.length === 0, failures, answer: answers[i]! };
   });
   const run: EvalRun = {
     tenant, provider: provider.name, model: answers[0]?.model ?? provider.name, mode: batch ? "batch" : "single",

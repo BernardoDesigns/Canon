@@ -115,8 +115,9 @@ export function fixtureClient(tenant: string, scenario: Scenario = "ok", error: 
       respond<EvalRun>(() => {
         const summary = data.evalRuns.find((r) => r.id === id);
         if (empty || !summary) return notFound(`the eval run "${id}"`);
-        if (summary.started === data.latestRun.started) return { ok: true, data: data.latestRun };
-        return { ok: true, data: { ...summary, results: [] } };
+        const live = [data.latestRun, ...data.olderRuns].find((r) => r.started === summary.started);
+        const { id: _id, score: _score, ...mock } = summary;
+        return { ok: true, data: live ?? { ...mock, results: [] } };
       }),
   };
 }

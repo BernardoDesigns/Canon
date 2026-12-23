@@ -28,23 +28,28 @@ export interface DemoResponses {
 export const DEMO_FILE = "demo/responses.json";
 
 /**
- * Builds demo/responses.json from each tenant's latest live eval run, so the
- * read-only demo replays real answers at no cost. Fails loudly rather than
+ * Builds demo/responses.json from one live eval run per tenant, so the
+ * read-only demo replays real answers at no cost. It keeps the runs the file
+ * was built from, so a new eval run doesn't change what the demo shows. With
+ * `latest`, or for a tenant not in the file yet, it takes the latest live run. Fails loudly rather than
  * shipping a replay that would show a leak, an ungrounded answer, or nothing.
  *
  * Two things differ from the recorded run, which is never edited: each answer
  * gets the conflicts open in the wiki now, and extra closing braces are dropped
  * from a reason, both as the responder does for a new answer.
  */
-export async function buildDemoResponses(root = ROOT, now = new Date()): Promise<{ file: string; responses: DemoResponses }> {
+export async function buildDemoResponses(root = ROOT, now = new Date(), opts: { latest?: boolean } = {}): Promise<{ file: string; responses: DemoResponses }> {
   const entries: DemoEntry[] = [];
   const from: string[] = [];
+  const out = path.join(root, DEMO_FILE);
+  const kept = !opts.latest && existsSync(out) ? (JSON.parse(await readFile(out, "utf8")) as DemoResponses).from : [];
   for (const { id: tenant } of loadTenants(root)) {
     const dir = path.join(root, "evals", tenant, "runs");
     const files = existsSync(dir) ? (await readdir(dir)).filter((f) => f.endsWith("-anthropic.json")) : [];
     if (!files.length) throw new Error(`No live eval run for ${tenant} in evals/${tenant}/runs/. Run \`npm run eval -- ${tenant} --live\` first.`);
     const runs = await Promise.all(files.map(async (f) => ({ file: path.join(dir, f), run: JSON.parse(await readFile(path.join(dir, f), "utf8")) as EvalRun })));
-    const { file, run } = runs.sort((a, b) => b.run.started.localeCompare(a.run.started))[0]!;
+    runs.sort((a, b) => b.run.started.localeCompare(a.run.started));
+    const { file, run } = runs.find((r) => kept.includes(rel(r.file, root))) ?? runs[0]!;
     const name = rel(file, root);
     if (run.tenant !== tenant) throw new Error(`${name} says tenant ${run.tenant}, expected ${tenant}`);
     if (run.summary.leak_test !== "pass") throw new Error(`${name} failed the leak test; refusing to replay it`);
@@ -65,7 +70,6 @@ export async function buildDemoResponses(root = ROOT, now = new Date()): Promise
     from.push(name);
   }
   const responses: DemoResponses = { built: now.toISOString(), from, entries };
-  const out = path.join(root, DEMO_FILE);
   await mkdir(path.dirname(out), { recursive: true });
   await writeFile(out, JSON.stringify(responses, null, 2) + "\n");
   // Read it back: a write that didn't land must not pass silently.

@@ -1,6 +1,6 @@
 # SPEC: S7 the eval score
 
-Status: draft, waiting on the owner's yes
+Status: approved 2026-12-23. S7a built, S7b next
 
 ## Goal
 
@@ -21,11 +21,12 @@ Core task done when: "Same as the run before" + "Can I swap my rug for a differe
 
 **S7a, the data and the questions.** Locked paths: `engine/` and `lib/kb/`, fixtures included.
 
-- [ ] Each result says what its question should have done: answer, hand off, or either. New runs save it. For older runs it is read from today's question set.
-- [ ] The list of runs gives each live run's score, both of its parts, how many questions are new since the run before, and how far the score moved.
-- [ ] How far it moved compares only the questions both runs asked, so adding questions never looks like progress or a slip.
-- [ ] Each company has about as many questions to hand off as to answer: about 19 more each. Some are absurd or rest on something false, tagged `false-premise`. That tag is tracked and never fails a run.
-- [ ] One paid live run per company on the new set, so the history starts from a fair score.
+- [x] Each result says what its question should have done: answer, hand off, or either. New runs save it. For older runs it is read from today's question set.
+- [x] The list of runs gives each live run's score, both of its parts, how many questions are new since the run before, and how far the score moved.
+- [x] How far it moved compares only the questions both runs asked, so adding questions never looks like progress or a slip.
+- [x] Each company has about as many questions to hand off as to answer: about 19 more each. Some are absurd or rest on something false, tagged `false-premise`. That tag is tracked and never fails a run.
+- [x] One paid live run per company on the new set, so the history starts from a fair score.
+- [x] The read-only demo keeps the runs it was recorded from, so a new eval run doesn't change it. `npm run demo:build -- --latest` moves it on.
 
 **S7b, the page.** No locked paths.
 
@@ -75,6 +76,4 @@ Sketch: docs/sketches/eval-scorecard/, opt-b
 
 ## Open questions
 
-- The owner's yes to the list above
-- The owner's yes to unlocking `engine/` and `lib/kb/` for S7a
-- The owner's yes to two live runs, about $0.35 together, estimated from past cost per question
+none. The owner said yes to the list, the unlock and the two live runs on 2026-12-23. The runs cost $0.28 together.

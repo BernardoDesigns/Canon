@@ -2,7 +2,7 @@ import { fixtures } from "../lib/kb/fixtures/index.ts";
 import type { Answer } from "../lib/kb/types.ts";
 
 /** The day a company's questions were last recorded, which is the date most of its recorded answers are for. A new live run moves it. */
-export const recordedOn = (tenant: string) => fixtures(tenant).latestRun.started.slice(0, 10);
+export const recordedOn = (tenant: string) => fixtures(tenant).answers[0]!.recorded_at.slice(0, 10);
 
 /**
  * A recorded answer, by its question and the day it answers for. With no day it is the newest one, dated `today`, so a

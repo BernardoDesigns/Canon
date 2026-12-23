@@ -12,6 +12,8 @@ import path from "node:path";
 import type { AuthorizedTenant, GateUser } from "../../auth/gate.ts";
 import { openConflicts } from "../../engine/conflicts.ts";
 import type { EvalRun } from "../../engine/eval-run.ts";
+import { type ExpectedById, isLive, scoreRun, withExpected } from "../../engine/eval-score.ts";
+import { loadQuestionSet } from "../../engine/evals.ts";
 import { readIndex } from "../../engine/indexer.ts";
 import { ROOT } from "../../engine/paths.ts";
 import { type QuestionKind, parseQuestions } from "../../engine/questions.ts";
@@ -139,17 +141,35 @@ async function runIds(t: AuthorizedTenant): Promise<string[]> {
   return (await readdir(dir)).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -".json".length)).filter((id) => RUN_ID.test(id));
 }
 
+const readRun = async (t: AuthorizedTenant, id: string) => JSON.parse(await readFile(path.join(runsDir(t), `${id}.json`), "utf8")) as EvalRun;
+
+/** What each of this company's eval questions should do today, for runs that didn't save it. */
+export async function expectedToday(tenant: string, root = ROOT): Promise<ExpectedById> {
+  if (!existsSync(path.join(root, "evals", tenant, "questions.yaml"))) return new Map();
+  return new Map((await loadQuestionSet(tenant, root)).questions.map((q) => [q.id, q.expect.outcome]));
+}
+
+/** Runs as the list sends them: newest first, without the per-question results, each live one with its score. */
+export function runSummaries(runs: readonly { id: string; run: EvalRun }[], today: ExpectedById): EvalRunSummary[] {
+  let before: EvalRun | null = null;
+  const oldestFirst = [...runs].sort((a, b) => a.run.started.localeCompare(b.run.started)).map(({ id, run: saved }) => {
+    const run = withExpected(saved, today);
+    const { results: _results, ...rest } = run;
+    const summary = { id, ...rest, score: scoreRun(run, before) };
+    if (isLive(run)) before = run;
+    return summary;
+  });
+  return oldestFirst.reverse();
+}
+
 /** This tenant's eval runs, newest first, without the per-question results. */
 export async function listEvalRuns(t: AuthorizedTenant): Promise<EvalRunSummary[]> {
-  const runs = await Promise.all((await runIds(t)).map(async (id) => {
-    const { results: _results, ...rest } = JSON.parse(await readFile(path.join(runsDir(t), `${id}.json`), "utf8")) as EvalRun;
-    return { id, ...rest };
-  }));
-  return runs.sort((a, b) => b.started.localeCompare(a.started));
+  const runs = await Promise.all((await runIds(t)).map(async (id) => ({ id, run: await readRun(t, id) })));
+  return runSummaries(runs, await expectedToday(t.id));
 }
 
 /** One run with every question's result, or null. Only ids that exist in this tenant's runs folder resolve. */
 export async function getEvalRun(t: AuthorizedTenant, id: string): Promise<EvalRun | null> {
   if (!(await runIds(t)).includes(id)) return null;
-  return JSON.parse(await readFile(path.join(runsDir(t), `${id}.json`), "utf8")) as EvalRun;
+  return withExpected(await readRun(t, id), await expectedToday(t.id));
 }

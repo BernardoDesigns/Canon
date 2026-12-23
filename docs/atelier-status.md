@@ -26,9 +26,14 @@ Nothing is in progress in this lane: the next piece comes from the plan.
 - Touch on a real phone: on the Wiki at 320px, search "refund", tap a light blue policy, then "Back to policies". Owner: Bernardo, this lane.
 - The read-only demo shows a settled question as open, because decisions name a person and need a sign-in to read. It matters once real decisions are committed. Owner: Bernardo, this lane.
 - A clause can only carry one disagreement's mark. If one clause is ever in two, an answer could cite the second one's other side alone and still pass the check. No clause is in two today. Older than PR 102, and the fix is in the locked `engine/`. Owner: Bernardo, this lane.
+- See two new pages in the running app: one eval question with "See the evidence" open, and Ask with its bookshelf on a window at least 1312px wide. Owner: Bernardo, this lane.
+- A test that changes only which rule it names can't be told from the one a run was made with, because runs don't save it. Then the page could name the wrong rule. The fix is in the locked `engine/`. Owner: Bernardo, this lane.
+- The evidence on an eval question doesn't show what the test objected to. The S8 SPEC doesn't ask for it. Owner: Bernardo, this lane.
 
 ## Decisions
 
+2026-12-23 Ask starts at the same left edge as the other pages, with a bookshelf beside the question (opt-3): one book for each policy, for decoration only.
+2026-12-23 S8: every eval question opens its own page with one sentence for why it passed or failed, and the evidence folded behind one line (opt-c). The verdict always has words beside its icon. Four `lib/kb/` places changed on Bernardo's yes ("yes to both"), and the lock is on.
 2026-12-23 The model gets both sides of an open disagreement or neither: when both don't fit, the next clause takes the place. `engine/retrieve.ts` changed on Bernardo's "Fix the gap", with a paid run, and the lock stayed on.
 2026-12-23 The review of PRs 79 to 97: on Bernardo's "Fix all of them", its fixes change four `engine/` and `lib/kb/` places in one pull request (`docs/specs/audit-4-fixes.md`). An old eval run is scored by the rules of its own day.
 2026-12-23 The model sees the question a person was answering, read from the heading of their answer file. It can't be quoted, and the prompt says to take nothing from it as fact. `engine/` changed on Bernardo's yes ("Ok do it."), and the lock was put back in the same pull request.

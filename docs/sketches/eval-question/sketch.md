@@ -24,6 +24,7 @@ Results to try: five real ones (Halden's rug, cracked vase, price match and retu
 
 - Pick: opt-c, 2026-12-23. In the owner's words: "I like C because its the simplest and still gives you a path to dig deeper"
 - Changed after the pick, in the owner's words: "we need more than a red x icon tho.. its ambiguous". The icon now always has words beside it, "Failed this test" or "Passed this test"
+- Confirmed with the words in place, 2026-12-23: "I like C, failed this test"
 
 ## Found on the way, for the SPEC
 

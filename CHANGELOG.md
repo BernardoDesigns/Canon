@@ -70,6 +70,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- GitHub's check on a pull request's description now asks which of its lane's steps ran, and why any were skipped. A quick fix needs neither line. The check comes from Atelier and was copied in by its installer.
+- The browser test that opens every story runs in eight parts, side by side. As one test it took nine minutes, and a slow GitHub machine reached the 20 minute limit with every other test passed.
 - The to-do list, the lessons and three SPECs are brought up to date after a review of pull requests 79 to 97. The problems the review found are on the to-do list, and seven lessons are written down. No code changed.
 - The side nav is narrower on wide screens: 12rem (192px) from 66rem up, where it was Carbon's 16rem, so the page gets 4rem more. The four section names still fit. Below 66rem the menu opens it over the page at the same 12rem, where it had stayed at Carbon's 16rem and looked wider than on desktop.
 - **The owner's wording rulings (S4b-2b, part 1)**. Every answer and every failed request now says "As of today, <date> (UTC)" or "As of <date>". Each quote says "Last updated <date>", the day the current version of its policy took effect, in place of "Effective from". The button says "Copy for a person", and the demo's list says "suggested questions". The plan now says a policy's review status is kept in the decisions log and shown on the policy page, never in frontmatter, and its Evals tags say handoff, not escalated.

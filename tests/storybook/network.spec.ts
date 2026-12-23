@@ -23,8 +23,12 @@ function storyIds(): string[] {
   return Object.entries(index.entries).filter(([, e]) => e.type === "story").map(([id]) => id);
 }
 
-test("every story, in both themes, makes no outside request, carries the requested theme marks and shows no stray brace", async ({ page, origin, openStory }) => {
-  const ids = storyIds();
+// In parts that run side by side: as one test it kept a single worker busy for nine minutes, most of them after the rest had finished.
+const PARTS = 8;
+test.describe.configure({ mode: "parallel" });
+
+for (let part = 0; part < PARTS; part++) test(`every story, in both themes, makes no outside request, carries the requested theme marks and shows no stray brace (${part + 1} of ${PARTS})`, async ({ page, origin, openStory }) => {
+  const ids = storyIds().filter((_, i) => i % PARTS === part);
   expect(ids.length).toBeGreaterThan(0);
   // One page load per story and theme, so the time allowed grows with the stories.
   test.setTimeout(ids.length * MODES.length * 5_000);

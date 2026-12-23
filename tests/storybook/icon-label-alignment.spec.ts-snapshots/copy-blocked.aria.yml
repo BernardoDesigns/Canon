@@ -3,7 +3,7 @@
   - paragraph: Do you price match other stores?
   - paragraph: /As of today, November \d+, \d+ \(UTC\)/
   - text: Reason
-  - paragraph: None of the provided clauses address price matching or competitor pricing. The only pricing-related clause covers order cancellation for pricing errors, which does not answer whether prices are matched to other stores.
+  - paragraph: None of the provided clauses addresses price matching with other stores. The pricing errors clause covers only items listed at an incorrect price, and the removed content clause concerns links to other stores in posts; neither answers the question.
   - button "AI How this was made"
   - button "Copy for a person"
   - status: Copying is blocked here. Select the text above and copy it yourself

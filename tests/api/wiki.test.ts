@@ -61,9 +61,9 @@ afterAll(() => {
 });
 
 describe("what the list holds", () => {
-  it("Halden: 38 rules in force under 9 policies, a person's answer among them, and Brand voice has none", async () => {
+  it("Halden: 39 rules in force under 9 policies, two answers from a person among them, and Brand voice has none", async () => {
     const rules = await read("halden-goods");
-    expect(rules).toHaveLength(38);
+    expect(rules).toHaveLength(39);
     expect(policies(rules).size).toBe(9);
     expect(rules.find((r) => r.policy === "Gift cards")?.quote).toBe("Gift cards can not be redeemed for cash.");
     expect(policies(rules)).not.toContain("Brand voice");
@@ -99,11 +99,11 @@ describe("the topics that tie rules together", () => {
   it("names each topic that lists a rule, and only those", async () => {
     const rules = await read("halden-goods");
     const money = [{ id: "halden-goods/topics/refunds", title: "Getting money back" }];
-    for (const name of ["returns-window@v2", "returns-window-transition@v1", "return-conditions@v1", "return-exclusions@v1", "return-shipping-fee@v1", "damaged-or-wrong-items@v1"]) {
+    for (const name of ["returns-window@v2", "returns-window-transition@v1", "return-conditions@v1", "return-exclusions@v1", "return-shipping-fee@v1", "damaged-or-wrong-items@v1", "refund-timing-answer@v1"]) {
       expect(find(rules, name)?.topics, name).toEqual(money);
     }
     expect(find(rules, "data-collected@v1")?.topics).toEqual([]);
-    expect(rules.filter((r) => r.topics.length)).toHaveLength(6);
+    expect(rules.filter((r) => r.topics.length)).toHaveLength(7);
   });
   it("Brightwater's remote work topic, and no topic from another company", async () => {
     const rules = await read("brightwater-labs");

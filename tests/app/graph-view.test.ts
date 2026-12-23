@@ -53,10 +53,13 @@ describe("the Graph view", () => {
     expect(kindsAt("Return window")).toContain("Named in the plain words");
   });
 
-  it("lists a disagreement once for each side", async () => {
+  it("lists a disagreement once for each side, and the person's answer that settles it once", async () => {
     const graph = graphOf(await rulesOf("halden-goods"), "Refunds");
-    expect(graph.links.filter(({ kind }) => kind === "Sources disagree")).toHaveLength(1);
-    expect(graph.related).toEqual([]);
+    const [answer, shipping, terms] = ["answer", "shipping", "terms"].map((side) => `halden-goods/clauses/refund-timing-${side}@v1`);
+    const pairs = graph.links.filter(({ kind }) => kind === "Sources disagree").map(({ from, to }) => [from, to].sort());
+    expect(pairs.toSorted()).toEqual([[answer, shipping], [shipping, terms]]);
+    // The answer's rule is tied to the topic. The documents' rules are not.
+    expect(graph.related.map(({ name }) => name)).toEqual(["Getting money back"]);
   });
 
   it("marks sources disagree on the same rules the Wiki does", async () => {
@@ -66,7 +69,8 @@ describe("the Graph view", () => {
   });
 
   it("makes a rule of another policy that disagrees something the policy relates to", async () => {
-    const rules = await rulesOf("halden-goods");
+    // As it was before a person settled it: two documents, and nothing else that disagrees.
+    const rules = (await rulesOf("halden-goods")).filter((rule) => rule.id !== "halden-goods/clauses/refund-timing-answer@v1");
     const away = rules.find((rule) => rule.policy === "Refunds")!.id;
     const moved = rules.map((rule) => (rule.id === away ? { ...rule, policy: "Shipping" } : rule));
     const graph = graphOf(moved, "Refunds");

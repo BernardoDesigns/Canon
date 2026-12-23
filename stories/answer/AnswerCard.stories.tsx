@@ -22,7 +22,7 @@ const TODAY = "2026-11-22";
 
 const recorded = (tenant: string, question: string, asOf = TODAY) => recordedAnswer(tenant, question, TODAY, asOf);
 
-const freeShipping = recorded("halden-goods", "Is shipping free?");
+const sofaShips = recorded("halden-goods", "When will my sofa ship?");
 const returnDays = recorded("halden-goods", "How many days do I have to return something?");
 const refundTiming = recorded("halden-goods", "How long does it take to get my refund after you receive my return?");
 const priceMatch = recorded("halden-goods", "Do you price match other stores?");
@@ -30,15 +30,15 @@ const priceMatch = recorded("halden-goods", "Do you price match other stores?");
 const NO_USAGE: Answer["usage"] = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, cost_usd: 0, batch: false };
 
 const handMadeMockAnswer: Answer = {
-  ...freeShipping,
-  answer: `Shipping: "${freeShipping.citations[0]?.quote}"`,
+  ...sofaShips,
+  answer: `Processing times: "${sofaShips.citations[0]?.quote}"`,
   confidence: "medium",
   provider: "mock",
   model: "mock",
   usage: NO_USAGE,
 };
 
-const handMadeFutureAnswer: Answer = { ...freeShipping, as_of: "2027-03-01" };
+const handMadeFutureAnswer: Answer = { ...sofaShips, as_of: "2027-03-01" };
 
 /**
  * No recorded answer cites both sides of a conflict and a third clause. The
@@ -146,7 +146,7 @@ const pressCopy = async (canvasElement: HTMLElement, message: RegExp) => {
   await expect(await within(canvas.getByRole("status")).findByText(message)).toBeVisible();
 };
 
-export const Answered: Story = { args: { answer: freeShipping } };
+export const Answered: Story = { args: { answer: sofaShips } };
 
 export const AnsweredMultipleCitations: Story = { args: { answer: recorded("halden-goods", "What's the warranty on a dining table?") } };
 
@@ -163,7 +163,7 @@ export const AnsweredSeveralConflicts: Story = {
 };
 
 /** A person's answer quoted alone, with the documents that still disagree under it. */
-export const AnsweredSettled: Story = { name: "Answered Settled By A Person (hand-made)", args: { answer: settledAnswer, today: settledAnswer.as_of } };
+export const AnsweredSettled: Story = { name: "Answered Settled By A Person", args: { answer: settledAnswer, today: settledAnswer.as_of } };
 
 /** As on the Ask page, where every name opens its clause. */
 export const AnsweredSettledLinks: Story = {
@@ -227,7 +227,7 @@ export const ExplainabilityOpen: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "AI How this was made" }));
-    await expect(canvas.getByText("claude-sonnet-5-5")).toBeVisible();
+    await expect(canvas.getByText("claude-sonnet-5-6")).toBeVisible();
   },
 };
 
@@ -259,10 +259,10 @@ export const CopyBlocked: Story = {
 };
 
 /** The pointer is put over the AI label by whoever takes the screenshot. */
-export const Hover: Story = { args: { answer: freeShipping } };
+export const Hover: Story = { args: { answer: sofaShips } };
 
 export const Focus: Story = {
-  args: { answer: freeShipping },
+  args: { answer: sofaShips },
   play: async ({ canvasElement }) => {
     // The line that opens the sources comes first.
     await userEvent.tab();

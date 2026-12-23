@@ -15,7 +15,7 @@ import { sectionHref } from "../../components/shell/sections.ts";
 import { WikiPage } from "../../components/wiki/WikiPage.tsx";
 import type { KbClient } from "../../lib/kb/client.ts";
 import { FIXTURE_TENANTS, fixtureClient, fixtures, type Scenario } from "../../lib/kb/fixtures/index.ts";
-import { settle } from "../settled.ts";
+import { beforeAnswer } from "../settled.ts";
 import { SERVER_ERROR } from "../clause/scripted.ts";
 
 const COMPANIES = FIXTURE_TENANTS.map((id) => fixtures(id).tenant);
@@ -27,13 +27,13 @@ type Args = {
   policy: string;
   /** The failure the list gets the first time it is asked for. */
   fails?: typeof SERVER_ERROR;
-  /** A person has settled the refund timing disagreement. */
-  settled?: boolean;
+  /** As it was before a person settled the refund timing disagreement. */
+  unsettled?: boolean;
   /** Opens on the Wiki, on this policy, and not on the Graph view. */
   fromWiki?: boolean;
 };
 
-function client({ tenant, scenario, fails, settled }: Args): KbClient {
+function client({ tenant, scenario, fails, unsettled }: Args): KbClient {
   const recorded = fixtureClient(tenant, scenario);
   let failure = fails;
   return {
@@ -41,7 +41,7 @@ function client({ tenant, scenario, fails, settled }: Args): KbClient {
     wiki: async () => {
       if (!failure) {
         const list = await recorded.wiki();
-        return settled && list.ok ? { ok: true, data: list.data.map(settle) } : list;
+        return unsettled && list.ok ? { ok: true, data: beforeAnswer(list.data) } : list;
       }
       const reply = { ok: false as const, ...failure };
       failure = undefined;
@@ -129,8 +129,9 @@ export const ShortestContent: Story = { args: { policy: "Privacy" }, play: press
 export const OneItem: Story = { args: { tenant: "brightwater-labs", policy: "Expenses" } };
 export const NothingRelated: Story = { args: { policy: "Warranty" } };
 /** Refunds' two rules disagree, and nothing is related. */
-export const SourcesDisagree: Story = { args: { policy: "Refunds" } };
-export const Settled: Story = { args: { policy: "Refunds", settled: true } };
+export const SourcesDisagree: Story = { args: { policy: "Refunds", unsettled: true } };
+/** The same two, and the person's answer that settled it. */
+export const Settled: Story = { args: { policy: "Refunds" } };
 /** A rule of another policy, named in one of these rules' plain words. */
 export const RuleFromElsewhere: Story = { args: { tenant: "brightwater-labs", policy: "Information security" } };
 export const FromTheWiki: Story = { args: { fromWiki: true } };

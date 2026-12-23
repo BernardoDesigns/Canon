@@ -200,12 +200,13 @@ describe("who can read it", () => {
 describe("the titles that come with an answer", () => {
   const expectTitles = async (tenant: string, a: TitledAnswer) => {
     const titles = new Map((await clausesOf(tenant)).map((p) => [p.id, p.title]));
-    const cited = [...new Set(a.citations.map((c) => c.clause_id))];
-    expect(a.clause_titles, a.question).toEqual(Object.fromEntries(cited.map((id) => [id, titles.get(id)])));
+    // A settled conflict also names the documents that still disagree, which the answer doesn't quote.
+    const named = [...new Set([...a.citations.map((c) => c.clause_id), ...a.conflicts.flatMap((c) => (c.settled_by ? c.between : []))])];
+    expect(a.clause_titles, a.question).toEqual(Object.fromEntries(named.map((id) => [id, titles.get(id)])));
     expect(Object.values(a.clause_titles!).every(Boolean), a.question).toBe(true);
   };
 
-  it("a live answer names every clause it quotes", async () => {
+  it("a live answer names every clause it quotes or says disagrees", async () => {
     process.env.AUTH_ALLOWLIST = "titles@example.com";
     signedInAs("titles@example.com");
     const a = (await (await ask("halden-goods", { question: "How long do I have to return something?" })).json()) as TitledAnswer;

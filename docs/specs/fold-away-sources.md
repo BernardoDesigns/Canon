@@ -1,6 +1,6 @@
 # SPEC: sources fold away inside every AI answer (with B3, part 2)
 
-Status: approved 2026-12-23
+Status: shipped 2026-12-23 in PR #93
 
 ## Goal
 

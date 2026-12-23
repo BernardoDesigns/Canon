@@ -106,7 +106,7 @@
 - Only the compile workflow writes wiki/, and agents never write approvals in review/.
 - Changing a protected path or regenerating the fixtures needs a plain Claude Code session and the owner's OK.
 - Builds, stories and tests run in mock mode, with no model calls and no live eval runs.
-- The responder stays pinned to claude-sonnet-5-5, with no model picker, extended thinking or fast mode.
+- The responder stays pinned to claude-sonnet-5-6 at low effort, with no model picker or fast mode.
 - A feature that calls a model adds a line to the plan's cost table first.
 - No Carbon override ships without the owner's call, made one by one.
 - A SPEC estimated over 350 source lines is split or trimmed before its build, and the cap is about 400.

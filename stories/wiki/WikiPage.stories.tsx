@@ -14,7 +14,7 @@ import { sectionHref } from "../../components/shell/sections.ts";
 import { WikiPage } from "../../components/wiki/WikiPage.tsx";
 import type { KbClient } from "../../lib/kb/client.ts";
 import { FIXTURE_TENANTS, fixtureClient, fixtures, type Scenario } from "../../lib/kb/fixtures/index.ts";
-import { settle } from "../settled.ts";
+import { beforeAnswer } from "../settled.ts";
 import { SERVER_ERROR, SIGNED_OUT } from "../clause/scripted.ts";
 
 const COMPANIES = FIXTURE_TENANTS.map((id) => fixtures(id).tenant);
@@ -27,13 +27,13 @@ type Args = {
   fails?: typeof SERVER_ERROR;
   /** The room the page has, when it is less than the screen's. */
   width?: string;
-  /** A person has settled the refund timing disagreement. */
-  settled?: boolean;
+  /** As it was before a person settled the refund timing disagreement. */
+  unsettled?: boolean;
   /** The read-only demo, where Ask has no box to type a question into. */
   demo?: boolean;
 };
 
-function client({ tenant, scenario, fails, settled }: Args): KbClient {
+function client({ tenant, scenario, fails, unsettled }: Args): KbClient {
   const recorded = fixtureClient(tenant, scenario);
   let failure = fails;
   return {
@@ -41,7 +41,7 @@ function client({ tenant, scenario, fails, settled }: Args): KbClient {
     wiki: async () => {
       if (!failure) {
         const list = await recorded.wiki();
-        return settled && list.ok ? { ok: true, data: list.data.map(settle) } : list;
+        return unsettled && list.ok ? { ok: true, data: beforeAnswer(list.data) } : list;
       }
       const reply = { ok: false as const, ...failure };
       failure = undefined;
@@ -107,7 +107,8 @@ export const Searching: Story = { play: search("refund") };
 export const ManyItems: Story = { play: search("the") };
 export const NoResults: Story = { play: search("lamp") };
 export const NoResultsDemo: Story = { args: { demo: true }, play: search("lamp") };
-export const Settled: Story = { args: { settled: true }, play: press("Refunds") };
+export const SourcesDisagree: Story = { args: { unsettled: true }, play: press("Refunds") };
+export const Settled: Story = { play: press("Refunds") };
 /** Brightwater has a rule that needs review. */
 export const NeedsReview: Story = { args: { tenant: "brightwater-labs" }, play: search("abroad") };
 export const Loading: Story = { args: { scenario: "loading" } };

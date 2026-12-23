@@ -86,13 +86,13 @@ test("no state scrolls sideways on a phone, and every control is at least 44px",
 });
 
 test("answered: AI tile, one exact quote, and no tag, marker, label or date", async ({ open }) => {
-  const answer = recorded("halden-goods", "Is shipping free?");
+  const answer = recorded("halden-goods", "When will my sofa ship?");
   const card = await open("answered");
   await expect(card.getByRole("heading")).toHaveText(answer.question);
   await expect(card.locator(AI_TILE)).toContainText(answer.answer!);
   await expect(aiLabel(card)).toBeVisible();
   await expectQuotes(card, answer);
-  await expect(quotes(card).getByText("Shipping costs, version 1")).toBeVisible();
+  await expect(quotes(card).getByText("Processing times, version 1")).toBeVisible();
   await expect(card.getByText("Last updated April 10, 2026, 226 days old")).toBeVisible();
   for (const absent of [/confidence$/, /disagree/, "Conflicting", /^As of (?!today)/, /^Old policy/]) await expect(card.getByText(absent)).toHaveCount(0);
   await expect(card.getByRole("link")).toHaveCount(0);
@@ -103,7 +103,7 @@ test("answered, settled by a person: two boxes, their words, and both documents 
   await expect(card.locator(".cds--inline-notification, .cds--actionable-notification")).toHaveCount(0);
   await expect(sourcesLine(card)).toHaveText("Settled by a person, two documents still disagree");
   await expect(card.getByText(/^Conflicting/)).toHaveCount(0);
-  await expect(card.locator("blockquote")).toHaveText(["Refunds take 10 business days from the day we receive your return."]);
+  await expect(card.locator("blockquote")).toHaveText(["We just changed it to 7 days"]);
   await expect(quotes(card).getByText("1. Answered by a person")).toBeVisible();
   await expect(quotes(card).getByText("Two documents still disagree")).toBeVisible();
   await expect(quotes(card).getByText("Refund timing: 10 business days vs 5 days")).toBeVisible();
@@ -195,8 +195,8 @@ test("answered medium confidence: a tag with the word", async ({ open }) => {
 test("answered old policy: old quotes get an icon and the word, newer ones don't", async ({ open }) => {
   const card = await open("answered-old-policy");
   await expectQuotes(card, recorded("halden-goods", "How many days do I have to return something?"));
-  await expect(card.locator(".cds--icon-indicator")).toHaveText(Array(2).fill("Old policy: last updated June 1, 2025, 539 days old"));
-  await expect(card.locator(".cds--icon-indicator svg")).toHaveCount(2);
+  await expect(card.locator(".cds--icon-indicator")).toHaveText(["Old policy: last updated June 1, 2025, 539 days old"]);
+  await expect(card.locator(".cds--icon-indicator svg")).toHaveCount(1);
   await expect(card.getByText("Last updated March 1, 2026, 266 days old")).toHaveCount(2);
 });
 
@@ -238,7 +238,7 @@ test("answered mock: the popover says no model was called", async ({ open }) => 
 test("explainability open: every fact, inside a phone's screen", async ({ page, arrive }) => {
   await page.setViewportSize(PHONE);
   const card = await arrive("explainability-open");
-  for (const fact of ["claude-sonnet-5-5", "Passed, 1 attempt", "High", "November 22, 2026", "1,754 in, 448 out", "$0.0084"]) await expect(popover(card).getByText(fact, { exact: true })).toBeVisible();
+  for (const fact of ["claude-sonnet-5-6", "Passed, 1 attempt", "High", "November 22, 2026", "1,762 in, 486 out", "$0.0088"]) await expect(popover(card).getByText(fact, { exact: true })).toBeVisible();
   const given = popover(card).locator("dt", { hasText: "Clauses given" }).locator("~ dd");
   await expect(given).toHaveCount(8);
   await expect(given.first()).toHaveText("Returns window, version 2");
@@ -259,7 +259,7 @@ test("the AI label opens by mouse and keyboard, and Escape closes it, even after
 
   await page.keyboard.press("Enter");
   await expect(popover(card)).toBeVisible();
-  await popover(card).getByText("claude-sonnet-5-5").click();
+  await popover(card).getByText("claude-sonnet-5-6").click();
   await page.keyboard.press("Escape");
   await expect(popover(card)).toBeHidden();
 

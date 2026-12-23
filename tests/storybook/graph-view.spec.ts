@@ -102,8 +102,9 @@ test("a rule whose sources contradict each other says so under its name", async 
 
 test("a disagreement a person settled says that instead", async ({ page, open }) => {
   await page.setViewportSize(DESKTOP);
+  // The two documents' rules, and the person's answer.
   const headers = table(await open("settled")).getByRole("rowheader");
-  await expect(headers).toHaveCount(2);
+  await expect(headers).toHaveCount(3);
   for (const header of await headers.all()) await expect(header).toContainText("Settled by a person");
   await expect(headers.getByText("Sources disagree")).toHaveCount(0);
 });

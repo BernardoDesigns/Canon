@@ -40,7 +40,7 @@ The metaphor carries through the whole product:
 | Decision | Choice |
 |---|---|
 | Positioning | Generic toolkit, demoed with two quick fictional datasets |
-| Models, v1 | Claude only. Compile runs in Claude Code (covered by Max). The app's responder is **fixed on Claude Sonnet 5.5** via the Anthropic API: reliable structured output at about 1.6¢ a question, which is all the architecture proof needs. No model picker, no extended thinking, no fast mode |
+| Models, v1 | Claude only. Compile runs in Claude Code (covered by Max). The app's responder is **fixed on Claude Sonnet 5.6** via the Anthropic API: reliable structured output at about 1.6¢ a question, which is all the architecture proof needs. No model picker, no extended thinking, no fast mode |
 | Models, v2 | Local models on the Mac Studio (M2 Ultra, 64GB) behind the same interface |
 | Surfaces | Wiki viewer (Obsidian lite), chat responder, review console, eval dashboard |
 | Hosting | Runs locally in full. Hosted demo on Vercel: read-only with pre-generated answers for the public, and live chat only behind an **auth gate** for an allowlist of people you invite |
@@ -290,7 +290,7 @@ S4 was drafted in the appendix as a template for the rest. Run `/spec` for the o
 | Hosted demo, signed-in live chat | Pay per token, capped per user per day (7.2) |
 | v2 local models | $0 per token. Electricity and patience |
 
-Budget: about **$24 a month** of API spend during active building, Sonnet 5.5 at roughly 1.6¢ a question (about 6K tokens in, 400 out).
+Budget: about **$24 a month** of API spend during active building, Sonnet 5.6 at roughly 1.6¢ a question (about 6K tokens in, 400 out).
 
 ### 7.1 Cost guardrails
 
@@ -311,11 +311,11 @@ Every guardrail gets a test, so "it can't overspend" is checked the same way gro
 
 **Prompt size (scenario 4)**
 - [ ] A hard cap of 8K tokens of retrieved context per request. Retrieval keeps the best clauses that fit and drops the rest, so prompts can't creep as the wiki grows
-- [ ] `max_tokens` capped at 800 for answers
+- [ ] `max_tokens` capped at 2,000 for answers, thinking included
 - [ ] Input tokens, output tokens and cost logged on every answer and shown in the eval drilldown (S8), so creep is visible on the first day it happens
 
 **Model lock (scenario 5)**
-- [ ] One config file, `engine/models/config.ts`, pins `claude-sonnet-5-5`. Any other model id fails the build. No extended thinking, no fast mode
+- [ ] One config file, `engine/models/config.ts`, pins `claude-sonnet-5-6`. Any other model id fails the build. Thinking stays at its lowest setting (adaptive, low effort), because this model can't turn it off. No fast mode
 - [ ] Changing the model is a deliberate edit to that file and shows up in review, never an env var someone flips
 
 **Eval runs (scenario 6)**

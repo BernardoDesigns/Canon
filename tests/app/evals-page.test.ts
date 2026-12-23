@@ -27,7 +27,7 @@ describe("the Evals page's words", () => {
   });
 
   it("says what happened to a question, whichever way it went", () => {
-    const failed = (failure: string, escalate = false) => happened(result({ pass: false, failures: [failure] }, escalate));
+    const failed = (failure: string, escalate = false) => happened(result({ pass: false, failures: [failure], trace: undefined }, escalate));
     expect(happened(result({}))).toBe("Answered right.");
     expect(happened(result({ expected: "escalate" }, true))).toBe("Handed off to a person, as it should.");
     expect(happened(result({ expected: "answer_or_escalate" }, true))).toContain("An answer would have been fine too.");
@@ -35,6 +35,10 @@ describe("the Evals page's words", () => {
     expect(failed("expected an answer, got an escalation (no clause)", true)).toBe("Handed off to a person. It should have answered.");
     expect(failed("expected an escalation, got an answer")).toBe("Answered. It should have handed off to a person.");
     expect(failed("doesn't cite an expected clause")).toBe("Answered, but didn't quote the right clause.");
+    const quoted = { id: "x", title: "X", quote: "x", in_force: true, found: true, quoted: true };
+    const trace = { needs: [quoted], needs_all: false, changed: false, earlier: [] };
+    expect(happened(result({ pass: false, failures: ["doesn't cite an expected clause"], trace }))).toBe("Quoted the right clause, but didn't pass this test.");
+    expect(happened(result({ pass: false, failures: ["doesn't cite an expected clause"], trace: { ...trace, needs: [{ ...quoted, quoted: false }] } }))).toBe("Answered, but didn't quote the right clause.");
     expect(failed('answer is missing "14 days"')).toBe("Answered, but left something out.");
     expect(failed("grounding failed")).toBe("Answered, but got something wrong.");
     expect(failed("LEAK: cites raw/other/x.md")).toBe("Used another company's documents.");
@@ -61,5 +65,8 @@ describe("the Evals page's words", () => {
     expect(evalsHref("halden-goods", { questions: true })).toBe("/halden-goods/evals?show=questions");
     const place = { run: "2026-11-22T21-28-45-565Z-anthropic", questions: true };
     expect(placeOf(new URL(evalsHref("halden-goods", place), "http://x").searchParams)).toEqual(place);
+    expect(evalsHref("halden-goods", { questions: true, question: "hg-08" })).toBe("/halden-goods/evals?question=hg-08");
+    const one = { run: place.run, question: "hg-08" };
+    expect(placeOf(new URL(evalsHref("halden-goods", one), "http://x").searchParams)).toMatchObject(one);
   });
 });

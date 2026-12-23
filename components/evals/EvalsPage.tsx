@@ -1,12 +1,13 @@
 "use client";
 /**
- * The Evals page (docs/specs/s7-eval-score.md): one score for a run, how it moved since the run before, then every run, and
- * every question behind it. Each view is an address, so the browser's Back button goes one view back.
+ * The Evals page (docs/specs/s7-eval-score.md): one score for a run, how it moved since the run before, then every run,
+ * every question behind it, and why each one passed or failed (docs/specs/s8-eval-question.md). Each view is an address, so
+ * the browser's Back button goes one view back.
  */
 import { InlineNotification, Link as CarbonLink, preview__IconIndicator as IconIndicator, SkeletonPlaceholder, SkeletonText } from "@carbon/react";
 import { useCallback, useLayoutEffect, useRef, type CSSProperties, type RefObject } from "react";
 import type { Result as Reply } from "../../lib/kb/client.ts";
-import type { EvalRunSummary } from "../../lib/kb/types.ts";
+import type { EvalRun, EvalRunSummary } from "../../lib/kb/types.ts";
 import { longDate } from "../answer/answer.ts";
 import answer from "../answer/answer.module.scss";
 import { useAnnouncement } from "../ask/RetryButton.tsx";
@@ -16,17 +17,17 @@ import { Link } from "../shell/link.ts";
 import { SECTIONS } from "../shell/sections.ts";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
 import { ListFailed, useList } from "../wiki/WikiPage.tsx";
-import { evalsHref, happened, longWhen, movedWords, newQuestions, scoredRuns, shortWhen, usualDay, wrongFirst, type Place, type Result, type ScoredRun } from "./evals.ts";
+import { evalsHref, happened, longWhen, movedWords, newQuestions, scoredRuns, shortWhen, usualDay, wrongFirst, type Place, type ScoredRun } from "./evals.ts";
 import styles from "./evals.module.scss";
+import { Question } from "./Question.tsx";
 
 const SECTION = SECTIONS.find((s) => s.id === "evals")!;
 const PAGE = "the Evals page";
 const LOADING = "Loading the eval runs";
 const NOT_LOADED = "The eval runs didn't load";
-const QUESTIONS_NOT_LOADED = "The questions didn't load";
 
 const isList = (data: unknown): data is EvalRunSummary[] => Array.isArray(data) && data.every((run) => typeof run?.id === "string" && typeof run.started === "string" && run.score !== undefined);
-const isResults = (data: unknown): data is Result[] => Array.isArray(data) && data.every((r) => typeof r?.question === "string" && Array.isArray(r.failures) && typeof r.answer?.escalate === "boolean");
+const isRun = (data: unknown): data is EvalRun[] => Array.isArray(data) && Array.isArray(data[0]?.results) && data[0].results.every((r: EvalRun["results"][number]) => typeof r?.question === "string" && Array.isArray(r.failures) && typeof r.answer?.escalate === "boolean");
 
 type Title = RefObject<HTMLHeadingElement | null>;
 
@@ -57,7 +58,8 @@ export function EvalsPage({ company, ...place }: { company: TenantOption } & Pla
 /** An address for a run that isn't there opens the latest. */
 function Views({ company, runs, title, ...place }: { company: TenantOption; runs: ScoredRun[]; title: Title } & Place) {
   const run = runs.find((r) => r.id === place.run) ?? runs.at(-1)!;
-  const view = `${run.id} ${Boolean(place.questions)}`;
+  const questions = Boolean(place.questions || place.question);
+  const view = `${run.id} ${questions} ${place.question}`;
 
   // The link that was pressed is gone, and the focus with it: on to the new view's title.
   const was = useRef(view);
@@ -67,8 +69,9 @@ function Views({ company, runs, title, ...place }: { company: TenantOption; runs
     if (document.activeElement === document.body) title.current?.focus({ preventScroll: true });
   }, [view, title]);
 
-  const View = place.questions ? Questions : Score;
-  return <View key={view} company={company} runs={runs} run={run} title={title} />;
+  // The list and its questions share one load, so going between them is instant.
+  const props = { company, runs, run, title };
+  return questions ? <Questions key={run.id} {...props} open={place.question} /> : <Score key={run.id} {...props} />;
 }
 
 type ViewProps = { company: TenantOption; runs: ScoredRun[]; run: ScoredRun; title: Title };
@@ -116,34 +119,49 @@ function Score({ company, runs, run, title }: ViewProps) {
   );
 }
 
-function Questions({ company, runs, run, title }: ViewProps) {
+function Questions({ company, runs, run, title, open }: ViewProps & { open?: string }) {
   const kb = useKbClient();
-  const get = useCallback(async (): Promise<Reply<Result[]>> => {
+  const get = useCallback(async (): Promise<Reply<EvalRun[]>> => {
     const reply = await kb.evalRun(run.id);
-    return reply.ok ? { ok: true, data: reply.data.results } : reply;
+    return reply.ok ? { ok: true, data: [reply.data] } : reply;
   }, [kb, run.id]);
-  const { list, failure, waiting, load } = useList(get, isResults, title);
-  const status = useAnnouncement(failure ? `${QUESTIONS_NOT_LOADED}. ${failure.why}` : list ? "" : "Loading the questions");
+  const { list, failure, waiting, load } = useList(get, isRun, title);
+  const loaded = list?.[0];
+  const notLoaded = `The question${open ? "" : "s"} didn't load`;
+  const status = useAnnouncement(failure ? `${notLoaded}. ${failure.why}` : list ? "" : `Loading the question${open ? "" : "s"}`);
   const place = { run: run === runs.at(-1) ? undefined : run.id };
-  const usual = usualDay(list ?? []);
+  const usual = usualDay(loaded?.results ?? []);
   const wrong = run.summary.total - run.summary.passed;
+  const every = evalsHref(company.id, { ...place, questions: true });
+  // A question that isn't in this run opens the list.
+  const result = loaded?.results.find((r) => r.id === open);
+  if (result) {
+    return (
+      <div className={styles.page}>
+        <Question key={result.id} result={result} titles={loaded?.clause_titles} usual={usual} older={run !== runs.at(-1)} back={every} title={title} />
+      </div>
+    );
+  }
+  const one = open && !loaded;
   return (
     <div className={styles.page}>
       <span role="status" className="cds--visually-hidden">{status}</span>
-      <CarbonLink as={Link} className={styles.way} href={evalsHref(company.id, place)}>Back to the score</CarbonLink>
+      <CarbonLink as={Link} className={styles.way} href={one ? every : evalsHref(company.id, place)}>{one ? "Every question" : "Back to the score"}</CarbonLink>
       <header className={styles.stack}>
-        <h1 ref={title} tabIndex={-1} className={styles.title}>Every question</h1>
+        <h1 ref={title} tabIndex={-1} className={styles.title}>{one ? "One question" : "Every question"}</h1>
         <p className={answer.asOf}>{wrong ? `${wrong} of ${run.summary.total} went wrong` : `All ${run.summary.total} went right`}. {company.name}, run {longWhen(run.started)}.{usual && usual !== run.started.slice(0, 10) && ` Asked as of ${longDate(usual)}.`}</p>
       </header>
-      {failure && <ListFailed company={company.id} back={evalsHref(company.id, { ...place, questions: true })} title={QUESTIONS_NOT_LOADED} page={PAGE} failure={failure} waiting={waiting} onRetry={load} />}
+      {failure && <ListFailed company={company.id} back={evalsHref(company.id, { ...place, questions: true, question: open })} title={notLoaded} page={PAGE} failure={failure} waiting={waiting} onRetry={load} />}
       {!list && !failure && <SkeletonPlaceholder className={styles.held} aria-hidden data-loading />}
-      {list && (
+      {loaded && (
         <ol className={styles.questions}>
-          {wrongFirst(list).map((r) => (
+          {wrongFirst(loaded.results).map((r) => (
             <li key={r.id}>
-              <span className={answer.reading}>{r.question}</span>
-              {r.as_of !== usual && <span className={styles.quiet}>As of {longDate(r.as_of)}</span>}
-              {r.pass ? <span className={styles.quiet}>{happened(r)}</span> : <IconIndicator className={`${answer.status} ${styles.wrong}`} kind="failed" label={happened(r)} />}
+              <Link className={styles.question} href={evalsHref(company.id, { ...place, question: r.id })}>
+                <span className={answer.reading}>{r.question}</span>
+                {r.as_of !== usual && <span className={styles.quiet}>As of {longDate(r.as_of)}</span>}
+                {r.pass ? <span className={styles.quiet}>{happened(r)}</span> : <IconIndicator className={`${answer.status} ${styles.wrong}`} kind="failed" label={happened(r)} />}
+              </Link>
             </li>
           ))}
         </ol>

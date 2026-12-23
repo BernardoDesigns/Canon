@@ -1,11 +1,23 @@
 // The Ask page's two steps (docs/specs/ask-two-steps.md). Colors, spacing and type come only from Canon tokens
 // (theme/canon-tokens.css). The left nav is hidden on step 2 by the shell's own styles.
+@use '@carbon/react/scss/breakpoint' as bp;
+@use '@carbon/styles/scss/components/ui-shell/functions' as shell;
 
-// One column for both steps, 48rem at most: 24 steps of the section space, with no raw size.
+// One column for both steps, 48rem at most: 24 steps of the section space, with no raw size. It starts at the left edge
+// every page of the company starts at.
+$column: calc(24 * var(--canon-space-section));
+
 .column {
   inline-size: 100%;
-  max-inline-size: calc(24 * var(--canon-space-section));
-  margin-inline: auto;
+  max-inline-size: $column;
+}
+
+// The left nav goes on step 2, and the answer stays at the edge the question had. With less room, such as beside an open
+// clause, the answer takes the nav's space before it gets any narrower.
+@include bp.breakpoint(lg) {
+  [data-ask-step='answer'] > .column {
+    margin-inline-start: clamp(0rem, 100% - #{$column}, #{shell.mini-units(24)});
+  }
 }
 
 // The way back lines up with the answer under it, and its arrow comes first.

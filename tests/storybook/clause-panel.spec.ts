@@ -72,8 +72,9 @@ test.describe("opening", () => {
     await quoteLink(root).click();
     await expect(panel(root)).toBeVisible();
     await expect.poll(async () => (await answer(root).boundingBox())!.x).toBeLessThan(before.x);
-    const [after, edge] = [(await answer(root).boundingBox())!, (await panel(root).boundingBox())!];
-    expect(after.x + after.width).toBeLessThanOrEqual(edge.x);
+    // Both edges in one frame, because the two are still moving.
+    const gap = await answer(root).evaluate((el) => document.querySelector("aside")!.getBoundingClientRect().left - el.getBoundingClientRect().right);
+    expect(gap).toBeGreaterThanOrEqual(0);
     await expect(root.getByRole("group", { name: "Suggested questions" })).toHaveCount(0);
     await expect(page.getByRole("navigation", { name: "Sections" })).toBeHidden();
   });

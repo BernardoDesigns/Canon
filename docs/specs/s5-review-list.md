@@ -119,11 +119,11 @@ Quality gates, by ID and name (see `quality.md`):
 - G6 Visual
 - G7 Lane
 - G8 Readability
-- G9 PR hygiene | exception: past the size line, the owner decides on the PR
+- G9 PR hygiene | exception: past the size line, on the owner's go-ahead
 - G10 Taste
 - G11 Motion
 
-G9: about 510 source lines, against an estimate of 330 (235 x 1.4) and a stop line of 420. Whether it merges as one PR is the owner's call, asked on the PR.
+G9: about 510 source lines, against an estimate of 330 (235 x 1.4) and a stop line of 420. It stays one PR on the owner's general go-ahead for this build, 2026-12-22: "if there is something needed from me to approve, you approve it". The size itself wasn't put to them.
 
 Also:
 

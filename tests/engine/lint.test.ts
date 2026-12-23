@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CONFLICT_KINDS } from "../../engine/conflicts.ts";
 import { buildIndex } from "../../engine/indexer.ts";
 import { lintTenant } from "../../engine/lint.ts";
-import { clause, makeFixture, page } from "./fixture.ts";
+import { clause, makeFixture, page, question } from "./fixture.ts";
 
 async function lint(overrides: Record<string, string | null> = {}) {
   const root = makeFixture(overrides);
@@ -56,7 +56,10 @@ describe("lint", () => {
 
   it("reports flagged sources and open conflicts as warnings, not errors", async () => {
     const flagged = page({ id: "acme/sources/2026-06-01-policy", type: "source", title: "Policy (Jun)", sources: ["raw/acme/2026-06-01/policy.md"], raw_path: "raw/acme/2026-06-01/policy.md", format: "md", drop_date: "2026-06-01", flags: ["prompt-injection"] }, "Feeds [[acme/policies/returns]].");
-    const findings = await lint({ "wiki/acme/sources/2026-06-01-policy.md": flagged });
+    const findings = await lint({
+      "wiki/acme/sources/2026-06-01-policy.md": flagged,
+      "wiki/acme/open-questions.md": question({ kind: "planted-instructions", about: "[[acme/sources/2026-06-01-policy]]" }),
+    });
     expect(rules(findings)).toEqual([]);
     expect(findings.some((f) => f.level === "warning" && f.rule === "flag:prompt-injection")).toBe(true);
   });
@@ -65,7 +68,7 @@ describe("lint", () => {
     const between = ["acme/clauses/return-window@v1", "acme/clauses/return-window@v2"];
     const conflict = (kind: Record<string, unknown>) => ({
       "wiki/acme/conflicts/k.md": page({ id: "acme/conflicts/k", type: "conflict", title: "K", sources: [], between, resolution: "open", ...kind }, "K."),
-      "wiki/acme/open-questions.md": "# Open questions\n\n- [[acme/conflicts/k]]\n",
+      "wiki/acme/open-questions.md": question({ about: "[[acme/conflicts/k]]" }),
     });
     for (const kind of CONFLICT_KINDS) {
       const findings = await lint(conflict({ kind }));

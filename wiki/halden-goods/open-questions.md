@@ -1,12 +1,26 @@
 # Open questions: halden-goods
 
-Gaps and unresolved items found by compile. A human closes these through the review console.
+What the documents don't settle, filed by compile. One heading per question. A person closes these through the review console.
 
-## Unresolved conflicts
+## How long does a refund take, 10 business days or 5 days?
 
-- [[halden-goods/conflicts/refund-timing]]: the Terms of Service say refunds take 10 business days, the shipping page says 5 days.
+- id: refund-timing
+- kind: conflict
+- owner: unassigned
+- status: open
+- opened: 2026-11-22
+- source: raw/halden-goods/2026-11-20/terms-of-service.md#4-returns-and-refunds, raw/halden-goods/2026-11-20/shipping.html#returns-and-refunds
+- about: [[halden-goods/conflicts/refund-timing]]
 
-## Gaps noticed while compiling
+The Terms of Service say refunds take 10 business days, the shipping page says 5 days.
 
-- No document covers gift cards (buying, using or returning them).
-- The brand voice guide applies to automated replies, but v1 answers don't use it. Recorded in the decisions log, not a gap in the sources.
+## What are the rules for gift cards?
+
+- id: gift-cards
+- kind: gap
+- owner: unassigned
+- status: open
+- opened: 2026-11-22
+- source: none
+
+No document covers buying, using or returning gift cards.

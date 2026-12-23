@@ -1,9 +1,11 @@
 import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { ANSWER_PREFIX, answerFiles } from "./answers.ts";
 import { CONFLICT_KINDS, isConflictKind } from "./conflicts.ts";
 import { ROOT } from "./paths.ts";
 import { FLAG_KIND, QUESTION_FIELDS, QUESTION_KINDS, isQuestionKind, parseQuestions } from "./questions.ts";
-import { sourceText } from "./raw.ts";
+import { listRaw, sourceText } from "./raw.ts";
 import { normalize } from "./text.ts";
 import { PAGE_TYPES, STATUSES, TYPE_DIR, baseId, linksIn, loadWiki, type Page, type PageType } from "./wiki.ts";
 
@@ -72,6 +74,13 @@ export async function lintTenant(tenant: string, root = ROOT): Promise<Finding[]
       if (!file.startsWith(`raw/${tenant}/`)) add("error", "cross-tenant-source", p.id, `source ${s} is outside raw/${tenant}/`);
       else if (!existsSync(path.join(root, file))) add("error", "missing-source", p.id, `source ${file} does not exist`);
     }
+  }
+
+  // A person's answer in raw/ is one they saved, word for word
+  const answers = new Map((await answerFiles(tenant, root)).all.map((f) => [f.path, f.text]));
+  for (const { path: file } of await listRaw(tenant, root)) {
+    if (!path.basename(file).startsWith(ANSWER_PREFIX)) continue;
+    if ((await readFile(path.join(root, file), "utf8")) !== answers.get(file)) add("error", "answer-not-saved", file, `doesn't match an answer saved in review/${tenant}/decisions.jsonl`);
   }
 
   // Links: broken, cross-tenant, orphans

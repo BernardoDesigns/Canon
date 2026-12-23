@@ -98,7 +98,7 @@ export function Decide({ question, settled, closed, onSave }: Props) {
       <div className={styles.actions}>
         {/* Not the disabled attribute while it saves: that would drop the keyboard's place on the page. */}
         <Button type="submit" aria-disabled={saving}>{saving ? "Saving" : "Save the decision"}</Button>
-        {settled && <Button kind="ghost" onClick={() => { setChanging(false); setProblems({}); setFailed(""); }}>Keep the decision</Button>}
+        {settled && <Button kind="ghost" onClick={() => { setChanging(false); setProblems({}); setFailed(""); }}>Cancel</Button>}
       </div>
     </form>
   );

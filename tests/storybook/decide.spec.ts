@@ -79,7 +79,7 @@ test("a decision can be opened again, and kept as it was", async ({ open }) => {
   await expect(root.getByRole("heading", { name: "Settle it" })).toBeFocused();
   await expect(root.getByRole("radio", { name: "Terms of Service is right" })).toBeChecked();
   await pick(root, "Close it without an answer");
-  await root.getByRole("button", { name: "Keep the decision" }).press("Enter");
+  await root.getByRole("button", { name: "Cancel" }).press("Enter");
   await expect(settled(root)).toBeFocused();
   await expect(root.getByText("Terms of Service is right", { exact: true })).toBeVisible();
 });

@@ -83,6 +83,7 @@ npm install
 npm run dev           # start the app at http://localhost:3000 (mock mode without a key)
 npm run ingest        # extract text from every raw source
 npm run index         # rebuild each wiki's index
+npm run answers       # copy answers written in Review into raw/, word for word
 npm run lint          # check the wiki against the schema
 npm run eval          # score both question sets (mock mode, free)
 npm test              # the full test suite

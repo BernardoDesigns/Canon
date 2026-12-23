@@ -11,6 +11,7 @@
   "scripts": {
     "dev": "next dev",
     "ingest": "tsx engine/cli.ts ingest",
+    "answers": "tsx engine/cli.ts answers",
     "lint": "tsx engine/cli.ts lint",
     "index": "tsx engine/cli.ts index",
     "check:evals": "tsx engine/cli.ts check-evals",

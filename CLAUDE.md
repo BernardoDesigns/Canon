@@ -9,6 +9,7 @@ Prove the architecture: compile, grounding, versioning, isolation, review, swapp
 ## Layers
 
 - `raw/` is immutable. Never edit, rename or delete a file there. A new source drop is a new dated folder: `raw/<tenant>/YYYY-MM-DD/`.
+- `raw/<tenant>/<date>/answer-<question id>.md` is a person's answer from Review, word for word. Only `npm run answers` writes one. Never write, change or suggest one by hand: lint fails any that doesn't match a decision saved in `review/`.
 - `wiki/` is written by the compile workflow only. Every claim traces to a `raw/` file. Conclusions are tagged `[Inference]`, unconfirmed claims `[Unverified]`. Contradictions get a conflict page and are never resolved silently.
 - `review/` holds human decisions, append-only. Agents never write approvals.
 - One tenant never links to, reads or quotes another tenant's files.
@@ -116,7 +117,7 @@ The Terms of Service say refunds take 10 business days, the shipping page says 5
 | `planted-instructions` | A source contains instructions aimed at an AI. `about` links the source page, flagged `prompt-injection` |
 | `gap` | No document covers a topic people would ask about. `source: none`. The only kind with no source |
 
-- `id` is unique in the file and never changes or gets reused.
+- `id` is unique in the file and never changes or gets reused. Once a question has an answer file in `raw/`, its heading doesn't change either.
 - `owner` is `unassigned` until a person takes it. Never guess one.
 - `status` is always `open` here. A person closes a question through `review/`, so compile never writes another status or deletes an item.
 - `opened` is the day compile filed it. `about` can be left out when no page covers the question.
@@ -145,6 +146,7 @@ The Terms of Service say refunds take 10 business days, the shipping page says 5
 - A `sources` path that doesn't exist in `raw/`
 - **A clause quote that is not found verbatim in its raw source** (after whitespace normalization)
 - Two active versions of one clause, or overlapping effective dates
+- An `answer-*.md` file in `raw/` that doesn't match an answer saved in `review/`
 - An open question missing a field, with a status other than `open`, a repeated `id`, or a source that isn't in the tenant's `raw/`
 - An open conflict or a flagged source with no open question of the matching kind
 - Open conflicts and flagged sources (reported as warnings, not errors)

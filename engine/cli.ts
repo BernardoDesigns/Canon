@@ -1,4 +1,5 @@
 import { createInterface } from "node:readline/promises";
+import { writeAnswers } from "./answers.ts";
 import { buildDemoResponses } from "./demo.ts";
 import { buildIndex } from "./indexer.ts";
 import { EVAL_CONFIRM_ABOVE_USD, estimateRun, runEval } from "./eval-run.ts";
@@ -29,6 +30,15 @@ async function main(): Promise<number> {
         const results = await ingest(t);
         for (const r of results) console.log(`${r.file.path}  ${r.file.format}  ${r.chars} chars`);
         console.log(`ingest ${t}: ${results.length} files`);
+      }
+      return 0;
+    }
+    case "answers": {
+      for (const t of tenants) {
+        const { written, skipped } = await writeAnswers(t);
+        for (const f of written) console.log(`wrote ${f}`);
+        for (const s of skipped) console.log(`skipped ${s}`);
+        console.log(`answers ${t}: ${written.length} written, ${skipped.length} skipped`);
       }
       return 0;
     }
@@ -94,7 +104,7 @@ async function main(): Promise<number> {
       return failed ? 1 : 0;
     }
     default:
-      console.error("Usage: tsx engine/cli.ts <ingest|index|lint|check-evals|eval> [tenant...] [--live] [--batch] [--yes]");
+      console.error("Usage: tsx engine/cli.ts <ingest|answers|index|lint|check-evals|eval> [tenant...] [--live] [--batch] [--yes]");
       return 2;
   }
 }

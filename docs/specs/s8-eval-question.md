@@ -1,5 +1,7 @@
 # SPEC: S8 why one question passed or failed
 
+Status: shipped 2026-12-23, PRs #104 and #105
+
 ## Goal
 
 Someone looking at an eval run can open any question and read, in one sentence, why it passed or failed. Everything behind that sentence is one tap away. Today the list says what happened, but not which half went wrong: the search, or the answer.

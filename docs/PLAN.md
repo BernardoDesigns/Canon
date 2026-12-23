@@ -106,12 +106,13 @@ Review status is not in the frontmatter. Each decision is kept in `review/<tenan
 
 Tags inside page text, from Ramm: `[Inference]` for conclusions, `[Unverified]` for unconfirmed claims.
 
-### 3.3 The engine (five verbs)
+### 3.3 The engine (six verbs)
 
 | Verb | What it does | Runs as |
 |---|---|---|
 | `ingest` | Converts a raw drop (PDF, HTML, MD, DOCX) to text extracts next to the originals. Never edits originals | `npm run ingest` |
 | `compile` | Claude reads new extracts and creates or updates source, policy, clause, topic and conflict pages per `CLAUDE.md` | Claude Code slash command `/compile <tenant>` (Max plan, no API cost) |
+| `answers` | Copies the answers people wrote in Review into `raw/`, word for word, each as a new dated file. Never edits one | `npm run answers` |
 | `lint` | Broken links, orphans, missing fields, **clause text not found verbatim in raw**, overlapping effective dates, unresolved conflicts, cross-tenant links | `npm run lint` |
 | `index` | Builds `index.json` per tenant for the app (pages, links, search index, graph edges) | `npm run index` |
 | `eval` | Runs the frozen question set through the responder and scores it | `npm run eval -- --tenant x` |
@@ -233,6 +234,7 @@ One SPEC per ticket, each sized to stay under the roughly 400-line hand-back. Su
 | S5 | The Review list: what the documents leave open, by reason, then one question with its quotes. It only shows; closing a question and item B are S6's. SPEC: [docs/specs/s5-review-list.md](specs/s5-review-list.md) | Listed in the SPEC |
 | S6a | Settling a question, in Storybook: a document is right, the person's own answer, or closed without one. SPEC: [docs/specs/s6a-decide.md](specs/s6a-decide.md) | Listed in the SPEC |
 | S6b | Saving the decision against the question's id, and settling a question in the app. Item B (the answer as a new source) follows it. SPEC: [docs/specs/s6b-save-decisions.md](specs/s6b-save-decisions.md) | Listed in the SPEC |
+| B1 | Item B, part 1: `npm run answers` turns a written answer into a dated file in `raw/`, and lint fails one nobody saved. Part 2 (B2) compiles one, with gift cards as the example. SPEC: [docs/specs/b1-answers-to-sources.md](specs/b1-answers-to-sources.md) | Listed in the SPEC |
 | S7 | Eval scorecard + run comparison. Every question is tagged "should answer" or "should hand off", and the scorecard leads with answer rate, leak rate and the gap (section 10, the early part of K) | default, regression detected, single run only, empty, loading |
 | S8 | Eval question drilldown, with each question's trace kept in two halves: retrieval (what was searched, which clauses came back, what went into the prompt) and generation (what was cited, what the grounding check found) (section 10) | pass, fail, escalation mismatch, leak test fail, loading |
 

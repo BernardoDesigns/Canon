@@ -1,5 +1,7 @@
 # SPEC: S6b saving a decision on an open question
 
+Status: shipped 2026-12-23, PR #89
+
 ## Goal
 
 What a person decides about an open question is kept, and the Review page shows the question as settled from then on.

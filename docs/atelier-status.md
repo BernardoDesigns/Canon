@@ -2,7 +2,7 @@
 
 ## Next
 
-B3 is done once part 3, the refund example, merges. After it: show the model which question a person was answering, so a short answer doesn't depend on the model guessing. It changes `engine/` and needs Bernardo's yes.
+Item B is done. Nothing is in progress in this lane: the next piece comes from the plan. The Storybook test data is one Halden run behind (2026-12-23 17:28 UTC), and the next approved rebuild of `lib/kb/fixtures/` picks it up.
 
 ## Owed
 
@@ -29,6 +29,7 @@ B3 is done once part 3, the refund example, merges. After it: show the model whi
 
 ## Decisions
 
+2026-12-23 The model sees the question a person was answering, read from the heading of their answer file. It can't be quoted, and the prompt says to take nothing from it as fact. `engine/` changed on Bernardo's yes ("Ok do it."), and the lock was put back in the same pull request.
 2026-12-23 The responder moves from Sonnet 5.5 to Sonnet 5.6, on Bernardo's word: "yes unlock the engine and let's test sonnet 5.6", then "yes on the brightwater run". On the same Halden questions it passed 47 of 48, where 5.5 passed 45. Effort is low, the lowest there is, and `max_tokens` is 2,000 because thinking counts toward it. The lock was put back in the same pull request.
 2026-12-23 B3, part 3: the demo shows Halden's new run and keeps the Brightwater answers it had, because the new run answers for November 22 and every one of its questions would carry a date note.
 2026-12-23 Sources fold away inside every AI answer: closed at first, all at once when opened, slow, and the closed line always says when sources disagree or a person settled it. It replaces the yellow box. B3's settled look (option 2, inside the person's quote) ships in the same pull request, because it sits in the part that opens.

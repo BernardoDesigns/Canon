@@ -10,7 +10,7 @@
  */
 import type { KbClient, Result } from "../client.ts";
 import { clauseTitles, clauseView } from "../clause.ts";
-import type { ApiError, AskInput, ClauseView, Decision, DemoQuestion, EvalRun, EvalRunSummary, ReviewInput, TitledAnswer, WikiRule } from "../types.ts";
+import type { ApiError, AskInput, ClauseView, Decision, DemoQuestion, EvalRun, EvalRunSummary, OpenQuestion, ReviewInput, TitledAnswer, WikiRule } from "../types.ts";
 import brightwater from "./brightwater-labs.ts";
 import halden from "./halden-goods.ts";
 import type { TenantFixture } from "./types.ts";
@@ -22,7 +22,7 @@ export type { KbClient };
  * - `ok`: answers from the fixtures.
  * - `loading`: every call stays pending forever, for loading states.
  * - `error`: every call fails with `error` (default: rate limited, 429).
- * - `empty`: no decisions, no eval runs, no answers.
+ * - `empty`: no open questions, no decisions, no eval runs, no answers.
  */
 export type Scenario = "ok" | "loading" | "error" | "empty";
 export const SCENARIOS: readonly Scenario[] = ["ok", "loading", "error", "empty"];
@@ -90,6 +90,7 @@ export function fixtureClient(tenant: string, scenario: Scenario = "ok", error: 
               }));
         return { ok: true, data: rules };
       }),
+    questions: () => respond<OpenQuestion[]>(() => ({ ok: true, data: empty ? [] : data.questions })),
     demoQuestions: () =>
       respond<DemoQuestion[]>(() => ({
         ok: true,

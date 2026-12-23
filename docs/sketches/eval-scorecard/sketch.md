@@ -33,4 +33,5 @@ Results to try: the latest run for each company, Halden's first run ever, and on
 
 ## Pick
 
-- Pick: open
+- Pick: opt-b, 2026-12-23. In the owner's words: "it gives you an actual metric that you can use to see historic performance while also giving you a path way to every question"
+- Added after the pick: a run in the history opens its own score and questions, new questions are marked where they start, and "since the run before" compares only the questions both runs asked

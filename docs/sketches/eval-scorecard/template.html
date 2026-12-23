@@ -59,9 +59,9 @@ h3{font-size:16px;font-weight:600}
 .list li{border-bottom:1px solid var(--line);padding:12px 0;display:grid;gap:2px}
 .sum{display:grid;gap:0;border-top:1px solid var(--line)}
 .sum div{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding:12px 0}
-.hist li{display:grid;grid-template-columns:88px minmax(0,1fr) 32px;gap:12px;align-items:center;font-size:14px;padding:6px 0}
-.hist i{display:block;height:16px;background:var(--strong)}.hist li:last-child i{background:var(--ink)}
-.hist li:last-child{font-weight:600}.hist span:last-child{text-align:end}
+.hist button{width:100%;min-height:44px;display:grid;grid-template-columns:88px minmax(0,1fr) 32px;gap:12px;align-items:center;font-size:14px;padding:6px 0}
+.hist i{display:block;height:16px;background:var(--strong)}.hist [aria-current] i{background:var(--ink)}
+.hist [aria-current]{font-weight:600}.hist button:hover{background:var(--hover)}.hist i+span{text-align:end}.hist em{grid-column:2/-1;font-style:normal;font-weight:400;color:var(--soft)}
 .sq{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px}
 .sq button{height:48px;display:grid;place-items:center;background:var(--layer);border:1px solid var(--line);font-size:14px}
 .sq button.x{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
@@ -84,10 +84,10 @@ h3{font-size:16px;font-weight:600}
 {
 const D=__DATA__;
 const OPTS=[['a','Two boxes','Two numbers lead, like the Review page. Tap a box to see its questions, wrong ones first.'],
-['b','One score','A single score: how much it answers right, minus the handoffs it missed. Then every run, so you can see the direction.'],
+['b','One score','A single score: how much it answers right, minus the handoffs it missed. Then every run. Tap a run to open it.'],
 ['c','What changed','Opens with what moved since the last run. The totals sit underneath.'],
 ['d','Every question','One square per test question. Filled squares are wrong. Tap any square.']];
-let o='a',k='halden',step=null,sel=null;
+let o='b',k='halden',step=null,sel=null,ri=null;
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
 const X='<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M5.3 5.3l5.4 5.4M10.7 5.3l-5.4 5.4" stroke="var(--bg)" stroke-width="1.4"/></svg>';
 const pl=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
@@ -110,12 +110,13 @@ a(d,c){
  return top(d)+`<div class="boxes"><button class="box" data-step="a"><span class="num">${c.right} <small>of ${c.A.length}</small></span><span class="b">Answered right</span><span class="sm">Questions the documents cover.</span>${mark(c.worse.filter(q=>q.kind==='a'))}</button>
  <button class="box" data-step="h"><span class="num">${c.miss} <small>of ${c.H.length}</small></span><span class="b">Missed handoffs</span><span class="sm">Canon answered, but a person should have.</span>${mark(c.worse.filter(q=>q.kind==='h'))}</button></div>
  <div class="stack"><p><span class="b">${headline(c)}</span> ${c.cmp?`Compared with ${esc(d.prev)}.`:'The next one will show what changed.'}${c.fresh.length?` ${pl(c.fresh.length,'new question')}, ${c.fresh.every(q=>q.ok)?'all right':'some wrong'}.`:''}</p>${safe}</div>`},
-b(d,c){
- if(step)return `<button class="go" data-step="">← Score</button><h3>Every question</h3>${list(d.qs.slice().sort((x,y)=>x.ok-y.ok))}`;
- const s=c.ap-c.mp,h=d.hist,p=h.length>1?s-h[h.length-2][1]:null;
- return top(d)+`<div class="stack"><p class="huge">${s}</p><p>${p===null?'First run, so there’s nothing to compare yet.':p===0?'Same as the last run.':p>0?`Up ${pl(p,'point')} since the last run.`:`<span class="flag">${X}Down ${pl(-p,'point')} since the last run.</span>`}</p></div>
+b(d){
+ const last=d.runs.length-1,i=ri===null?last:ri,r=d.runs[i],qs=r.qs,c=calc({qs,prev:r.prev});
+ if(step)return `<button class="go" data-step="">← Score</button><h3>Every question, ${esc(r.when)}</h3>${list(qs.slice().sort((x,y)=>x.ok-y.ok))}`;
+ const s=r.score,p=r.move,nw=r.added?` ${pl(r.added,'question')} ${r.added===1?'is':'are'} new.`:'';
+ return (i<last?'<button class="go" data-run="">← Latest run</button>':'')+top({qs,co:d.co,when:r.when})+`<div class="stack"><p class="huge">${s}</p><p>${p===null?'First run, so there’s nothing to compare yet.':p===0?'Same as the run before.':p>0?`Up ${pl(p,'point')} since the run before.`:`<span class="flag">${X}Down ${pl(-p,'point')} since the run before.</span>`}${nw}</p></div>
  <dl class="sum"><div><dt>Answered right</dt><dd>${c.ap}%</dd></div><div><dt>Minus missed handoffs</dt><dd>${c.mp}%</dd></div></dl>
- <div class="stack"><h3>Every run</h3><ul class="hist">${h.map(r=>`<li><span>${esc(r[0])}</span><i style="width:${r[1]}%"></i><span>${r[1]}</span></li>`).join('')}</ul></div><button class="go" data-step="all">See every question →</button>${safe}`},
+ <div class="stack"><h3>Every run</h3><ul class="hist">${d.runs.map((x,n)=>`<li><button data-run="${n}" ${n===i?'aria-current="true"':''}><span>${esc(x.label)}</span><i style="width:${x.score}%"></i><span>${x.score}</span>${x.added?`<em>${pl(x.added,'new question')} from here</em>`:''}</button></li>`).join('')}</ul></div><button class="go" data-step="all">See every question →</button>${safe}`},
 c(d,c){
  const ch=q=>q.was?`Was ${did(q.was.out,q.was.ok)}, now ${did(q.out,q.ok)}.`:'';
  const sec=(t,a,f)=>a.length?`<section class="stack"><h3>${t}</h3><ul class="list">${a.map(q=>row(q,f&&f(q))).join('')}</ul></section>`:'';
@@ -133,11 +134,12 @@ const draw=()=>{const d=D[k],x=OPTS.find(p=>p[0]===o);
  $('data').value=k;$('co').textContent=d.co;$('note').textContent=x[2]+(d.fake?' This run is made up, to show a bad day.':'');
  $('m').innerHTML=V[o](d,calc(d))};
 $('data').innerHTML=Object.entries(D).map(([i,d])=>`<option value="${i}">${esc(d.label)}</option>`).join('');
-const read=()=>{const[a,b]=location.hash.slice(1).split('-');if(V[a])o=a;if(D[b])k=b;step=sel=null;draw()};
+const read=()=>{const[a,b]=location.hash.slice(1).split('-');if(V[a])o=a;if(D[b])k=b;step=sel=ri=null;draw()};
 const save=()=>{try{history.replaceState(null,'',`#${o}-${k}`)}catch{}};
-$('data').addEventListener('change',e=>{k=e.target.value;step=sel=null;save();draw()});
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;o=b.dataset.o;step=sel=null;save();draw();$('tabs').querySelector(`[data-o=${o}]`).focus({preventScroll:true});scrollTo(0,0)});
-$('m').addEventListener('click',e=>{const b=e.target.closest('[data-step],[data-q]');if(!b)return;
+$('data').addEventListener('change',e=>{k=e.target.value;step=sel=ri=null;save();draw()});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;o=b.dataset.o;step=sel=ri=null;save();draw();$('tabs').querySelector(`[data-o=${o}]`).focus({preventScroll:true});scrollTo(0,0)});
+$('m').addEventListener('click',e=>{const b=e.target.closest('[data-step],[data-q],[data-run]');if(!b)return;
+ if(b.dataset.run!==undefined){const n=+b.dataset.run;ri=b.dataset.run===''||n===D[k].runs.length-1?null:n;draw();$('m').focus({preventScroll:true});scrollTo(0,0);return}
  if(b.dataset.q){sel=b.dataset.q;draw();$('m').querySelector(`[data-q="${sel}"]`).focus({preventScroll:true})}else{step=b.dataset.step||null;draw();$('m').focus({preventScroll:true});scrollTo(0,0)}});
 addEventListener('hashchange',read);read();
 }

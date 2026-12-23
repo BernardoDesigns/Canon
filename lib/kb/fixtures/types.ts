@@ -14,7 +14,7 @@ export interface TenantFixture {
   evalRuns: EvalRunSummary[];
   /** The latest live eval run, in full. */
   latestRun: EvalRun;
-  /** The live eval runs before it, newest first. Every question's result, without its citations. */
+  /** The live eval runs before it, newest first. Every question's result, and what a wrong one read and quoted. */
   olderRuns: EvalRun[];
   /** Sample review decisions on real pages. Not real decisions. */
   decisions: Decision[];

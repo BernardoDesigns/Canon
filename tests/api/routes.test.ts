@@ -23,10 +23,18 @@ vi.mock("../../engine/paths.ts", async (importOriginal) => {
     entry("acme", "Do you price match?", null),
     entry("other", "What is the other policy?", "other/clauses/x@v1"),
   ] });
+  const QUESTION = "How long do I have to return something?";
+  const live = (day: string, pass: boolean) => JSON.stringify({
+    ...JSON.parse(run("acme", `${day}T00:00:00.000Z`)), provider: "anthropic", model: "m",
+    results: [{ id: "acme-live", question: QUESTION, as_of: "2026-11-22", tags: [], expected: "answer", pass, failures: pass ? [] : ["x"], answer: answer("acme", QUESTION, pass ? "acme/clauses/return-window@v2" : null) }],
+  });
   const root = makeFixture({
     "demo/responses.json": demo,
     "evals/acme/runs/2026-11-01T00-00-00-000Z-mock.json": run("acme", "2026-11-01T00:00:00.000Z"),
     "evals/acme/runs/2026-11-20T00-00-00-000Z-mock.json": run("acme", "2026-11-20T00:00:00.000Z"),
+    "evals/acme/questions.yaml": `tenant: acme\ndefault_as_of: 2026-11-22\nquestions:\n  - id: acme-live\n    question: ${QUESTION}\n    tags: []\n    expect:\n      outcome: answer\n      cites:\n        - source: raw/acme/2026-06-01/policy.md\n          quote: "Returns are accepted within 14 days of delivery."\n`,
+    "evals/acme/runs/2026-11-02T00-00-00-000Z-anthropic.json": live("2026-11-02", false),
+    "evals/acme/runs/2026-11-03T00-00-00-000Z-anthropic.json": live("2026-11-03", true),
     "evals/other/runs/2026-11-21T00-00-00-000Z-mock.json": run("other", "2026-11-21T00:00:00.000Z"),
   });
   return { ...actual, ROOT: root, RAW_DIR: path.join(root, "raw"), WIKI_DIR: path.join(root, "wiki"), REVIEW_DIR: path.join(root, "review"), EVALS_DIR: path.join(root, "evals"), CACHE_DIR: path.join(root, ".canon-cache"), rel: (abs: string, r = root) => actual.rel(abs, r) };
@@ -226,13 +234,22 @@ describe("/api/[tenant]/review", () => {
 describe("/api/[tenant]/eval-runs", () => {
   it("lists only this tenant's runs, newest first, without per-question results", async () => {
     const list = await (await runsRoute.GET(get("/api/acme/eval-runs"), params({ tenant: "acme" }))).json();
-    expect(list.map((r: { id: string }) => r.id)).toEqual(["2026-11-20T00-00-00-000Z-mock", "2026-11-01T00-00-00-000Z-mock"]);
+    expect(list.map((r: { id: string }) => r.id)).toEqual(["2026-11-20T00-00-00-000Z-mock", "2026-11-03T00-00-00-000Z-anthropic", "2026-11-02T00-00-00-000Z-anthropic", "2026-11-01T00-00-00-000Z-mock"]);
     expect(list.every((r: { tenant: string; results?: unknown }) => r.tenant === "acme" && r.results === undefined)).toBe(true);
   });
   it("returns one run in full", async () => {
     const res = await runRoute.GET(get("/api/acme/eval-runs/x"), params({ tenant: "acme", run: "2026-11-20T00-00-00-000Z-mock" }));
     expect(res.status).toBe(200);
     expect((await res.json()).results).toEqual([{ id: "acme-01" }]);
+  });
+  it("a live run comes with the rule each question needed, and only live runs count as earlier ones", async () => {
+    const res = await runRoute.GET(get("/api/acme/eval-runs/x"), params({ tenant: "acme", run: "2026-11-03T00-00-00-000Z-anthropic" }));
+    const { results, clause_titles } = await res.json();
+    expect(results[0].trace).toEqual({
+      needs: [{ id: "acme/clauses/return-window@v2", title: "Return window", quote: "Returns are accepted within 14 days of delivery.", in_force: true, found: true, quoted: true }],
+      needs_all: false, changed: false, earlier: [false],
+    });
+    expect(clause_titles).toEqual({ "acme/clauses/return-window@v2": "Return window" });
   });
   it("can't reach another tenant's run or walk out of the folder", async () => {
     for (const run of ["2026-11-21T00-00-00-000Z-mock", "../../other/runs/2026-11-21T00-00-00-000Z-mock", "..%2F..%2Fother", "nope"]) {

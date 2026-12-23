@@ -2,6 +2,7 @@
  * Why a question passed or failed, in one sentence (the table in docs/specs/s8-eval-question.md). It blames the search or the
  * answer only when the saved run shows which. No React, no fetching.
  */
+import { escalationCause } from "../answer/answer.ts";
 import type { Result } from "./evals.ts";
 
 export const SENTENCES = {
@@ -47,6 +48,8 @@ export function reasonFor({ pass, expected, failures, answer, trace }: Result): 
   const other = escalate ? "handoffFailed" : "noRule";
 
   if (failed("LEAK")) return "leak";
+  // A spent budget stops Canon, often before the model is asked, so the model isn't blamed.
+  if (escalate && escalationCause(answer) === "dailyBudget") return "handoffFailed";
   if (failed("no answer:")) return "noReply";
   if (pass && escalate) return expected === "escalate" ? "rightHandoff" : "fineHandoff";
   if (pass) return needs.length > 0 && quoted >= enough ? "rightRule" : "passed";

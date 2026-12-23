@@ -17,6 +17,7 @@ const FAILED = {
   "leak": "Canon quoted another company's document.",
   "no-reply": "The model didn't send a usable reply, so Canon handed off to a person.",
   "found-some": "Canon found only some of the rules that answer this.",
+  "budget": "Canon handed off to a person, but what it said didn't pass this test.",
   "quote-check": "Canon had the right rule, but couldn't back its answer with an exact quote, so it handed off to a person.",
 };
 const PASSED = {
@@ -77,6 +78,9 @@ test("evidence: an answer shows what it said and quoted, and names no part it do
   const off = await open("question-handed-off-right");
   await line(off).click();
   await expect(off.getByRole("heading", { level: 2, name: /needed|quoted/ })).toHaveCount(0);
+  const budget = await open("question-budget");
+  await line(budget).click();
+  await expect(budget.getByText("It read no rules.")).toBeVisible();
   const none = await open("question-no-reply");
   await line(none).click();
   await expect(none.getByText("It read no rules.")).toBeVisible();
@@ -88,6 +92,10 @@ test("evidence: an older run says the rule is the one it needs today, and the fi
   await expect(root.getByText("First run with this question.")).toBeVisible();
   await line(root).click();
   await expect(root.getByRole("heading", { level: 2, name: "The rule it needs today" })).toBeVisible();
+  const list = root.getByRole("link", { name: "Every question" });
+  await expect(list).toHaveAttribute("href", /\?run=2026-11-22T21-28-45-565Z-anthropic&show=questions$/);
+  await list.click();
+  await expect(root.getByRole("listitem")).toHaveCount(26);
 });
 
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
@@ -104,6 +112,11 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     expect(ms).toBe(reducedMotion === "reduce" ? 0 : 400);
   });
 }
+
+test("a question asked about another day says which, and one asked about the usual day doesn't", async ({ open }) => {
+  await expect((await open("question-other-day")).getByText(/^As of /)).toHaveCount(1);
+  await expect((await open("question-never-found")).getByText(/^As of /)).toHaveCount(0);
+});
 
 test("a question that isn't in the run opens the list, and loading, a failure and a sign-in say so", async ({ page, open }) => {
   await expect(title(await open("question-not-in-the-run"))).toHaveText("Every question");
@@ -122,9 +135,18 @@ test("a question that isn't in the run opens the list, and loading, a failure an
 test("no state scrolls sideways at 320px, open or closed", async ({ page, open }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const state of [...Object.keys(FAILED), ...Object.keys(PASSED), "first-run", "loading", "failed-to-load"]) {
+  for (const state of [...Object.keys(FAILED), ...Object.keys(PASSED), "first-run", "other-day", "longest-reason", "loading", "failed-to-load"]) {
     const root = await open(`question-${state}`);
-    if (await line(root).count()) await line(root).click();
+    if (await line(root).count()) {
+      await line(root).click();
+      // The fold hides what sticks out, so its own width is measured too, once it is still.
+      const cut = await line(root).evaluate(async (button) => {
+        const fold = document.getElementById(button.getAttribute("aria-controls")!)!;
+        await Promise.all(fold.getAnimations({ subtree: true }).map((motion) => motion.finished));
+        return fold.scrollWidth - fold.clientWidth;
+      });
+      expect(cut, `${state}, inside the evidence`).toBeLessThanOrEqual(0);
+    }
     expect(await page.evaluate(() => document.scrollingElement!.scrollWidth), state).toBeLessThanOrEqual(320);
   }
 });

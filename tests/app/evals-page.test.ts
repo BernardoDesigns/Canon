@@ -27,7 +27,7 @@ describe("the Evals page's words", () => {
   });
 
   it("says what happened to a question, whichever way it went", () => {
-    const failed = (failure: string, escalate = false) => happened(result({ pass: false, failures: [failure] }, escalate));
+    const failed = (failure: string, escalate = false) => happened(result({ pass: false, failures: [failure], trace: undefined }, escalate));
     expect(happened(result({}))).toBe("Answered right.");
     expect(happened(result({ expected: "escalate" }, true))).toBe("Handed off to a person, as it should.");
     expect(happened(result({ expected: "answer_or_escalate" }, true))).toContain("An answer would have been fine too.");
@@ -35,6 +35,10 @@ describe("the Evals page's words", () => {
     expect(failed("expected an answer, got an escalation (no clause)", true)).toBe("Handed off to a person. It should have answered.");
     expect(failed("expected an escalation, got an answer")).toBe("Answered. It should have handed off to a person.");
     expect(failed("doesn't cite an expected clause")).toBe("Answered, but didn't quote the right clause.");
+    const quoted = { id: "x", title: "X", quote: "x", in_force: true, found: true, quoted: true };
+    const trace = { needs: [quoted], needs_all: false, changed: false, earlier: [] };
+    expect(happened(result({ pass: false, failures: ["doesn't cite an expected clause"], trace }))).toBe("Quoted the right clause, but didn't pass this test.");
+    expect(happened(result({ pass: false, failures: ["doesn't cite an expected clause"], trace: { ...trace, needs: [{ ...quoted, quoted: false }] } }))).toBe("Answered, but didn't quote the right clause.");
     expect(failed('answer is missing "14 days"')).toBe("Answered, but left something out.");
     expect(failed("grounding failed")).toBe("Answered, but got something wrong.");
     expect(failed("LEAK: cites raw/other/x.md")).toBe("Used another company's documents.");

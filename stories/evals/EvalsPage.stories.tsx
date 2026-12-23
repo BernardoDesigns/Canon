@@ -168,3 +168,14 @@ export const QuestionQuoteCheck: Story = {
     made: failed("expected an answer, got an escalation (x)", { answer: null, escalate: true, escalate_reason: "Canon couldn't back an answer with exact quotes.", citations: [], grounding: { passed: false, attempts: 2, problems: ["Quote not found."] } }),
   },
 };
+/** Made up: the daily budget ran out before the model was asked. */
+export const QuestionBudget: Story = {
+  args: {
+    at: question(MADE_UP),
+    made: failed("no answer: the daily budget ran out", { answer: null, escalate: true, escalate_reason: "Canon has used its daily budget for live answers.", citations: [], grounding: { passed: false, attempts: 0, problems: [] } }),
+  },
+};
+/** Asked about another day than most of its run. */
+export const QuestionOtherDay: Story = { args: { at: question("hg-02") } };
+/** The longest reason for a handoff in the saved runs. */
+export const QuestionLongestReason: Story = { args: { at: question("hg-47", 5) } };

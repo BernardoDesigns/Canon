@@ -51,7 +51,9 @@ export function Question({ result, titles, usual, older, back, title }: Props) {
 }
 
 function Evidence({ result: { answer: reply, as_of, trace }, titles, older }: Pick<Props, "result" | "titles" | "older">) {
-  const { escalate, citations, context_ids: read, grounding, usage } = reply;
+  const { escalate, citations, grounding, usage } = reply;
+  // Never asked, so the model read nothing.
+  const read = grounding.attempts ? reply.context_ids : [];
   const needs = trace?.needs ?? [];
   // Not said of a rule the run could not have found.
   const missed = !trace?.changed && needs.some((rule) => rule.in_force) && !needs.some((rule) => rule.found);
@@ -61,7 +63,7 @@ function Evidence({ result: { answer: reply, as_of, trace }, titles, older }: Pi
   return (
     <div className={styles.evidence}>
       {needs.length > 0 && (
-        <Part title={`The rule${needs.length === 1 ? "" : "s"} it ${older ? "needs today" : "needed"}`}>
+        <Part title={`The rule${needs.length === 1 ? "" : "s"} it ${older || trace?.changed ? "needs today" : "needed"}`}>
           {needs.map(({ id, title, quote }) => (
             <figure key={id} className={answer.quote}>
               <figcaption className={answer.label}>{quoteName(id, { [id]: title })}</figcaption>

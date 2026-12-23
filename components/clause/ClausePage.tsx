@@ -44,8 +44,8 @@ export function ClausePage({ company, name, panel }: { company: TenantOption; na
   const keep = useAskKeep();
   // With an answer above the page, the way back is to it. A shared link has none.
   const hasAnswer = useSyncExternalStore(keep.subscribe, () => Boolean(keep.asked?.outcome?.answer), () => false);
-  // Opened from the Wiki, the way back is to it, whatever is on the Ask page.
-  const fromWiki = useSyncExternalStore(keep.subscribe, () => keep.fromWiki, () => false);
+  // Opened from the Wiki or Review, the way back is to it, whatever is on the Ask page.
+  const from = useSyncExternalStore(keep.subscribe, () => keep.from, () => null);
   const [state, setState] = useState<State>({ waiting: true });
   const latest = useRef(0);
   const title = useRef<HTMLHeadingElement>(null);
@@ -78,9 +78,9 @@ export function ClausePage({ company, name, panel }: { company: TenantOption; na
     if (panel) title.current?.focus({ preventScroll: true });
   }, [state.view, state.missing, Boolean(state.failure)]);
 
-  const way = panel ? null : fromWiki ? (
-    <CarbonLink as={Link} className={styles.way} href={sectionHref(company.id, "wiki")}>
-      Back to the Wiki
+  const way = panel ? null : from ? (
+    <CarbonLink as={Link} className={styles.way} href={from.href}>
+      {from.label}
     </CarbonLink>
   ) : (
     <CarbonLink as={Link} className={styles.way} href={sectionHref(company.id, "ask")} onClick={() => keep.opened && (keep.opened.back = true)}>

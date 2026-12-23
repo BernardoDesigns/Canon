@@ -42,8 +42,8 @@ export function createKeep() {
     picked: null as { question: string; as_of: string; recorded_at: string } | null,
     /** The quote opened from the answer, and how far below the top of the screen it stood. `back` is set by "Back to your answer", the only way back that moves the focus. */
     opened: null as { clause: string; top: number; back: boolean } | null,
-    /** True from a rule opened on the Wiki until the Ask page is next shown, so that the clause page's way back goes there. */
-    fromWiki: false,
+    /** The way back from a clause opened on the Wiki or in Review, until the Ask page is next shown. */
+    from: null as { label: string; href: string } | null,
     /** The policy last seen on a wide screen, in the Graph view or on the Wiki, so that the Wiki opens on it whichever way the person goes back. */
     policy: null as string | null,
     /** One request at a time, from whichever page asked: the newest one is the one that counts. */

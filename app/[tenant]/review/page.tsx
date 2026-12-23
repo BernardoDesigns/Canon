@@ -1,12 +1,13 @@
-import { EmptyState } from "../../../components/shell/EmptyState.tsx";
+import { ReviewRoute } from "../../../components/review/ReviewRoute.tsx";
 import { SECTIONS } from "../../../components/shell/sections.ts";
 import { tenantOrNotFound } from "../tenant.ts";
 
 const section = SECTIONS.find((s) => s.id === "review")!;
 export const metadata = { title: `${section.label} · Canon` };
 
-/** Empty until Phase 3. */
+/** What the company's documents leave open. The data is fetched in the browser, through the API's own checks. */
 export default async function Page({ params }: { params: Promise<{ tenant: string }> }) {
   const tenant = tenantOrNotFound((await params).tenant);
-  return <EmptyState section={section} tenantName={tenant.name} />;
+  // Keyed by company, so that switching starts the page over.
+  return <ReviewRoute key={tenant.id} company={{ id: tenant.id, name: tenant.name }} />;
 }

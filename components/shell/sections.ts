@@ -35,7 +35,7 @@ export const SECTIONS: readonly Section[] = [
     label: "Review",
     icon: TaskApproved,
     pictogram: ReviewChecklist,
-    description: "Approve, reject or override compiled pages, and settle conflicts between sources. Every decision is kept.",
+    description: "See what the documents don't settle, why each question is open, and what the documents say about it.",
   },
   {
     id: "evals",
@@ -51,6 +51,9 @@ export const DEFAULT_SECTION: Section["id"] = "wiki";
 export function sectionHref(tenant: string, section: Section["id"]): string {
   return `/${encodeURIComponent(tenant)}/${section}`;
 }
+
+/** The way back from a clause opened on the Wiki. */
+export const backToWiki = (tenant: string) => ({ label: "Back to the Wiki", href: sectionHref(tenant, "wiki") });
 
 /** The section a pathname is in, or null. Only `/<tenant>/<section>...` counts. */
 export function sectionFromPath(pathname: string | null, tenant: string): Section["id"] | null {

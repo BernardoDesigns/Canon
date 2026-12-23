@@ -44,7 +44,6 @@ const PAIRINGS: Pairing[] = [
   pair("4 Copy for a person, live page", "error", "ask-live-page--too-long", COPY_BUTTON, COPY),
   pair("5 side nav link", "side nav", SHELL, NAV_LINK, { ...NAV, edge: false }),
   pair("5 side nav link, selected", "side nav", SHELL, NAV_CURRENT, { ...NAV, edge: true }),
-  pair("6 notification, Sources disagree", "error", "answer-answer-card--answered-sources-disagree", NOTIFICATION, NOTE),
   pair("6 notification, demo list error", "error", "ask-demo-list-error--server-error", NOTIFICATION, NOTE),
   pair("6 notification, failed request", "error", "ask-failed-request--server-error", NOTIFICATION, NOTE),
   pair("7 spinner, demo list", "loading", "ask-demo-list--loading", LOADING, SPINNER),

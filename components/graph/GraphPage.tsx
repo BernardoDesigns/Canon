@@ -11,7 +11,7 @@ import { Laptop } from "@carbon/pictograms-react";
 import { useRouter } from "next/navigation.js";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { WikiRule } from "../../lib/kb/types.ts";
-import { longDate } from "../answer/answer.ts";
+import { longDate, quotedFrom } from "../answer/answer.ts";
 import answer from "../answer/answer.module.scss";
 import { useAnnouncement } from "../ask/RetryButton.tsx";
 import { clauseHref, plainPress } from "../clause/clause.ts";
@@ -122,7 +122,7 @@ function Built({ company, rules, policy, title }: { company: TenantOption; rules
           <>
             <h2 className={answer.title}>{rule.title}</h2>
             <figure className={answer.quote}>
-              <div className={answer.partHead}><span className={answer.label}>Quoted from source</span></div>
+              <div className={answer.partHead}><span className={answer.label}>{quotedFrom(rule.sources[0]?.path)}</span></div>
               <blockquote className={answer.quoteText}>{rule.quote}</blockquote>
             </figure>
             <CarbonLink as={Link} className={styles.way} href={clauseHref(company.id, rule.id)} onClick={(e) => plainPress(e) && (keep.from = backToWiki(company.id))}>Open this rule</CarbonLink>
@@ -175,7 +175,7 @@ function RulesTable({ rules, graph, pressed, press }: { rules: WikiRule[]; graph
               <button type="button" className={styles.rule} aria-pressed={pressed === rule.id} data-name={rule.title}>
                 <span>{rule.title}</span>
               </button>
-              {rule.conflict && <span className={styles.clash}><WarningAlt aria-hidden /> Sources disagree</span>}
+              {rule.conflict && <span className={styles.clash}>{rule.settled_by ? "Settled by a person" : <><WarningAlt aria-hidden /> Sources disagree</>}</span>}
             </TableCell>
             {columns.map(({ id }, i) => (
               <TableCell key={id} className={parted(i)}>

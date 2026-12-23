@@ -212,13 +212,13 @@ function Documents({ question: { sources } }: { question: OpenQuestion }) {
   );
 }
 
-/** Both quotes and Canon's reading, from the rules in force: the one that names this conflict and is from the first document listed. */
+/** Both quotes and Canon's reading, from the rules in force: the one that names this conflict and is from the first document listed, never the answer that settles it. */
 function Disagreement({ company, question, facts, title }: { company: string; question: OpenQuestion; facts: ReactNode; title: Title }) {
   const keep = useAskKeep();
   const { rules, failure, waiting, load } = useRules(title);
   const status = useAnnouncement(failure ? `${QUOTES_NOT_LOADED}. ${failure.why}` : rules ? "" : "Loading the quotes");
   const conflicts = question.about.filter((page) => page.type === "conflict").map((page) => page.title);
-  const sides = rules?.filter((rule) => rule.conflict && conflicts.includes(rule.conflict)) ?? [];
+  const sides = rules?.filter((rule) => rule.conflict && conflicts.includes(rule.conflict) && rule.settled_by !== rule.id) ?? [];
   const view = sides.find((rule) => rule.sources.some(({ path }) => path === question.sources[0]?.path)) ?? sides[0];
   const reading = view?.conflict_kind && CONFLICT_READING[view.conflict_kind];
   const here = reviewHref(company, { question: question.id });

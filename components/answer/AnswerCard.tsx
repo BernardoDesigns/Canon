@@ -4,7 +4,7 @@
  * Takes the answer and "today" (YYYY-MM-DD) as props and fetches nothing. An
  * escalation's reason has Carbon's AI look only when a model wrote it.
  */
-import { InlineNotification, Tag, Tile } from "@carbon/react";
+import { Tag, Tile } from "@carbon/react";
 import { useId, type ReactNode } from "react";
 import type { Answer, TitledAnswer } from "../../lib/kb/types.ts";
 import type { QuoteLinks } from "../clause/useQuoteLinks.ts";
@@ -12,7 +12,7 @@ import * as logic from "./answer.ts";
 import styles from "./answer.module.scss";
 import { AnswerExplanation } from "./AnswerExplanation.tsx";
 import { CopyForHuman } from "./CopyForHuman.tsx";
-import { Quotes } from "./Quotes.tsx";
+import { Sources } from "./Sources.tsx";
 
 const CONFIDENCE_LABELS = { high: null, medium: "Medium confidence", low: "Low confidence" } as const;
 
@@ -39,26 +39,10 @@ export function AnswerCard({ answer, today, links, alone = false }: Props) {
 function Answered({ answer, links }: { answer: TitledAnswer; links?: QuoteLinks }) {
   const confidence = CONFIDENCE_LABELS[answer.confidence];
   return (
-    <>
-      {Object.entries(logic.conflictMarkers(answer)).map(
-        ([marker, conflicts]) =>
-          conflicts.length > 0 && (
-            <InlineNotification
-              key={marker}
-              className={styles.marker}
-              kind="warning"
-              lowContrast
-              hideCloseButton
-              title={marker}
-              subtitle={conflicts.map((conflict) => conflict.title).join(". ")}
-            />
-          ),
-      )}
-      <Tile decorator={<AnswerExplanation answer={answer} />}>
-        <Part label="Answer" tag={confidence && <Tag type="gray" className={styles.confidenceTag}>{confidence}</Tag>} text={answer.answer} />
-      </Tile>
-      <Quotes citations={answer.citations} asOf={answer.as_of} conflicts={answer.conflicts} titles={answer.clause_titles} links={links} />
-    </>
+    <Tile decorator={<AnswerExplanation answer={answer} />}>
+      <Part label="Answer" tag={confidence && <Tag type="gray" className={styles.confidenceTag}>{confidence}</Tag>} text={answer.answer} />
+      <Sources answer={answer} links={links} />
+    </Tile>
   );
 }
 

@@ -9,6 +9,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState, type MouseEvent } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { DemoAsk } from "../../components/ask/DemoAsk.tsx";
+import { openSources } from "../openSources.ts";
 import { PANEL_MIN } from "../../components/clause/useQuoteLinks.ts";
 import { AskKeepProvider } from "../../components/providers/AskKeepProvider.tsx";
 import { KbClientProvider } from "../../components/providers/KbClientProvider.tsx";
@@ -63,6 +64,7 @@ const opened = async ({ canvasElement, args }: Context) => {
     return find();
   });
   await userEvent.click(buttons[0]!);
+  await openSources(canvasElement);
   const quote = await canvas.findByRole("link", { name: args.quote });
   if (!matchMedia(PANEL_MIN).matches) return;
   await userEvent.click(quote);

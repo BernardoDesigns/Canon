@@ -5,7 +5,7 @@
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 import { fixtures } from "../../lib/kb/fixtures/index.ts";
-import { test as base } from "./fixtures.ts";
+import { sourcesLine, test as base } from "./fixtures.ts";
 
 const STATES = [
   "server-error", "network-error", "too-many-requests", "too-many-requests-wait-over", "unknown-error", "hover", "focus", "disabled",
@@ -315,7 +315,7 @@ test("asked again by keyboard and answered: same question and date, and focus on
   // An answer is named for its question.
   await expect(page.getByRole("group", { name: /^Answer to: / })).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(card.getByRole("button", { name: "AI How this was made" })).toBeFocused();
+  await expect(sourcesLine(card)).toBeFocused();
 });
 
 test("asked again and answered: the story proves both requests are the same", async ({ open }) => {

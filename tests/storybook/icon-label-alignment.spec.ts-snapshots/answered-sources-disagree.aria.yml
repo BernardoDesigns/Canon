@@ -1,12 +1,10 @@
 - article "How long does it take to get my refund after you receive my return?":
   - heading "How long does it take to get my refund after you receive my return?" [level=2]
   - paragraph: /As of today, November \d+, \d+ \(UTC\)/
-  - status:
-    - img "warning icon"
-    - text: "/Sources disagree Refund timing: \\d+ business days vs 5 days/"
   - text: Answer Low confidence
   - paragraph: /The sources disagree on refund timing\. The Terms of Service say refunds are processed within \d+ business days of receipt of the returned item, while the shipping page says refunds are issued within 5 days of receiving the return\. Both are listed as in force, so the exact timeframe cannot be confirmed from these documents\./
-  - button "AI How this was made"
+  - button "2 sources, they disagree" [expanded]
+  - paragraph: "/Refund timing: \\d+ business days vs 5 days/"
   - list "Quotes":
     - listitem:
       - figure /Refund timing terms, version 1 Last updated March 1, \d+, \d+ days old raw\/halden-goods\/\d+-\d+-\d+\/terms-of-service\.md/:
@@ -18,3 +16,4 @@
         - text: "2. Quoted from source Conflicting: Refund timing"
         - blockquote: Refunds are issued within 5 days of us receiving your return.
         - text: ""
+  - button "AI How this was made"

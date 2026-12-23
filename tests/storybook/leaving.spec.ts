@@ -6,7 +6,7 @@
  * What is announced is counted here, in the browser, because a play function can't see it.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
-import { test as base } from "./fixtures.ts";
+import { sourcesLine, test as base } from "./fixtures.ts";
 
 const RETURNS = "How many days do I have to return something?";
 const NEXT_DAY = Date.parse("2026-11-23T00:00:00Z");
@@ -113,7 +113,7 @@ test.describe("an answer or a failure that came while I was away", () => {
   test("the answer is there, announced once by its name, and the focus stays", async ({ open, page }) => {
     const root = await open("answer-arrived-while-away");
     await expect(result(root)).toHaveAccessibleName(`Answer to: ${RETURNS}`);
-    await expect(root.getByText("Quoted from source").first()).toBeVisible();
+    await expect(sourcesLine(root)).toBeVisible();
     await expect(result(root)).not.toBeFocused();
     await settle(page);
     const heard = await said(page);
@@ -140,7 +140,7 @@ test.describe("an answer or a failure that came while I was away", () => {
     await settle(page);
     await leaveAnswer(root);
     await comeBack(root);
-    await expect(root.getByText("Quoted from source").first()).toBeVisible();
+    await expect(sourcesLine(root)).toBeVisible();
     await expect(question(root)).toHaveCount(0);
     // The menu link that was pressed went with the left nav, so the focus is on the answer and not lost.
     await expect(result(root)).toBeFocused();

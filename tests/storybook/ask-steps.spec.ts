@@ -3,7 +3,7 @@
  * `npm run test:storybook -- tests/storybook/ask-steps.spec.ts`. The promises' `Kept when:` words are asserted here.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
-import { test as base } from "./fixtures.ts";
+import { openSources, sourcesLine, test as base } from "./fixtures.ts";
 
 const RETURNS = "How many days do I have to return something?";
 const PHONE = { width: 375, height: 667 };
@@ -28,7 +28,11 @@ const ask = (root: Locator) => root.getByRole("button", { name: "Ask", exact: tr
 const answer = (root: Locator) => root.getByRole("group", { name: /^Answer to/ });
 const another = (root: Locator) => root.getByRole("button", { name: "Ask another question" });
 const nav = (page: Page) => page.getByRole("navigation", { name: "Sections" });
-const quotes = async (root: Locator) => Promise.all((await answer(root).locator("figure").all()).map(async (quote) => (await quote.boundingBox())!));
+/** Where each quote stands, once the sources are opened. */
+const quotes = async (root: Locator) => {
+  await openSources(answer(root));
+  return Promise.all((await answer(root).locator("figure").all()).map(async (quote) => (await quote.boundingBox())!));
+};
 const sideways = (page: Page) => page.evaluate(() => document.scrollingElement!.scrollWidth - document.documentElement.clientWidth);
 
 test.describe("the promises", () => {
@@ -316,6 +320,7 @@ test.describe("the demo", () => {
     const root = page.locator("#storybook-root");
     await root.getByRole("button", { name: "Show all" }).click();
     await list(root).getByRole("button", { name: "When will my sofa ship?" }).click();
+    await openSources(answer(root));
     await answer(root).getByRole("link", { name: /, version \d$/ }).first().click();
     await root.getByRole("link", { name: "Back to your answer" }).click();
     await expect(answer(root)).toBeVisible();
@@ -332,6 +337,9 @@ test("by keyboard alone: ask, open a clause, close it, go back and ask again", a
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(answer(root)).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(sourcesLine(root)).toBeFocused();
+  await page.keyboard.press("Enter");
   const link = root.getByRole("link", { name: "Returns window, version 2" });
   for (let i = 0; i < 10 && !(await link.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
   await expect(link).toBeFocused();

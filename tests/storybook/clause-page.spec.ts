@@ -5,11 +5,11 @@
  * link for the menu.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
-import { test as base } from "./fixtures.ts";
+import { sourcesLine, test as base } from "./fixtures.ts";
 
 const PHONE = { width: 375, height: 667 };
 const STATES = [
-  "default", "older-version-to-compare", "replaced-rule", "sources-disagree", "may-be-out-of-date", "both-may-be-right", "conflict-and-needs-review", "longest-conflict-title", "nothing-marked", "nothing-to-compare", "missing-optional-fields", "rule-in-two-documents",
+  "default", "older-version-to-compare", "replaced-rule", "sources-disagree", "may-be-out-of-date", "both-may-be-right", "settled", "settled-answer", "settled-least-room", "conflict-and-needs-review", "longest-conflict-title", "nothing-marked", "nothing-to-compare", "missing-optional-fields", "rule-in-two-documents",
   "needs-review-unverified", "shortest-content", "longest-string", "least-room", "opened-from-shared-link", "loading", "cant-load", "too-many-requests",
   "signed-out", "not-on-the-list", "no-such-clause", "try-again", "answer-on-the-ask-page", "opened-from-an-answer",
 ];
@@ -272,6 +272,19 @@ test.describe("the kind of disagreement (docs/specs/c2-conflict-badge.md)", () =
     });
   }
 
+  test("settled by a person: says so in place of the warning, and links to the answer", async ({ open }) => {
+    const root = await open("settled");
+    await expect(root.getByText("Another source disagrees")).toHaveCount(0);
+    await expect(root.getByText(TAGS)).toHaveCount(0);
+    await expect(root.getByText("Settled by a person")).toBeVisible();
+    await expect(root.getByText("The documents still disagree. Canon quotes the person's answer on this.")).toBeVisible();
+    await expect(root.getByRole("link", { name: "Read the person's answer" })).toHaveAttribute("href", /refund-timing-answer/);
+    const own = await open("settled-answer");
+    await expect(own.getByText("Answered by a person")).toBeVisible();
+    await expect(own.getByText("This is the person's answer, and Canon quotes it on this. The documents still disagree.")).toBeVisible();
+    await expect(own.getByRole("link", { name: "Read the person's answer" })).toHaveCount(0);
+  });
+
   test("a clause with no conflict has no tag, and a review warning keeps its own notice", async ({ open }) => {
     for (const state of ["default", "replaced-rule", "needs-review-unverified"]) {
       await expect((await open(state)).getByText(TAGS), state).toHaveCount(0);
@@ -357,7 +370,9 @@ test.describe("from an answer", () => {
     await page.getByRole("button", { name: "Open menu" }).click();
     await page.getByRole("link", { name: "Ask", exact: true }).click();
     await expect(root.getByRole("group", { name: /^Answer to/ })).toBeVisible();
-    await expect(quoteLink(root)).not.toBeFocused();
+    // It is the answer as it first came: its sources are closed.
+    await expect(sourcesLine(root)).toHaveAttribute("aria-expanded", "false");
+    await expect(root.locator("a:focus")).toHaveCount(0);
     expect(await scrolled(page)).toBe(0);
   });
 });

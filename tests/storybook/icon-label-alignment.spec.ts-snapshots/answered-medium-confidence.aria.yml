@@ -3,7 +3,7 @@
   - paragraph: /As of today, November \d+, \d+ \(UTC\)/
   - text: Answer Medium confidence
   - paragraph: /Probably yes, but only partly confirmed\. Employees may work from abroad for up to \d+ days per year as described in the Remote Work Policy, so a few weeks in Portugal would fit within that limit\. The Remote Work Policy itself was not provided, so any further conditions \(approvals, country restrictions, tax or legal requirements\) cannot be confirmed\. Separately, the location clause only mentions US states where the company is registered to do business, which does not address working abroad\. Core collaboration hours are \d+:\d+ to \d+:\d+ Pacific time, which would fall in the evening in Portugal\./
-  - button "AI How this was made"
+  - button "3 quotes from 1 source" [expanded]
   - list "Quotes":
     - listitem:
       - figure /Work from abroad, version 1 Last updated September \d+, \d+, \d+ days old raw\/brightwater-labs\/\d+-\d+-\d+\/employee-handbook\.md/:
@@ -20,3 +20,4 @@
         - text: 3. Quoted from source
         - blockquote: /Core collaboration hours are \d+:\d+ to \d+:\d+ Pacific time, Monday to Friday\./
         - text: ""
+  - button "AI How this was made"

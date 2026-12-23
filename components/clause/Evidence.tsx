@@ -5,7 +5,7 @@
 import { Link as CarbonLink } from "@carbon/react";
 import type { MouseEvent } from "react";
 import type { ClauseView } from "../../lib/kb/types.ts";
-import { longDate } from "../answer/answer.ts";
+import { longDate, quotedFrom } from "../answer/answer.ts";
 import answer from "../answer/answer.module.scss";
 import { Link } from "../shell/link.ts";
 import { clauseHref, datesOf, plainPress } from "./clause.ts";
@@ -41,6 +41,25 @@ function Quote({ label, runs, wording, caption, dated = true, children }: {
   );
 }
 
+/** A link to another clause's page. With `onSwap` it swaps the panel instead. */
+export function ClauseLink({ company, id, onSwap, children, ...rest }: { company: string; id: string; onSwap?: (clauseId: string) => void; children: React.ReactNode; "aria-describedby"?: string }) {
+  return (
+    <CarbonLink
+      as={Link}
+      className={styles.link}
+      href={clauseHref(company, id)}
+      onClick={(e: MouseEvent<HTMLElement>) => {
+        if (!onSwap || !plainPress(e)) return;
+        e.preventDefault();
+        onSwap(id);
+      }}
+      {...rest}
+    >
+      {children}
+    </CarbonLink>
+  );
+}
+
 /** With `onSwap`, the clause is in the panel: its title is the level-two heading, so this is level three, and the link to the other wording swaps the panel. */
 export function Evidence({ view, company, onSwap }: { view: ClauseView; company: string; onSwap?: (clauseId: string) => void }) {
   const { other } = view;
@@ -51,7 +70,7 @@ export function Evidence({ view, company, onSwap }: { view: ClauseView; company:
     <section className={styles.evidence}>
       <Heading className={answer.title}>The evidence</Heading>
       <Quote
-        label="Quoted from source"
+        label={quotedFrom(view.sources[0]?.path)}
         runs={mine}
         wording={view}
         dated={Boolean(other)}
@@ -65,18 +84,9 @@ export function Evidence({ view, company, onSwap }: { view: ClauseView; company:
           runs={theirs}
           wording={other}
           caption={
-            <CarbonLink
-              as={Link}
-              className={styles.link}
-              href={clauseHref(company, other.id)}
-              onClick={(e: MouseEvent<HTMLElement>) => {
-                if (!onSwap || !plainPress(e)) return;
-                e.preventDefault();
-                onSwap(other.id);
-              }}
-            >
+            <ClauseLink company={company} id={other.id} onSwap={onSwap}>
               {apart ? other.title : `Version ${other.version}`}
-            </CarbonLink>
+            </ClauseLink>
           }
         />
       )}

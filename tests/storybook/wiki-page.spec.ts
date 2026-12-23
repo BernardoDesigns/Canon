@@ -253,3 +253,10 @@ test("no state scrolls sideways, down to 320px", async ({ page, open }) => {
     expect(await page.evaluate(() => document.scrollingElement!.scrollWidth), state).toBeLessThanOrEqual(320);
   }
 });
+
+test("a disagreement a person settled says that instead", async ({ page, open }) => {
+  await page.setViewportSize(DESKTOP);
+  const root = await open("settled");
+  await expect(rules(root).getByText("Settled by a person", { exact: true })).toHaveCount(2);
+  await expect(rules(root).getByText("Sources disagree")).toHaveCount(0);
+});

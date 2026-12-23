@@ -9,6 +9,7 @@ import { useState, type MouseEvent } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ClausePage } from "../../components/clause/ClausePage.tsx";
 import { DemoAsk } from "../../components/ask/DemoAsk.tsx";
+import { openSources } from "../openSources.ts";
 import { PANEL_MIN } from "../../components/clause/useQuoteLinks.ts";
 import { AskKeepProvider } from "../../components/providers/AskKeepProvider.tsx";
 import { KbClientProvider } from "../../components/providers/KbClientProvider.tsx";
@@ -19,6 +20,7 @@ import { UNBREAKABLE_TITLE } from "../answer/hand-made.ts";
 import { stopClock } from "../ask/stopClock.ts";
 import { NOT_ALLOWED, RATE_LIMITED, SERVER_ERROR, SIGNED_OUT, scriptedClient, type Scripted } from "./scripted.ts";
 import { recordedOn } from "../recordedOn.ts";
+import { asAnswer, settle } from "../settled.ts";
 
 const COMPANIES = FIXTURE_TENANTS.map((id) => fixtures(id).tenant);
 const HALDEN = "halden-goods";
@@ -90,6 +92,10 @@ export const SourcesDisagree = at("refund-timing-terms@v1");
 /** The other two readings of a disagreement. The demo data has only a real conflict, so these change that clause's label. */
 export const MayBeOutOfDate = at("refund-timing-terms@v1", { args: { edit: (view) => ({ ...view, conflict_kind: "superseded" }) } });
 export const BothMayBeRight = at("refund-timing-terms@v1", { args: { edit: (view) => ({ ...view, conflict_kind: "two-views" }) } });
+/** A person has answered: a document's clause, and the page of the answer itself. */
+export const Settled = at("refund-timing-terms@v1", { args: { edit: settle } });
+export const SettledAnswer = at("refund-timing-terms@v1", { args: { edit: asAnswer } });
+export const SettledLeastRoom = at("refund-timing-terms@v1", { args: { width: "16rem", edit: settle } });
 export const ConflictAndNeedsReview = at("refund-timing-terms@v1", { args: { edit: (view) => ({ ...view, needs_review: true }) } });
 /** A made-up title with nowhere to break, in the least room. */
 export const LongestConflictTitle = at("refund-timing-terms@v1", { args: { width: "16rem", edit: (view) => ({ ...view, conflict: UNBREAKABLE_TITLE }) } });
@@ -126,6 +132,7 @@ export const TryAgain = at("returns-window@v2", {
 const answered = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
   const canvas = within(canvasElement);
   await userEvent.click((await canvas.findAllByRole("button", { name: new RegExp(`^${RETURNS}`) }))[0]!);
+  await openSources(canvasElement);
   await canvas.findByRole("link", { name: /^Return window, version/ });
 };
 

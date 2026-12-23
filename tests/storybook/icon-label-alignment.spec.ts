@@ -10,7 +10,7 @@ import { expect, type Locator } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { UNBREAKABLE_TITLE } from "../../stories/answer/hand-made.ts";
 import { fontsReady, measure, TOLERANCE, type Measure } from "./alignment.ts";
-import { test, THEMES } from "./fixtures.ts";
+import { openSources, sourcesLine, test, THEMES } from "./fixtures.ts";
 
 test.use({ deviceScaleFactor: 2 });
 
@@ -24,6 +24,7 @@ const PAIRS: Pair[] = [
   { story: "answered-sources-disagree", root: CONFLICTING, parts: TAG, tag: "conflicting" },
   { story: "answered-conflict-title-with-no-colon", root: CONFLICTING, parts: TAG, tag: "conflicting" },
   { story: "answered-conflict-title-unbreakable", root: CONFLICTING, parts: TAG, tag: "conflicting" },
+  { story: "answered-another-source-disagrees", root: (card) => sourcesLine(card), parts: { icon: "svg", label: "span", edge: false } },
   { story: "answered-old-policy", root: (card) => card.locator("figcaption .cds--icon-indicator").first(), parts: INDICATOR },
   { story: "copied", root: (card) => card.getByRole("status").locator(".cds--icon-indicator"), parts: INDICATOR },
   { story: "copy-blocked", root: (card) => card.getByRole("status").locator(".cds--icon-indicator"), parts: INDICATOR },
@@ -57,14 +58,15 @@ for (const mode of Object.keys(THEMES) as (keyof typeof THEMES)[]) {
       const results: Record<string, Measure> = {};
       for (const pair of PAIRS) {
         await openStory(`answer-answer-card--${pair.story}`, mode);
+        if (await sourcesLine(page).count()) await openSources(page);
         await fontsReady(page);
         const root = pair.root(page.getByRole("article"));
         await root.screenshot({ path: `${shots}/${pair.story}.${mode}.${width}.png` });
         const m = await measure(root, pair.parts);
         results[pair.story] = m;
         problems.push(...misses(pair.story, m, pair.tag));
-        // F2 (docs/specs/icon-label-alignment/after-375.light@2x.png): the 74-character tag breaks after "between".
-        if (pair.story === "answered-conflict-title-with-no-colon" && width === 375 && !m.lineTexts[0]?.trimEnd().endsWith("differs between")) problems.push(`${pair.story}: breaks after "${m.lineTexts[0]}", F2 breaks after "differs between"`);
+        // F2 (docs/specs/icon-label-alignment/after-375.light@2x.png): the 74-character tag broke after "between". Inside the AI card the quote is narrower, so it breaks one word sooner.
+        if (pair.story === "answered-conflict-title-with-no-colon" && width === 375 && !m.lineTexts[0]?.trimEnd().endsWith("timing differs")) problems.push(`${pair.story}: breaks after "${m.lineTexts[0]}", it should break after "timing differs"`);
         if (pair.story.endsWith("unbreakable")) {
           const inside = m.midWordBreaks.filter((i) => i >= "Conflicting: ".length);
           if (width === 375) expect(inside, "a break inside the unbreakable string").not.toEqual([]);
@@ -122,6 +124,7 @@ test("no pair's accessible name, role or announcement changes", async ({ page, o
   test.skip(info.project.name !== "chromium", "the snapshot is Chromium's; the pairs are measured in every engine above");
   for (const { story } of PAIRS) {
     await openStory(`answer-answer-card--${story}`);
+    if (await sourcesLine(page).count()) await openSources(page);
     await expect(page.getByRole("article")).toMatchAriaSnapshot({ name: `${story}.aria.yml` });
   }
 });

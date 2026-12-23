@@ -37,10 +37,12 @@ export function policyAge(effectiveFrom: string, asOf: string): { text: string; 
 
 /**
  * The conflicts an answer lists, by how much of each it cites. A listed conflict
- * is always in one of the two, so it can never go unmarked.
+ * is always in one of the two, so it can never go unmarked. One that a cited
+ * answer from a person settles is left out: that quote says so itself.
  */
-export function conflictMarkers({ conflicts, citations }: Pick<Answer, "conflicts" | "citations">) {
+export function conflictMarkers({ conflicts: listed, citations }: Pick<Answer, "conflicts" | "citations">) {
   const cited = new Set(citations.map((c) => c.clause_id));
+  const conflicts = listed.filter(({ settled_by }) => !settled_by || !cited.has(settled_by));
   const bothSidesCited = (conflict: OpenConflict) => new Set(conflict.between.filter((id) => cited.has(id))).size > 1;
   return {
     "Sources disagree": conflicts.filter((conflict) => bothSidesCited(conflict)),
@@ -57,6 +59,25 @@ export function conflictShortName(title: string): string {
 export function conflictNames(clauseId: string, conflicts: readonly OpenConflict[]): string[] {
   return conflicts.filter((conflict) => conflict.between.includes(clauseId)).map((conflict) => conflictShortName(conflict.title));
 }
+
+/** "4 quotes from 1 source", "2 sources, they disagree" or "Settled by a person, two documents still disagree". */
+export function sourcesLine({ conflicts, citations }: Pick<Answer, "conflicts" | "citations">): string {
+  const documents = new Set(citations.map(({ source }) => source.split("#")[0])).size;
+  const sources = `${documents} ${documents === 1 ? "source" : "sources"}`;
+  const count = citations.length > documents ? `${citations.length} quotes from ${sources}` : sources;
+  const { "Sources disagree": disagree, "Another source disagrees": another } = conflictMarkers({ conflicts, citations });
+  if (disagree.length > 0) return `${count}, ${citations.every(({ clause_id }) => disagree.some(({ between }) => between.includes(clause_id))) ? "they" : "some"} disagree`;
+  if (another.length > 0) return `${count}, another source disagrees`;
+  if (conflicts.length === 0) return count;
+  const settled = conflicts.length === 1 ? stillDisagree(conflicts[0]!) : "Documents still disagree";
+  return `Settled by a person, ${settled.charAt(0).toLowerCase()}${settled.slice(1)}`;
+}
+
+/** Above a quote: a person's answer from Review is a source file whose name starts with "answer-". */
+export const quotedFrom = (path = "") => (path.split("/").pop()!.startsWith("answer-") ? "Answered by a person" : "Quoted from source");
+
+/** Above the documents a person's answer settled. */
+export const stillDisagree = ({ between }: Pick<OpenConflict, "between">) => `${between.length === 2 ? "Two" : between.length} documents still disagree`;
 
 /** The grounding check's result and how many attempts it took. */
 export function groundingText({ passed, attempts }: Pick<Answer["grounding"], "passed" | "attempts">): string {

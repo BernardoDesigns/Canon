@@ -63,7 +63,8 @@ export interface Retrieved {
 
 /**
  * Finds the clauses most relevant to a question among those in force on `asOf`,
- * adds the other side of any conflict, and stops at the context token cap. A clause whose
+ * and keeps within the clause and token caps. A clause in an open conflict goes in with the
+ * other side, or not at all: when both don't fit, the next hit gets the space. A clause whose
  * conflicts a person's answer settles is never picked: the answer goes in where it would have.
  *
  * When the search is weak (the top clause matches under WEAK_MATCH_SHARE of the
@@ -104,28 +105,27 @@ export async function retrieve(tenant: string, question: string, asOf: string, r
   const byId = new Map(live.map((p) => [p.id, p]));
   const picked: ContextClause[] = [];
   let tokens = 0;
-  const add = (p: Page): boolean => {
-    if (picked.some((c) => c.id === p.id)) return true;
-    const c = toContext(p);
-    const t = estimateTokens(JSON.stringify(c));
-    if (tokens + t > MAX_CONTEXT_TOKENS || picked.length >= maxClauses) return false;
-    picked.push(c);
-    tokens += t;
-    return true;
-  };
-  const addWithConflict = (p: Page, seen = new Set<string>()): boolean => {
-    if (seen.has(p.id)) return true;
+  /**
+   * The clauses a hit brings with it: itself, and every clause it openly disagrees with. An answer a person gave goes
+   * first, or alone when it settles every conflict the clause is in.
+   */
+  const together = (p: Page, seen = new Set<string>()): Page[] => {
+    if (seen.has(p.id)) return [];
     seen.add(p.id);
     const mine = open.filter((c) => c.between.includes(p.id));
     const answers = mine.flatMap((c) => (c.settled_by ? [c.settled_by] : []));
-    for (const id of answers) if (!addWithConflict(byId.get(id)!, seen)) return false;
-    if (answers.length && answers.length === mine.length) return true;
-    if (!add(p)) return false;
-    const conflict = conflictOf.get(p.id);
-    if (conflict) {
-      for (const [other, k] of conflictOf) if (k === conflict && byId.has(other)) addWithConflict(byId.get(other)!, seen);
-    }
-    return true;
+    const quoted = answers.flatMap((id) => together(byId.get(id)!, seen));
+    if (answers.length && answers.length === mine.length) return quoted;
+    const others = mine.filter((c) => !c.settled_by).flatMap((c) => c.between.filter((id) => byId.has(id)));
+    return [...quoted, p, ...others.flatMap((id) => together(byId.get(id)!, seen))];
+  };
+  /** Adds a hit and what comes with it, all or nothing: one side of a conflict never goes in without the other. */
+  const add = (p: Page): void => {
+    const fresh = together(p).filter((x) => !picked.some((c) => c.id === x.id)).map(toContext);
+    const size = fresh.reduce((n, c) => n + estimateTokens(JSON.stringify(c)), 0);
+    if (picked.length + fresh.length > maxClauses || tokens + size > MAX_CONTEXT_TOKENS) return;
+    picked.push(...fresh);
+    tokens += size;
   };
 
   const hits = search.search(question);
@@ -135,12 +135,12 @@ export async function retrieve(tenant: string, question: string, asOf: string, r
   if (hits.length && topMatchShare < WEAK_MATCH_SHARE) {
     expandedPolicy = bestPolicy(pages, live, question);
     if (expandedPolicy) {
-      addWithConflict(byId.get(hits[0]!.id as string)!);
+      add(byId.get(hits[0]!.id as string)!);
       const listed = ((pages.find((p) => p.id === expandedPolicy)!.data.clauses as string[]) ?? []).filter((id) => byId.has(id));
-      for (const id of listed) if (!addWithConflict(byId.get(id)!)) break;
+      for (const id of listed) add(byId.get(id)!);
     }
   }
-  for (const hit of hits) if (!addWithConflict(byId.get(hit.id as string)!)) break;
+  for (const hit of hits) add(byId.get(hit.id as string)!);
   return { context: picked, contextTokens: tokens, considered: live.length, topMatchShare, expandedPolicy, openConflicts: open };
 }
 

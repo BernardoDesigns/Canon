@@ -25,10 +25,10 @@ Nothing is in progress in this lane: the next piece comes from the plan.
 - In Wiki search results the policy name and "In plain words" use the same label style, so the policy reads as one more label (S2b finding 3, deferred). Owner: Builder, this lane.
 - Touch on a real phone: on the Wiki at 320px, search "refund", tap a light blue policy, then "Back to policies". Owner: Bernardo, this lane.
 - The read-only demo shows a settled question as open, because decisions name a person and need a sign-in to read. It matters once real decisions are committed. Owner: Bernardo, this lane.
-- Asked as of a day before December 23, one eval question (`hg-04`) can be given one side of the refund conflict and not the other. Older than PR 79. The fix changes what the model reads, so it needs a paid eval run. Owner: Bernardo, this lane.
 
 ## Decisions
 
+2026-12-23 The model gets both sides of an open disagreement or neither: when both don't fit, the next clause takes the place. `engine/retrieve.ts` changed on Bernardo's "Fix the gap", with a paid run, and the lock stayed on.
 2026-12-23 The review of PRs 79 to 97: on Bernardo's "Fix all of them", its fixes change four `engine/` and `lib/kb/` places in one pull request (`docs/specs/audit-4-fixes.md`). An old eval run is scored by the rules of its own day.
 2026-12-23 The model sees the question a person was answering, read from the heading of their answer file. It can't be quoted, and the prompt says to take nothing from it as fact. `engine/` changed on Bernardo's yes ("Ok do it."), and the lock was put back in the same pull request.
 2026-12-23 The responder moves from Sonnet 5.5 to Sonnet 5.6, on Bernardo's word: "yes unlock the engine and let's test sonnet 5.6", then "yes on the brightwater run". On the same Halden questions it passed 47 of 48, where 5.5 passed 45. Effort is low, the lowest there is, and `max_tokens` is 2,000 because thinking counts toward it. The lock was put back in the same pull request.

@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { writeFileSync } from "node:fs";
+import path from "node:path";
 import { CONFLICT_KINDS } from "../../engine/conflicts.ts";
 import { assertBudget,DAILY_BUDGET_REASON, recordSpend } from "../../engine/models/cost.ts";
 import type { AnswerDraft, ModelProvider, ModelRequest } from "../../engine/models/types.ts";
@@ -247,6 +249,15 @@ describe("open conflicts on the answer", () => {
     const a = await respond("acme", "returns window", "2026-03-01", { root: root("open"), provider: fakeProvider("mock", citeAll) });
     expect(a.citations.map((c) => c.clause_id)).toEqual(["acme/clauses/return-window@v1"]);
     expect(a.conflicts).toEqual([]);
+  });
+
+  it("puts both sides in front of the model or neither, whatever the cap", async () => {
+    const r = root("open");
+    writeFileSync(path.join(r, "wiki/acme/clauses/labels@v1.md"), page({ id: "acme/clauses/labels@v1", type: "clause", title: "Labels", sources: ["raw/acme/2026-06-01/policy.md"], policy: "acme/policies/returns", version: 1, effective_from: "2026-06-01", effective_to: null, supersedes: null }, "> Print a returns label.\n\nLabels."));
+    const ids = async (max: number) => (await retrieve("acme", "returns window accepted", "2026-11-22", r, max)).context.map((c) => c.id.split("/").at(-1));
+    expect(await ids(3)).toEqual(["return-window-faq@v1", "return-window@v2", "labels@v1"]);
+    expect(await ids(2)).toEqual(["return-window-faq@v1", "return-window@v2"]);
+    expect(await ids(1), "no room for both, so the next hit gets the space").toEqual(["labels@v1"]);
   });
 
   it("is empty on an escalation, and never reaches the prompt", async () => {

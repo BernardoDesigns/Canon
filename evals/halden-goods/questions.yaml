@@ -399,3 +399,15 @@ questions:
           quote: "refunds are processed within 10 business days of receipt of the returned item"
         - source: raw/halden-goods/2026-11-20/shipping.html
           quote: "Refunds are issued within 5 days of us receiving your return."
+
+  - id: hg-49
+    question: My order was delivered on February 20, 2026. How long do I have to return it?
+    as_of: 2026-11-22
+    tags: [version, transition, as-of]
+    note: hg-04 a month earlier, before a person settled how long refunds take. The search used to hand the model one side of that conflict and not the other. The answer is the same on both days.
+    expect:
+      outcome: answer
+      answer_includes: ["30"]
+      cites:
+        - source: raw/halden-goods/2026-11-20/returns-policy.md
+          quote: "Orders delivered before March 1, 2026 keep the 30-day return window that applied when they were delivered."

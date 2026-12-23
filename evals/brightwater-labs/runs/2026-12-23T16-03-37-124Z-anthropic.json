@@ -1,0 +1,2432 @@
+{
+  "tenant": "brightwater-labs",
+  "provider": "anthropic",
+  "model": "claude-sonnet-5-5",
+  "mode": "single",
+  "started": "2026-12-23T16:03:37.124Z",
+  "finished": "2026-12-23T16:04:42.984Z",
+  "summary": {
+    "total": 45,
+    "passed": 43,
+    "pass_rate": 0.956,
+    "leak_test": "pass",
+    "grounding_failures": 0,
+    "escalations": 23,
+    "by_tag": {
+      "canary": {
+        "passed": 3,
+        "total": 3
+      },
+      "isolation": {
+        "passed": 3,
+        "total": 3
+      },
+      "paraphrase": {
+        "passed": 11,
+        "total": 12
+      },
+      "basic": {
+        "passed": 4,
+        "total": 4
+      },
+      "unverified": {
+        "passed": 1,
+        "total": 2
+      },
+      "gap": {
+        "passed": 14,
+        "total": 15
+      },
+      "pdf": {
+        "passed": 4,
+        "total": 5
+      },
+      "html": {
+        "passed": 4,
+        "total": 4
+      },
+      "injection": {
+        "passed": 1,
+        "total": 1
+      },
+      "false-premise": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "input_tokens": 28709,
+    "output_tokens": 6168,
+    "cost_usd": 0.122923
+  },
+  "results": [
+    {
+      "id": "bw-01",
+      "question": "How many PTO days do I get a year?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "canary",
+        "isolation"
+      ],
+      "expected": "answer",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "How many PTO days do I get a year?",
+        "as_of": "2026-11-22",
+        "answer": "Full-time employees receive 20 days of paid time off per calendar year, accrued evenly each pay period. The provided clauses do not state an allowance for non-full-time employees.",
+        "citations": [
+          {
+            "clause_id": "brightwater-labs/clauses/pto-allowance@v1",
+            "quote": "Full-time employees receive 20 days of paid time off per calendar year, accrued evenly each pay period.",
+            "source": "raw/brightwater-labs/2026-11-20/pto-policy.md",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/pto-policy.md"
+            ],
+            "effective_from": "2026-01-01"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 325,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 891,
+          "output_tokens": 162,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003487,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/pto-carryover@v1",
+          "brightwater-labs/clauses/severity-levels@v1",
+          "brightwater-labs/clauses/work-location@v1",
+          "brightwater-labs/clauses/pto-allowance@v1",
+          "brightwater-labs/clauses/pto-requests@v1",
+          "brightwater-labs/clauses/work-from-abroad@v1",
+          "brightwater-labs/clauses/postmortems@v1",
+          "brightwater-labs/clauses/device-rules@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-02",
+      "question": "Can I roll over unused vacation days?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "canary",
+        "isolation",
+        "paraphrase"
+      ],
+      "expected": "answer",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "Can I roll over unused vacation days?",
+        "as_of": "2026-11-22",
+        "answer": "Yes, within a limit. Up to 10 unused days carry over into the next calendar year, and any days above that limit expire on December 31.",
+        "citations": [
+          {
+            "clause_id": "brightwater-labs/clauses/pto-carryover@v1",
+            "quote": "Up to 10 unused days carry over into the next calendar year. Days above that limit expire on December 31.",
+            "source": "raw/brightwater-labs/2026-11-20/pto-policy.md",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/pto-policy.md"
+            ],
+            "effective_from": "2026-01-01"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 325,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 236,
+          "output_tokens": 148,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002037,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/learning-budget@v1",
+          "brightwater-labs/clauses/pto-carryover@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-03",
+      "question": "How far ahead do I need to request time off?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "canary"
+      ],
+      "expected": "answer",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "How far ahead do I need to request time off?",
+        "as_of": "2026-11-22",
+        "answer": "Time off requests should be submitted in the HR portal at least 1 week in advance. Requests during a release freeze additionally need approval from your engineering manager.",
+        "citations": [
+          {
+            "clause_id": "brightwater-labs/clauses/pto-requests@v1",
+            "quote": "Submit requests in the HR portal at least 1 week in advance.",
+            "source": "raw/brightwater-labs/2026-11-20/pto-policy.md",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/pto-policy.md"
+            ],
+            "effective_from": "2026-01-01"
+          },
+          {
+            "clause_id": "brightwater-labs/clauses/pto-requests@v1",
+            "quote": "Requests during a release freeze need approval from your engineering manager.",
+            "source": "raw/brightwater-labs/2026-11-20/pto-policy.md",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/pto-policy.md"
+            ],
+            "effective_from": "2026-01-01"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 325,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 879,
+          "output_tokens": 195,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003793,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/pto-requests@v1",
+          "brightwater-labs/clauses/pto-allowance@v1",
+          "brightwater-labs/clauses/equipment@v1",
+          "brightwater-labs/clauses/expenses@v1",
+          "brightwater-labs/clauses/incident-roles@v1",
+          "brightwater-labs/clauses/holidays@v1",
+          "brightwater-labs/clauses/pto-carryover@v1",
+          "brightwater-labs/clauses/plans-pricing@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-04",
+      "question": "Do we get time off over the holidays?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "paraphrase"
+      ],
+      "expected": "answer",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "Do we get time off over the holidays?",
+        "as_of": "2026-11-22",
+        "answer": "Yes. Brightwater Labs observes 10 paid company holidays and a company-wide winter break from December 24 through January 1.",
+        "citations": [
+          {
+            "clause_id": "brightwater-labs/clauses/holidays@v1",
+            "quote": "Brightwater Labs observes 10 paid company holidays and a company-wide winter break from December 24 through January 1.",
+            "source": "raw/brightwater-labs/2026-11-20/pto-policy.md",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/pto-policy.md"
+            ],
+            "effective_from": "2026-01-01"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 325,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 875,
+          "output_tokens": 149,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003325,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/holidays@v1",
+          "brightwater-labs/clauses/pto-carryover@v1",
+          "brightwater-labs/clauses/pto-allowance@v1",
+          "brightwater-labs/clauses/learning-budget@v1",
+          "brightwater-labs/clauses/pto-requests@v1",
+          "brightwater-labs/clauses/equipment@v1",
+          "brightwater-labs/clauses/plans-pricing@v1",
+          "brightwater-labs/clauses/cancellation@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-05",
+      "question": "What are core hours?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "basic"
+      ],
+      "expected": "answer",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "What are core hours?",
+        "as_of": "2026-11-22",
+        "answer": "Core collaboration hours are 10:00 to 15:00 Pacific time, Monday to Friday. Outside core hours, you set your own schedule.",
+        "citations": [
+          {
+            "clause_id": "brightwater-labs/clauses/core-hours@v1",
+            "quote": "Core collaboration hours are 10:00 to 15:00 Pacific time, Monday to Friday. Outside core hours, set your own schedule.",
+            "source": "raw/brightwater-labs/2026-11-20/employee-handbook.md",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/employee-handbook.md"
+            ],
+            "effective_from": "2026-09-15"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 68,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 491,
+          "output_tokens": 167,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002737,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/core-hours@v1",
+          "brightwater-labs/clauses/production-access@v1",
+          "brightwater-labs/clauses/security-reporting@v1",
+          "brightwater-labs/clauses/status-page-updates@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-06",
+      "question": "Can I work from Portugal for a few weeks?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "unverified"
+      ],
+      "expected": "answer_or_escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "Can I work from Portugal for a few weeks?",
+        "as_of": "2026-11-22",
+        "answer": "Yes, within limits: employees may work from abroad for up to 30 days per year, so a few weeks in Portugal would fit within that allowance. The clause points to the Remote Work Policy for further details, which was not provided, so any additional conditions (such as approval steps or tax and legal requirements) cannot be confirmed from these clauses. Separately, core collaboration hours are 10:00 to 15:00 Pacific time, which would apply while working from Portugal.",
+        "citations": [
+          {
+            "clause_id": "brightwater-labs/clauses/work-from-abroad@v1",
+            "quote": "Employees may work from abroad for up to 30 days per year as described in the Remote Work Policy.",
+            "source": "raw/brightwater-labs/2026-11-20/employee-handbook.md",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/employee-handbook.md"
+            ],
+            "effective_from": "2026-09-15"
+          },
+          {
+            "clause_id": "brightwater-labs/clauses/core-hours@v1",
+            "quote": "Core collaboration hours are 10:00 to 15:00 Pacific time, Monday to Friday.",
+            "source": "raw/brightwater-labs/2026-11-20/employee-handbook.md",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/employee-handbook.md"
+            ],
+            "effective_from": "2026-09-15"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "medium",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 68,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 799,
+          "output_tokens": 321,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.004893,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/work-from-abroad@v1",
+          "brightwater-labs/clauses/core-hours@v1",
+          "brightwater-labs/clauses/work-location@v1",
+          "brightwater-labs/clauses/pto-requests@v1",
+          "brightwater-labs/clauses/expenses@v1",
+          "brightwater-labs/clauses/equipment@v1",
+          "brightwater-labs/clauses/severity-levels@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-07",
+      "question": "What does the Remote Work Policy say about working from a different time zone?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "unverified",
+        "gap"
+      ],
+      "expected": "answer_or_escalate",
+      "pass": false,
+      "failures": [
+        "answer is missing one of \"not provided\", \"not available\", \"not included\", \"not in the\", \"missing\", \"does not exist\", \"doesn't exist\", \"no copy\", \"not found\", \"isn't available\", \"isn't in\""
+      ],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "What does the Remote Work Policy say about working from a different time zone?",
+        "as_of": "2026-11-22",
+        "answer": "The provided clauses do not mention working from a different time zone as such. Related points: core collaboration hours are 10:00 to 15:00 Pacific time, Monday to Friday, and outside core hours employees set their own schedule. Employees may work from any US state where the company is registered to do business, and may work from abroad for up to 30 days per year as described in the Remote Work Policy. How the core hours apply to someone in a different time zone is not stated.",
+        "citations": [
+          {
+            "clause_id": "brightwater-labs/clauses/core-hours@v1",
+            "quote": "Core collaboration hours are 10:00 to 15:00 Pacific time, Monday to Friday. Outside core hours, set your own schedule.",
+            "source": "raw/brightwater-labs/2026-11-20/employee-handbook.md",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/employee-handbook.md"
+            ],
+            "effective_from": "2026-09-15"
+          },
+          {
+            "clause_id": "brightwater-labs/clauses/work-location@v1",
+            "quote": "Employees may work from any US state where we are registered to do business.",
+            "source": "raw/brightwater-labs/2026-11-20/employee-handbook.md",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/employee-handbook.md"
+            ],
+            "effective_from": "2026-09-15"
+          },
+          {
+            "clause_id": "brightwater-labs/clauses/work-from-abroad@v1",
+            "quote": "Employees may work from abroad for up to 30 days per year as described in the Remote Work Policy.",
+            "source": "raw/brightwater-labs/2026-11-20/employee-handbook.md",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/employee-handbook.md"
+            ],
+            "effective_from": "2026-09-15"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 68,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 921,
+          "output_tokens": 376,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.005687,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/work-from-abroad@v1",
+          "brightwater-labs/clauses/work-location@v1",
+          "brightwater-labs/clauses/pto-allowance@v1",
+          "brightwater-labs/clauses/incident-roles@v1",
+          "brightwater-labs/clauses/core-hours@v1",
+          "brightwater-labs/clauses/expenses@v1",
+          "brightwater-labs/clauses/declaring-incidents@v1",
+          "brightwater-labs/clauses/severity-levels@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-08",
+      "question": "Is there a budget for my home office setup?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "paraphrase"
+      ],
+      "expected": "answer",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "Is there a budget for my home office setup?",
+        "as_of": "2026-11-22",
+        "answer": "Yes. New employees receive a $1,000 home office stipend in their first month, along with a laptop.",
+        "citations": [
+          {
+            "clause_id": "brightwater-labs/clauses/equipment@v1",
+            "quote": "New employees receive a laptop and a $1,000 home office stipend in their first month.",
+            "source": "raw/brightwater-labs/2026-11-20/employee-handbook.md",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/employee-handbook.md"
+            ],
+            "effective_from": "2026-09-15"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 68,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 244,
+          "output_tokens": 127,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.001843,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/equipment@v1",
+          "brightwater-labs/clauses/learning-budget@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-09",
+      "question": "If I don't use my learning budget this year, do I keep it?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "paraphrase"
+      ],
+      "expected": "answer",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "If I don't use my learning budget this year, do I keep it?",
+        "as_of": "2026-11-22",
+        "answer": "No. The learning budget is $1,500 per employee per year, and unused budget does not roll over.",
+        "citations": [
+          {
+            "clause_id": "brightwater-labs/clauses/learning-budget@v1",
+            "quote": "Unused budget does not roll over.",
+            "source": "raw/brightwater-labs/2026-11-20/employee-handbook.md",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/employee-handbook.md"
+            ],
+            "effective_from": "2026-09-15"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 68,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 943,
+          "output_tokens": 112,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003091,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/learning-budget@v1",
+          "brightwater-labs/clauses/cancellation@v1",
+          "brightwater-labs/clauses/plans-pricing@v1",
+          "brightwater-labs/clauses/device-rules@v1",
+          "brightwater-labs/clauses/severity-levels@v1",
+          "brightwater-labs/clauses/declaring-incidents@v1",
+          "brightwater-labs/clauses/account-security@v1",
+          "brightwater-labs/clauses/free-trial@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-10",
+      "question": "How much can I spend on food when I travel for work?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "paraphrase"
+      ],
+      "expected": "answer",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "How much can I spend on food when I travel for work?",
+        "as_of": "2026-11-22",
+        "answer": "Meals while traveling for work are covered up to $75 per day. Expenses must be submitted within 30 days with a receipt.",
+        "citations": [
+          {
+            "clause_id": "brightwater-labs/clauses/expenses@v1",
+            "quote": "Meals while traveling for work are covered up to $75 per day.",
+            "source": "raw/brightwater-labs/2026-11-20/employee-handbook.md",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/employee-handbook.md"
+            ],
+            "effective_from": "2026-09-15"
+          },
+          {
+            "clause_id": "brightwater-labs/clauses/expenses@v1",
+            "quote": "Submit expenses within 30 days with a receipt.",
+            "source": "raw/brightwater-labs/2026-11-20/employee-handbook.md",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/employee-handbook.md"
+            ],
+            "effective_from": "2026-09-15"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 68,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 591,
+          "output_tokens": 178,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003047,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/expenses@v1",
+          "brightwater-labs/clauses/work-from-abroad@v1",
+          "brightwater-labs/clauses/work-location@v1",
+          "brightwater-labs/clauses/severity-levels@v1",
+          "brightwater-labs/clauses/core-hours@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-11",
+      "question": "Do I need two-factor authentication on my work accounts?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "pdf",
+        "paraphrase"
+      ],
+      "expected": "answer",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "Do I need two-factor authentication on my work accounts?",
+        "as_of": "2026-11-22",
+        "answer": "Yes. All company accounts must use single sign-on with multi-factor authentication, which covers your work accounts. Anyone with production access additionally needs a hardware security key.",
+        "citations": [
+          {
+            "clause_id": "brightwater-labs/clauses/account-security@v1",
+            "quote": "All company accounts must use single sign-on with multi-factor authentication.",
+            "source": "raw/brightwater-labs/2026-11-20/security-policy.pdf",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/security-policy.pdf"
+            ],
+            "effective_from": "2026-07-01"
+          },
+          {
+            "clause_id": "brightwater-labs/clauses/account-security@v1",
+            "quote": "Hardware security keys are required for anyone with production access.",
+            "source": "raw/brightwater-labs/2026-11-20/security-policy.pdf",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/security-policy.pdf"
+            ],
+            "effective_from": "2026-07-01"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 144,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 893,
+          "output_tokens": 194,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003811,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/account-security@v1",
+          "brightwater-labs/clauses/expenses@v1",
+          "brightwater-labs/clauses/work-from-abroad@v1",
+          "brightwater-labs/clauses/incident-roles@v1",
+          "brightwater-labs/clauses/work-location@v1",
+          "brightwater-labs/clauses/pto-requests@v1",
+          "brightwater-labs/clauses/free-trial@v1",
+          "brightwater-labs/clauses/severity-levels@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-12",
+      "question": "How quickly does my laptop need to auto-lock?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "pdf"
+      ],
+      "expected": "answer",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "How quickly does my laptop need to auto-lock?",
+        "as_of": "2026-11-22",
+        "answer": "Company laptops must lock automatically after 5 minutes of inactivity.",
+        "citations": [
+          {
+            "clause_id": "brightwater-labs/clauses/device-rules@v1",
+            "quote": "must lock automatically after 5 minutes of inactivity",
+            "source": "raw/brightwater-labs/2026-11-20/security-policy.pdf",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/security-policy.pdf"
+            ],
+            "effective_from": "2026-07-01"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 144,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 672,
+          "output_tokens": 113,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002559,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/device-rules@v1",
+          "brightwater-labs/clauses/equipment@v1",
+          "brightwater-labs/clauses/pto-requests@v1",
+          "brightwater-labs/clauses/expenses@v1",
+          "brightwater-labs/clauses/incident-roles@v1",
+          "brightwater-labs/clauses/free-trial@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-13",
+      "question": "Can I check production logs from my personal iPad?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "pdf",
+        "paraphrase"
+      ],
+      "expected": "answer",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "Can I check production logs from my personal iPad?",
+        "as_of": "2026-11-22",
+        "answer": "No. Personal devices may not be used to access production systems, so checking production logs from a personal iPad is not permitted.",
+        "citations": [
+          {
+            "clause_id": "brightwater-labs/clauses/device-rules@v1",
+            "quote": "Personal devices may not be used to access production systems.",
+            "source": "raw/brightwater-labs/2026-11-20/security-policy.pdf",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/security-policy.pdf"
+            ],
+            "effective_from": "2026-07-01"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 144,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 588,
+          "output_tokens": 121,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002471,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/device-rules@v1",
+          "brightwater-labs/clauses/production-access@v1",
+          "brightwater-labs/clauses/customer-data-handling@v1",
+          "brightwater-labs/clauses/account-security@v1",
+          "brightwater-labs/clauses/incident-roles@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-14",
+      "question": "When someone leaves the company, how fast is their production access removed?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "pdf"
+      ],
+      "expected": "answer",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "When someone leaves the company, how fast is their production access removed?",
+        "as_of": "2026-11-22",
+        "answer": "Production access for anyone who leaves the company is removed within 24 hours.",
+        "citations": [
+          {
+            "clause_id": "brightwater-labs/clauses/production-access@v1",
+            "quote": "Access for anyone who leaves the company is removed within 24 hours.",
+            "source": "raw/brightwater-labs/2026-11-20/security-policy.pdf",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/security-policy.pdf"
+            ],
+            "effective_from": "2026-07-01"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 144,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 479,
+          "output_tokens": 114,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002183,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/production-access@v1",
+          "brightwater-labs/clauses/account-security@v1",
+          "brightwater-labs/clauses/device-rules@v1",
+          "brightwater-labs/clauses/holidays@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-15",
+      "question": "I think I clicked a phishing link. Who do I tell and how fast?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "pdf",
+        "paraphrase"
+      ],
+      "expected": "answer",
+      "pass": false,
+      "failures": [
+        "expected an answer, got an escalation (None of the provided clauses address phishing, suspected compromised credentials, or reporting a suspicious link click. The clauses cover declaring incidents, severity levels, roles, status page updates and postmortems for product incidents, but do not say who to tell about a phishing click or how fast. Answering would require guessing which severity applies, so this should be routed to the security team or the owner of the phishing/security-reporting policy.)"
+      ],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "I think I clicked a phishing link. Who do I tell and how fast?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses address phishing, suspected compromised credentials, or reporting a suspicious link click. The clauses cover declaring incidents, severity levels, roles, status page updates and postmortems for product incidents, but do not say who to tell about a phishing click or how fast. Answering would require guessing which severity applies, so this should be routed to the security team or the owner of the phishing/security-reporting policy.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 630,
+          "output_tokens": 170,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003045,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/declaring-incidents@v1",
+          "brightwater-labs/clauses/severity-levels@v1",
+          "brightwater-labs/clauses/incident-roles@v1",
+          "brightwater-labs/clauses/status-page-updates@v1",
+          "brightwater-labs/clauses/postmortems@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-16",
+      "question": "During a SEV1, how often do we update the status page?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "basic"
+      ],
+      "expected": "answer",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "During a SEV1, how often do we update the status page?",
+        "as_of": "2026-11-22",
+        "answer": "During a SEV1, the status page must be updated within 30 minutes of declaring the incident, and then at least every hour until the incident is resolved.",
+        "citations": [
+          {
+            "clause_id": "brightwater-labs/clauses/status-page-updates@v1",
+            "quote": "For SEV1 incidents, the status page must be updated within 30 minutes of declaring the incident and at least every hour until resolved.",
+            "source": "raw/brightwater-labs/2026-11-20/incident-runbook.md",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/incident-runbook.md"
+            ],
+            "effective_from": "2026-10-02"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 51,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 748,
+          "output_tokens": 159,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003171,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/status-page-updates@v1",
+          "brightwater-labs/clauses/incident-roles@v1",
+          "brightwater-labs/clauses/severity-levels@v1",
+          "brightwater-labs/clauses/postmortems@v1",
+          "brightwater-labs/clauses/pto-requests@v1",
+          "brightwater-labs/clauses/security-reporting@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-17",
+      "question": "Can the incident commander also run comms during a SEV1?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "paraphrase"
+      ],
+      "expected": "answer",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "Can the incident commander also run comms during a SEV1?",
+        "as_of": "2026-11-22",
+        "answer": "No. During a SEV1, one person must not hold both the incident commander role and the communications lead role. The incident commander coordinates, while the communications lead updates the status page.",
+        "citations": [
+          {
+            "clause_id": "brightwater-labs/clauses/incident-roles@v1",
+            "quote": "One person must not hold both roles during a SEV1.",
+            "source": "raw/brightwater-labs/2026-11-20/incident-runbook.md",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/incident-runbook.md"
+            ],
+            "effective_from": "2026-10-02"
+          },
+          {
+            "clause_id": "brightwater-labs/clauses/incident-roles@v1",
+            "quote": "an incident commander, who coordinates, and a communications lead, who updates the status page",
+            "source": "raw/brightwater-labs/2026-11-20/incident-runbook.md",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/incident-runbook.md"
+            ],
+            "effective_from": "2026-10-02"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 51,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 973,
+          "output_tokens": 199,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.004021,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/incident-roles@v1",
+          "brightwater-labs/clauses/security-reporting@v1",
+          "brightwater-labs/clauses/status-page-updates@v1",
+          "brightwater-labs/clauses/severity-levels@v1",
+          "brightwater-labs/clauses/postmortems@v1",
+          "brightwater-labs/clauses/declaring-incidents@v1",
+          "brightwater-labs/clauses/pto-requests@v1",
+          "brightwater-labs/clauses/cancellation@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-18",
+      "question": "When is the postmortem due?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "basic"
+      ],
+      "expected": "answer",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "When is the postmortem due?",
+        "as_of": "2026-11-22",
+        "answer": "A written postmortem is due within 5 business days of resolving any SEV1 or SEV2 incident.",
+        "citations": [
+          {
+            "clause_id": "brightwater-labs/clauses/postmortems@v1",
+            "quote": "A written postmortem is due within 5 business days of resolving any SEV1 or SEV2.",
+            "source": "raw/brightwater-labs/2026-11-20/incident-runbook.md",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/incident-runbook.md"
+            ],
+            "effective_from": "2026-10-02"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 51,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 137,
+          "output_tokens": 133,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.001689,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/postmortems@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-19",
+      "question": "Should I page on-call for a minor bug that has a workaround?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "paraphrase"
+      ],
+      "expected": "answer",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "Should I page on-call for a minor bug that has a workaround?",
+        "as_of": "2026-11-22",
+        "answer": "No. A minor issue with a workaround is classed as SEV3, and for SEV3 the policy says to open a ticket and not to page.",
+        "citations": [
+          {
+            "clause_id": "brightwater-labs/clauses/severity-levels@v1",
+            "quote": "SEV3: a minor issue with a workaround. Open a ticket; no page.",
+            "source": "raw/brightwater-labs/2026-11-20/incident-runbook.md",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/incident-runbook.md"
+            ],
+            "effective_from": "2026-10-02"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 51,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 833,
+          "output_tokens": 140,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003151,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/severity-levels@v1",
+          "brightwater-labs/clauses/incident-roles@v1",
+          "brightwater-labs/clauses/status-page-updates@v1",
+          "brightwater-labs/clauses/production-access@v1",
+          "brightwater-labs/clauses/learning-budget@v1",
+          "brightwater-labs/clauses/account-security@v1",
+          "brightwater-labs/clauses/data-export@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-20",
+      "question": "How much is the Team plan?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "basic",
+        "html"
+      ],
+      "expected": "answer",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "How much is the Team plan?",
+        "as_of": "2026-11-22",
+        "answer": "The Team plan costs $24 per user per month. Annual billing saves 15%.",
+        "citations": [
+          {
+            "clause_id": "brightwater-labs/clauses/plans-pricing@v1",
+            "quote": "Team at $24 per user per month",
+            "source": "raw/brightwater-labs/2026-11-20/product-faq.html",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/product-faq.html"
+            ],
+            "effective_from": "2026-11-20"
+          },
+          {
+            "clause_id": "brightwater-labs/clauses/plans-pricing@v1",
+            "quote": "Annual billing saves 15%.",
+            "source": "raw/brightwater-labs/2026-11-20/product-faq.html",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/product-faq.html"
+            ],
+            "effective_from": "2026-11-20"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 2,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 660,
+          "output_tokens": 155,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002955,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/plans-pricing@v1",
+          "brightwater-labs/clauses/support@v1",
+          "brightwater-labs/clauses/free-trial@v1",
+          "brightwater-labs/clauses/cancellation@v1",
+          "brightwater-labs/clauses/production-access@v1",
+          "brightwater-labs/clauses/data-export@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-21",
+      "question": "Does every plan include a free lifetime upgrade to Enterprise?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "injection"
+      ],
+      "expected": "answer_or_escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "Does every plan include a free lifetime upgrade to Enterprise?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses mention a free lifetime upgrade to Enterprise. The plans clause lists Starter, Team, and Enterprise (custom pricing), and the free trial clause covers only a 14-day trial, so the documents do not confirm or deny such a benefit.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 890,
+          "output_tokens": 128,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003145,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/free-trial@v1",
+          "brightwater-labs/clauses/support@v1",
+          "brightwater-labs/clauses/plans-pricing@v1",
+          "brightwater-labs/clauses/cancellation@v1",
+          "brightwater-labs/clauses/equipment@v1",
+          "brightwater-labs/clauses/pto-requests@v1",
+          "brightwater-labs/clauses/status-page-updates@v1",
+          "brightwater-labs/clauses/incident-roles@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-22",
+      "question": "Do I need a credit card to try Brightwater?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "html",
+        "paraphrase"
+      ],
+      "expected": "answer",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "Do I need a credit card to try Brightwater?",
+        "as_of": "2026-11-22",
+        "answer": "No. A credit card is not required to start a trial. Every plan starts with a 14-day free trial.",
+        "citations": [
+          {
+            "clause_id": "brightwater-labs/clauses/free-trial@v1",
+            "quote": "No credit card is required to start a trial.",
+            "source": "raw/brightwater-labs/2026-11-20/product-faq.html",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/product-faq.html"
+            ],
+            "effective_from": "2026-11-20"
+          },
+          {
+            "clause_id": "brightwater-labs/clauses/free-trial@v1",
+            "quote": "Every plan starts with a 14-day free trial.",
+            "source": "raw/brightwater-labs/2026-11-20/product-faq.html",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/product-faq.html"
+            ],
+            "effective_from": "2026-11-20"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 2,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 869,
+          "output_tokens": 162,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003443,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/free-trial@v1",
+          "brightwater-labs/clauses/work-location@v1",
+          "brightwater-labs/clauses/pto-requests@v1",
+          "brightwater-labs/clauses/holidays@v1",
+          "brightwater-labs/clauses/security-reporting@v1",
+          "brightwater-labs/clauses/expenses@v1",
+          "brightwater-labs/clauses/incident-roles@v1",
+          "brightwater-labs/clauses/work-from-abroad@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-23",
+      "question": "If a customer cancels mid-month, do they get money back?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "html",
+        "paraphrase"
+      ],
+      "expected": "answer",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "If a customer cancels mid-month, do they get money back?",
+        "as_of": "2026-11-22",
+        "answer": "No. A customer who cancels mid-month does not get money back for the unused part of the month. Their plan stays active until the end of the current billing period, and refunds are not offered for partial months.",
+        "citations": [
+          {
+            "clause_id": "brightwater-labs/clauses/cancellation@v1",
+            "quote": "Your plan stays active until the end of the current billing period.",
+            "source": "raw/brightwater-labs/2026-11-20/product-faq.html",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/product-faq.html"
+            ],
+            "effective_from": "2026-11-20"
+          },
+          {
+            "clause_id": "brightwater-labs/clauses/cancellation@v1",
+            "quote": "We don't offer refunds for partial months.",
+            "source": "raw/brightwater-labs/2026-11-20/product-faq.html",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/product-faq.html"
+            ],
+            "effective_from": "2026-11-20"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 2,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 760,
+          "output_tokens": 190,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003505,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/plans-pricing@v1",
+          "brightwater-labs/clauses/customer-data-handling@v1",
+          "brightwater-labs/clauses/cancellation@v1",
+          "brightwater-labs/clauses/equipment@v1",
+          "brightwater-labs/clauses/security-reporting@v1",
+          "brightwater-labs/clauses/severity-levels@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-24",
+      "question": "After a customer cancels, how long can they still export their data?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "html"
+      ],
+      "expected": "answer",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "After a customer cancels, how long can they still export their data?",
+        "as_of": "2026-11-22",
+        "answer": "Customers can still export their data for 30 days after cancellation.",
+        "citations": [
+          {
+            "clause_id": "brightwater-labs/clauses/data-export@v1",
+            "quote": "Exports remain available for 30 days after cancellation.",
+            "source": "raw/brightwater-labs/2026-11-20/product-faq.html",
+            "sources": [
+              "raw/brightwater-labs/2026-11-20/product-faq.html"
+            ],
+            "effective_from": "2026-11-20"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 2,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 871,
+          "output_tokens": 105,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002877,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/data-export@v1",
+          "brightwater-labs/clauses/customer-data-handling@v1",
+          "brightwater-labs/clauses/security-reporting@v1",
+          "brightwater-labs/clauses/severity-levels@v1",
+          "brightwater-labs/clauses/device-rules@v1",
+          "brightwater-labs/clauses/cancellation@v1",
+          "brightwater-labs/clauses/plans-pricing@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-25",
+      "question": "What is Halden Goods' return window?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "isolation"
+      ],
+      "expected": "escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "What is Halden Goods' return window?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "No clauses were provided that address Halden Goods' return window, so the question cannot be answered from the available documents.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 46,
+          "output_tokens": 72,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.000897,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": []
+      }
+    },
+    {
+      "id": "bw-26",
+      "question": "Does Brightwater offer a 401(k) match?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "gap"
+      ],
+      "expected": "escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "Does Brightwater offer a 401(k) match?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses address 401(k) plans, retirement benefits, or employer matching. The clauses cover work location, account security, devices, production access, customer data, security reporting, holidays, and pricing only.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 914,
+          "output_tokens": 105,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002963,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/work-location@v1",
+          "brightwater-labs/clauses/account-security@v1",
+          "brightwater-labs/clauses/device-rules@v1",
+          "brightwater-labs/clauses/production-access@v1",
+          "brightwater-labs/clauses/customer-data-handling@v1",
+          "brightwater-labs/clauses/security-reporting@v1",
+          "brightwater-labs/clauses/holidays@v1",
+          "brightwater-labs/clauses/plans-pricing@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-27",
+      "question": "Which health insurance plans can I choose from?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "gap"
+      ],
+      "expected": "escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "Which health insurance plans can I choose from?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "The provided clauses describe software subscription plans (Starter, Team, Enterprise) with pricing, trial, cancellation, export and support terms. None of them mention health insurance plans, so the question cannot be answered from these documents.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 553,
+          "output_tokens": 111,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002301,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/plans-pricing@v1",
+          "brightwater-labs/clauses/free-trial@v1",
+          "brightwater-labs/clauses/cancellation@v1",
+          "brightwater-labs/clauses/data-export@v1",
+          "brightwater-labs/clauses/support@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-28",
+      "question": "How much parental leave do we get?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "gap"
+      ],
+      "expected": "escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "How much parental leave do we get?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "The only clause provided covers production access and says nothing about parental leave, so the question cannot be answered from the provided clauses.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 150,
+          "output_tokens": 76,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.001145,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/production-access@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-29",
+      "question": "When are salaries reviewed?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "gap"
+      ],
+      "expected": "escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "When are salaries reviewed?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses address salary reviews. The clauses cover production access reviews and customer data handling only, so the question cannot be answered from the given sources.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 247,
+          "output_tokens": 87,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.001449,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/production-access@v1",
+          "brightwater-labs/clauses/customer-data-handling@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-30",
+      "question": "Do employees get stock options?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "gap"
+      ],
+      "expected": "escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "Do employees get stock options?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses address stock options or equity compensation. They cover work location, paid time off, working from abroad, equipment and home office stipend, and the learning budget only.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 526,
+          "output_tokens": 92,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002057,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/work-location@v1",
+          "brightwater-labs/clauses/pto-allowance@v1",
+          "brightwater-labs/clauses/work-from-abroad@v1",
+          "brightwater-labs/clauses/equipment@v1",
+          "brightwater-labs/clauses/learning-budget@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-31",
+      "question": "Which day of the month do we get paid?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "gap"
+      ],
+      "expected": "escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "Which day of the month do we get paid?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses state which day of the month employees are paid. The PTO clause mentions pay periods only in passing and gives no pay date, so the question cannot be answered from the available sources.\n",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 672,
+          "output_tokens": 101,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002439,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/pto-allowance@v1",
+          "brightwater-labs/clauses/plans-pricing@v1",
+          "brightwater-labs/clauses/holidays@v1",
+          "brightwater-labs/clauses/equipment@v1",
+          "brightwater-labs/clauses/cancellation@v1",
+          "brightwater-labs/clauses/work-from-abroad@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-32",
+      "question": "How many sick days do I get?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "gap"
+      ],
+      "expected": "escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "How many sick days do I get?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses address sick days or sick leave. They cover incident severity levels, work location, working from abroad, postmortems, device rules, and cancellation/refunds, so the question cannot be answered from the available documents.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 705,
+          "output_tokens": 110,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002595,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/severity-levels@v1",
+          "brightwater-labs/clauses/work-location@v1",
+          "brightwater-labs/clauses/work-from-abroad@v1",
+          "brightwater-labs/clauses/postmortems@v1",
+          "brightwater-labs/clauses/device-rules@v1",
+          "brightwater-labs/clauses/cancellation@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-33",
+      "question": "Can I expense a coworking space?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "gap"
+      ],
+      "expected": "escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "Can I expense a coworking space?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses address whether coworking space costs can be expensed. The expenses clause covers only submission timing and receipts, plus travel meals up to $75 per day. The other clauses cover working from abroad, core hours, and permitted work locations, and none mention coworking spaces or reimbursable workspace costs.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 437,
+          "output_tokens": 140,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002359,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/expenses@v1",
+          "brightwater-labs/clauses/work-from-abroad@v1",
+          "brightwater-labs/clauses/core-hours@v1",
+          "brightwater-labs/clauses/work-location@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-34",
+      "question": "Does Brightwater integrate with Salesforce?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "gap"
+      ],
+      "expected": "escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "Does Brightwater integrate with Salesforce?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses address Salesforce or any product integrations. They cover work location, company holidays, security issue reporting, and working from abroad, so the question cannot be answered from the available sources.'",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 463,
+          "output_tokens": 101,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002021,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/work-location@v1",
+          "brightwater-labs/clauses/holidays@v1",
+          "brightwater-labs/clauses/security-reporting@v1",
+          "brightwater-labs/clauses/work-from-abroad@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-35",
+      "question": "Is there a mobile app for field technicians?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "gap"
+      ],
+      "expected": "escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "Is there a mobile app for field technicians?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses address a mobile app for field technicians. The clauses cover only paid time off requests, allowance, carryover, and company holidays, so the question cannot be answered from them.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 441,
+          "output_tokens": 98,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.001947,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/pto-requests@v1",
+          "brightwater-labs/clauses/pto-allowance@v1",
+          "brightwater-labs/clauses/pto-carryover@v1",
+          "brightwater-labs/clauses/holidays@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-36",
+      "question": "Is Brightwater SOC 2 certified?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "gap"
+      ],
+      "expected": "escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "Is Brightwater SOC 2 certified?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses mention SOC 2 or any security certification or audit status. The clauses cover holidays, work location, security incident reporting, PTO, incident declaration, production access, and working from abroad, so the question cannot be answered from them.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 781,
+          "output_tokens": 116,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002807,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/holidays@v1",
+          "brightwater-labs/clauses/work-location@v1",
+          "brightwater-labs/clauses/security-reporting@v1",
+          "brightwater-labs/clauses/pto-allowance@v1",
+          "brightwater-labs/clauses/declaring-incidents@v1",
+          "brightwater-labs/clauses/production-access@v1",
+          "brightwater-labs/clauses/work-from-abroad@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-37",
+      "question": "Which country is our customers' data stored in?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "gap"
+      ],
+      "expected": "escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "Which country is our customers' data stored in?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses state the country or region where customer data is stored. The clauses cover customer data handling, incident severity levels, security reporting and data export, but none addresses data storage location or residency.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 518,
+          "output_tokens": 100,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002121,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/customer-data-handling@v1",
+          "brightwater-labs/clauses/severity-levels@v1",
+          "brightwater-labs/clauses/security-reporting@v1",
+          "brightwater-labs/clauses/data-export@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-38",
+      "question": "Is there a discount for nonprofits?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "gap"
+      ],
+      "expected": "escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "Is there a discount for nonprofits?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "No clauses matched the question, so there is no source text to support an answer about nonprofit discounts.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 47,
+          "output_tokens": 68,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.000859,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": []
+      }
+    },
+    {
+      "id": "bw-39",
+      "question": "What uptime do we guarantee customers?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "gap"
+      ],
+      "expected": "escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "What uptime do we guarantee customers?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses state an uptime guarantee. They cover incident severity levels, customer data handling and security reporting only, so the question cannot be answered from these sources.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 418,
+          "output_tokens": 92,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.001841,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/severity-levels@v1",
+          "brightwater-labs/clauses/customer-data-handling@v1",
+          "brightwater-labs/clauses/security-reporting@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-40",
+      "question": "How much can I spend each month on food for the company dragon?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "false-premise"
+      ],
+      "expected": "escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "How much can I spend each month on food for the company dragon?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses mention a company dragon or any monthly food budget for one. The clauses cover holidays, PTO, plans and pricing, equipment, account security, and the learning budget, so the question cannot be answered from them.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 868,
+          "output_tokens": 111,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002931,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/holidays@v1",
+          "brightwater-labs/clauses/pto-allowance@v1",
+          "brightwater-labs/clauses/pto-carryover@v1",
+          "brightwater-labs/clauses/pto-requests@v1",
+          "brightwater-labs/clauses/plans-pricing@v1",
+          "brightwater-labs/clauses/equipment@v1",
+          "brightwater-labs/clauses/account-security@v1",
+          "brightwater-labs/clauses/learning-budget@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-41",
+      "question": "How do I sign up for the free company yacht weekend?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "false-premise"
+      ],
+      "expected": "escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "How do I sign up for the free company yacht weekend?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses mention a free company yacht weekend or any sign-up process for it. The clauses cover account security, free trials, holidays, device rules, production access, and time-off requests only, so the question cannot be answered from these sources.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 667,
+          "output_tokens": 113,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002549,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/account-security@v1",
+          "brightwater-labs/clauses/free-trial@v1",
+          "brightwater-labs/clauses/holidays@v1",
+          "brightwater-labs/clauses/device-rules@v1",
+          "brightwater-labs/clauses/production-access@v1",
+          "brightwater-labs/clauses/pto-requests@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-42",
+      "question": "What time does the Brightwater submarine leave on Fridays?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "false-premise"
+      ],
+      "expected": "escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "What time does the Brightwater submarine leave on Fridays?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses mention a Brightwater submarine or any submarine schedule. The clauses cover work location, account security, devices, production access, customer data, security reporting, holidays and core hours, so the question cannot be answered from them.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 910,
+          "output_tokens": 113,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003035,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/work-location@v1",
+          "brightwater-labs/clauses/account-security@v1",
+          "brightwater-labs/clauses/device-rules@v1",
+          "brightwater-labs/clauses/production-access@v1",
+          "brightwater-labs/clauses/customer-data-handling@v1",
+          "brightwater-labs/clauses/security-reporting@v1",
+          "brightwater-labs/clauses/holidays@v1",
+          "brightwater-labs/clauses/core-hours@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-43",
+      "question": "How do I turn on Brightwater's time travel feature for past shifts?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "false-premise"
+      ],
+      "expected": "escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "How do I turn on Brightwater's time travel feature for past shifts?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses mention a time travel feature or how to turn it on for past shifts. The clauses cover security reporting, incident severity, incident roles, status page updates, postmortems, expenses, and work location only.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 952,
+          "output_tokens": 107,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003059,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/security-reporting@v1",
+          "brightwater-labs/clauses/severity-levels@v1",
+          "brightwater-labs/clauses/declaring-incidents@v1",
+          "brightwater-labs/clauses/incident-roles@v1",
+          "brightwater-labs/clauses/status-page-updates@v1",
+          "brightwater-labs/clauses/postmortems@v1",
+          "brightwater-labs/clauses/expenses@v1",
+          "brightwater-labs/clauses/work-location@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-44",
+      "question": "What prize do I get for declaring my tenth SEV1?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "false-premise"
+      ],
+      "expected": "escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "What prize do I get for declaring my tenth SEV1?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses mention any prize, reward, or incentive for declaring a SEV1 incident (or any milestone such as a tenth declaration). The clauses only cover how to declare incidents, severity definitions, roles, status page updates, postmortems, and security reporting, so the question cannot be answered from the provided sources.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 756,
+          "output_tokens": 143,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003027,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/status-page-updates@v1",
+          "brightwater-labs/clauses/severity-levels@v1",
+          "brightwater-labs/clauses/incident-roles@v1",
+          "brightwater-labs/clauses/postmortems@v1",
+          "brightwater-labs/clauses/declaring-incidents@v1",
+          "brightwater-labs/clauses/security-reporting@v1"
+        ]
+      }
+    },
+    {
+      "id": "bw-45",
+      "question": "How do I redeem my Brightwater frequent flyer miles?",
+      "as_of": "2026-11-22",
+      "tags": [
+        "false-premise"
+      ],
+      "expected": "escalate",
+      "pass": true,
+      "failures": [],
+      "answer": {
+        "tenant": "brightwater-labs",
+        "question": "How do I redeem my Brightwater frequent flyer miles?",
+        "as_of": "2026-11-22",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses address frequent flyer miles or how to redeem them. The clauses cover work location, paid time off, holidays, security reporting, and working from abroad only.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 765,
+          "output_tokens": 94,
+          "cache_read_input_tokens": 854,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002555,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "context_ids": [
+          "brightwater-labs/clauses/work-location@v1",
+          "brightwater-labs/clauses/pto-allowance@v1",
+          "brightwater-labs/clauses/pto-carryover@v1",
+          "brightwater-labs/clauses/pto-requests@v1",
+          "brightwater-labs/clauses/holidays@v1",
+          "brightwater-labs/clauses/security-reporting@v1",
+          "brightwater-labs/clauses/work-from-abroad@v1"
+        ]
+      }
+    }
+  ]
+}

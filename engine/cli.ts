@@ -61,7 +61,7 @@ async function main(): Promise<number> {
       return errors ? 1 : 0;
     }
     case "demo-build": {
-      const { file, responses } = await buildDemoResponses();
+      const { file, responses } = await buildDemoResponses(undefined, undefined, { latest: flags.has("--latest") });
       for (const f of responses.from) console.log(`from ${f}`);
       console.log(`demo-build: ${responses.entries.length} answers written to ${rel(file)}`);
       return 0;

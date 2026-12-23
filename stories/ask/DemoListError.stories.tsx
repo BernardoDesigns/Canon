@@ -108,7 +108,7 @@ export const EvalRunUnreadable: Story = { args: { evalRun: SERVER_ERROR } };
 
 /** The eval run loads, and holds no result for the recorded questions. */
 export const EvalRunDoesntMatch: Story = {
-  args: { evalRun: { data: { started: fixtures(HALDEN).latestRun.started, results: [] } } },
+  args: { evalRun: { data: { started: fixtures(HALDEN).answers[0]!.recorded_at, results: [] } } },
 };
 
 /** What the API says when the demo has ended: none of it is passed on. */

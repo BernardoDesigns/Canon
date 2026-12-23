@@ -33,6 +33,12 @@ import type { TenantFixture } from "./types.ts";
 const OUT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const SAMPLE_REVIEWER = "owner@example.com";
 
+/** What an older run's pages need: the questions and how each went, without the quotes, so stories stay light. */
+const withoutEvidence = (run: EvalRun): EvalRun => ({
+  ...run,
+  results: run.results.map((r) => ({ ...r, answer: { ...r.answer, citations: [], conflicts: [], context_ids: [] } })),
+});
+
 async function evalRuns(tenant: string): Promise<{ summaries: EvalRunSummary[]; live: EvalRun[] }> {
   const dir = path.join(EVALS_DIR, tenant, "runs");
   const files = (await readdir(dir)).filter((f) => f.endsWith(".json"));
@@ -81,7 +87,7 @@ export async function buildFixtures(now = new Date()): Promise<string[]> {
       answers: demo.entries.filter((e) => e.tenant === t.id),
       evalRuns: summaries,
       latestRun: live[0]!,
-      olderRuns: live.slice(1),
+      olderRuns: live.slice(1).map(withoutEvidence),
       decisions: sampleDecisions(t.id, index.pages.map((p) => p.id)),
     };
     const file = path.join(OUT_DIR, `${t.id}.ts`);

@@ -181,6 +181,14 @@ describe("lint on a clause that quotes an answer no document covers", () => {
     }
   });
 
+  it("passes words that look like Markdown, copied as they are", async () => {
+    for (const words of ["30. June is the last day.", "Use code GIFT__2026.", "**Never** for cash."]) {
+      const root = setup([save("2026-12-23", words)], gap, { "wiki/acme/clauses/gift-cards@v1.md": clauseOf(words) });
+      await writeAnswers("acme", root);
+      expect((await lintErrors(root)).map(([rule]) => rule), words).not.toContain("quote-not-verbatim");
+    }
+  });
+
   it("a folder named like an answer doesn't stop lint", async () => {
     const root = setup([save("2026-12-23", Z)], gap, { [`${FILE}/note.txt`]: "x" });
     expect(await lintErrors(root)).toEqual([]);

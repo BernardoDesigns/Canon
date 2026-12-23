@@ -31,8 +31,13 @@ export interface AnswerFile {
   text: string;
   question: string; // the id of the question it answers
   words: string; // the person's own, and the only ones a clause may quote
-  /** The first decision after it that says something else, and whether that is another answer. Left out while this one holds. */
-  next?: { day: string; answer: boolean };
+  day: string; // YYYY-MM-DD, when it was saved
+  /** The day of the first decision after it that says something else. Left out while this one holds. */
+  replaced?: string;
+  /** The day the question was settled without an answer, after this one and any that followed it. */
+  withdrawn?: string;
+  /** Answers with the same number follow each other with no such decision in between. */
+  run: number;
 }
 
 const read = async (file: string) => (existsSync(file) ? readFile(file, "utf8") : "");
@@ -80,13 +85,18 @@ export async function answerFiles(tenant: string, root = ROOT): Promise<{ all: A
       const day = d.at.slice(0, 10);
       const n = (perDay.get(day) ?? 0) + 1;
       perDay.set(day, n);
-      const after = changes[changes.indexOf(d) + 1];
+      const at = changes.indexOf(d);
+      const replaced = changes[at + 1]?.at.slice(0, 10);
+      const withdrawn = changes.slice(at).find((c) => !isAnswer(c))?.at.slice(0, 10);
       return {
         path: `raw/${tenant}/${day}/${ANSWER_PREFIX}${id}${n > 1 ? `.${n}` : ""}.md`,
         text: render(q.title, day, d.answer!),
         question: id,
         words: d.answer!,
-        ...(after ? { next: { day: after.at.slice(0, 10), answer: isAnswer(after) } } : {}),
+        day,
+        run: changes.slice(0, at).filter((c) => !isAnswer(c)).length,
+        ...(replaced ? { replaced } : {}),
+        ...(withdrawn ? { withdrawn } : {}),
       };
     });
     all.push(...files);

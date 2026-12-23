@@ -30,8 +30,16 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function dayBefore(date: string): string {
   const d = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return date; // reported as a bad date
   d.setUTCDate(d.getUTCDate() - 1);
   return d.toISOString().slice(0, 10);
+}
+
+/** Whether two clauses are in force on the same day. */
+function overlap(a: Page, b: Page): boolean {
+  const days = (p: Page) => [String(p.data.effective_from), p.data.effective_to === null ? "9999-12-31" : String(p.data.effective_to)] as const;
+  const [[aFrom, aTo], [bFrom, bTo]] = [days(a), days(b)];
+  return aFrom <= aTo && bFrom <= bTo && aFrom <= bTo && bFrom <= aTo;
 }
 
 /** Every file in a tenant's raw/, however deep, spelled the way the disk has it. Repo-relative. */
@@ -131,8 +139,9 @@ export async function lintTenant(tenant: string, root = ROOT): Promise<Finding[]
       if (!file.startsWith(`raw/${tenant}/`) || !inRaw.has(file)) continue;
       // Of an answer file only the person's words count, never the question or Canon's own line above them.
       const answer = answers.get(file);
-      const text = answer ? normalize(markdownToText(answer.words)) : await sourceText(file, root);
-      if (!text.includes(normalize(c.quote))) continue;
+      const quote = c.quote;
+      const texts = answer ? [normalize(answer.words), normalize(markdownToText(answer.words))] : [await sourceText(file, root)];
+      if (!texts.some((text) => text.includes(normalize(quote)))) continue;
       if (answer) from.push(answer);
       else inDocument = true;
     }
@@ -165,20 +174,26 @@ export async function lintTenant(tenant: string, root = ROOT): Promise<Finding[]
       }
       if (prev.data.status !== "superseded") add("error", "version-chain", prev.id, "an older version must be superseded");
     }
-    // An answer is quoted until the day before the person decided something else
+    // An answer is quoted from the day it was saved until the day before the person decided something else. It may name other
+    // days itself, which only a person can read, so what could be right for that reason is a warning.
     for (const [i, c] of sorted.entries()) {
-      const quoted = quotedAnswer.get(c.id);
-      const next = quoted?.next;
-      if (!next) continue;
-      const end = dayBefore(next.day);
+      const answer = quotedAnswer.get(c.id);
+      if (!answer) continue;
+      const from = String(c.data.effective_from);
       const to = c.data.effective_to === null ? null : String(c.data.effective_to);
-      const following = sorted[i + 1];
-      // `all` holds a question's answers in order, so the one after it is the answer that replaced it.
-      const handsOver = next.answer && following && quotedAnswer.get(following.id) === all[all.indexOf(quoted) + 1] && dayBefore(String(following.data.effective_from)) === to;
-      if ((to === null || to > end) && !handsOver) add("error", "answer-replaced", c.id, `the person decided something else on ${next.day}, so effective_to should be ${end}`);
-      // Both can be right, when an answer names its own days, so a person looks.
-      else if (to !== null && to > end) add("warning", "answer-runs-on", c.id, `ends on ${to}, and the person gave another answer on ${next.day}: right only if that one names a later start`);
-      else if (to !== null && to < end) add("warning", "answer-ends-early", c.id, `ends on ${to}, and the person's answer held until ${end}: right only if it names that end`);
+      if (from < answer.day) add("warning", "answer-starts-early", c.id, `starts on ${from}, and the person answered on ${answer.day}: right only if the answer names that start`);
+      if (sorted.slice(i + 2).some((later) => overlap(c, later))) add("error", "overlapping-dates", c.id, "in force on the same day as a later version");
+      const end = answer.replaced && dayBefore(answer.replaced);
+      if (!end) {
+        if (to !== null) add("warning", "answer-ends-early", c.id, `ends on ${to}, and the person's answer still holds: right only if it names that end`);
+        continue;
+      }
+      const following = quotedAnswer.get(sorted[i + 1]?.id ?? "");
+      const startsLater = following?.question === answer.question && following.run === answer.run && all.indexOf(following) > all.indexOf(answer);
+      if (to === null || (to > end && !startsLater)) add("error", "answer-replaced", c.id, `the person decided something else on ${answer.replaced}, so effective_to should be ${end}`);
+      else if (answer.withdrawn && to >= answer.withdrawn) add("error", "answer-replaced", c.id, `the person took the answer back on ${answer.withdrawn}, so effective_to can't be later than ${dayBefore(answer.withdrawn)}`);
+      else if (to > end) add("warning", "answer-runs-on", c.id, `ends on ${to}, and the person gave another answer on ${answer.replaced}: right only if that one names a later start`);
+      else if (to < end) add("warning", "answer-ends-early", c.id, `ends on ${to}, and the person's answer held until ${end}: right only if it names that end`);
     }
   }
 
@@ -217,7 +232,7 @@ export async function lintTenant(tenant: string, root = ROOT): Promise<Finding[]
   const answersOf = (c: Page) => (Array.isArray(c.data.sources) ? c.data.sources : []).map((s) => answers.get(String(s).split("#")[0]!));
   for (const p of pages.filter((p) => p.data.type === "conflict" && "settled_by" in p.data)) {
     if (!Array.isArray(p.data.settled_by)) add("error", "settled-by", p.id, "settled_by must be a list of clause ids");
-    if (p.data.kind === "two-views" && [p.data.settled_by].flat().length) add("error", "settled-by", p.id, "both sides can be right, so one answer never settles it");
+    if (p.data.kind === "two-views" && [p.data.settled_by].flat().some((id) => byId.get(String(id))?.data.effective_to === null)) add("error", "settled-by", p.id, "both sides can be right, so one answer never settles it");
     const asked = questions.filter((q) => q.fields.kind === "conflict" && q.about.includes(p.id)).map((q) => q.fields.id);
     for (const c of [p.data.settled_by].flat().map((id) => byId.get(String(id)))) {
       if (!c) continue; // reported as a broken link

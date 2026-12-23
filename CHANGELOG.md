@@ -96,7 +96,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **An answer given again is kept**. If a person answered a question, closed it, then saved the same words again, `npm run answers` left the second answer out. It now gets its own file.
-- **Lint checks a person's answer properly**. A clause may quote only the person's words, where the question or Canon's own line used to pass. An answer that was taken back must end the day before, for every kind of question, and lint names the day. A made-up answer file fails wherever it sits in `raw/`. New warnings say when a saved answer isn't in `raw/` yet, and when a clause ends before its answer did.
+- **Lint checks a person's answer properly**. A clause may quote only the person's words, where the question or Canon's own line used to pass. An answer that was taken back must end the day before, for every kind of question, and lint names the day. A made-up answer file fails wherever it sits in `raw/`. New warnings say when a saved answer isn't in `raw/` yet, and when a clause's days differ from its answer's.
 - **Old eval runs keep their own rules**. The seven live runs saved before each run recorded what its questions should do now say it, from the question set of their own day. Halden's first run scores 77, not 78, and its fourth 95, not 96. Brightwater's first run scores 62, not 95: it answered one of the three questions it should have handed off, under a rule that was loosened later that day.
 - **A clause in two disagreements shows the one nobody settled**. It could show the settled one and hide the other.
 - **A lost reply no longer says a decision wasn't saved**. The form says it may not have been, and that saving again is safe.

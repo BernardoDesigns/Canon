@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { openConflicts } from "../../engine/conflicts.ts";
 import { checkEvals } from "../../engine/evals.ts";
 import { lintTenant } from "../../engine/lint.ts";
 import { loadTenants } from "../../engine/tenants.ts";
@@ -25,7 +26,7 @@ describe("repo", () => {
 
 import { loadQuestionSet } from "../../engine/evals.ts";
 import { normalize } from "../../engine/text.ts";
-import { loadWiki } from "../../engine/wiki.ts";
+import { inForce, loadWiki } from "../../engine/wiki.ts";
 
 describe("compiled wiki", () => {
   for (const t of loadTenants()) {
@@ -65,6 +66,20 @@ describe("compiled wiki", () => {
 });
 
 describe("retrieval on the real wiki", () => {
+  it("never gives a question one side of an open conflict, on any day", async () => {
+    for (const { id: tenant } of await loadTenants()) {
+      const set = await loadQuestionSet(tenant);
+      const { pages } = await loadWiki(tenant);
+      for (const q of set.questions) for (const day of new Set([q.as_of ?? set.default_as_of, "2026-04-15", "2026-11-22", "2026-12-22"])) {
+        const { context } = await retrieve(tenant, q.question, day);
+        const given = context.map((c) => c.id);
+        for (const c of openConflicts(pages, day).filter((c) => !c.settled_by)) {
+          const sides = c.between.filter((id) => pages.some((p) => p.id === id && p.quote && inForce(p, day)));
+          expect([0, sides.length], `${q.id} on ${day}: ${c.id}`).toContain(sides.filter((id) => given.includes(id)).length);
+        }
+      }
+    }
+  });
   it("a casually worded returns question (hg-03) reaches the return window via the Returns policy", async () => {
     const r = await retrieve("halden-goods", "My lamp showed up 10 days ago and I don't like it. Can I still send it back?", "2026-11-22");
     expect(r.expandedPolicy).toBe("halden-goods/policies/returns");

@@ -3,7 +3,7 @@
  * Carbon's UI shell for one tenant (docs/plans/phase-2.md, section 4).
  *
  * Header: menu button (below lg), product name, the tenant dropdown, a skip
- * link and the theme switch. Left panel: Ask, Wiki, Review, Evals. The shelf
+ * link and the theme switch. Left panel: the company's sections. The shelf
  * stands at the bottom right of every page.
  *
  * The app wraps it in the real KbClientProvider and Storybook in the fixture
@@ -27,7 +27,7 @@ import { flushSync } from "react-dom";
 import { plainPress } from "../clause/clause.ts";
 import { useAskKeep } from "../providers/AskKeepProvider.tsx";
 import { Link } from "./link.ts";
-import { DEFAULT_SECTION, sectionFromPath, sectionHref, SECTIONS } from "./sections.ts";
+import { DEFAULT_SECTION, sectionFromPath, sectionHref, sectionsOf } from "./sections.ts";
 import { Shelf } from "./Shelf.tsx";
 import styles from "./shell.module.scss";
 import { TenantSwitcher, type TenantOption } from "./TenantSwitcher.tsx";
@@ -79,7 +79,7 @@ function Frame({ tenants, tenant, children, isSideNavExpanded, onClickSideNavExp
         </HeaderGlobalBar>
         <SideNav aria-label="Sections" expanded={isSideNavExpanded} onSideNavBlur={onClickSideNavExpand} isPersistent className={styles.nav}>
           <SideNavItems>
-            {SECTIONS.map((s) => (
+            {sectionsOf(tenant).map((s) => (
               <SideNavLink
                 key={s.id}
                 as={Link}

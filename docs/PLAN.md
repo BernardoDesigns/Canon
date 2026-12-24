@@ -256,28 +256,46 @@ A person signs in, adds documents to a company that has none, and asks a questio
 - [x] The Documents page: drag and drop, buttons that do the same, each file's progress, and what couldn't be read. On phones, buttons and a list
 - [x] The empty Ask, Wiki, Review and Evals pages, and what Canon says with no documents, while it is still reading, and when the documents don't settle the question. The first two never call the model, because Ask has no question box then ([SPEC](specs/empty-pages.md))
 
-Someone's own documents on the hosted copy wait for hosted storage (Phase 4), and so do the samples: they fill a person's own company, which has nowhere to live there yet.
+Someone's own documents on the hosted copy wait for hosted storage (Phase 4b). The samples come to the read-only demo sooner, as a recorded walk that stores nothing (Phase 4, step 2).
 
-### Phase 4: demo mode + launch (days 13–14)
-- [ ] `DEMO_MODE=readonly`: chat serves from `demo/responses.json`, review actions are disabled with a clear "local only" note, eval shows committed runs. API side done in 1c (replay, review writes refused, eval runs public); the UI notes come with the surfaces
-- [ ] Signed-in allowlisted visitors get live chat on the hosted demo (section 7.2); everyone else gets the replay
-- [x] Script to regenerate `demo/responses.json` from the eval question set (1c: `npm run demo:build`, copied from the latest live run so the replay is real answers)
-- [ ] Hosted `Store` for the auth gate (counters, sign-in tokens) and for review decisions, since Vercel can't keep files between requests (decisions log, 2026-11-22)
-- [ ] Real email sending for magic-link sign-in (Resend). Until then a production build refuses email sign-in
-- [ ] Confirm which IP header Vercel sets and trusts for the per-IP rate limit (the gate reads the first `x-forwarded-for` entry, then `x-real-ip`), and that a client can't spoof it past the platform
-- [ ] Before any hosting, cap failed attempts per person, so one account can't drain the shared daily budget. A failed attempt gives its question back, so today only the per-IP limit and the daily budget stop repeated tries
-- [ ] Before hosting, S4b-2b has shipped or live asking is behind a flag. S4b-2a ships without one, because only signed-in, allowlisted people on a local server reach it
-- [ ] Before any hosting, decide whether company names, the switcher and company URLs stay visible to signed-out visitors, including whether a known company's URL still looks different from an unknown one
-- [ ] Before hosting anything but fictional data: a gate on every page that shows company content, access per company (the allowlist covers all companies today), and demo mode off for it
-- [ ] Deploy to Vercel (free tier)
-- [ ] README: the metaphor table, a GIF of each surface, a quickstart, the grounding guarantee, architecture diagram (made once the product is final)
-- [ ] Case study draft for bellwetherdesigns.io
-- **Pre-1.0 review list** (checked by hand before the repo goes public):
+### Phase 4: launch 1.0, the recorded demo
+
+1.0 launches as a free, read-only demo of recorded answers, with the document story in it. Nobody types their own question yet: that is Phase 4b. The order is the owner's pick, 2026-12-24.
+
+**1. The demo on a private link** ([SPEC](specs/demo-link.md))
+- [ ] The read-only demo runs on Vercel, where nothing can be written to disk, on a link only the owner can open
+- [ ] Every push to `main` updates it. Other branches don't
+
+**2. Walk the sample documents**
+- [ ] A visitor adds the climbing gym's six documents, watches them get read, and asks recorded questions. Nothing is stored for them and no model runs
+- [ ] About 18 real answers about the samples, recorded in one paid run of about 30¢, asked for first
+
+**3. Checks by hand**, from the pre-1.0 review list:
   - [ ] Safari
   - [ ] Firefox
+  - [ ] A real phone
   - [ ] VoiceOver, including hearing the "Still working" message, the countdown, and a failure's alert in full when the focus moves to the result. S4b-2a's Definition of done asked for that last check; the owner moved it here as accessibility polish (2026-12-05)
   - [ ] NVDA, including hearing a failure's alert in full when the focus moves to the result
   - [ ] The answer card inside the app shell
+
+**4. The front window, then 1.0**
+- [ ] README: the metaphor table, a GIF of each surface, a quickstart, the grounding guarantee, architecture diagram (made once the product is final)
+- [ ] Case study draft for bellwetherdesigns.io
+- [ ] The public web address, release notes, and the owner's go for 1.0
+
+Already done for it:
+- [x] `DEMO_MODE=readonly`: chat serves from `demo/responses.json`, review actions are off with a clear "local only" note, eval shows committed runs
+- [x] Script to regenerate `demo/responses.json` from the eval question set (1c: `npm run demo:build`, copied from the latest live run so the replay is real answers)
+- [x] Which IP header Vercel sets for the per-IP rate limit: it overwrites `x-forwarded-for`, so a visitor can't fake it (Vercel's docs, 2026-12-24)
+
+### Phase 4b: live questions for invited guests (after 1.0)
+
+- [ ] Signed-in allowlisted visitors get live chat on the hosted demo (section 7.2); everyone else gets the replay
+- [ ] Hosted `Store` for the auth gate (counters, sign-in tokens), for the daily spending counter and for review decisions, since Vercel can't keep files between requests (decisions log, 2026-11-22)
+- [ ] Real email sending for magic-link sign-in (Resend). Until then a production build refuses email sign-in
+- [ ] Cap failed attempts per person, so one account can't drain the shared daily budget. A failed attempt gives its question back, so today only the per-IP limit and the daily budget stop repeated tries
+- [ ] Before hosting anything but fictional data: a gate on every page that shows company content, access per company (the allowlist covers all companies today), whether company names, the switcher and company URLs stay visible to signed-out visitors, and demo mode off for it
+- [ ] Guests' own documents on the hosted copy: private storage, a way to delete them, and who can see them. Its own plan
 
 ### Phase 5: v2 local models (after launch)
 - [ ] `openai-compatible` provider, tested against Ollama and an MLX server on the Mac Studio
@@ -368,6 +386,7 @@ Settled questions, newest first. Open ones stay at the bottom.
 
 | Date | Question | Decision |
 |---|---|---|
+| 2026-12-24 | What does 1.0 launch with? | The whole story first: the recorded demo on a private link, then the sample documents in it, checks by hand, and the README and case study. Live questions for guests and their own documents come after 1.0. Picked over a smaller launch without the documents, and over live guests on day one, which needs the most accounts and spends up to $2 a day. |
 | 2026-12-24 | Can people add their own documents? | Yes, by drag and drop, "so a user can run the full onboarding experience from an empty canon to one that answers truthfully". This replaces "no uploads UI" for v1. It is Phase 3b, before launch |
 | 2026-12-24 | Where do documents get added? | On a Documents page of their own, a fifth item in the nav, over dropping them on the empty bookshelf or questions that unlock ([docs/sketches/documents](sketches/documents/sketch.md)) |
 | 2026-12-24 | Do the sample documents work on the hosted copy? | Not yet. They fill a person's own company, which needs hosted storage (Phase 4). Adding them is free, and a question about them costs what any live question does |

@@ -117,7 +117,11 @@ export const hasRules = (d: SavedDocument) => Boolean(d.reading?.rules.length);
 export function view(s: Saved, phase: Run["phase"]): Setup {
   const waiting = (d: SavedDocument) => d.state === "waiting" || (d.state === "reading" && !phase);
   const count = (list: { rule: { doc: number } }[] | undefined, i: number) => list?.filter((r) => r.rule.doc === i).length ?? 0;
-  const left = s.documents.filter((d) => hasRules(d) && !s.compared.includes(d.path));
+  const ruled = s.documents.filter(hasRules);
+  const left = ruled.filter((d) => !s.compared.includes(d.path));
+  // Stopped before the newest documents were compared: nothing was saved about why, and the pages are the ones from before.
+  const cutOff = !phase && s.pages > 0 && ruled.length > 1;
+  const why = s.notCompared ?? (cutOff ? "failed" : null);
   const idle = !s.documents.length ? "empty" : s.failed ? "failed" : !s.pages && s.documents.some(waiting) ? "waiting" : "ready";
   return {
     state: phase ?? idle,
@@ -133,7 +137,7 @@ export function view(s: Saved, phase: Run["phase"]): Setup {
       disagrees_with: [...new Set((s.comparison?.disagreements ?? []).filter((x) => x.rules.some((r) => r.doc === i)).flatMap((x) => x.rules.map((r) => r.doc)))].filter((o) => o !== i).map((o) => s.documents[o]!.name),
       picture_pages: d.reading?.picturePages ?? [],
     })),
-    not_compared: s.notCompared && left.length ? { reason: s.notCompared, documents: left.map((d) => d.name) } : null,
+    not_compared: why && left.length ? { reason: why, documents: left.map((d) => d.name) } : null,
     spent_usd: s.spent_usd,
   };
 }

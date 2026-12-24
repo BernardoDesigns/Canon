@@ -1,10 +1,11 @@
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MAX_DOCUMENT_CHARS } from "../../engine/models/config.ts";
 import { ROOT } from "../../engine/paths.ts";
 import { sourceText } from "../../engine/raw.ts";
+import { documentTextApart } from "../../engine/read-apart.ts";
 import { documentText } from "../../engine/read.ts";
 import { normalize } from "../../engine/text.ts";
 
@@ -57,6 +58,14 @@ describe("a document's text, for free", () => {
   ])("says a file is %s", async (reason, file) => {
     expect(await documentText(file())).toMatchObject({ reason });
   });
+
+  it("opens a file in a process of its own, and stops one built to take forever", async () => {
+    for (const file of [raw("halden-goods/2026-11-20/privacy-policy.pdf"), fixture("locker-rules.docx"), fixture("locked.pdf")]) expect(await documentTextApart(file)).toEqual(await documentText(file));
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await documentTextApart(made("slow.md", "<img ".repeat(400_000)), 1_000)).toEqual({ reason: "damaged", picturePages: [] });
+    expect(quiet.mock.calls.flat().join()).not.toContain("slow");
+    quiet.mockRestore();
+  }, 20_000);
 
   it("takes a document at the limit and refuses a longer one", async () => {
     const terms = readFileSync(raw("halden-goods/2026-11-20/terms-of-service.md"), "utf8");

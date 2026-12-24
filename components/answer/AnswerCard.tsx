@@ -18,8 +18,8 @@ import { Sources } from "./Sources.tsx";
 
 const CONFIDENCE_LABELS = { high: null, medium: "Medium confidence", low: "Low confidence" } as const;
 
-/** A person's own documents: where to add one, and the line that names those Canon couldn't read. */
-export type OwnDocuments = { href: string; unread: string | null };
+/** A person's own documents: where to add one, when they can, and the line that names those Canon couldn't read. */
+export type OwnDocuments = { href?: string; unread: string | null };
 
 type Props = { answer: TitledAnswer; today: string; links?: QuoteLinks; /** Its title is the page's main heading. */ alone?: boolean; own?: OwnDocuments };
 
@@ -64,7 +64,7 @@ function Escalation({ answer, own }: { answer: Answer; own?: OwnDocuments }) {
       {own?.unread && <p className={styles.reading}>{own.unread}</p>}
       <CopyForHuman
         text={logic.handoffText(answer)}
-        beside={own && <Button as={Link} kind="ghost" size="lg" renderIcon={Upload} href={own.href}>Add a document that does</Button>}
+        beside={own?.href && <Button as={Link} kind="ghost" size="lg" renderIcon={Upload} href={own.href}>Add a document that does</Button>}
       />
     </>
   );

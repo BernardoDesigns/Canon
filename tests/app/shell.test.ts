@@ -52,12 +52,12 @@ describe("a person's own company", () => {
     expect(switchHref(OWN_COMPANY, null)).toBe("/mine/ask");
   });
 
-  it("is last in the menu, and isn't there in the read-only demo", () => {
+  it("is last in the menu, in the read-only demo too", () => {
     expect(tenantOptions().at(-1)).toEqual({ id: OWN_COMPANY, name: "Your company" });
     expect(tenantOrNotFound(OWN_COMPANY).name).toBe("Your company");
     vi.stubEnv("DEMO_MODE", "readonly");
-    expect(tenantOptions()).toEqual(loadTenants().map(({ id, name }) => ({ id, name })));
-    expect(() => tenantOrNotFound(OWN_COMPANY)).toThrow(/NEXT_HTTP_ERROR_FALLBACK;404/);
+    expect(tenantOptions().at(-1)).toEqual({ id: OWN_COMPANY, name: "Your company" });
+    expect(tenantOrNotFound(OWN_COMPANY).name).toBe("Your company");
   });
 });
 

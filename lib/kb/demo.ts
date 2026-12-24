@@ -1,6 +1,6 @@
 /**
- * Read-only demo replay. Answers come from demo/responses.json (real answers from
- * the latest live eval runs) and nothing here can create a model provider.
+ * Read-only demo replay. Answers come from demo/responses.json in the company's own
+ * root (real answers from the latest live eval runs) and nothing here can create a model provider.
  */
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -8,7 +8,6 @@ import path from "node:path";
 import type { AuthorizedTenant } from "../../auth/gate.ts";
 import { DEMO_FILE, type DemoResponses } from "../../engine/demo.ts";
 import { readIndex } from "../../engine/indexer.ts";
-import { ROOT } from "../../engine/paths.ts";
 import { normalize } from "../../engine/text.ts";
 import { clauseTitles } from "./clause.ts";
 import type { AskInput, DemoQuestion, ReplayInfo, TitledAnswer } from "./types.ts";
@@ -16,15 +15,15 @@ import type { AskInput, DemoQuestion, ReplayInfo, TitledAnswer } from "./types.t
 const SUGGESTIONS = 5;
 const key = (q: string) => normalize(q).toLowerCase().replace(/[\s?.!]+$/, "");
 
-async function load(): Promise<DemoResponses> {
-  const file = path.join(ROOT, DEMO_FILE);
+async function load(root: string): Promise<DemoResponses> {
+  const file = path.join(root, DEMO_FILE);
   if (!existsSync(file)) throw new Error(`${DEMO_FILE} is missing. Run \`npm run demo:build\` before serving DEMO_MODE=readonly.`);
   return JSON.parse(await readFile(file, "utf8")) as DemoResponses;
 }
 
 /** Every question this tenant has a recorded answer for, in recorded order. */
 export async function demoQuestions(t: AuthorizedTenant): Promise<DemoQuestion[]> {
-  return (await load()).entries
+  return (await load(t.root)).entries
     .filter((e) => e.tenant === t.id)
     .map(({ question, as_of, recorded_at, answer }) => ({ question, as_of, recorded_at, escalate: answer.escalate, conflicts: answer.conflicts.length }));
 }
@@ -34,10 +33,10 @@ export async function demoQuestions(t: AuthorizedTenant): Promise<DemoQuestion[]
  * or an escalation that says the question isn't in the replay set.
  */
 export async function replay(t: AuthorizedTenant, input: AskInput): Promise<TitledAnswer & { replay: ReplayInfo }> {
-  const mine = (await load()).entries.filter((e) => e.tenant === t.id);
+  const mine = (await load(t.root)).entries.filter((e) => e.tenant === t.id);
   const hit = mine.find((e) => key(e.question) === key(input.question) && (!input.as_of || e.as_of === input.as_of));
   if (hit) {
-    const { pages } = await readIndex(t.id, ROOT);
+    const { pages } = await readIndex(t.id, t.root);
     return { ...hit.answer, clause_titles: clauseTitles(pages, hit.answer), replay: { replayed: true, recorded_at: hit.recorded_at } };
   }
   return {

@@ -11,6 +11,7 @@ import type { KbClient } from "../../lib/kb/client.ts";
 import type { DemoQuestion } from "../../lib/kb/types.ts";
 import answerStyles from "../answer/answer.module.scss";
 import { useKbClient } from "../providers/KbClientProvider.tsx";
+import { nameInside, OWN_COMPANY } from "../shell/sections.ts";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
 import { isSame, loadDemoQuestions, questionNotes, type Dated, type DemoFailure, type DemoQuestions, type LoadedQuestions } from "./demo.ts";
 import styles from "./demo.module.scss";
@@ -38,7 +39,7 @@ export function DemoList({ company, companies, disabled = false, onPick, returnT
   const isEmpty = questions?.first.length === 0 && questions.rest.length === 0;
   let message = "";
   if (failure) message = `${NOT_LOADED}. ${failure.why}`;
-  else if (isEmpty) message = noneToShow(company.name);
+  else if (isEmpty) message = noneToShow(nameInside(company));
   else if (questions) message = "The suggested questions are here.";
   const status = useAnnouncement(loading ? "" : message, { emptyAtOnce: true });
 
@@ -56,12 +57,12 @@ export function DemoList({ company, companies, disabled = false, onPick, returnT
       </span>
       {!questions && !failure && <InlineLoading className={styles.loading} description="Loading suggested questions" />}
       {failure && <FailedList failure={failure} waiting={loading} onLoadAgain={loadAgain} buttonHadFocus={buttonHadFocus} />}
-      {isEmpty && <p className={styles.empty}>{noneToShow(company.name)}</p>}
+      {isEmpty && <p className={styles.empty}>{noneToShow(nameInside(company))}</p>}
       {questions && !isEmpty && (
         <QuestionList
           {...questions}
           group={group}
-          otherCompanies={companies.filter(({ id }) => id !== company.id).map(({ name }) => name)}
+          otherCompanies={companies.filter(({ id }) => id !== company.id && id !== OWN_COMPANY).map(({ name }) => name)}
           disabled={disabled}
           onPick={onPick}
           returnTo={returnTo}

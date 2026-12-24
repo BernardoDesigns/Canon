@@ -73,6 +73,62 @@ for (const { id, question, rule } of COMPANIES) {
   }
 }
 
+test("your company: from empty to an answer that quotes a document, and back to empty, as one visitor", async ({ page }) => {
+  const calls: string[] = [];
+  page.on("request", (r) => r.url().includes("/api/") && calls.push(`${r.method()} ${r.url().slice(URL.length)}`));
+  const main = page.getByRole("main");
+  const menu = page.getByRole("navigation");
+  const failed = await open(page, "/halden-goods/ask");
+  await page.getByRole("link", { name: "start with an empty company" }).click();
+  await expect(main).toContainText("Canon has nothing to answer from yet.");
+  for (const section of ["Ask", "Wiki", "Review"]) {
+    await menu.getByRole("link", { name: section, exact: true }).click();
+    await expect(main.getByRole("heading", { level: 1, name: section })).toBeVisible();
+    await expect(main.getByRole("link", { name: "Add documents" })).toBeVisible();
+  }
+  await main.getByRole("link", { name: "Add documents" }).click();
+  expect(calls.filter((c) => c.includes("/mine/")), "nothing is asked about it before the documents are in").toEqual([]);
+
+  await main.getByRole("button", { name: "Add the sample documents" }).click();
+  await expect(main.getByText("5 documents read, 198 rules.").first()).toBeVisible();
+  await main.getByRole("link", { name: "Ask a question" }).click();
+  await main.getByRole("button", { name: "How much notice do I need to cancel?" }).click();
+  await main.getByRole("button", { name: /source|quotes/ }).first().click();
+  await expect(main.getByText(/Quoted from source/).first()).toBeVisible();
+  await page.goto(`${URL}/mine/wiki`);
+  await expect(main).toContainText(/\d{3} rules in force/);
+  await menu.getByRole("link", { name: "Review", exact: true }).click();
+  await expect(main).toContainText(/open questions? for/);
+  await menu.getByRole("link", { name: "Documents", exact: true }).click();
+  await main.getByRole("button", { name: "Start over" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Start over" }).click();
+  await expect(main.getByRole("button", { name: "Add the sample documents" })).toBeVisible();
+  for (const section of ["Ask", "Wiki", "Review"]) {
+    await menu.getByRole("link", { name: section, exact: true }).click();
+    await expect(main.getByRole("heading", { level: 1, name: section })).toBeVisible();
+    await expect(main.getByRole("link", { name: "Add documents" }), `${section} is empty again`).toBeVisible();
+  }
+
+  expect(calls.length, calls.join("\n")).toBeLessThanOrEqual(20);
+  expect(calls.filter((c) => !c.startsWith("GET") && !c.includes("/ask"))).toEqual([]);
+  expect(failed).toEqual([]);
+});
+
+for (const [name, to, text] of [
+  ["a rule", "clauses/adult-monthly-price@v1", /Quoted from source/],
+  ["the Wiki", "wiki", /Your company has no documents|Add documents/],
+] as const) {
+  test(`your company, in a tab without the documents: ${name}`, async ({ page }) => {
+    const failed = await open(page, `/mine/${to}`);
+    await expect(page.getByRole("main")).toContainText(text);
+    expect(failed).toEqual([]);
+  });
+}
+
+test("your company refuses documents", async ({ request }) => {
+  for (const call of [request.post(`${URL}/api/mine/documents`), request.post(`${URL}/api/mine/documents/samples`), request.delete(`${URL}/api/mine/documents`)]) expect((await call).status()).toBe(401);
+});
+
 test("nobody can sign in, and the pages about it send people on", async ({ page, request }) => {
   for (const to of ["session", "providers", "csrf", "signin", "callback/github"]) expect((await request.get(`${URL}/api/auth/${to}`)).status(), to).toBe(404);
   expect((await request.post(`${URL}/api/auth/signin/github`)).status()).toBe(404);

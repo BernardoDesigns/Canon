@@ -105,15 +105,30 @@ describe("a person's own company", () => {
     for (const guess of [path.basename(ownFolder(ADA)), ADA, "../mine", "MINE", "mine/"]) expect((await documents.GET(req("GET"), at(guess))).status).toBeGreaterThanOrEqual(403);
   });
 
-  it("is closed to someone signed out, off the list, or in the demo", async () => {
+  it("is closed to someone signed out or off the list", async () => {
     as(null);
     expect((await documents.GET(req("GET"), at())).status).toBe(401);
     as("eve@example.com");
     expect((await documents.POST(req("POST", form(["a.md", DAY_PASS])), at())).status).toBe(403);
+  });
+
+  it("is the one finished company in the read-only demo, for everyone, and a visitor can't add or remove anything", async () => {
+    await add(["prices.md", DAY_PASS]);
     vi.stubEnv("DEMO_MODE", "readonly");
+    const finished = path.resolve(import.meta.dirname, "../../demo/mine");
+    cpSync(finished, path.join(ROOT, "demo/mine"), { recursive: true });
+    for (const who of [null, ADA]) {
+      as(who);
+      const setup = await documents.GET(req("GET"), at());
+      expect([setup.status, await setup.json()]).toEqual([200, JSON.parse(readFileSync(path.join(finished, "setup.json"), "utf8"))]);
+      const rules = await (await wiki.GET(req("GET"), at())).json();
+      expect(JSON.stringify(rules)).toContain("$89 a month");
+      expect(JSON.stringify(rules)).not.toContain("day pass costs 22 dollars");
+      expect((await documents.GET(req("GET"), at("acme"))).status).toBe(403);
+    }
     as(null);
-    expect((await wiki.GET(req("GET"), at())).status).toBe(404);
-    expect((await documents.GET(req("GET"), at())).status).toBe(401);
+    expect((await documents.POST(req("POST", form(["a.md", DAY_PASS])), at())).status).toBe(401);
+    expect((await documents.DELETE(req("DELETE"), at())).status).toBe(401);
   });
 
   it("can't be filled on a hosted copy, and a demo company never can", async () => {

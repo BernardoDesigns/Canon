@@ -9,11 +9,13 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { failureOf, type Outcome } from "../ask/outcome.ts";
 import { useAnnouncement } from "../ask/RetryButton.tsx";
 import { useAskKeep } from "../providers/AskKeepProvider.tsx";
+import { useIsDemo } from "../providers/DemoProvider.tsx";
 import { EmptyState } from "../shell/EmptyState.tsx";
 import { OWN_COMPANY, sectionHref, SECTIONS } from "../shell/sections.ts";
 import shell from "../shell/shell.module.scss";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
 import { documentsClient, type DocumentsClient } from "./client.ts";
+import { demoDocumentsClient } from "./demo.ts";
 import { emptyFor, type Filled } from "./empty.ts";
 import { heldBy, isBusy, isSetup, type Setup } from "./documents.ts";
 import { ASK_EVERY_MS } from "./useSetup.ts";
@@ -44,7 +46,8 @@ export function NeedsDocuments({ company, children, ...rest }: Props) {
 
 function Own({ company, section: id, client: given, children }: Props) {
   const section = SECTIONS.find((s) => s.id === id)!;
-  const [client] = useState(() => given ?? documentsClient());
+  const demo = useIsDemo();
+  const [client] = useState(() => given ?? (demo ? demoDocumentsClient() : documentsClient()));
   const keep = useAskKeep();
   // Seen on another page: this one shows at once.
   const [setup, setSetup] = useState<Setup | null>(keep.setup?.answers ? keep.setup : null);

@@ -1,3 +1,4 @@
+import path from "node:path";
 import { ROOT } from "../engine/paths.ts";
 import { OWN, ownCompany } from "../engine/setup-state.ts";
 import { assertTenant, type Tenant } from "../engine/tenants.ts";
@@ -79,7 +80,7 @@ const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
  * 2. Signed in                               401 signed_out
  * 3. On the allowlist                        403 not_allowed
  * 4. Tenant from the route, never the body   404 unknown_tenant
- *    `mine` is the signed-in person's own company, and only here: the demo never opens one.
+ *    `mine` is the signed-in person's own company, and only here: in the demo it is the finished one in demo/mine/.
  *    Document routes only:
  *    a. On a hosted deployment                403 documents_local_only
  *    b. For a demo company                    403 not_your_company
@@ -107,7 +108,7 @@ export function makeGate(deps: GateDeps) {
 
       const { tenant: tenantId, ...params } = await route.params;
       const root = deps.root ?? ROOT;
-      const resolve = (): (Tenant & { root: string }) | null => {
+      const resolve = (root: string): (Tenant & { root: string }) | null => {
         try {
           return { ...assertTenant(tenantId, root), root };
         } catch {
@@ -117,7 +118,8 @@ export function makeGate(deps: GateDeps) {
 
       if (deps.demoMode() === "readonly") {
         if (opts.demo) {
-          const tenant = resolve();
+          // Everyone gets the same finished company, so nothing here is about the visitor.
+          const tenant = resolve(tenantId === OWN ? path.join(root, "demo", OWN) : root);
           if (!tenant) return deny(404, "unknown_tenant", "No such knowledge base.");
           return opts.demo(req, { tenant: tenant as AuthorizedTenant, params });
         }
@@ -128,7 +130,7 @@ export function makeGate(deps: GateDeps) {
       if (!user?.email) return deny(401, "signed_out", "Sign in to use live answers.");
       if (!isAllowed(user.email, deps.allowlist())) return deny(403, "not_allowed", "This account isn't on the list for live answers.");
 
-      const tenant = tenantId === OWN ? await ownCompany(user.email, root) : resolve();
+      const tenant = tenantId === OWN ? await ownCompany(user.email, root) : resolve(root);
       if (!tenant) return deny(404, "unknown_tenant", "No such knowledge base.");
 
       if (opts.documents) {

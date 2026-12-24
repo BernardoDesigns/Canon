@@ -9,6 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import answer from "../answer/answer.module.scss";
 import { useAnnouncement } from "../ask/RetryButton.tsx";
 import { useAskKeep } from "../providers/AskKeepProvider.tsx";
+import { useIsDemo } from "../providers/DemoProvider.tsx";
 import { EmptyState } from "../shell/EmptyState.tsx";
 import { Link } from "../shell/link.ts";
 import { sectionHref, SECTIONS } from "../shell/sections.ts";
@@ -38,6 +39,7 @@ export function DocumentsPage({ company, client, hosted }: { company: TenantOpti
 function Documents({ company, client }: { company: TenantOption; client: DocumentsClient }) {
   const { setup, filled, failure, looking, sending, refused, unsent, look, read, addSamples, startOver, closeRefused } = useSetup(client);
   const keep = useAskKeep();
+  const demo = useIsDemo();
   const title = useRef<HTMLHeadingElement>(null);
   const box = useRef<HTMLButtonElement>(null);
   /** The documents were there and are gone, by "Start over" here or in another tab. */
@@ -128,12 +130,12 @@ function Documents({ company, client }: { company: TenantOption; client: Documen
             </InlineNotification>
           )}
           {lost && <InlineNotification className={answer.marker} kind="warning" aria-live="off" lowContrast hideCloseButton title={failure.why} subtitle={MAY_READ} />}
-          {room && <Box buttonRef={box} first={!setup.documents.length} onFiles={(files, folders) => void read(files, folders)} />}
+          {room && !demo && <Box buttonRef={box} first={!setup.documents.length} onFiles={(files, folders) => void read(files, folders)} />}
           {room && !hasDocuments && (
             <section className={styles.samples}>
-              <h2 className={styles.handy}>No documents handy?</h2>
-              <p>Use six made-up documents from a climbing gym. Two of them disagree, and one can&apos;t be read.</p>
-              <Button kind="tertiary" renderIcon={Add} onClick={() => void addSamples()}>Add the sample documents</Button>
+              {!demo && <h2 className={styles.handy}>No documents handy?</h2>}
+              <p>{demo ? "In the demo, Canon works with" : "Use"} six made-up documents from a climbing gym. Two of them disagree, and one can&apos;t be read.</p>
+              <Button kind={demo ? "primary" : "tertiary"} renderIcon={Add} onClick={() => void addSamples()}>Add the sample documents</Button>
             </section>
           )}
           {!room && !reading && !sending && setup.documents.length >= MAX_DOCUMENTS && <p className={answer.asOf}>That is all {MAX_DOCUMENTS} documents. Start over to use others.</p>}

@@ -22,7 +22,7 @@ export interface Page {
   file: string; // repo-relative
   data: Record<string, unknown>;
   body: string;
-  links: string[]; // [[ids]] found in the body and in id-list fields
+  links: string[]; // [[ids]] found in the body, outside a clause's quote, and in id-list fields
   quote: string | null; // clause quote block, lines joined with spaces
   summary: string; // clause body after the quote block
 }
@@ -90,7 +90,8 @@ export async function loadWiki(tenant: string, root = ROOT): Promise<{ pages: Pa
       file: rel(abs, root),
       data,
       body: parsed.content,
-      links: [...new Set([...linksIn(parsed.content), ...fieldLinks])],
+      // A document's own words can hold [[brackets]], and those never lead to a page.
+      links: [...new Set([...linksIn(data.type === "clause" ? summary : parsed.content), ...fieldLinks])],
       quote,
       summary,
     });

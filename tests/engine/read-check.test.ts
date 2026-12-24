@@ -145,7 +145,9 @@ describe("start dates", () => {
   });
 
   it("leaves a rule undated when its own date is partial, wrong or not in the document", () => {
-    expect(dates([rule(pool, { starts: { date: "2026-06-01", words: "Since June 2026" } })])).toEqual([null]);
+    const partial = rule(pool, { starts: { date: "2026-06-01", words: "Since June 2026" } });
+    expect(dates([partial])).toEqual([null]);
+    expect(checkRules(reply([partial, rule(NIGHTLY)], { document_date: null }), doc(text))!.rules.map((r) => r.unclear_start)).toEqual([true, undefined]);
     expect(dates([rule(towels, { starts: { date: "2026-05-06", words: "From 5 May 2026" } })])).toEqual([null]);
     expect(dates([rule(NIGHTLY)], { date: "2026-04-01", words: "Last updated: April 1, 2026" })).toEqual([null]);
     expect(dates([rule(NIGHTLY)], null)).toEqual([null]);

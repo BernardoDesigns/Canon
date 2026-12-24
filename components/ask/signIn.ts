@@ -1,6 +1,6 @@
 /**
  * What the Ask page says to someone who has to sign in, and where its buttons go
- * (docs/specs/s4b-2b-signing-in.md). Auth.js's own pages do the signing in and out. No React.
+ * (docs/specs/s4b-2b-signing-in.md). Auth.js sends them on to Canon's own pages (docs/specs/login-pages.md). No React.
  */
 import { sectionHref } from "../shell/sections.ts";
 
@@ -10,7 +10,7 @@ export type Stop = "start" | "signed_out" | "not_allowed";
 export type Panel = {
   title: string;
   text: string;
-  /** The button, which is a link to one of Auth.js's pages. */
+  /** The button, a link that Auth.js sends on to Canon's sign-in or sign-out page. */
   action: string;
   /** Pressing it keeps the question for the next sign-in. Whoever signs in after another account finds an empty box. */
   keeps: boolean;
@@ -40,7 +40,7 @@ export const PANELS: Record<Stop, Panel> = {
   },
 };
 
-/** Auth.js's sign-in page, or its sign-out page for another account, then back to this company's Ask page, or to `to`. */
+/** The sign-in page, or the sign-out page for another account, then back to this company's Ask page, or to `to`. */
 export function authHref(stop: Stop, company: string, to = sectionHref(company, "ask")): string {
   const back = encodeURIComponent(to);
   return `/api/auth/${stop === "not_allowed" ? "signout" : "signin"}?callbackUrl=${back}`;

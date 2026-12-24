@@ -1,0 +1,192 @@
+"use client";
+/**
+ * The Documents page (docs/specs/documents-page.md): a person adds documents to their own company, watches each one being
+ * read, and sees what couldn't be used and why. Its data comes from the client it is handed.
+ */
+import { Button, FileUploaderDropContainer, InlineNotification, Link as CarbonLink, ProgressBar, SkeletonText } from "@carbon/react";
+import { CheckmarkFilled, CircleDash, Document, DocumentPdf, DocumentWordProcessor, ErrorFilled, InProgress, Upload, WarningAltFilled } from "@carbon/icons-react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import answer from "../answer/answer.module.scss";
+import { useAnnouncement } from "../ask/RetryButton.tsx";
+import { useAskKeep } from "../providers/AskKeepProvider.tsx";
+import { EmptyState } from "../shell/EmptyState.tsx";
+import { Link } from "../shell/link.ts";
+import { sectionHref, SECTIONS } from "../shell/sections.ts";
+import type { TenantOption } from "../shell/TenantSwitcher.tsx";
+import { ListFailed } from "../wiki/WikiPage.tsx";
+import type { DocumentsClient } from "./client.ts";
+import { documentsOf, gaveNothing, hasRoom, introOf, isBusy, leftOver, MAX_DOCUMENTS, progressOf, readLine, REFUSED, rowOf, type Progress, type Row, type SetupDocument } from "./documents.ts";
+import styles from "./documents.module.scss";
+import { StartOver } from "./StartOver.tsx";
+import { useSetup } from "./useSetup.ts";
+
+const SECTION = SECTIONS.find((s) => s.id === "documents")!;
+const LOADING = "Loading your documents";
+const NOT_LOADED = "Your documents didn't load";
+const PROGRESS = { files: { label: "Sending your documents" }, rest: { label: "Reading your documents" } };
+const MAY_READ = "Canon may still be reading.";
+const NOTHING = "None of these gave Canon a rule to answer from. Try other documents.";
+
+const MARKS: Record<Row["mark"], typeof CheckmarkFilled> = { waiting: CircleDash, reading: InProgress, read: CheckmarkFilled, disagrees: WarningAltFilled, "not-read": ErrorFilled };
+
+/** `hosted` is a copy of Canon where people's own documents can't be added yet. */
+export function DocumentsPage({ company, client, hosted }: { company: TenantOption; client: DocumentsClient; hosted?: boolean }) {
+  if (hosted) return <EmptyState section={SECTION} tenantName={company.name} note="Adding your own documents works in a local copy of Canon for now." />;
+  return <Documents company={company} client={client} />;
+}
+
+function Documents({ company, client }: { company: TenantOption; client: DocumentsClient }) {
+  const { setup, failure, looking, sending, refused, unsent, look, read, startOver, closeRefused } = useSetup(client);
+  const keep = useAskKeep();
+  const title = useRef<HTMLHeadingElement>(null);
+  const box = useRef<HTMLButtonElement>(null);
+  /** The documents were there and are gone, by "Start over" here or in another tab. */
+  const [emptied, setEmptied] = useState(false);
+  useNothingOpens();
+
+  const progress: Progress | null | undefined = sending ? PROGRESS[sending] : setup && progressOf(setup);
+  const done = setup && !sending ? (gaveNothing(setup) ? NOTHING : readLine(setup)) : null;
+  // The bar's words without its count, which would be heard at every document.
+  const status = useAnnouncement(!setup ? (failure ? `${NOT_LOADED}. ${failure.why}` : LOADING) : (progress?.label.split(",")[0] ?? done ?? (emptied ? "Your company is empty." : "")));
+  const left = setup && !sending ? leftOver(setup, new Date()) : null;
+
+  const notAdded = refused.length ? `${refused.length === 1 ? "1 file wasn't" : `${refused.length} files weren't`} added` : unsent?.title;
+  const whyNot = refused.map(({ name, reason }) => `${name} ${REFUSED[reason]}`);
+  const lost = failure && setup && isBusy(setup) && !failure.signIn;
+  const warning = useAnnouncement(notAdded ? [notAdded, ...whyNot, unsent?.why].filter(Boolean).join(". ") : lost ? `${failure.why} ${MAY_READ}` : (left?.lines.join(" ") ?? ""));
+
+  // The shelf shows what Canon answers from. That is new when reading ends, which may have been while this page was closed.
+  const reading = Boolean(setup && isBusy(setup));
+  const still = setup && !reading && !sending;
+  useEffect(() => {
+    if (still) keep.companyChanged();
+  }, [still, keep]);
+
+  const hasDocuments = setup && setup.documents.length > 0;
+  const hadDocuments = useRef(false);
+  useLayoutEffect(() => {
+    if (hadDocuments.current && hasDocuments === false) keep.companyChanged(true);
+    setEmptied(hadDocuments.current && hasDocuments === false);
+    hadDocuments.current = Boolean(hasDocuments);
+  }, [hasDocuments, keep]);
+
+  // What was pressed goes when files are sent, when the rest is read and when the company is emptied, and the focus with it: to the page's title.
+  useLayoutEffect(() => {
+    if ((sending || emptied) && document.activeElement === document.body) title.current?.focus();
+  }, [sending, emptied]);
+
+  const intro = setup && (sending === "files" ? "Keep this page open until they are sent." : introOf(setup));
+  const signIn = failure?.signIn;
+  const room = setup && !sending && hasRoom(setup);
+  return (
+    <div className={styles.page}>
+      <header className={styles.intro}>
+        <h1 ref={title} tabIndex={-1} className={styles.title}>{SECTION.label}</h1>
+        {!setup && !failure && <SkeletonText className={styles.held} />}
+        {intro && !signIn && <p className={answer.asOf}>{intro}</p>}
+      </header>
+      <span role="status" className="cds--visually-hidden">{status}</span>
+      <span role="status" className="cds--visually-hidden">{warning}</span>
+      {failure && (!setup || signIn) ? (
+        <ListFailed company={company.id} back={sectionHref(company.id, "documents")} title={NOT_LOADED} page={SECTION.label} failure={failure} waiting={looking} onRetry={() => void look()} />
+      ) : !setup ? (
+        <div aria-hidden data-loading><SkeletonText paragraph lineCount={4} /></div>
+      ) : (
+        <>
+          {done && (
+            // Carbon's notification takes no link inside it, so it lies over its end.
+            <div className={styles.done}>
+              <InlineNotification className={answer.marker} kind={done === NOTHING ? "warning" : "success"} aria-live="off" lowContrast hideCloseButton title={done} />
+              {done !== NOTHING && <CarbonLink as={Link} href={sectionHref(company.id, "ask")}>Ask a question</CarbonLink>}
+            </div>
+          )}
+          {left && (
+            <div className={styles.left}>
+              <InlineNotification className={answer.marker} kind="warning" aria-live="off" lowContrast hideCloseButton>
+                <ul className={styles.lines}>{left.lines.map((line) => <li key={line}>{line}</li>)}</ul>
+              </InlineNotification>
+              {left.action && <Button kind="tertiary" onClick={() => void read([])}>{left.action}</Button>}
+            </div>
+          )}
+          {notAdded && (
+            <InlineNotification
+              className={answer.marker}
+              kind="warning"
+              aria-live="off"
+              lowContrast
+              title={notAdded}
+              onCloseButtonClick={() => {
+                closeRefused();
+                (box.current ?? title.current)?.focus();
+              }}
+            >
+              {refused.length ? <ul className={styles.lines}>{whyNot.map((why, i) => <li key={i}>{why}</li>)}</ul> : <p>{unsent?.why}</p>}
+            </InlineNotification>
+          )}
+          {lost && <InlineNotification className={answer.marker} kind="warning" aria-live="off" lowContrast hideCloseButton title={failure.why} subtitle={MAY_READ} />}
+          {room && <Box buttonRef={box} first={!setup.documents.length} onFiles={(files) => void read(files)} />}
+          {!room && !reading && !sending && setup.documents.length >= MAX_DOCUMENTS && <p className={answer.asOf}>That is all {MAX_DOCUMENTS} documents. Start over to use others.</p>}
+          {progress && <ProgressBar label={progress.label} value={progress.value} max={progress.max} />}
+          {hasDocuments && (
+            <>
+              <ul className={styles.list} aria-label={documentsOf(setup.documents.length)}>
+                {setup.documents.map((doc, i) => <DocumentRow key={i} doc={doc} />)}
+              </ul>
+              {sending !== "files" && <StartOver documents={setup.documents.length} onStartOver={startOver} />}
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+const FINGER = "(pointer: coarse)";
+const subscribe = (changed: () => void) => {
+  const finger = matchMedia(FINGER);
+  finger.addEventListener("change", changed);
+  return () => finger.removeEventListener("change", changed);
+};
+
+/** Where files are dropped, or chosen by pressing it. Nothing can be dropped with a finger. */
+function Box({ buttonRef, first, onFiles }: { buttonRef: React.Ref<HTMLButtonElement>; first: boolean; onFiles: (files: File[]) => void }) {
+  const finger = useSyncExternalStore(subscribe, () => matchMedia(FINGER).matches, () => false);
+  const words = finger ? "Choose files" : first ? "Drop documents here, or choose files" : "Drop more documents here, or choose files";
+  return (
+    <div className={first ? styles.box : `${styles.box} ${styles.low}`}>
+      <FileUploaderDropContainer innerRef={buttonRef} multiple labelText={words} onAddFiles={(_, { addedFiles }) => addedFiles.length && onFiles(addedFiles)} />
+      <Upload className={styles.up} aria-hidden />
+      <p className={styles.limits}>PDF, Word, web page or Markdown. Up to {MAX_DOCUMENTS} files, 5 MB each.</p>
+    </div>
+  );
+}
+
+function DocumentRow({ doc }: { doc: SetupDocument }) {
+  const { mark, line, more } = rowOf(doc);
+  const Mark = MARKS[mark];
+  const Kind = /\.pdf$/i.test(doc.name) ? DocumentPdf : /\.docx$/i.test(doc.name) ? DocumentWordProcessor : Document;
+  return (
+    <li className={styles.row} data-mark={mark}>
+      <Kind className={styles.kind} size={20} aria-hidden />
+      <span className={styles.name}>{doc.name}</span>
+      <Mark className={styles.mark} aria-hidden />
+      <span className={styles.words}>
+        <span>{line}</span>
+        {more.map((words) => <span key={words} className={styles.more}>{words}</span>)}
+      </span>
+    </li>
+  );
+}
+
+/** A file dropped beside the box would open in place of the page. */
+function useNothingOpens() {
+  useEffect(() => {
+    const stop = (e: DragEvent) => e.preventDefault();
+    addEventListener("dragover", stop);
+    addEventListener("drop", stop);
+    return () => {
+      removeEventListener("dragover", stop);
+      removeEventListener("drop", stop);
+    };
+  }, []);
+}

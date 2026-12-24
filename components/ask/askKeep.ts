@@ -69,6 +69,18 @@ export function createKeep() {
       keep.putAway = next;
       listeners.forEach((listener) => listener());
     },
+    /** Goes up each time the documents Canon answers from may be new, so that the shelf asks again. */
+    company: 0,
+    /** With `emptied` they are all gone, and nothing that was asked of them stays. */
+    companyChanged(emptied = false) {
+      if (emptied) {
+        keep.latestAsk++;
+        Object.assign(keep, { asked: null, draft: null, putAway: false, seen: null, opened: null, from: null, policy: null });
+      }
+      keep.shelf = emptied ? [] : null;
+      keep.company++;
+      listeners.forEach((listener) => listener());
+    },
     /**
      * The page's render, from the server at `at`. It is believed if it is newer than any seen, and then it is the one kept.
      * With no time to tell by, it is believed. True when it is.

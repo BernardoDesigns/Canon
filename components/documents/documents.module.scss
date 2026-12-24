@@ -1,0 +1,205 @@
+// The Documents page (docs/specs/documents-page.md). Colors, spacing and type come from Canon tokens
+// (theme/canon-tokens.css). The drop box, the progress bar, the notifications and the dialog are Carbon's own.
+@use '@carbon/react/scss/breakpoint' as bp;
+@use '@carbon/styles/scss/components/ui-shell/functions' as shell;
+@use '../type' as t;
+
+.page, .intro {
+  display: flex;
+  flex-direction: column;
+}
+
+.page {
+  container-type: inline-size;
+  gap: var(--canon-space-block);
+  max-inline-size: 48rem;
+  color: var(--canon-color-text);
+  overflow-wrap: anywhere;
+
+  // Carbon caps these at the width of a form.
+  :global(.cds--file), :global(.cds--file-browse-btn), :global(.cds--file__drop-container) {
+    inline-size: 100%;
+    max-inline-size: none;
+  }
+}
+
+.intro {
+  gap: var(--canon-space-inline);
+}
+
+.title {
+  @include t.type(page-title);
+
+  // It takes the focus only when what had it is gone, and is not a control, so it has no ring.
+  &:focus {
+    outline: none;
+  }
+}
+
+.held {
+  max-inline-size: 30rem;
+}
+
+.box {
+  position: relative;
+
+  :global(.cds--file__drop-container) {
+    block-size: shell.mini-units(20);
+    padding-inline-end: var(--canon-space-section);
+  }
+}
+
+// Once there are documents, the list is what matters.
+.low :global(.cds--file__drop-container) {
+  block-size: shell.mini-units(8);
+}
+
+.up {
+  position: absolute;
+  inset-block-start: var(--canon-space-stack);
+  inset-inline-end: var(--canon-space-stack);
+  fill: var(--canon-color-link);
+  pointer-events: none;
+}
+
+.limits {
+  margin-block-start: var(--canon-space-inline);
+  font-size: var(--canon-type-helper-font-size);
+  line-height: var(--canon-type-helper-line-height);
+  letter-spacing: var(--canon-type-helper-letter-spacing);
+  color: var(--canon-color-text-muted);
+}
+
+.done {
+  display: grid;
+  gap: var(--canon-space-inline);
+
+  > div {
+    min-inline-size: 0;
+  }
+
+  // Side by side where both fit.
+  @container (min-width: 30rem) {
+    align-items: center;
+
+    > * {
+      grid-area: 1 / 1;
+    }
+
+    > a {
+      position: relative; // Above the notification, which has a place of its own.
+      justify-self: end;
+      margin-inline-end: var(--canon-space-stack);
+    }
+  }
+}
+
+.lines, .list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.left {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: var(--canon-space-stack);
+
+  > div {
+    inline-size: 100%;
+  }
+}
+
+.failed {
+  margin-block-start: var(--canon-space-stack);
+}
+
+// Its words start where the list does.
+.over {
+  margin-inline-start: calc(-1 * var(--canon-space-stack));
+}
+
+// In a notification, under its title when it has one.
+.lines {
+  @include t.type(ui);
+  flex-basis: 100%;
+}
+
+.list {
+  border-block-start: 1px solid var(--canon-color-divider);
+}
+
+// The icon of its kind, its name, then its mark and how it stands. On a phone the last two go under the name.
+.row {
+  @include t.type(ui);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: var(--canon-space-inline);
+  row-gap: var(--canon-space-inline);
+  align-items: start;
+  padding-block: var(--canon-space-stack);
+  border-block-end: 1px solid var(--canon-color-divider);
+
+  @include bp.breakpoint-down(md) {
+    grid-template-columns: auto auto minmax(0, 1fr);
+
+    .name {
+      grid-column: 2 / -1;
+    }
+
+    .mark {
+      grid-column: 2;
+    }
+  }
+}
+
+// Icons as tall as a line of the text, so that each stands level with its first line.
+.kind, .mark {
+  block-size: calc(var(--canon-type-ui-line-height) * var(--canon-type-ui-font-size));
+  fill: var(--canon-color-icon);
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--canon-space-hairline);
+}
+
+.more {
+  color: var(--canon-color-text-muted);
+}
+
+[data-mark='read'] .mark {
+  fill: var(--canon-color-success);
+}
+
+[data-mark='not-read'] .mark {
+  fill: var(--canon-color-error);
+}
+
+[data-mark='reading'] {
+  .mark {
+    fill: var(--canon-color-interactive);
+  }
+}
+
+[data-mark='disagrees'] .mark {
+  fill: var(--canon-color-warning);
+
+  // The mark inside Carbon's yellow triangle, which is black in both themes.
+  :global([data-icon-path='inner-path']) {
+    fill: var(--cds-black, #000);
+    opacity: 1;
+  }
+}
+
+[data-mark='waiting'] {
+  .mark {
+    fill: var(--canon-color-icon-muted);
+  }
+
+  .words {
+    color: var(--canon-color-text-muted);
+  }
+}

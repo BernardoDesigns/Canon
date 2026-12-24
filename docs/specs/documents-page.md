@@ -88,7 +88,7 @@ Not all of it
 Start over
 
 - [ ] "Start over" stands under the list whenever there is a document, also while reading. It opens a dialog: "Start over?", "This removes all 6 documents and everything Canon got from them. It can't be undone.", "Cancel" and a red "Start over". Cancel has the focus.
-  Dismissed by: Cancel, Escape, the close button, or a press outside
+  Dismissed by: Cancel, Escape or the close button. A press outside does nothing, as in every Carbon dialog that asks
   Stays: until acted on
   Haptic: none, nothing in Canon buzzes
 - [ ] While it empties, the red button says "Starting over" with Carbon's spinner, can't be pressed again and keeps the focus. The dialog can't be closed until it works or fails.
@@ -97,7 +97,7 @@ Start over
   Haptic: none, nothing in Canon buzzes
 - [ ] Afterwards the page is the empty one. The Ask page of the company keeps no question and no answer from before. announced: "Your company is empty."
 - [ ] When it fails the dialog stays and says "It didn't work. Try again."
-  Dismissed by: Cancel, Escape, the close button, or a press outside
+  Dismissed by: Cancel, Escape or the close button. A press outside does nothing, as in every Carbon dialog that asks
   Stays: until acted on
   Haptic: none, nothing in Canon buzzes
 

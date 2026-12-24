@@ -1,19 +1,24 @@
 /**
- * The four sections of a tenant's app (docs/plans/phase-2.md, section 4).
+ * The sections of a tenant's app (docs/plans/phase-2.md, section 4).
  * One list feeds the side nav, the routes and the empty states.
  */
-import { Analytics, Book, Chat, TaskApproved } from "@carbon/icons-react";
-import { Conversation, DataInsights, Library, ReviewChecklist } from "@carbon/pictograms-react";
+import { Analytics, Book, Chat, DocumentMultiple_02, TaskApproved } from "@carbon/icons-react";
+import { Conversation, DataInsights, Documentation, Library, ReviewChecklist } from "@carbon/pictograms-react";
 import type { ComponentType } from "react";
 
 export interface Section {
-  id: "ask" | "wiki" | "review" | "evals";
+  id: "ask" | "wiki" | "documents" | "review" | "evals";
   label: string;
   icon: ComponentType<{ size?: number }>;
   pictogram: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   /** What the section will do, shown in its empty state until Phase 3 fills it. */
   description: string;
+  /** Only in a person's own company: the demo companies take no documents. */
+  ownOnly?: true;
 }
+
+/** The address of a person's own company, the same for everyone. The engine's OWN, which a browser can't import. */
+export const OWN_COMPANY = "mine";
 
 export const SECTIONS: readonly Section[] = [
   {
@@ -29,6 +34,14 @@ export const SECTIONS: readonly Section[] = [
     icon: Book,
     pictogram: Library,
     description: "Browse the rules in force policy by policy, search them, and open one to check its exact words.",
+  },
+  {
+    id: "documents",
+    label: "Documents",
+    icon: DocumentMultiple_02,
+    pictogram: Documentation,
+    description: "Add the documents Canon answers from, and see what it got from each one.",
+    ownOnly: true,
   },
   {
     id: "review",
@@ -48,6 +61,9 @@ export const SECTIONS: readonly Section[] = [
 
 export const DEFAULT_SECTION: Section["id"] = "ask";
 
+/** The sections a company has, in the order of the left nav. */
+export const sectionsOf = (tenant: string) => SECTIONS.filter((s) => !s.ownOnly || tenant === OWN_COMPANY);
+
 export function sectionHref(tenant: string, section: Section["id"]): string {
   return `/${encodeURIComponent(tenant)}/${section}`;
 }
@@ -60,5 +76,10 @@ export function sectionFromPath(pathname: string | null, tenant: string): Sectio
   if (!pathname) return null;
   const [first, second] = pathname.split("/").filter(Boolean);
   if (first !== encodeURIComponent(tenant)) return null;
-  return SECTIONS.find((s) => s.id === second)?.id ?? null;
+  return sectionsOf(tenant).find((s) => s.id === second)?.id ?? null;
+}
+
+/** Where switching to another company goes: the same section, or its first page when it has no such section. */
+export function switchHref(tenant: string, section: Section["id"] | null): string {
+  return sectionHref(tenant, sectionsOf(tenant).find((s) => s.id === section)?.id ?? DEFAULT_SECTION);
 }

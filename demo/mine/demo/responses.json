@@ -1,0 +1,987 @@
+{
+  "built": "2026-12-24T20:22:58.337Z",
+  "from": [
+    "evals/mine/runs/2026-12-24T20-22-18-468Z-anthropic.json"
+  ],
+  "entries": [
+    {
+      "tenant": "mine",
+      "question": "How much is an Adult membership?",
+      "as_of": "2026-01-15",
+      "recorded_at": "2026-12-24T20:22:18.468Z",
+      "answer": {
+        "tenant": "mine",
+        "question": "How much is an Adult membership?",
+        "as_of": "2026-01-15",
+        "answer": "An Adult monthly membership costs $82 a month. The Adult annual price is listed as $820, shown alongside the $82 figure.",
+        "citations": [
+          {
+            "clause_id": "mine/clauses/adult-monthly-price@v1",
+            "quote": "An Adult monthly membership costs $82 a month.",
+            "source": "raw/mine/2026-12-24/4-membership-terms-2025.pdf",
+            "sources": [
+              "raw/mine/2026-12-24/4-membership-terms-2025.pdf"
+            ],
+            "effective_from": "2025-01-15"
+          },
+          {
+            "clause_id": "mine/clauses/adult-annual-price@v1",
+            "quote": "Adult $82 $820",
+            "source": "raw/mine/2026-12-24/4-membership-terms-2025.pdf",
+            "sources": [
+              "raw/mine/2026-12-24/4-membership-terms-2025.pdf"
+            ],
+            "effective_from": "2025-01-15"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 365,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 730,
+          "output_tokens": 245,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 987,
+          "cost_usd": 0.006378,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "mine/clauses/adult-monthly-price@v1",
+          "mine/clauses/adult-annual-price@v1",
+          "mine/clauses/household-membership-coverage@v1",
+          "mine/clauses/no-sharing-membership@v1",
+          "mine/clauses/annual-membership-cancellation@v1",
+          "mine/clauses/membership-questions-contact@v1",
+          "mine/clauses/member-discounts@v1",
+          "mine/clauses/annual-membership-refund@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "mine",
+      "question": "How much is an Adult membership?",
+      "as_of": "2026-12-24",
+      "recorded_at": "2026-12-24T20:22:18.468Z",
+      "answer": {
+        "tenant": "mine",
+        "question": "How much is an Adult membership?",
+        "as_of": "2026-12-24",
+        "answer": "An Adult monthly membership costs $89 a month. An Adult annual membership costs $890 for 12 months.",
+        "citations": [
+          {
+            "clause_id": "mine/clauses/adult-prices@v1",
+            "quote": "An Adult monthly membership costs $89 a month, and an Adult annual membership costs $890 for 12 months.",
+            "source": "raw/mine/2026-12-24/5-membership-terms.pdf",
+            "sources": [
+              "raw/mine/2026-12-24/5-membership-terms.pdf"
+            ],
+            "effective_from": "2026-03-01"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 298,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 738,
+          "output_tokens": 168,
+          "cache_read_input_tokens": 987,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003255,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "mine/clauses/adult-prices@v1",
+          "mine/clauses/household-membership@v1",
+          "mine/clauses/household-membership-coverage@v1",
+          "mine/clauses/adult-table-price@v1",
+          "mine/clauses/household-guest-allowance@v1",
+          "mine/clauses/adult-day-pass-price@v1",
+          "mine/clauses/adult-member-guest-allowance@v1",
+          "mine/clauses/no-sharing-membership-2@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "mine",
+      "question": "How much notice do I need to cancel?",
+      "as_of": "2026-12-24",
+      "recorded_at": "2026-12-24T20:22:18.468Z",
+      "answer": {
+        "tenant": "mine",
+        "question": "How much notice do I need to cancel?",
+        "as_of": "2026-12-24",
+        "answer": "The sources disagree. One says members need to give 14 days' notice before their next billing date. Another says you must give 30 days' written notice to cancel a monthly membership. Other clauses in force also refer to a 30-day notice period. You can give notice from your account page or by email to members@larkspurclimbing.example, but not by phone or at the front desk. If you move more than 50 miles from the gym, the 30 days' notice is waived once you send proof of your new address.",
+        "citations": [
+          {
+            "clause_id": "mine/clauses/cancellation-notice@v1",
+            "quote": "members need to give us 14 days' notice before their next billing date.",
+            "source": "raw/mine/2026-12-24/1-front-desk-notes.md",
+            "sources": [
+              "raw/mine/2026-12-24/1-front-desk-notes.md"
+            ],
+            "effective_from": "2026-11-03"
+          },
+          {
+            "clause_id": "mine/clauses/monthly-cancellation-notice@v2",
+            "quote": "You must give us 30 days' written notice to cancel a monthly membership.",
+            "source": "raw/mine/2026-12-24/5-membership-terms.pdf",
+            "sources": [
+              "raw/mine/2026-12-24/5-membership-terms.pdf"
+            ],
+            "effective_from": "2026-03-01"
+          },
+          {
+            "clause_id": "mine/clauses/billing-during-notice@v1",
+            "quote": "If a billing date falls inside your 30 days, you pay that month as usual and can keep climbing until the notice period ends.",
+            "source": "raw/mine/2026-12-24/5-membership-terms.pdf",
+            "sources": [
+              "raw/mine/2026-12-24/5-membership-terms.pdf"
+            ],
+            "effective_from": "2026-03-01"
+          },
+          {
+            "clause_id": "mine/clauses/how-to-give-notice@v2",
+            "quote": "You can give notice from your account page or by email to members@larkspurclimbing.example. We can't accept a cancellation by phone or at the front desk.",
+            "source": "raw/mine/2026-12-24/5-membership-terms.pdf",
+            "sources": [
+              "raw/mine/2026-12-24/5-membership-terms.pdf"
+            ],
+            "effective_from": "2026-03-01"
+          },
+          {
+            "clause_id": "mine/clauses/moving-away@v1",
+            "quote": "If you move more than 50 miles from the gym, we waive the 30 days' notice once you send us proof of your new address.",
+            "source": "raw/mine/2026-12-24/5-membership-terms.pdf",
+            "sources": [
+              "raw/mine/2026-12-24/5-membership-terms.pdf"
+            ],
+            "effective_from": "2026-03-01"
+          }
+        ],
+        "conflicts": [
+          {
+            "id": "mine/conflicts/cancellation-notice-and-monthly-cancellation-notice",
+            "title": "Cancellation notice and Monthly cancellation notice",
+            "kind": "contradiction",
+            "between": [
+              "mine/clauses/cancellation-notice@v1",
+              "mine/clauses/monthly-cancellation-notice@v2"
+            ]
+          }
+        ],
+        "confidence": "low",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 298,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 827,
+          "output_tokens": 710,
+          "cache_read_input_tokens": 987,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.008853,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "mine/clauses/cancellation-notice@v1",
+          "mine/clauses/monthly-cancellation-notice@v2",
+          "mine/clauses/how-to-give-notice@v2",
+          "mine/clauses/billing-during-notice@v1",
+          "mine/clauses/moving-away@v1",
+          "mine/clauses/pause-does-not-cancel@v1",
+          "mine/clauses/price-increase-notice@v1",
+          "mine/clauses/notice-of-price-increase@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "mine",
+      "question": "Can I bring my dog?",
+      "as_of": "2026-12-24",
+      "recorded_at": "2026-12-24T20:22:18.468Z",
+      "answer": {
+        "tenant": "mine",
+        "question": "Can I bring my dog?",
+        "as_of": "2026-12-24",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses says anything about dogs or other animals. The clauses about bringing guests or equipment do not answer whether a dog is allowed.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 706,
+          "output_tokens": 102,
+          "cache_read_input_tokens": 987,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002531,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "mine/clauses/lead-climber-rope@v1",
+          "mine/clauses/free-day-lockers@v1",
+          "mine/clauses/staff-guest@v1",
+          "mine/clauses/adult-member-guest-allowance@v1",
+          "mine/clauses/don-t-move-after-falls@v1",
+          "mine/clauses/waiver-for-minors@v1",
+          "mine/clauses/no-automatic-renewal@v1",
+          "mine/clauses/no-guest-visit-carryover@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "mine",
+      "question": "Can I bring a guest for free?",
+      "as_of": "2026-12-24",
+      "recorded_at": "2026-12-24T20:22:18.468Z",
+      "answer": {
+        "tenant": "mine",
+        "question": "Can I bring a guest for free?",
+        "as_of": "2026-12-24",
+        "answer": "It depends on your membership or whether you are staff.\n\n- Adult monthly or annual members: yes, two free guests each calendar month.\n- Household memberships: yes, four free guest visits each calendar month, shared between the two adults.\n- Student, Senior, Military and Youth memberships: no free guest visits are included.\n- Staff: one free guest per shift worked, any time of day.\n\nFree guest visits can't be used from 5:00 to 8:00 p.m. Monday through Thursday. The staff clause says \"any time of day\", and the blackout clause does not say whether it applies to staff guests.\n\nThe same person can be your free guest up to three times in any 12-month period. A free visit covers entry only, so your guest pays the normal price for any gear they rent.",
+        "citations": [
+          {
+            "clause_id": "mine/clauses/adult-member-guest-allowance@v1",
+            "quote": "Every Adult monthly or annual member can bring two guests for free each calendar month.",
+            "source": "raw/mine/2026-12-24/2-guest-passes.docx",
+            "sources": [
+              "raw/mine/2026-12-24/2-guest-passes.docx"
+            ],
+            "effective_from": "2026-06-01"
+          },
+          {
+            "clause_id": "mine/clauses/household-guest-allowance@v1",
+            "quote": "A Household membership gets four free guest visits each calendar month, shared between the two adults.",
+            "source": "raw/mine/2026-12-24/2-guest-passes.docx",
+            "sources": [
+              "raw/mine/2026-12-24/2-guest-passes.docx"
+            ],
+            "effective_from": "2026-06-01"
+          },
+          {
+            "clause_id": "mine/clauses/memberships-without-free-guests@v1",
+            "quote": "Student, Senior, Military and Youth memberships don't include free guest visits.",
+            "source": "raw/mine/2026-12-24/2-guest-passes.docx",
+            "sources": [
+              "raw/mine/2026-12-24/2-guest-passes.docx"
+            ],
+            "effective_from": "2026-06-01"
+          },
+          {
+            "clause_id": "mine/clauses/staff-guest@v1",
+            "quote": "Staff can bring one guest for free per shift worked, any time of day.",
+            "source": "raw/mine/2026-12-24/1-front-desk-notes.md",
+            "sources": [
+              "raw/mine/2026-12-24/1-front-desk-notes.md"
+            ],
+            "effective_from": "2026-11-03"
+          },
+          {
+            "clause_id": "mine/clauses/free-guest-blackout-hours@v1",
+            "quote": "Free guest visits can't be used from 5:00 to 8:00 p.m. on Mondays, Tuesdays, Wednesdays and Thursdays.",
+            "source": "raw/mine/2026-12-24/2-guest-passes.docx",
+            "sources": [
+              "raw/mine/2026-12-24/2-guest-passes.docx"
+            ],
+            "effective_from": "2026-06-01"
+          },
+          {
+            "clause_id": "mine/clauses/repeat-guest-limit@v1",
+            "quote": "The same person can visit as your free guest up to three times in any 12-month period.",
+            "source": "raw/mine/2026-12-24/2-guest-passes.docx",
+            "sources": [
+              "raw/mine/2026-12-24/2-guest-passes.docx"
+            ],
+            "effective_from": "2026-06-01"
+          },
+          {
+            "clause_id": "mine/clauses/free-visit-covers-entry-only@v1",
+            "quote": "A free guest visit covers entry only. Your guest pays the normal price for any gear they rent.",
+            "source": "raw/mine/2026-12-24/2-guest-passes.docx",
+            "sources": [
+              "raw/mine/2026-12-24/2-guest-passes.docx"
+            ],
+            "effective_from": "2026-06-01"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 206,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 766,
+          "output_tokens": 938,
+          "cache_read_input_tokens": 987,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.011011,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "mine/clauses/staff-guest@v1",
+          "mine/clauses/adult-member-guest-allowance@v1",
+          "mine/clauses/free-guest-blackout-hours@v1",
+          "mine/clauses/memberships-without-free-guests@v1",
+          "mine/clauses/free-day-lockers@v1",
+          "mine/clauses/free-visit-covers-entry-only@v1",
+          "mine/clauses/household-guest-allowance@v1",
+          "mine/clauses/repeat-guest-limit@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "mine",
+      "question": "How long can I freeze my membership if I'm injured?",
+      "as_of": "2026-12-24",
+      "recorded_at": "2026-12-24T20:22:18.468Z",
+      "answer": {
+        "tenant": "mine",
+        "question": "How long can I freeze my membership if I'm injured?",
+        "as_of": "2026-12-24",
+        "answer": "The sources disagree on this. One says that with a doctor's note, an injured member's membership can be frozen for up to 6 months, without the $10 charge. Another says a monthly membership can be frozen for one, two or three full months in any 12-month period, and a further clause says a freeze costs $10 a month. You can't climb as a member while your membership is frozen.\n\nFor annual memberships, one clause says they can't be frozen. Instead, if you are injured, you write in and the time you miss is added to the end of your year. The 6-month injury statement does not say whether it applies to monthly memberships, annual memberships or both.",
+        "citations": [
+          {
+            "clause_id": "mine/clauses/injury-freeze@v1",
+            "quote": "Injured members: with a doctor's note we can freeze a membership for up to 6 months and we don't charge the $10.",
+            "source": "raw/mine/2026-12-24/1-front-desk-notes.md",
+            "sources": [
+              "raw/mine/2026-12-24/1-front-desk-notes.md"
+            ],
+            "effective_from": "2026-11-03"
+          },
+          {
+            "clause_id": "mine/clauses/freeze-limit-2@v2",
+            "quote": "You can freeze a monthly membership for one, two or three full months in any 12-month period.",
+            "source": "raw/mine/2026-12-24/5-membership-terms.pdf",
+            "sources": [
+              "raw/mine/2026-12-24/5-membership-terms.pdf"
+            ],
+            "effective_from": "2026-03-01"
+          },
+          {
+            "clause_id": "mine/clauses/freeze-fee-and-access@v2",
+            "quote": "A freeze costs $10 a month, and you can't climb as a member while your membership is frozen.",
+            "source": "raw/mine/2026-12-24/5-membership-terms.pdf",
+            "sources": [
+              "raw/mine/2026-12-24/5-membership-terms.pdf"
+            ],
+            "effective_from": "2026-03-01"
+          },
+          {
+            "clause_id": "mine/clauses/annual-freeze-and-extension@v1",
+            "quote": "Annual memberships can't be frozen. If you are injured or pregnant, write to us and we will add the time you miss to the end of your year.",
+            "source": "raw/mine/2026-12-24/5-membership-terms.pdf",
+            "sources": [
+              "raw/mine/2026-12-24/5-membership-terms.pdf"
+            ],
+            "effective_from": "2026-03-01"
+          }
+        ],
+        "conflicts": [
+          {
+            "id": "mine/conflicts/injury-freeze-and-freeze-limit-and-freeze-fee-and-access-inj",
+            "title": "Injury freeze and Freeze limit and Freeze fee and access, Injury freeze and Annual freeze and extension",
+            "kind": "contradiction",
+            "between": [
+              "mine/clauses/injury-freeze@v1",
+              "mine/clauses/annual-freeze-and-extension@v1",
+              "mine/clauses/freeze-limit-2@v2",
+              "mine/clauses/freeze-fee-and-access@v2"
+            ]
+          }
+        ],
+        "confidence": "low",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 298,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 986,
+          "output_tokens": 727,
+          "cache_read_input_tokens": 987,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.009341,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "mine/clauses/injury-freeze@v1",
+          "mine/clauses/annual-freeze-and-extension@v1",
+          "mine/clauses/freeze-limit-2@v2",
+          "mine/clauses/freeze-fee-and-access@v2",
+          "mine/clauses/price-held-for-existing-members@v1",
+          "mine/clauses/freeze-method-and-fee@v1",
+          "mine/clauses/contact-for-memberships-and-money@v1",
+          "mine/clauses/no-sharing-membership-2@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "mine",
+      "question": "Does it cost anything to freeze my membership?",
+      "as_of": "2026-01-15",
+      "recorded_at": "2026-12-24T20:22:18.468Z",
+      "answer": {
+        "tenant": "mine",
+        "question": "Does it cost anything to freeze my membership?",
+        "as_of": "2026-01-15",
+        "answer": "No. There is no charge for a freeze.",
+        "citations": [
+          {
+            "clause_id": "mine/clauses/freeze-fee-and-access@v1",
+            "quote": "There is no charge for a freeze.",
+            "source": "raw/mine/2026-12-24/4-membership-terms-2025.pdf",
+            "sources": [
+              "raw/mine/2026-12-24/4-membership-terms-2025.pdf"
+            ],
+            "effective_from": "2025-01-15"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 365,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 800,
+          "output_tokens": 130,
+          "cache_read_input_tokens": 987,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002999,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "mine/clauses/freeze-fee-and-access@v1",
+          "mine/clauses/freeze-limit-2@v1",
+          "mine/clauses/refund-after-termination@v1",
+          "mine/clauses/freeze-request-deadline@v1",
+          "mine/clauses/youth-and-household-monthly@v1",
+          "mine/clauses/no-sharing-membership@v1",
+          "mine/clauses/adult-monthly-price@v1",
+          "mine/clauses/discounted-monthly-price@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "mine",
+      "question": "Does it cost anything to freeze my membership?",
+      "as_of": "2026-12-24",
+      "recorded_at": "2026-12-24T20:22:18.468Z",
+      "answer": {
+        "tenant": "mine",
+        "question": "Does it cost anything to freeze my membership?",
+        "as_of": "2026-12-24",
+        "answer": "Yes. A freeze normally costs $10 a month, and you can't climb as a member while your membership is frozen. It is done from the account page.\n\nThere is an exception for injury: with a doctor's note, a membership can be frozen for up to 6 months without the $10 charge.\n\nThe sources disagree in part on injury freezes and limits. One says annual memberships can't be frozen, and that if you are injured or pregnant you should write in to have the missed time added to the end of your year. Another says a monthly membership can be frozen for one to three full months in any 12-month period, while the injury clause allows up to 6 months. If you have an annual membership or are asking because of an injury, confirm which terms apply to you.",
+        "citations": [
+          {
+            "clause_id": "mine/clauses/freeze-fee-and-access@v2",
+            "quote": "A freeze costs $10 a month, and you can't climb as a member while your membership is frozen.",
+            "source": "raw/mine/2026-12-24/5-membership-terms.pdf",
+            "sources": [
+              "raw/mine/2026-12-24/5-membership-terms.pdf"
+            ],
+            "effective_from": "2026-03-01"
+          },
+          {
+            "clause_id": "mine/clauses/freeze-method-and-fee@v1",
+            "quote": "Freezing: they do it from the account page and it's $10 a month.",
+            "source": "raw/mine/2026-12-24/1-front-desk-notes.md",
+            "sources": [
+              "raw/mine/2026-12-24/1-front-desk-notes.md"
+            ],
+            "effective_from": "2026-11-03"
+          },
+          {
+            "clause_id": "mine/clauses/injury-freeze@v1",
+            "quote": "Injured members: with a doctor's note we can freeze a membership for up to 6 months and we don't charge the $10.",
+            "source": "raw/mine/2026-12-24/1-front-desk-notes.md",
+            "sources": [
+              "raw/mine/2026-12-24/1-front-desk-notes.md"
+            ],
+            "effective_from": "2026-11-03"
+          },
+          {
+            "clause_id": "mine/clauses/annual-freeze-and-extension@v1",
+            "quote": "Annual memberships can't be frozen. If you are injured or pregnant, write to us and we will add the time you miss to the end of your year.",
+            "source": "raw/mine/2026-12-24/5-membership-terms.pdf",
+            "sources": [
+              "raw/mine/2026-12-24/5-membership-terms.pdf"
+            ],
+            "effective_from": "2026-03-01"
+          },
+          {
+            "clause_id": "mine/clauses/freeze-limit-2@v2",
+            "quote": "You can freeze a monthly membership for one, two or three full months in any 12-month period.",
+            "source": "raw/mine/2026-12-24/5-membership-terms.pdf",
+            "sources": [
+              "raw/mine/2026-12-24/5-membership-terms.pdf"
+            ],
+            "effective_from": "2026-03-01"
+          }
+        ],
+        "conflicts": [
+          {
+            "id": "mine/conflicts/injury-freeze-and-freeze-limit-and-freeze-fee-and-access-inj",
+            "title": "Injury freeze and Freeze limit and Freeze fee and access, Injury freeze and Annual freeze and extension",
+            "kind": "contradiction",
+            "between": [
+              "mine/clauses/injury-freeze@v1",
+              "mine/clauses/annual-freeze-and-extension@v1",
+              "mine/clauses/freeze-limit-2@v2",
+              "mine/clauses/freeze-fee-and-access@v2"
+            ]
+          }
+        ],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 298,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 941,
+          "output_tokens": 805,
+          "cache_read_input_tokens": 987,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.010031,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "mine/clauses/freeze-fee-and-access@v2",
+          "mine/clauses/injury-freeze@v1",
+          "mine/clauses/annual-freeze-and-extension@v1",
+          "mine/clauses/freeze-limit-2@v2",
+          "mine/clauses/refund-after-termination@v1",
+          "mine/clauses/freeze-method-and-fee@v1",
+          "mine/clauses/no-liability-for-belongings@v1",
+          "mine/clauses/freeze-limit@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "mine",
+      "question": "I joined in 2025. What do I pay now?",
+      "as_of": "2026-12-24",
+      "recorded_at": "2026-12-24T20:22:18.468Z",
+      "answer": {
+        "tenant": "mine",
+        "question": "I joined in 2025. What do I pay now?",
+        "as_of": "2026-12-24",
+        "answer": "If your membership hasn't lapsed, you keep the monthly price you were paying, until February 28, 2027. This applies because joining in 2025 means you joined before March 1, 2026. The clauses provided do not state the dollar amount of your price. They also do not say what you pay if your membership has lapsed.",
+        "citations": [
+          {
+            "clause_id": "mine/clauses/price-held-for-existing-members@v1",
+            "quote": "Members who joined before March 1, 2026 keep the monthly price they were paying until February 28, 2027, as long as their membership doesn't lapse.",
+            "source": "raw/mine/2026-12-24/5-membership-terms.pdf",
+            "sources": [
+              "raw/mine/2026-12-24/5-membership-terms.pdf"
+            ],
+            "effective_from": "2026-03-01"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 298,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 793,
+          "output_tokens": 434,
+          "cache_read_input_tokens": 987,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.006025,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "mine/clauses/older-low-prices@v1",
+          "mine/clauses/price-held-for-existing-members@v1",
+          "mine/clauses/earlier-terms-replaced@v1",
+          "mine/clauses/joining-fee-2@v1",
+          "mine/clauses/sign-up-for-minors@v1",
+          "mine/clauses/monthly-billing-day@v1",
+          "mine/clauses/sign-up-age@v1",
+          "mine/clauses/no-cash-for-card-refunds@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "mine",
+      "question": "Do children need a parent with them?",
+      "as_of": "2026-12-24",
+      "recorded_at": "2026-12-24T20:22:18.468Z",
+      "answer": {
+        "tenant": "mine",
+        "question": "Do children need a parent with them?",
+        "as_of": "2026-12-24",
+        "answer": "Children under 14 must have a parent or guardian with them in the building at all times. Children under 5 can climb only on the Pebble Wall, with an adult within arm's reach. One adult can supervise up to three children.",
+        "citations": [
+          {
+            "clause_id": "mine/clauses/guardian-for-under-14s@v1",
+            "quote": "Children under 14 must have a parent or guardian with them in the building at all times.",
+            "source": "raw/mine/2026-12-24/3-house-rules.html",
+            "sources": [
+              "raw/mine/2026-12-24/3-house-rules.html"
+            ],
+            "effective_from": "2026-09-08"
+          },
+          {
+            "clause_id": "mine/clauses/under-5-climbing-area@v1",
+            "quote": "Children under 5 can climb on the Pebble Wall only, with an adult within arm's reach.",
+            "source": "raw/mine/2026-12-24/3-house-rules.html",
+            "sources": [
+              "raw/mine/2026-12-24/3-house-rules.html"
+            ],
+            "effective_from": "2026-09-08"
+          },
+          {
+            "clause_id": "mine/clauses/supervision-ratio@v1",
+            "quote": "One adult can supervise up to three children.",
+            "source": "raw/mine/2026-12-24/3-house-rules.html",
+            "sources": [
+              "raw/mine/2026-12-24/3-house-rules.html"
+            ],
+            "effective_from": "2026-09-08"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 107,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 731,
+          "output_tokens": 368,
+          "cache_read_input_tokens": 987,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.005241,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "mine/clauses/guardian-for-under-14s@v1",
+          "mine/clauses/waiver-required-3@v1",
+          "mine/clauses/supervision-ratio@v1",
+          "mine/clauses/under-5-climbing-area@v1",
+          "mine/clauses/waiver-for-minors-2@v1",
+          "mine/clauses/sign-up-for-minors@v1",
+          "mine/clauses/household-membership@v1",
+          "mine/clauses/household-membership-coverage@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "mine",
+      "question": "Are you open on Christmas Day?",
+      "as_of": "2026-12-24",
+      "recorded_at": "2026-12-24T20:22:18.468Z",
+      "answer": {
+        "tenant": "mine",
+        "question": "Are you open on Christmas Day?",
+        "as_of": "2026-12-24",
+        "answer": "No. We are closed on Christmas Day.",
+        "citations": [
+          {
+            "clause_id": "mine/clauses/holiday-closures@v1",
+            "quote": "We are closed on Thanksgiving Day and Christmas Day.",
+            "source": "raw/mine/2026-12-24/3-house-rules.html",
+            "sources": [
+              "raw/mine/2026-12-24/3-house-rules.html"
+            ],
+            "effective_from": "2026-09-08"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 107,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 729,
+          "output_tokens": 104,
+          "cache_read_input_tokens": 987,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002597,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "mine/clauses/holiday-eve-hours@v1",
+          "mine/clauses/holiday-closures@v1",
+          "mine/clauses/clearing-lockers@v1",
+          "mine/clauses/opening-times@v1",
+          "mine/clauses/weekday-opening-hours@v1",
+          "mine/clauses/weekend-opening-hours@v1",
+          "mine/clauses/opening-order@v1",
+          "mine/clauses/new-year-s-day-hours@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "mine",
+      "question": "I'm certified at another gym. Do I still have to take a belay test?",
+      "as_of": "2026-12-24",
+      "recorded_at": "2026-12-24T20:22:18.468Z",
+      "answer": {
+        "tenant": "mine",
+        "question": "I'm certified at another gym. Do I still have to take a belay test?",
+        "as_of": "2026-12-24",
+        "answer": "Yes. You must pass this gym's belay test before you belay anyone, even if you are certified at another gym.",
+        "citations": [
+          {
+            "clause_id": "mine/clauses/belay-test-required@v1",
+            "quote": "You must pass our belay test before you belay anyone, even if you are certified at another gym.",
+            "source": "raw/mine/2026-12-24/3-house-rules.html",
+            "sources": [
+              "raw/mine/2026-12-24/3-house-rules.html"
+            ],
+            "effective_from": "2026-09-08"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 107,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 739,
+          "output_tokens": 161,
+          "cache_read_input_tokens": 987,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003187,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "mine/clauses/belay-test-required@v1",
+          "mine/clauses/retest-after-absence@v1",
+          "mine/clauses/belay-test-retry@v1",
+          "mine/clauses/weekday-opening-hours@v1",
+          "mine/clauses/make-good-day-pass@v1",
+          "mine/clauses/moving-away@v1",
+          "mine/clauses/first-visit-floor-tour@v1",
+          "mine/clauses/weekend-opening-hours@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "mine",
+      "question": "I left my lock on a locker overnight. What happens to it?",
+      "as_of": "2026-12-24",
+      "recorded_at": "2026-12-24T20:22:18.468Z",
+      "answer": {
+        "tenant": "mine",
+        "question": "I left my lock on a locker overnight. What happens to it?",
+        "as_of": "2026-12-24",
+        "answer": "A lock left on overnight is cut. The instructions for clearing lockers also say that what's inside is bagged and tagged.",
+        "citations": [
+          {
+            "clause_id": "mine/clauses/overnight-locks@v1",
+            "quote": "We cut any lock left on overnight.",
+            "source": "raw/mine/2026-12-24/3-house-rules.html",
+            "sources": [
+              "raw/mine/2026-12-24/3-house-rules.html"
+            ],
+            "effective_from": "2026-09-08"
+          },
+          {
+            "clause_id": "mine/clauses/clearing-lockers@v1",
+            "quote": "Open every locker, cut any lock that's left, and bag and tag what's inside.",
+            "source": "raw/mine/2026-12-24/1-front-desk-notes.md",
+            "sources": [
+              "raw/mine/2026-12-24/1-front-desk-notes.md"
+            ],
+            "effective_from": "2026-11-03"
+          }
+        ],
+        "conflicts": [],
+        "confidence": "high",
+        "escalate": false,
+        "escalate_reason": null,
+        "policy_age_days": 107,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 682,
+          "output_tokens": 239,
+          "cache_read_input_tokens": 987,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.003853,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "mine/clauses/overnight-locks@v1",
+          "mine/clauses/clearing-lockers@v1",
+          "mine/clauses/free-day-lockers@v1",
+          "mine/clauses/freeze-ending-email@v1",
+          "mine/clauses/two-people-close@v1",
+          "mine/clauses/check-route-setting-board@v1",
+          "mine/clauses/photo-check@v1",
+          "mine/clauses/no-sharing-membership-2@v1"
+        ]
+      }
+    },
+    {
+      "tenant": "mine",
+      "question": "Where can I park?",
+      "as_of": "2026-12-24",
+      "recorded_at": "2026-12-24T20:22:18.468Z",
+      "answer": {
+        "tenant": "mine",
+        "question": "Where can I park?",
+        "as_of": "2026-12-24",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "No clauses matched this question, so there is no source to say where you can park.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 40,
+          "output_tokens": 60,
+          "cache_read_input_tokens": 987,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.000779,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": []
+      }
+    },
+    {
+      "tenant": "mine",
+      "question": "How long does my waiver last?",
+      "as_of": "2026-12-24",
+      "recorded_at": "2026-12-24T20:22:18.468Z",
+      "answer": {
+        "tenant": "mine",
+        "question": "How long does my waiver last?",
+        "as_of": "2026-12-24",
+        "answer": null,
+        "citations": [],
+        "conflicts": [],
+        "confidence": "low",
+        "escalate": true,
+        "escalate_reason": "None of the provided clauses says how long a waiver lasts or whether it expires or needs renewal. They cover only who must have a signed waiver, when it is needed, and who signs for people under 18.",
+        "policy_age_days": null,
+        "grounding": {
+          "passed": true,
+          "attempts": 1,
+          "problems": []
+        },
+        "usage": {
+          "input_tokens": 711,
+          "output_tokens": 121,
+          "cache_read_input_tokens": 987,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.002731,
+          "batch": false
+        },
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-6",
+        "context_ids": [
+          "mine/clauses/lead-climber-rope@v1",
+          "mine/clauses/guest-waiver@v1",
+          "mine/clauses/last-check-in@v1",
+          "mine/clauses/waiver-required-2@v1",
+          "mine/clauses/waiver-required@v1",
+          "mine/clauses/waiver-required-3@v1",
+          "mine/clauses/waiver-before-first-visit@v1",
+          "mine/clauses/waiver-for-minors@v1"
+        ]
+      }
+    }
+  ]
+}

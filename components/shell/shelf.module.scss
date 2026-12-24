@@ -27,14 +27,14 @@ $in-graph-column: '(min-width: 75rem)'; // the room the Graph view leaves on the
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
+}
 
-  svg {
-    display: block;
-    inline-size: 100%;
-    block-size: 100%;
-    fill: none;
-    stroke: var(--canon-color-divider);
-  }
+.drawing {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  fill: none;
+  stroke: var(--canon-color-divider);
 
   rect, path {
     vector-effect: non-scaling-stroke;

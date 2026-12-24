@@ -1,0 +1,181 @@
+// The sign-in pages (docs/specs/login-pages.md). Colors, spacing and type come only from Canon tokens
+// (theme/canon-tokens.css), sizes from the shell's own mini units (0.5rem each) and breakpoints from Carbon.
+@use '@carbon/react/scss/breakpoint' as bp;
+@use '@carbon/styles/scss/components/ui-shell/functions' as shell;
+@use '../type' as t;
+
+$form-width: shell.mini-units(48);
+$answer-width: shell.mini-units(56);
+
+.page {
+  display: grid;
+  grid-template: auto 1fr / minmax(0, 1fr);
+  min-block-size: calc(100dvh - #{shell.mini-units(6)});
+  padding: 0;
+  background: var(--canon-color-page);
+  color: var(--canon-color-text);
+  overflow-wrap: anywhere;
+
+  &:focus {
+    outline: none;
+  }
+
+  @include bp.breakpoint(lg) {
+    grid-template: 1fr / repeat(2, minmax(0, 1fr));
+  }
+}
+
+.side {
+  padding: var(--canon-space-block) var(--canon-space-page-padding) calc(2 * var(--canon-space-section));
+
+  @include bp.breakpoint(lg) {
+    display: grid;
+    align-content: center;
+    justify-content: center;
+    grid-template-columns: minmax(0, $form-width);
+    padding-block: var(--canon-space-section);
+  }
+}
+
+.panel, .way, .answer, .quote {
+  display: flex;
+  flex-direction: column;
+}
+
+.panel {
+  max-inline-size: $form-width;
+  gap: var(--canon-space-block);
+}
+
+.words {
+  display: grid;
+  gap: var(--canon-space-inline);
+}
+
+.title {
+  @include t.type(page-title);
+
+  // It takes the focus only when what had it is gone, so it has no ring.
+  &:focus {
+    outline: none;
+  }
+}
+
+.text {
+  @include t.type(ui);
+}
+
+.way {
+  gap: var(--canon-space-stack);
+
+  // On a phone, sideways too, the address is the 16px of reading text: under that, iOS zooms the page when the field is focused.
+  @include bp.breakpoint-down(lg) {
+    :global(.cds--text-input) {
+      font-size: var(--canon-type-reading-font-size);
+    }
+  }
+}
+
+.wide.wide, .failed {
+  inline-size: 100%;
+  max-inline-size: 100%;
+}
+
+.or {
+  @include t.type(label);
+  display: flex;
+  align-items: center;
+  gap: var(--canon-space-stack);
+  color: var(--canon-color-text-muted);
+
+  &::before, &::after {
+    flex: 1;
+    border-block-start: 1px solid var(--canon-color-divider);
+    content: '';
+  }
+}
+
+.example {
+  padding: var(--canon-space-block) var(--canon-space-page-padding) var(--canon-space-section);
+  background: var(--canon-color-surface);
+
+  // The answer and its quote stand in the middle, with as much room above as below.
+  @include bp.breakpoint(lg) {
+    position: relative;
+    display: grid;
+    grid-template: minmax(var(--canon-space-section), 1fr) auto auto minmax(var(--canon-space-section), 1fr) / minmax(0, $answer-width);
+    padding: 0 calc(2 * var(--canon-space-section));
+  }
+}
+
+.answer, .quote {
+  max-inline-size: $answer-width;
+}
+
+.answer {
+  grid-row: 2;
+  gap: var(--canon-space-stack);
+  margin-block-end: var(--canon-space-block);
+}
+
+.question {
+  @include t.type(section-title);
+  text-wrap: balance;
+
+  @include bp.breakpoint(lg) {
+    @include t.type(page-title);
+  }
+}
+
+.about {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--canon-space-stack);
+}
+
+.reading {
+  @include t.type(reading);
+}
+
+// Opaque, and over the books behind it.
+.quote {
+  position: relative;
+  grid-row: 3;
+  gap: var(--canon-space-inline);
+  padding: var(--canon-space-stack);
+  background: var(--canon-color-page);
+
+  blockquote {
+    @include t.type(clause-quote);
+
+    &::before {
+      content: '\201c';
+    }
+
+    &::after {
+      content: '\201d';
+    }
+  }
+}
+
+.label {
+  @include t.type(label);
+  color: var(--canon-color-text-muted);
+}
+
+// The bookshelf, at the size it has on every page (components/shell/shelf.module.scss). It starts no higher than the
+// quote, so no book is ever behind the question or the answer: in a low window the books are smaller.
+.shelf {
+  display: none;
+
+  @include bp.breakpoint(lg) {
+    display: block;
+    position: absolute;
+    grid-row: 3 / -1;
+    inset-block-end: 0;
+    inset-inline-end: var(--canon-space-page-padding);
+    inline-size: shell.mini-units(29);
+    block-size: min(#{shell.mini-units(40)}, 100%);
+    pointer-events: none;
+  }
+}

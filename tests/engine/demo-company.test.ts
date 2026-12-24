@@ -74,16 +74,21 @@ describe("its recorded answers", () => {
     expect(run.provider).toBe("anthropic");
     expect(demo.entries.map((e) => [e.question, e.as_of])).toEqual(questions.map((q) => [q.question, q.as_of ?? default_as_of]));
     for (const [i, q] of questions.entries()) expect(score(q, demo.entries[i]!.answer, "mine"), q.id).toEqual([]);
+    // Nobody reworded one afterwards.
+    expect(demo.entries.map((e) => e.answer)).toEqual(run.results.map((r) => r.answer));
   });
 
-  it("quote their documents word for word, from a rule that is there and in force that day", async () => {
+  it("quote their documents word for word, from the rule they name, which is in force that day", async () => {
     const clauses = new Map((await loadWiki("mine", DEMO_COMPANY)).pages.map((p) => [p.id, p]));
     let checked = 0;
     for (const { question, as_of, answer } of demo.entries) for (const c of answer.citations) {
       expect(texts.get(c.source), question).toContain(normalize(c.quote));
-      expect(inForce(clauses.get(c.clause_id)!, as_of), `${question}: ${c.clause_id}`).toBe(true);
+      const rule = clauses.get(c.clause_id)!;
+      expect(inForce(rule, as_of), `${question}: ${c.clause_id}`).toBe(true);
+      expect(normalize(rule.quote ?? ""), `${question}: ${c.clause_id}`).toContain(normalize(c.quote));
+      expect(rule.data.sources, `${question}: ${c.clause_id}`).toContain(c.source);
       checked++;
     }
-    expect(checked).toBeGreaterThan(12);
+    expect(checked).toBe(33);
   });
 });

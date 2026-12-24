@@ -14,7 +14,8 @@ $in-graph-column: '(min-width: 75rem)'; // the Graph view's own column on the ri
 
 // A panel that opens on the right lies over it: the panels have a z-index and this has none.
 .shelf {
-  display: none;
+  // Not `display`: that would play the fade again on every page that has room after one that hasn't.
+  visibility: hidden;
   position: fixed;
   inset-block-end: 0;
   inset-inline-end: var(--canon-space-page-padding);
@@ -42,19 +43,19 @@ $in-graph-column: '(min-width: 75rem)'; // the Graph view's own column on the ri
 
 @media #{$beside-column} {
   :global(body):not(:has(:global([data-shelf-room]))) .shelf {
-    display: block;
+    visibility: visible;
   }
 }
 
 @media #{$beside-wiki} {
   :global(body):has(:global([data-shelf-room='wiki'])) .shelf {
-    display: block;
+    visibility: visible;
   }
 }
 
 @media #{$in-graph-column} {
   :global(body):has(:global([data-shelf-room='graph'])) .shelf {
-    display: block;
+    visibility: visible;
   }
 }
 

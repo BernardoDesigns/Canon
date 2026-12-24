@@ -2,14 +2,15 @@
 /**
  * The bookshelf at the bottom right of every page of a company (docs/specs/shelf-everywhere.md), on a window wide enough
  * for it beside the page. It is only decoration: hidden from screen readers, never pressed, and simply not there when the
- * rules can't be loaded. It stays while someone moves between pages, so the rules are asked for once.
+ * rules can't be loaded. It stays while someone moves between a company's pages, so the rules are asked for once. Another
+ * company starts it over, because the providers above it do.
  */
 import { usePathname } from "next/navigation.js";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useAskKeep } from "../providers/AskKeepProvider.tsx";
 import { useKbClient } from "../providers/KbClientProvider.tsx";
 import { policiesOf } from "../wiki/wiki.ts";
-import { shelfOf } from "./shelf.ts";
+import { shelfAsker, shelfOf } from "./shelf.ts";
 import styles from "./shelf.module.scss";
 
 /** The narrowest window any page has room for it in, as in the styles. With less, nothing is asked for. */
@@ -20,25 +21,31 @@ export function Shelf() {
   const keep = useAskKeep();
   const pathname = usePathname();
   const [rules, setRules] = useState(keep.shelf);
-  const asking = useRef(false);
-  // After a failure it is tried once more on the next page, and never on a timer.
+  const [ask] = useState(() =>
+    shelfAsker(
+      async () => {
+        const reply = await kb.wiki();
+        return reply.ok && Array.isArray(reply.data) ? policiesOf(reply.data).map((policy) => policy.rules.length) : null;
+      },
+      (found) => {
+        keep.shelf = found;
+        setRules(found);
+      },
+    ),
+  );
   useEffect(() => {
     if (keep.shelf) return;
     const room = matchMedia(ROOM);
-    let tried = false;
-    const load = async () => {
-      if (tried || asking.current || !room.matches) return;
-      tried = asking.current = true;
-      const reply = await kb.wiki().catch(() => null);
-      asking.current = false;
-      if (!reply?.ok || !Array.isArray(reply.data)) return;
-      keep.shelf = policiesOf(reply.data).map((policy) => policy.rules.length);
-      setRules(keep.shelf);
+    // Once for each page, whether it opens with room or gets it.
+    const load = () => {
+      if (!room.matches || keep.shelf) return;
+      room.removeEventListener("change", load);
+      void ask();
     };
-    void load();
     room.addEventListener("change", load);
+    load();
     return () => room.removeEventListener("change", load);
-  }, [kb, keep, pathname]);
+  }, [ask, keep, pathname]);
 
   const shelf = rules && shelfOf(rules);
   if (!shelf) return null;

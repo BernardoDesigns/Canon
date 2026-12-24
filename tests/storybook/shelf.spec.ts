@@ -151,6 +151,25 @@ test.describe("the shelf", () => {
     await expect(shelf(page)).toHaveCount(0);
   });
 
+  test("is not there for someone who opens Canon signed out", async ({ openStory, page }) => {
+    await page.setViewportSize(WIDE);
+    await openStory("ask-live-page--signed-out");
+    await page.waitForTimeout(300); // long enough for a shelf to have come
+    await expect(shelf(page)).toHaveCount(0);
+  });
+
+  test("fades in once, not each time a page has room for it again", async ({ openStory, page }) => {
+    await page.setViewportSize(WIDE);
+    await openStory("wiki-wiki-page--default");
+    await expect(shelf(page)).toBeVisible();
+    await shelf(page).evaluate((el) => Promise.all(el.getAnimations().map((fade) => fade.finished)));
+    await page.setViewportSize({ width: 1280, height: 760 });
+    await expect(shelf(page)).toBeHidden();
+    await page.setViewportSize(WIDE);
+    await expect(shelf(page)).toBeVisible();
+    expect(await shelf(page).evaluate((el) => el.getAnimations().filter((fade) => fade.playState === "running").length)).toBe(0);
+  });
+
   test("comes when the window gets wide enough", async ({ openStory, page }) => {
     await page.setViewportSize({ width: 1056, height: 760 });
     await openStory("ask-live-page--idle");
@@ -177,6 +196,18 @@ test.describe("Ask first", () => {
     await expect(answer(page)).toHaveCount(0);
     await page.goForward();
     await expect(answer(page)).toBeVisible();
+  });
+
+  test("Canon's name still goes to the question after Skip to main content, however often it was used", async ({ openStory, page }) => {
+    await openStory("ask-live-page--answered-today");
+    const skip = page.getByRole("link", { name: "Skip to main content" });
+    for (let press = 0; press < 2; press++) {
+      await skip.press("Enter");
+      await page.waitForTimeout(300);
+    }
+    await page.getByRole("link", { name: "Canon", exact: true }).click();
+    await expect(box(page)).toBeFocused();
+    await expect(answer(page)).toHaveCount(0);
   });
 
   test("on a phone, so does Ask in the menu", async ({ openStory, page }) => {

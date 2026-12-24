@@ -1,5 +1,5 @@
 /**
- * The bookshelf beside the question, as plain numbers: one book for each policy and a line on its spine for each rule in
+ * The bookshelf on every page, as plain numbers: one book for each policy and a line on its spine for each rule in
  * force. The last book leans on the one before it. No React, no fetching.
  */
 export type Book = { x: number; width: number; height: number; lines: number; lean: number };
@@ -32,4 +32,27 @@ export function shelfOf(rules: number[]): ShelfShape | null {
     x = last.x + last.width * cos;
   }
   return { width: Math.ceil(x) + 1, height: Math.max(...books.map((book) => book.height)) + 1, books };
+}
+
+/**
+ * Asks for the rules through `load`, one request at a time. Call it on each page until `done` has them: a failure is tried
+ * again on the next page and never on a timer, also when that page was opened while the request was still out.
+ */
+export function shelfAsker(load: () => Promise<number[] | null>, done: (rules: number[]) => void) {
+  let asking = false;
+  let again = false;
+  return async () => {
+    if (asking) {
+      again = true;
+      return;
+    }
+    asking = true;
+    let rules: number[] | null;
+    do {
+      again = false;
+      rules = await load().catch(() => null);
+    } while (!rules && again);
+    asking = false;
+    if (rules) done(rules);
+  };
 }

@@ -98,13 +98,14 @@ type Args = {
 };
 
 /** The fixtures' own client, except for how it answers. */
-function scriptedClient(tenant: string, { replies, rulesFail, onAsk }: Args, left: Reply[]): KbClient {
+function scriptedClient(tenant: string, { replies, rulesFail, signedIn, onAsk }: Args, left: Reply[]): KbClient {
   const recordedClient = fixtureClient(tenant);
   const byDate = ({ as_of }: AskInput): Answer =>
     tenant === HALDEN ? recorded(tenant, RETURNS, as_of === "2026-01-10" ? "2026-01-10" : TODAY) : recorded(tenant, "How many PTO days do I get a year?");
   const answered = (data: Answer) => Promise.resolve({ ok: true as const, data });
   return {
     ...recordedClient,
+    ...(!signedIn && { wiki: () => Promise.resolve({ ok: false as const, ...SIGNED_OUT }) }),
     ...(rulesFail && { wiki: () => Promise.reject(new TypeError("Failed to fetch")) }),
     ask: (input) => {
       onAsk(input);
@@ -175,10 +176,14 @@ function LivePage(args: Args) {
     if (link.pathname.endsWith("/wiki")) {
       if (!args.backGivesFirst) cached.current = visit;
       history.pushState({}, "");
-    } else {
-      setVisit((was) => ({ ...was, signedIn: args.signedInOnReturn, at: Math.max(base + Date.now() - opened.current, was.at + 1) }));
+      setAway(true);
+      return;
     }
-    setAway(link.pathname.endsWith("/wiki"));
+    // After the press has finished, as a navigation is: the shell's own handler runs first, while the answer is still away.
+    setTimeout(() => {
+      setVisit((was) => ({ ...was, signedIn: args.signedInOnReturn, at: Math.max(base + Date.now() - opened.current, was.at + 1) }));
+      setAway(false);
+    });
   };
   /** The page asks Auth.js's session whether the person is signed in now. */
   const checkSignedIn = () => {

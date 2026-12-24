@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MOST_LINES, shelfOf } from "../../components/shell/shelf.ts";
+import { MOST_LINES, shelfAsker, shelfOf } from "../../components/shell/shelf.ts";
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 
@@ -39,5 +39,54 @@ describe("the shelf on every page", () => {
     const last = books.at(-1)!;
     expect(last.x + last.width * Math.cos(radians(last.lean))).toBeLessThanOrEqual(width);
     expect(Math.max(...books.map((book) => book.height))).toBeLessThanOrEqual(height);
+  });
+});
+
+describe("asking for the shelf's rules", () => {
+  /** Each request waits for its own reply, and `replies` says what comes back in order. */
+  const asker = () => {
+    const waiting: ((rules: number[] | null) => void)[] = [];
+    const found: number[][] = [];
+    const ask = shelfAsker(() => new Promise((resolve) => waiting.push(resolve)), (rules) => found.push(rules));
+    const reply = async (rules: number[] | null) => {
+      waiting.at(-1)!(rules);
+      await new Promise((resolve) => setTimeout(resolve));
+    };
+    return { ask, reply, found, sent: () => waiting.length };
+  };
+
+  it("sends one request however many pages are opened while it is out", async () => {
+    const { ask, reply, found, sent } = asker();
+    void ask();
+    void ask();
+    void ask();
+    await reply([2, 1]);
+    expect([sent(), found]).toEqual([1, [[2, 1]]]);
+  });
+
+  it("doesn't try again by itself after a failure, and does on the next page", async () => {
+    const { ask, reply, found, sent } = asker();
+    void ask();
+    await reply(null);
+    expect([sent(), found]).toEqual([1, []]);
+    void ask();
+    await reply([3]);
+    expect([sent(), found]).toEqual([2, [[3]]]);
+  });
+
+  it("tries again once when the next page was opened before the failure came", async () => {
+    const { ask, reply, found, sent } = asker();
+    void ask();
+    void ask();
+    await reply(null);
+    expect(sent()).toBe(2);
+    await reply(null);
+    expect([sent(), found]).toEqual([2, []]);
+  });
+
+  it("takes a lost connection as a failure", async () => {
+    const found: number[][] = [];
+    await shelfAsker(() => Promise.reject(new TypeError("Failed to fetch")), (rules) => found.push(rules))();
+    expect(found).toEqual([]);
   });
 });

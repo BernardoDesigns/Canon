@@ -96,8 +96,22 @@ describe("adding the samples", () => {
 
   it("once when asked twice at the same moment", async () => {
     const both = await Promise.all([addSamples(dir, root), addSamples(dir, root)]);
-    expect(both).toContain("done");
+    expect(both).toEqual(["done", "done"]);
     expect((await getSetup(dir)).documents).toHaveLength(6);
+  });
+
+  it("says at every moment that these are samples", async () => {
+    const adding = addSamples(dir, root);
+    const seen: Awaited<ReturnType<typeof getSetup>>[] = [];
+    let going = true;
+    void adding.finally(() => (going = false));
+    while (going) {
+      seen.push(await getSetup(dir));
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    const busy = seen.filter((s) => s.state !== "empty" && s.state !== "ready");
+    expect(busy.length).toBeGreaterThan(0);
+    expect(busy.filter((s) => !s.samples || s.documents.length !== 6)).toEqual([]);
   });
 
   it("takes a person's own document beside them: only that one is read, and then all are compared", async () => {

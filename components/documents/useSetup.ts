@@ -17,6 +17,8 @@ const FILL_EVERY_MS = 500;
 
 const STILL_READING = "Canon is still reading. Add these when it is done.";
 
+const SAMPLES_NOT_ADDED = "The sample documents weren't added";
+
 const isSetup = (data: unknown): data is Setup => typeof (data as Setup | null)?.state === "string" && Array.isArray((data as Setup).documents);
 
 export function useSetup(client: DocumentsClient) {
@@ -59,9 +61,10 @@ export function useSetup(client: DocumentsClient) {
   const waits = !listening && !looking && setup !== undefined && (isBusy(setup) || failure?.canAskAgain === true);
   useEffect(() => {
     if (!waits) return;
-    const timer = setTimeout(() => void look(), Math.max(ASK_EVERY_MS, (failure?.waitSeconds ?? 0) * 1000));
+    // Adding the samples takes the server about a second.
+    const timer = setTimeout(() => void look(), Math.max(setup?.samples && !failure ? 1000 : ASK_EVERY_MS, (failure?.waitSeconds ?? 0) * 1000));
     return () => clearTimeout(timer);
-  }, [waits, failure, look]);
+  }, [waits, setup, failure, look]);
 
   /** Sends files, or with none has the rest read. Folders are never sent, only named. */
   const read = useCallback(async (files: File[], folders: string[] = []) => {
@@ -101,18 +104,22 @@ export function useSetup(client: DocumentsClient) {
     setRefused([]);
     setUnsent(undefined);
     const mine = ++turn.current;
+    const current = () => mine === turn.current;
     setLooking(false);
+    setListening(true);
     setSending("samples");
     const reply = await client.addSamples().catch(() => null);
-    if (mine !== turn.current) return;
+    if (!current()) return;
+    const added = reply?.ok && isSetup(reply.data);
+    // A lost reply doesn't say whether they were added. The server knows.
+    const now = added ? reply : await client.look().catch(() => null);
+    if (!current()) return;
     setSending(undefined);
-    if (reply?.ok && isSetup(reply.data)) {
-      if (reply.data.samples && !matchMedia("(prefers-reduced-motion: reduce)").matches) setFilled(0);
-      return take(reply);
-    }
-    setUnsent({ title: "The sample documents weren't added", why: reply && !reply.ok && reply.state === "busy" ? STILL_READING : failureOf(reply, Date.now()).why });
-    void look();
-  }, [client, look, take]);
+    setListening(false);
+    if (!added) setUnsent({ title: SAMPLES_NOT_ADDED, why: reply && !reply.ok && reply.state === "busy" ? STILL_READING : failureOf(reply, Date.now()).why });
+    if (now?.ok && isSetup(now.data) && now.data.samples && !isBusy(now.data) && !matchMedia("(prefers-reduced-motion: reduce)").matches) setFilled(0);
+    take(now);
+  }, [client, take]);
 
   const most = setup?.documents.length ?? 0;
   useEffect(() => {
@@ -137,5 +144,5 @@ export function useSetup(client: DocumentsClient) {
     return true;
   }, [client, take]);
 
-  return { setup: setup && filled !== undefined ? fillingIn(setup, filled) : setup, filled, failure, looking, sending, refused, unsent, look, read, addSamples, startOver, closeRefused: () => (setRefused([]), setUnsent(undefined)) };
+  return { setup: setup && filled !== undefined ? fillingIn(setup, filled) : setup, filled, failure, looking, sending, refused, unsent: setup?.samples && unsent?.title === SAMPLES_NOT_ADDED ? undefined : unsent, look, read, addSamples, startOver, closeRefused: () => (setRefused([]), setUnsent(undefined)) };
 }

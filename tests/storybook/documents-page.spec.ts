@@ -143,6 +143,33 @@ test("samples that couldn't be added say why, and the button stays", async ({ op
   await expect(box(root)).toBeVisible();
 });
 
+test("a lost reply isn't called a failure when the samples were added", async ({ page, open }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const root = await open("samples-reply-lost");
+  await samplesButton(root).click();
+  await expect(rows(root)).toHaveCount(6);
+  await expect(seen(root, "5 documents read, 198 rules.")).toBeVisible();
+  await expect(root).not.toContainText("weren't added");
+});
+
+test("a second press goes on while its reply is slow, and ends", async ({ page, open }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const root = await open("samples-second-press");
+  await samplesButton(root).click();
+  await expect(seen(root, "The sample documents weren't added")).toBeVisible();
+  await samplesButton(root).click();
+  await expect(seen(root, "5 documents read, 198 rules.")).toBeVisible({ timeout: 10_000 });
+  await expect(seen(root, "Adding the sample documents")).toHaveCount(0);
+  await expect(root).not.toContainText("weren't added");
+});
+
+test("a page opened while another tab adds the samples says so, and never that Canon reads", async ({ open }) => {
+  const root = await open("samples-elsewhere");
+  await expect(seen(root, "Adding the sample documents")).toBeVisible();
+  await expect(root).not.toContainText("Reading");
+  await expect(seen(root, "5 documents read, 198 rules.")).toBeVisible();
+});
+
 test("samples asked for while another tab reads show that reading", async ({ open }) => {
   const root = await open("samples-busy");
   await samplesButton(root).click();

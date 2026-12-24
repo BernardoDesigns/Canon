@@ -61,11 +61,14 @@ When it can't
 - [ ] In a company that already has documents, by another tab, nothing is added and the page shows what is there.
 - [ ] While documents are being read or the company is being emptied, it is refused as busy: "The sample documents weren't added", with "Canon is still reading. Add these when it is done."
 - [ ] Any other failure: "The sample documents weren't added", with why. The box and the button stay.
+- [ ] When the reply is lost, the page looks at the company before it says anything. If the samples are there, it shows them and no warning.
+- [ ] While the server adds them, a reload, a second tab and "Try again" say "Adding the sample documents", and a second press waits for them.
 - [ ] Signed out, not on the list, a hosted copy, a demo company and the read-only demo answer exactly as the Documents routes do today.
 
 The saved results
 
 - [ ] `samples/larkspur-climbing/` holds the six documents, what the model returned for them, and the questions they were written for. Nobody edits the saved results by hand: a test fails when a document no longer matches its fingerprint, or a saved quote isn't in its document word for word.
+- [ ] `tools/samples/read.ts` made them. It refuses to run while they are there, and another run needs the owner's OK.
 - [ ] Every quote that the 14 starter questions need is in the pages made from the samples, and both planted disagreements are filed.
 - [ ] Canon makes the pages again each time from the saved results, so a change to how pages are made reaches the samples too.
 

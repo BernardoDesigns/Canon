@@ -97,6 +97,7 @@ export function introOf(setup: Setup): string {
 /** What is going on, for the progress bar. */
 export type Progress = { label: string; value?: number; max?: number };
 export function progressOf(setup: Setup): Progress | null {
+  if (setup.samples && isBusy(setup)) return addingOf();
   if (setup.state === "comparing") return { label: "Comparing your documents" };
   if (setup.state !== "reading") return null;
   const [value, max] = [doneOf(setup), setup.documents.length];

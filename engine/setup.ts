@@ -49,21 +49,22 @@ async function take(run: Going, dir: string, uploads: Upload[]): Promise<{ name:
   return refused;
 }
 
+const SAMPLES = path.join(ROOT, "samples/larkspur-climbing");
+
 /** Takes the sample documents and what the model once found in them, as if they were added today. */
-async function takeSamples(run: Going, dir: string): Promise<[]> {
+async function takeSamples(run: Going, dir: string, read: Saved): Promise<[]> {
   if (run.saved.documents.length) throw new Cancelled(); // Someone was faster.
-  const from = path.join(ROOT, "samples/larkspur-climbing");
-  const read = JSON.parse(await readFile(path.join(from, "saved/setup.json"), "utf8")) as Saved;
   const [then, added] = [read.documents[0]!.added, today()];
   const moved = (file: string) => file.replace(then, added);
   const documents = read.documents.map((d) => ({ ...d, path: moved(d.path), added }));
+  // Before anything is written, so whoever looks meanwhile sees samples being added and not documents being read.
+  Object.assign(run.saved, { documents, comparison: read.comparison, compared: read.compared.map(moved), samples: then });
   await files(run, async () => {
     for (const d of documents) {
       await mkdir(path.dirname(path.join(dir, d.path)), { recursive: true });
-      await copyFile(path.join(from, "start-here", d.name), path.join(dir, d.path));
+      await copyFile(path.join(SAMPLES, "start-here", d.name), path.join(dir, d.path));
     }
   });
-  Object.assign(run.saved, { documents, comparison: read.comparison, compared: read.compared.map(moved), samples: then });
   await save(run, dir);
   return [];
 }
@@ -200,9 +201,9 @@ async function makePages(run: Going, dir: string): Promise<void> {
 
 /**
  * Adds files, or with none reads again what is waiting or failed. Returns once the files are saved. The reading goes on by
- * itself, whether anyone watches or not. Whoever watches is told where things stand at once, then at each change. "busy" when this company is already being read.
+ * itself, whether anyone watches or not. In place of files it takes what was once found in the samples. Whoever watches is told where things stand at once, then at each change. "busy" when this company is already being read.
  */
-export async function startSetup(dir: string, uploads: Upload[] | "samples", root = ROOT): Promise<"busy" | { refused: { name: string; reason: RefusedReason }[]; watch: (tell: (s: Setup) => void) => () => void; done: Promise<void> }> {
+export async function startSetup(dir: string, uploads: Upload[] | Saved, root = ROOT): Promise<"busy" | { refused: { name: string; reason: RefusedReason }[]; watch: (tell: (s: Setup) => void) => () => void; done: Promise<void> }> {
   if (shared.runs.has(dir)) return "busy";
   const run: Run = { cancelled: false, phase: "reading", saved: null, files: Promise.resolve(), listeners: new Set(), done: Promise.resolve() };
   shared.runs.set(dir, run);
@@ -212,7 +213,7 @@ export async function startSetup(dir: string, uploads: Upload[] | "samples", roo
   try {
     const saved = await load(dir);
     going = Object.assign(run, { saved });
-    refused = await (uploads === "samples" ? takeSamples(going, dir) : take(going, dir, uploads));
+    refused = await (Array.isArray(uploads) ? take(going, dir, uploads) : takeSamples(going, dir, uploads));
   } catch (e) {
     end();
     if (e instanceof Cancelled) return "busy"; // It is being emptied.
@@ -255,9 +256,15 @@ export async function startSetup(dir: string, uploads: Upload[] | "samples", roo
  * company that has documents is left as it is.
  */
 export async function addSamples(dir: string, root = ROOT): Promise<"busy" | "done"> {
-  if (shared.runs.has(dir)) return "busy";
+  const read = JSON.parse(await readFile(path.join(SAMPLES, "saved/setup.json"), "utf8")) as Saved;
+  const going = shared.runs.get(dir);
+  if (going) {
+    if (!going.saved?.samples) return "busy";
+    await going.done; // Another tab is adding them.
+    return "done";
+  }
   if ((await load(dir)).documents.length) return "done";
-  const run = await startSetup(dir, "samples", root);
+  const run = await startSetup(dir, read, root);
   if (run === "busy") return run;
   await run.done;
   return "done";

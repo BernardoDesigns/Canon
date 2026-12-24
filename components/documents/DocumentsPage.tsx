@@ -44,7 +44,7 @@ function Documents({ company, client }: { company: TenantOption; client: Documen
   const [emptied, setEmptied] = useState(false);
   useNothingOpens();
 
-  const progress: Progress | null | undefined = sending ? PROGRESS[sending] : filled !== undefined ? addingOf(filled, setup?.documents.length) : setup && progressOf(setup);
+  const progress: Progress | null | undefined = sending ? PROGRESS[sending === "rest" && setup?.samples ? "samples" : sending] : filled !== undefined ? addingOf(filled, setup?.documents.length) : setup && progressOf(setup);
   const done = setup && !sending ? (gaveNothing(setup) ? NOTHING : readLine(setup)) : null;
   // The bar's words without its count, which would be heard at every document.
   const status = useAnnouncement(failure && (!setup || failure.signIn) ? `${NOT_LOADED}. ${failure.why}` : !setup ? LOADING : (progress?.label.split(",")[0] ?? done ?? (emptied ? "Your company is empty." : "")));

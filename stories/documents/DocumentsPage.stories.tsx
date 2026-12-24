@@ -55,7 +55,7 @@ type Args = {
   /** What a drop plays back, a moment apart. "wait" never goes on. */
   drop: (Refused[] | Setup | Failing | "wait" | "lost")[];
   /** What adding the samples answers. */
-  samples?: Setup | Failing | "never";
+  samples?: Setup | Failing | "never" | "added-and-lost" | ("lost" | "slow")[];
   /** How "Start over" goes. */
   emptying?: "fails" | "never";
   hosted?: boolean;
@@ -73,6 +73,7 @@ const lost = () => Promise.reject(new TypeError("Failed to fetch"));
 function scripted({ looks, drop, samples = SAMPLES, emptying }: Args, seen: (setup: Setup) => void): DocumentsClient {
   const left = [...looks];
   let last: Setup | undefined;
+  const presses = Array.isArray(samples) ? [...samples] : [];
   return {
     async look() {
       const now = last ?? (left.length > 1 ? left.shift()! : left[0]!);
@@ -99,6 +100,12 @@ function scripted({ looks, drop, samples = SAMPLES, emptying }: Args, seen: (set
     async addSamples() {
       await pause();
       if (samples === "never") return never();
+      if (presses.shift() === "lost") return lost();
+      // Longer than the page waits before it asks again by itself.
+      if (Array.isArray(samples)) await new Promise((resolve) => setTimeout(resolve, 6500));
+      if (samples === "added-and-lost") seen((last = SAMPLES));
+      if (samples === "added-and-lost") return lost();
+      if (Array.isArray(samples)) return { ok: true, data: (last = SAMPLES) };
       if ("status" in samples) return { ok: false, ...samples };
       seen((last = samples));
       return { ok: true, data: samples };
@@ -172,6 +179,12 @@ export const AddingSamples: Story = { args: { looks: [EMPTY], samples: "never" }
 export const SamplesReady: Story = { args: { looks: [SAMPLES] } };
 export const SamplesAndOneOwn: Story = { args: { looks: [setup("ready", [...SAMPLE_DOCUMENTS, doc("birthday-parties.docx", { rules: 4 })])] } };
 export const SamplesNotAdded: Story = { args: { looks: [EMPTY], samples: SERVER_ERROR } };
+/** The server adds them, and its answer never arrives. */
+export const SamplesReplyLost: Story = { args: { looks: [EMPTY], samples: "added-and-lost" } };
+/** The first press and the look after it both fail. The second press is slow. */
+export const SamplesSecondPress: Story = { args: { looks: [EMPTY, "lost"], samples: ["lost", "slow"] } };
+/** Opened while another tab adds them. */
+export const SamplesElsewhere: Story = { args: { looks: [{ ...SAMPLES, state: "reading", answers: false }, SAMPLES] } };
 /** Another tab was faster. */
 export const SamplesBusy: Story = { args: { looks: [EMPTY, readingUpTo(2)], samples: { status: 409, state: "busy", error: "Canon is still reading your documents." } } };
 export const Reading: Story = { args: { looks: [readingUpTo(2)] } };

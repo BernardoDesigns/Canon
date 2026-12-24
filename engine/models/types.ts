@@ -71,6 +71,29 @@ export interface ModelProvider {
   completeMany(requests: ModelRequest[]): Promise<ModelResult[]>;
 }
 
+/** A request for something other than an answer, such as a document's rules. It brings its own reply shape and limits. */
+export interface StructuredRequest {
+  system: string;
+  prompt: string;
+  schema: Record<string, unknown>;
+  maxOutputTokens: number;
+  timeoutMs: number;
+  /** What the mock provider replies, so the pipeline runs without a model. */
+  standIn: () => unknown;
+}
+
+export interface StructuredResult {
+  /** The parsed reply, not yet checked against the schema. Undefined when it was cut off or can't be read. It was still paid for. */
+  data: unknown;
+  usage: Usage;
+}
+
+export interface StructuredProvider {
+  readonly name: string;
+  /** Throws a ModelCallError when no reply came, as `complete` does. */
+  structured(request: StructuredRequest): Promise<StructuredResult>;
+}
+
 /**
  * JSON schema for the answer, sent as a structured output (`output_config.format`).
  * Sonnet 5.6 rejects forced tool use, so the API constrains the reply to this shape instead.

@@ -8,7 +8,7 @@
  */
 import { Dropdown } from "@carbon/react";
 import { usePathname, useRouter } from "next/navigation.js";
-import { DEFAULT_SECTION, sectionFromPath, sectionHref } from "./sections.ts";
+import { sectionFromPath, switchHref } from "./sections.ts";
 import styles from "./shell.module.scss";
 
 export interface TenantOption {
@@ -33,7 +33,7 @@ export function TenantSwitcher({ tenants, current }: { tenants: TenantOption[]; 
         selectedItem={selected}
         onChange={({ selectedItem }) => {
           if (!selectedItem || selectedItem.id === current) return;
-          router.push(sectionHref(selectedItem.id, sectionFromPath(pathname, current) ?? DEFAULT_SECTION));
+          router.push(switchHref(selectedItem.id, sectionFromPath(pathname, current)));
         }}
       />
     </div>

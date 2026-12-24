@@ -7,9 +7,11 @@ Gaps: 7, 7 answered
 - Gap 4: What does the request to read again try? | answer: "if you need anything approved you have my permission", said before the list was posted, and used for this pick: waiting and `failed` documents, and the comparison. Never a file problem or a reply already paid for | Bernardo, 2026-12-24 10:12
 - Gap 5: May reading go past the day's $2? | answer: "if you need anything approved you have my permission", said before the list was posted, and used for this pick: no, a document is sent only when its worst case fits in what is left of the day, counting those being read | Bernardo, 2026-12-24 10:12
 - Gap 6: What does each document's status carry? | answer: "if you need anything approved you have my permission", said before the list was posted, and used for this pick: its number of rules, older wordings, gone rules and rules left out, the documents it disagrees with, and its picture pages | Bernardo, 2026-12-24 10:12
-- Gap 7: What are the new refusals called? | answer: "if you need anything approved you have my permission", said before the list was posted, and used for this pick: `documents_local_only`, `demo_company` and `review_not_yet`, all 403 with one plain sentence each | Bernardo, 2026-12-24 10:12
+- Gap 7: What are the new refusals called? | answer: "if you need anything approved you have my permission", said before the list was posted, and used for this pick: `documents_local_only`, `not_your_company` and `review_not_yet`, all 403 with one plain sentence each | Bernardo, 2026-12-24 10:12
 
 Times are UTC. The owner gave that permission before a nap, after being told that open questions were coming. The full list was posted to them right after, with these picks, and they can change any of them.
+
+Changed while building, by Claude: two documents are read at once and not three, because a third never fits in the 50¢ at its worst case. `not_your_company` was first called `demo_company`, a word the Ask page's own tests keep out of it. After the review: a file is opened in a process of its own with limits, the company stays busy until "Start over" is done, the day's spending is saved whole or not at all, and there are three pull requests, not two.
 
 ## Goal
 
@@ -47,13 +49,14 @@ One company each
 - [ ] Two people who ask the same question at the same moment each get an answer from their own documents.
 - [ ] Signed out, not on the list, or in the read-only demo, `mine` answers as every other route does today. A demo visitor never reaches it.
 - [ ] Documents can only be added to `mine`. Adding to a demo company is refused.
-- [ ] On a hosted copy, adding a person's own documents is refused, with a reason the page can show, until hosted storage exists (Phase 4). The refusals are `documents_local_only` there and `demo_company` for a demo company.
+- [ ] On a hosted copy, adding a person's own documents is refused, with a reason the page can show, until hosted storage exists (Phase 4). The refusals are `documents_local_only` there and `not_your_company` for a demo company.
 
 Adding documents
 
 - [ ] A company holds up to 10 documents, 5 MB each. One drop can hold several. Files that fit are taken, and each one that doesn't is named with its reason: `too-big`, `too-many`, `unsupported` or `already-added` (the same content).
 - [ ] A drop of more than 50 MB is stopped while it arrives, before it is all in memory. Nothing from it is taken.
 - [ ] A file's name is shown as it was, and never used as a path. A file named like one of Canon's own answer files is still an ordinary document.
+- [ ] A file built to take forever, or all of the memory, never stops the server or the other documents. Each is opened once, in a process of its own with a limit of 5 seconds and one on its memory, and past those it is `damaged`. Only a Markdown or web page file under 20 KB, too short to take long, skips that. The text is kept, so no file is opened twice.
 - [ ] While documents are being read, adding more is refused as `busy`, and nothing is lost.
 
 Reading and progress
@@ -61,8 +64,8 @@ Reading and progress
 - [ ] The reply to adding is a stream with one line for each change: a document is waiting, being read, read or not read (with its reason), then comparing, then ready.
 - [ ] A document that was read says how many rules it gave, how many are older wordings or gone, how many were left out, which documents it disagrees with, and which pages are only pictures.
 - [ ] The same picture can be asked for at any time, so a reload shows where things stand. Leaving the page doesn't stop the reading.
-- [ ] Up to three documents are read at once. One that can't be read never stops the others.
-- [ ] If the server stops in the middle, documents that weren't finished show as waiting. One request reads whatever is waiting or `failed`, and compares again if that failed. It never pays again for a document the model answered about, and never tries a file problem again.
+- [ ] Up to two documents are read at once, which is what fits in the 50¢ when replies are as long as they may be. One that can't be read never stops the others.
+- [ ] If the server stops in the middle, documents that weren't finished show as waiting, and the day's spending can still be read. One request reads whatever is waiting or `failed`, and compares again if that failed. It never pays again for a document the model answered about, even when something else fails meanwhile, and never tries a file problem again.
 - [ ] Documents added later are read on their own, then all are compared again.
 
 Spending
@@ -81,9 +84,10 @@ Asking
 
 Start over
 
-- [ ] It deletes the person's files, pages and progress, and nothing else. The company is empty again, with a fresh 50¢. What was spent today still counts toward the $2.
-- [ ] If documents are being read, that reading is stopped and can't write anything back.
+- [ ] It deletes the person's files, pages and progress, and nothing else. The company is empty again, with a fresh 50¢. What was spent today still counts toward the $2. No answer from before comes back.
+- [ ] If documents are being read, that reading is stopped, sends nothing more, not even a second try, and can't write anything back. The company is `busy` until it is empty.
 
+- [ ] Saving a decision in `mine` is refused as `review_not_yet`, until 3b-6.
 - [ ] The demo companies, their answers and their tests work exactly as before.
 
 ## States to cover
@@ -146,10 +150,14 @@ Out of scope:
 
 `engine/`, `auth/`, `app/api/` and `lib/kb/` are locked, and this build must change them. The owner said "if you need anything approved you have my permission" on 2026-12-24 at 10:12 UTC. It is used for:
 
-- `engine/setup.ts` (new): a person's folder, taking files, reading them, the 50¢ and "Start over"
+- `engine/setup-state.ts` (new): a person's folder, the limits, and where their company stands
+- `engine/setup.ts` (new): taking files, reading them, the 50¢ and "Start over"
+- `engine/read-apart.ts`, `engine/read-file.ts` (new), `engine/read.ts`: open a file in a process of its own
+- `engine/models/cost.ts`: save the day's spending whole or not at all
 - `engine/respond.ts`: keep each company's answers apart, and count all spending in one place
-- `auth/gate.ts`, `auth/limits.ts`: `mine` belongs to whoever is signed in, and the file limits
+- `auth/gate.ts`: `mine` belongs to whoever is signed in
 - `lib/kb/server.ts`, `lib/kb/types.ts`: read a company from its own folder
+- `lib/kb/clause.ts`: a rule with an unclear start shows as not in force and needing a review
 - `app/api/[tenant]/documents/route.ts` (new), `app/api/[tenant]/ask/route.ts`: the routes
 
 Protected paths:
@@ -169,7 +177,9 @@ Protected paths:
 - G7 Lane
 - G8 Readability
 - G9 PR hygiene
-  G9: about 340 source lines (243 x 1.4). Stop and ask past 350.
+  G9: about 660 source lines (470 x 1.4), in three pull requests: where a company stands and opening files safely, about 220, the setup engine, about 250, then the gate and the routes, about 190. Stop and ask past 350 in any.
+  Split: PR 1 where a company stands, and opening files safely; PR 2 the setup engine; PR 3 the gate and routes
+  Riskiest slice: the setup engine. Why riskiest: it spends real money and holds private files
 - G10 Taste | exception: nothing on screen changes
 - G11 Motion | exception: nothing on screen changes
 

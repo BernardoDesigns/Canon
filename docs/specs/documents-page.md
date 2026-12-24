@@ -1,15 +1,17 @@
 # SPEC: The Documents page
 
-Gaps: 9, 0 answered
-- Gap 1: Which client gives the page its documents? | suggested: a small one of its own in `components/documents/`, so the locked `lib/kb/` stays as it is
-- Gap 2: What shows when several things are true at once? | suggested: what was read comes first, then one warning with every reason and one button
-- Gap 3: Does the drop box stay after money ran out? | suggested: gone after the 50¢, because only "Start over" helps. It stays after the day's $2
-- Gap 4: What does the page say the day after the $2 ran out? | suggested: words that stay true: "You can read the rest after midnight UTC."
-- Gap 5: Where does the focus go when the drop box goes, and when the warning is closed? | suggested: the title for the box. The box for the warning, or the title when there is none
-- Gap 6: What shows when the connection is lost while reading? | suggested: the list stays as last known, with one warning above it, and the page keeps asking
-- Gap 7: Does "24 rules" count older wordings? | suggested: no, only what Canon can answer from today
-- Gap 8: What does the line under the title say while sending, and when done? | suggested: "Keep this page open until they are sent.", then the sketch's line about adding newer versions
-- Gap 9: What does the "Start over" dialog show while it is emptying? | suggested: "Starting over" with a spinner, and it can't be closed until it works or fails
+Gaps: 9, 9 answered
+- Gap 1: Which client gives the page its documents? | answer: "everything else is approved", to the full list with this pick: a small one of its own in `components/documents/`, so the locked `lib/kb/` stays as it is | Bernardo, 2026-12-24 12:52
+- Gap 2: What shows when several things are true at once? | answer: "everything else is approved", to the full list with this pick: what was read comes first, then one warning with every reason and one button | Bernardo, 2026-12-24 12:52
+- Gap 3: Does the drop box stay after money ran out? | answer: "everything else is approved", to the full list with this pick: gone after the 50¢, because only "Start over" helps. It stays after the day's $2 | Bernardo, 2026-12-24 12:52
+- Gap 4: What does the page say the day after the $2 ran out? | answer: "4. if its not a huge change let's change it to EST": "You can read the rest after 7 PM Eastern.", which is midnight UTC, and 8 PM in summer | Bernardo, 2026-12-24 12:52
+- Gap 5: Where does the focus go when the drop box goes, and when the warning is closed? | answer: "everything else is approved", to the full list with this pick: the title for the box. The box for the warning, or the title when there is none | Bernardo, 2026-12-24 12:52
+- Gap 6: What shows when the connection is lost while reading? | answer: "everything else is approved", to the full list with this pick: the list stays as last known, with one warning above it, and the page keeps asking | Bernardo, 2026-12-24 12:52
+- Gap 7: Does "24 rules" count older wordings? | answer: "everything else is approved", to the full list with this pick: no, only what Canon can answer from today | Bernardo, 2026-12-24 12:52
+- Gap 8: What does the line under the title say while sending, and when done? | answer: "everything else is approved", to the full list with this pick: "Keep this page open until they are sent.", then the sketch's line about adding newer versions | Bernardo, 2026-12-24 12:52
+- Gap 9: What does the "Start over" dialog show while it is emptying? | answer: "everything else is approved", to the full list with this pick: "Starting over" with a spinner, and it can't be closed until it works or fails | Bernardo, 2026-12-24 12:52
+
+Times are UTC. The full list was posted to the owner at 12:27 with these picks, three changes from the sketch, and "Documents" only in "Your company".
 
 ## Goal
 
@@ -77,7 +79,7 @@ Not all of it
 
 - [ ] When several of these are true, "5 documents read, 24 rules." with its link comes first, whenever Canon answers from these documents. Under it is one warning with every sentence that applies, and one button at most: "Read the rest" when any is waiting for more than the 50¢, otherwise "Try again".
 - [ ] The 50¢ ran out: "3 documents weren't read. This company has used the 50¢ it may spend." with "Start over with fewer or shorter ones." There is no button that would only fail again.
-- [ ] The day's $2 ran out: "3 documents weren't read, because Canon had used its $2 for the day. You can read the rest after midnight UTC." and the button "Read the rest".
+- [ ] The day's $2 ran out: "3 documents weren't read, because Canon had used its $2 for the day. You can read the rest after 7 PM Eastern." and the button "Read the rest". The budget starts again at midnight UTC, so the hour is worked out for New York: 7 PM in winter, 8 PM in summer.
 - [ ] The server stopped in the middle: "3 documents are still waiting." and the button "Read the rest".
 - [ ] A document that `failed`: the button "Try again" once above the list, for all of them.
 - [ ] They were read but not compared: "Your documents weren't compared, so Canon can't say yet where they disagree." with the money reason, or "Try again".

@@ -2,6 +2,7 @@ import { auth } from "../../../auth/config.ts";
 import { demoMode } from "../../../auth/env.ts";
 import { DemoAsk } from "../../../components/ask/DemoAsk.tsx";
 import { LiveAsk } from "../../../components/ask/LiveAsk.tsx";
+import { NeedsDocuments } from "../../../components/documents/NeedsDocuments.tsx";
 import { SECTIONS } from "../../../components/shell/sections.ts";
 import { tenantOptions, tenantOrNotFound } from "../tenant.ts";
 
@@ -18,7 +19,11 @@ export default async function Page({ params }: { params: Promise<{ tenant: strin
   if (demoMode() !== "readonly") {
     // Signed out, the page opens on the panel to sign in, so the box is never sent to someone who can't use it.
     const signedIn = Boolean((await auth())?.user?.email);
-    return <LiveAsk key={tenant.id} company={company} today={today} signedIn={signedIn} renderedAt={Date.now()} />;
+    return (
+      <NeedsDocuments key={tenant.id} company={company} section="ask">
+        <LiveAsk company={company} today={today} signedIn={signedIn} renderedAt={Date.now()} />
+      </NeedsDocuments>
+    );
   }
   return <DemoAsk company={company} companies={tenantOptions()} today={today} />;
 }

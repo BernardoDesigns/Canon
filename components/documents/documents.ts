@@ -5,6 +5,7 @@
 import type { RefusedReason, Setup, SetupDocument } from "../../engine/setup-state.ts";
 
 export type { Setup, SetupDocument };
+export const isSetup = (data: unknown): data is Setup => typeof (data as Setup | null)?.state === "string" && Array.isArray((data as Setup).documents);
 /** A folder is never sent, so the server has no word for it. */
 export type Refused = { name: string; reason: RefusedReason | "folder" };
 

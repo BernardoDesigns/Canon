@@ -175,6 +175,10 @@
   gap: var(--canon-space-control-gap);
 }
 
+.unread {
+  margin-block-start: var(--canon-space-inline);
+}
+
 // What shows and its unseen copies share one cell, as big as the biggest, so
 // nothing around it moves when a message or a label changes.
 .oneCell {

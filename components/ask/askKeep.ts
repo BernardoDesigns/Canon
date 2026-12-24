@@ -7,6 +7,7 @@
  */
 import type { KbClient } from "../../lib/kb/client.ts";
 import type { AskInput } from "../../lib/kb/types.ts";
+import type { Setup } from "../documents/documents.ts";
 import type { Outcome } from "./outcome.ts";
 import { newest, type Render } from "./serverRender.ts";
 
@@ -71,6 +72,8 @@ export function createKeep() {
     },
     /** What a person's own documents held when they were last seen, and "" with none. Null until then. */
     documents: null as string | null,
+    /** Where a person's own company stood when a page last looked, so that the next one needn't wait to show. */
+    setup: null as Setup | null,
     /** Whether they were being read when last seen, so that an answer may be from before without the page knowing yet. */
     changing: false,
     /** Goes up when they changed, so that the shelf asks again. */
@@ -85,6 +88,7 @@ export function createKeep() {
       keep.documents = now;
       if (before === null || before === now) return;
       const question = keep.draft?.value || keep.asked?.input.question;
+      keep.setup = null;
       keep.latestAsk++;
       Object.assign(keep, { asked: null, putAway: false, seen: null, opened: null, from: null, policy: null, shelf: now ? null : [], company: keep.company + 1 });
       keep.draft = now && question ? { value: question, date: keep.draft?.date ?? null, sent: null } : null;

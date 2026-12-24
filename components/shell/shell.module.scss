@@ -101,6 +101,14 @@
   padding-block: var(--canon-space-section);
 }
 
+// While Canon finds out whether there is anything to show, as wide as the empty state.
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--canon-space-block);
+  max-inline-size: 40rem;
+}
+
 .pictogram {
   inline-size: 5rem;
   block-size: 5rem;

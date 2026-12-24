@@ -56,6 +56,8 @@ export type Failure = {
   ended?: true;
   /** Canon's own reply said the session is over, or the account is not on the list. The page then asks for a sign-in. */
   signIn?: "signed_out" | "not_allowed";
+  /** A person's own company has nothing to answer from any more, or not yet. No model was called. */
+  notYet?: true;
   /** Canon's daily limit was reached: the moment (epoch ms) the next UTC day starts, which the message names. */
   resetsAt?: number;
   /** And when questions can be asked again on this device's clock, which a wrong clock moves away from `resetsAt`. */
@@ -104,7 +106,8 @@ export function failureOf(reply: Result<unknown> | null, at: number): Failure {
   }
   if (reply.state === "server_error" || reply.status >= 500) return failed(SERVER_ERROR);
   const signIn = fromCanon && (reply.state === "signed_out" || reply.state === "not_allowed") ? { signIn: reply.state } : {};
-  return failed(fromCanon ? oneSentence(reply.error) : NOT_UNDERSTOOD, { canAskAgain: false, ...signIn });
+  const notYet = fromCanon && (reply.state === "no_documents" || reply.state === "still_reading") ? { notYet: true as const } : {};
+  return failed(fromCanon ? oneSentence(reply.error) : NOT_UNDERSTOOD, { canAskAgain: false, ...signIn, ...notYet });
 }
 
 /**

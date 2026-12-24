@@ -1,0 +1,136 @@
+/**
+ * The pages of a person's own company while there is nothing to answer from (docs/specs/empty-pages.md), inside the real
+ * app shell, on the built Storybook. The stories play back made-up replies.
+ */
+import { expect, type Locator, type Page } from "@playwright/test";
+import { test as base } from "./fixtures.ts";
+
+const PHONE = { width: 375, height: 667 };
+const QUESTIONS = ["Can I bring a guest for free?", "How much notice do I need to cancel?", "Can I bring my dog?"];
+
+const test = base.extend<{ open: (story: string) => Promise<Locator> }>({
+  open: async ({ page, openStory }, use) => {
+    await use(async (story) => {
+      await openStory(story);
+      return page.locator("#storybook-root main");
+    });
+  },
+});
+
+const box = (root: Locator) => root.getByLabel("Your question");
+const askIt = async (root: Locator, question = "Can I bring my dog?") => {
+  await box(root).fill(question);
+  await root.getByRole("button", { name: "Ask", exact: true }).click();
+};
+const asks = (page: Page) => page.evaluate(() => (window as unknown as { asks?: number }).asks ?? 0);
+const said = (page: Page, words: string) => expect(page.getByRole("status").filter({ hasText: words }).first()).toBeAttached();
+
+for (const [state, note, way] of [
+  ["empty", "No documents yet, so there is nothing to answer from.", "Add documents"],
+  ["still-reading", "Canon is still reading your documents. You can ask when it is done.", "See how far it is"],
+  ["no-rules", "Canon can't use your documents yet, so there is nothing to answer from.", "Go to Documents"],
+] as const) {
+  test(`Ask has no box, date or button while it can't answer: ${state}`, async ({ open }) => {
+    const root = await open(`ask-your-company--${state}`);
+    await expect(root.getByRole("heading", { level: 1, name: "Ask" })).toBeVisible();
+    await expect(root).toContainText(note);
+    await expect(root.getByRole("link", { name: way })).toHaveAttribute("href", "/mine/documents");
+    await expect(root.locator("textarea, input, button")).toHaveCount(0);
+  });
+}
+
+test("the box comes by itself when the reading is done, takes the focus of the link that went, and is said once", async ({ page, open }) => {
+  const root = await open("ask-your-company--reading-ends");
+  await root.getByRole("link", { name: "See how far it is" }).focus();
+  await expect(box(root)).toBeVisible({ timeout: 8000 });
+  await expect(box(root)).toBeFocused();
+  await said(page, "Your documents are ready.");
+});
+
+test("a reader who was elsewhere keeps their place when the box comes", async ({ page, open }) => {
+  const root = await open("ask-your-company--reading-ends");
+  const wiki = page.getByRole("link", { name: "Wiki", exact: true });
+  await wiki.focus();
+  await expect(box(root)).toBeVisible({ timeout: 8000 });
+  await expect(wiki).toBeFocused();
+});
+
+test("with something to answer from the page is as ever, also while newer documents are read or when it can't find out", async ({ open }) => {
+  for (const state of ["default", "reading-more", "look-failed"]) {
+    const root = await open(`ask-your-company--${state}`);
+    await expect(root).toContainText("Ask a question. Every answer quotes the document it comes from.");
+    await expect(box(root)).toBeVisible();
+    await expect(root.getByText("Try one of these")).toHaveCount(0);
+  }
+});
+
+test("a sample question fills the box and isn't sent, and the three go once one is", async ({ page, open }) => {
+  const root = await open("ask-your-company--samples");
+  await expect(root.getByRole("listitem")).toHaveText(QUESTIONS);
+  await box(root).fill("Something else");
+  await root.getByRole("button", { name: QUESTIONS[2] }).click();
+  await expect(box(root)).toHaveValue(QUESTIONS[2]!);
+  await expect(box(root)).toBeFocused();
+  expect(await asks(page)).toBe(0);
+  await root.getByRole("button", { name: "Ask", exact: true }).click();
+  await root.getByRole("button", { name: "Ask another question" }).click();
+  await expect(box(root)).toBeVisible();
+  await expect(root.getByText("Try one of these")).toHaveCount(0);
+  expect(await asks(page)).toBe(1);
+});
+
+test("a question sent after the documents went brings the empty page", async ({ page, open }) => {
+  const root = await open("ask-your-company--gone-when-asked");
+  await askIt(root);
+  await expect(root).toContainText("No documents yet, so there is nothing to answer from.");
+  await expect(root.locator("textarea")).toHaveCount(0);
+  await expect(root.getByRole("heading", { level: 1 })).toBeFocused();
+  await said(page, "No documents yet, so there is nothing to answer from.");
+});
+
+test("a question sent too early is back in the box, not sent, when the documents are ready", async ({ open }) => {
+  const root = await open("ask-your-company--reading-when-asked");
+  await askIt(root);
+  await expect(root).toContainText("You can ask when it is done.");
+  await expect(box(root)).toHaveValue("Can I bring my dog?", { timeout: 8000 });
+  await expect(root.getByRole("group", { name: "Result" })).toHaveCount(0);
+  await expect(root.getByRole("button", { name: "Ask", exact: true })).toBeEnabled();
+});
+
+for (const [state, line] of [
+  ["default", null],
+  ["one-unread", "signed-waiver-scan.pdf couldn't be read, so Canon can't say what's in it."],
+  ["two-unread", "signed-waiver-scan.pdf and old-lease.pdf couldn't be read, so Canon can't say what's in them."],
+  ["three-unread", "3 documents couldn't be read, so Canon can't say what's in them."],
+] as const) {
+  test(`a question no rule settles offers to add a document, with what couldn't be read: ${state}`, async ({ open }) => {
+    const root = await open(`ask-your-company--${state}`);
+    await askIt(root);
+    await expect(root.getByRole("heading", { level: 1, name: "Your documents don't settle this" })).toBeVisible();
+    await expect(root).toContainText("None of the documents Canon read mentions dogs");
+    if (line) await expect(root).toContainText(line);
+    else await expect(root).not.toContainText("couldn't be read");
+    await expect(root.getByRole("button", { name: "Copy for a person" })).toBeVisible();
+    await expect(root.getByRole("link", { name: "Add a document that does" })).toHaveAttribute("href", "/mine/documents");
+  });
+}
+
+test("a question handed over for another reason keeps its title and offers no document", async ({ open }) => {
+  const root = await open("ask-your-company--failed-check");
+  await askIt(root);
+  await expect(root.getByRole("heading", { level: 1, name: "The answer failed its grounding check" })).toBeVisible();
+  await expect(root.getByRole("link", { name: "Add a document that does" })).toHaveCount(0);
+  await expect(root).not.toContainText("couldn't be read");
+});
+
+for (const story of ["ask-your-company--empty", "ask-your-company--still-reading", "ask-your-company--samples", "ask-your-company--least-room", "ask-your-company--longest-string"]) {
+  test(`${story} fits a phone`, async ({ page, open }) => {
+    await page.setViewportSize(PHONE);
+    const root = await open(story);
+    if (story.endsWith("longest-string")) {
+      await askIt(root);
+      await expect(root).toContainText("couldn't be read");
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
+}

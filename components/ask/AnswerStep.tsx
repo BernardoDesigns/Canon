@@ -6,6 +6,7 @@
 import { ArrowLeft } from "@carbon/icons-react";
 import { Button } from "@carbon/react";
 import { useState, type ReactNode } from "react";
+import type { OwnDocuments } from "../answer/AnswerCard.tsx";
 import { beside, ClausePanel } from "../clause/ClausePanel.tsx";
 import type { QuoteLinks } from "../clause/useQuoteLinks.ts";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
@@ -29,9 +30,11 @@ type Props = {
   quiet: boolean;
   /** Shown under the answer. */
   note?: ReactNode;
+  /** Set in a person's own company. */
+  own?: OwnDocuments;
 };
 
-export function AnswerStep({ company, asked, today, links, back, onBack, withPage, quiet, note }: Props) {
+export function AnswerStep({ company, asked, today, links, back, onBack, withPage, quiet, note, own }: Props) {
   const [said, say] = useState("");
   const status = useAnnouncement(said);
 
@@ -55,7 +58,7 @@ export function AnswerStep({ company, asked, today, links, back, onBack, withPag
           <ArrowLeft aria-hidden />
           {back}
         </Button>
-        <AskOutcome asked={asked} askAgain={() => {}} today={today} note={note} onArrive={arrive} links={links} alone />
+        <AskOutcome asked={asked} askAgain={() => {}} today={today} note={note} onArrive={arrive} links={links} alone own={own} />
         <div role="status" className="cds--visually-hidden">
           {status}
         </div>

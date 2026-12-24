@@ -14,6 +14,7 @@ import { DemoAsk } from "../../components/ask/DemoAsk.tsx";
 import { demoFailureOf } from "../../components/ask/demo.ts";
 import { failureOf, outcomeOf } from "../../components/ask/outcome.ts";
 import { LiveAsk } from "../../components/ask/LiveAsk.tsx";
+import { NeedsDocuments } from "../../components/documents/NeedsDocuments.tsx";
 import type { Result } from "../../lib/kb/client.ts";
 import type { Answer, ApiError } from "../../lib/kb/types.ts";
 
@@ -54,19 +55,21 @@ describe("the Ask page", () => {
   });
   const open = (tenant: string) => Page({ params: Promise.resolve({ tenant }) });
 
-  it("outside demo mode is the question box, keyed by company so that switching starts it over", async () => {
+  it("outside demo mode is the question box, once there are documents, keyed by company so that switching starts it over", async () => {
     delete process.env.DEMO_MODE;
-    const page = await open("halden-goods");
+    const outer = await open("halden-goods");
+    const page = outer.props.children;
+    expect(outer.type).toBe(NeedsDocuments);
     expect(page.type).toBe(LiveAsk);
-    expect(page.key).toBe("halden-goods");
+    expect(outer.key).toBe("halden-goods");
     expect(page.props).toMatchObject({ company: { id: "halden-goods", name: "Halden Goods" }, today: new Date().toISOString().slice(0, 10) });
   });
 
   it("outside demo mode opens on the sign-in panel for nobody, and on the box for someone with a session", async () => {
     delete process.env.DEMO_MODE;
-    expect((await open("halden-goods")).props.signedIn).toBe(false);
+    expect((await open("halden-goods")).props.children.props.signedIn).toBe(false);
     session.user = { email: "person@example.com" };
-    expect((await open("halden-goods")).props.signedIn).toBe(true);
+    expect((await open("halden-goods")).props.children.props.signedIn).toBe(true);
   });
 
   it("in read-only demo mode never reads the session, and asks nobody to sign in", async () => {

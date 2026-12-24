@@ -5,7 +5,7 @@
  */
 import { Copy } from "@carbon/icons-react";
 import { Button, preview__IconIndicator as IconIndicator } from "@carbon/react";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import styles from "./answer.module.scss";
 
 /** How long the status region stays empty between two messages. */
@@ -27,9 +27,11 @@ type Props = {
   text: string;
   /** What `text` holds, as a list for a person. */
   contents?: string;
+  /** A second way on, in the same row. What happened is said under both. */
+  beside?: ReactNode;
 };
 
-export function CopyForHuman({ text, contents = "the question, the as-of date and the reason" }: Props) {
+export function CopyForHuman({ text, contents = "the question, the as-of date and the reason", beside }: Props) {
   const [result, setResult] = useState<{ outcome: Outcome; text: string } | null>(null);
   const latestPress = useRef(0);
 
@@ -47,9 +49,12 @@ export function CopyForHuman({ text, contents = "the question, the as-of date an
 
   return (
     <div className={styles.handoff}>
-      <Button kind="tertiary" size="lg" renderIcon={Copy} onClick={copy}>
-        Copy for a person
-      </Button>
+      <div className={styles.actions}>
+        <Button kind="tertiary" size="lg" renderIcon={Copy} onClick={copy}>
+          Copy for a person
+        </Button>
+        {beside}
+      </div>
       <div className={styles.oneCell}>
         {/* Only about the text as it is now: "Copied" isn't true of a newer one. */}
         <div role="status">{result?.text === text && <OutcomeMessage outcome={result.outcome} contents={contents} />}</div>

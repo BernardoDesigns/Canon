@@ -74,6 +74,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Every build gets two reviews, and GitHub checks for both**. Before a build, a fresh agent lists what it would have to guess, and the owner answers. After it, a second one looks for mistakes in the code. GitHub also refuses a change to a locked file that doesn't quote the owner's yes, and a new sketch that doesn't name the real components it uses. Quick fixes skip the two reviews.
 - **Both sides of a disagreement, or neither**. The search gives the model at most eight clauses. When only one place was left, it could hand over one side of an open disagreement without the other, and nothing downstream could tell. Now both go in together, or the place goes to the next best clause. It happened on one test question, asked as of a day before December 23. That question is now in the Halden set. A new live run passed 48 of 49 for $0.18, with no leaks and every quote grounded. The one miss is the rug swap question, which every live run has missed. The demo and Storybook keep the earlier run. New tests check every question on four days.
 - GitHub's check on a pull request's description now asks which of its lane's steps ran, and why any were skipped. A quick fix needs neither line. The check comes from Atelier and was copied in by its installer.
 - The browser test that opens every story runs in eight parts, side by side. As one test it took nine minutes, and a slow GitHub machine reached the 20 minute limit with every other test passed.

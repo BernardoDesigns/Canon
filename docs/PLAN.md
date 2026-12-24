@@ -292,6 +292,7 @@ Already done for it:
 
 - [ ] Signed-in allowlisted visitors get live chat on the hosted demo (section 7.2); everyone else gets the replay
 - [ ] Hosted `Store` for the auth gate (counters, sign-in tokens), for the daily spending counter and for review decisions, since Vercel can't keep files between requests (decisions log, 2026-11-22)
+- [ ] Logs on the hosted copy keep details like time, tokens and cost, never the words of a question or an answer. From the article learnings (#137)
 - [ ] Real email sending for magic-link sign-in (Resend). Until then a production build refuses email sign-in
 - [ ] Cap failed attempts per person, so one account can't drain the shared daily budget. A failed attempt gives its question back, so today only the per-IP limit and the daily budget stop repeated tries
 - [ ] Before hosting anything but fictional data: a gate on every page that shows company content, access per company (the allowlist covers all companies today), whether company names, the switcher and company URLs stay visible to signed-out visitors, and demo mode off for it
@@ -476,7 +477,7 @@ Not locked. Each one is sized when it is picked up.
 
 ## 10. Research backlog
 
-Learnings file: Canon-learnings.md. Learnings reviewed through #136 (2026-12-23).
+Learnings file: Canon-learnings.md. Learnings reviewed through #139 (2026-12-24).
 
 From articles the owner read and approved: A to H on 2026-12-03, I to O on 2026-12-07, and extra detail on 2026-12-20. The full notes are in the owner's project files, outside this repo. Sizes are rough guesses made without the repo: re-estimate each at SPEC time. If Canon already does one, mark it done.
 

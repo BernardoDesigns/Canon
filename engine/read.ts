@@ -5,7 +5,7 @@ import { MAX_DOCUMENT_CHARS, MAX_RETRIES, READ_MAX_OUTPUT_TOKENS, READ_TIMEOUT_M
 import { getStructuredProvider } from "./models/index.ts";
 import { ModelCallError, type StructuredProvider, type StructuredRequest, type Usage } from "./models/types.ts";
 import { ROOT } from "./paths.ts";
-import { extractText, formatOf, hasWords, htmlToText, markdownToText, normalize, pdfPages, shownHtml } from "./text.ts";
+import { extractText, formatOf, hasWords, htmlToText, markdownToText, normalize, pdfPages, shownDocx, shownHtml, shownMarkdown } from "./text.ts";
 
 /**
  * Reads one document a person adds (Phase 3b): its text for free, then one model call that lists
@@ -23,7 +23,7 @@ export interface DocumentText {
   text: string;
   /** Pages of a PDF that hold a picture and no words, counted from 1. */
   picturePages: number[];
-  /** The text without the words a web page hides or crosses out. Missing when it has none. */
+  /** The text without the words the file hides or crosses out. Missing when it has none. */
   shown?: string;
 }
 
@@ -44,7 +44,7 @@ export interface Reading {
   /** Null when rules were found. */
   reason: ReadReason | null;
   rules: Rule[];
-  /** Rules the model listed that Canon left out: not in the document word for word, cut from a sentence, hidden or crossed out on a web page, or aimed at an AI. */
+  /** Rules the model listed that Canon left out: not in the document word for word, cut from a sentence, hidden or crossed out, or aimed at an AI. */
   dropped: number;
   /** Lines aimed at an AI, word for word. None of them is followed or kept as a rule. */
   instructions: string[];
@@ -97,14 +97,16 @@ export async function documentText(file: string): Promise<DocumentText | { reaso
     } else if (format === "docx") {
       if (bytes.subarray(0, OLE.length).equals(OLE)) return none(bytes.includes(ENCRYPTED) ? "locked" : "damaged");
       text = (await extractText(file)).replace(/\n+/g, "\n\n");
+      const visible = await shownDocx(bytes);
+      if (visible !== null) shown = tidy(visible.replace(/\n+/g, "\n\n"));
       if (!hasWords(text)) pictures = /<img\b/.test((await (await import("mammoth")).convertToHtml({ path: file })).value);
     } else {
       // Bytes that aren't text would reach the model as nonsense.
       const source = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
       if (source.includes("\0")) return none("damaged");
       text = format === "md" ? markdownBlocks(source) : htmlBlocks(source);
-      const visible = format === "html" ? shownHtml(source) : null;
-      if (visible !== null) shown = tidy(htmlBlocks(visible));
+      const visible = format === "md" ? shownMarkdown(source) : shownHtml(source);
+      if (visible !== null) shown = tidy(format === "md" ? markdownBlocks(visible) : htmlBlocks(visible));
       const words = text.replace(PICTURE, "");
       pictures = words !== text || /<(img|svg|picture)\b/i.test(source);
       if (!hasWords(words)) text = "";

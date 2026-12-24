@@ -37,6 +37,7 @@
     "@ibm/plex-mono": "2.5.0",
     "@ibm/plex-sans": "1.1.0",
     "gray-matter": "4.0.3",
+    "jszip": "3.10.2",
     "mammoth": "1.13.0",
     "minisearch": "7.2.0",
     "next": "16.4.6",

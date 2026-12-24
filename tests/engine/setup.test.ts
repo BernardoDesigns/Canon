@@ -261,7 +261,9 @@ describe("spending", () => {
     const before = model.reads();
     const { now } = await run();
     expect(now.documents.map((d) => d.state)).toEqual(["read", "read", "read"]);
-    expect(model.requests.filter((r) => r.prompt.includes("Shed 1 "))).toHaveLength(2); // Read once, and once in the comparison.
+    // The two go out together, so either can be second. That one is read once, and once in the comparison.
+    const second = /Shed \d /.exec(model.requests[1]!.prompt)![0];
+    expect(model.requests.filter((r) => r.prompt.includes(second))).toHaveLength(2);
     expect(model.reads()).toBeGreaterThan(before);
   });
 

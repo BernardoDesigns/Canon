@@ -1,0 +1,18 @@
+0.2s provider anthropic, 6 documents
+0.2s refused []
+0.2s reading $0.0000 front-desk-notes.md:waiting:0 guest-passes.docx:waiting:0 house-rules.html:waiting:0 membership-terms-2025.pdf:waiting:0 membership-terms.pdf:waiting:0 signed-waiver-scan.pdf:waiting:0
+0.7s reading $0.0000 front-desk-notes.md:waiting:0 guest-passes.docx:waiting:0 house-rules.html:waiting:0 membership-terms-2025.pdf:waiting:0 membership-terms.pdf:waiting:0 signed-waiver-scan.pdf:pictures:0
+0.7s reading $0.0000 front-desk-notes.md:reading:0 guest-passes.docx:reading:0 house-rules.html:waiting:0 membership-terms-2025.pdf:waiting:0 membership-terms.pdf:waiting:0 signed-waiver-scan.pdf:pictures:0
+0.7s reading $0.0000 front-desk-notes.md:reading:0 guest-passes.docx:reading:0 house-rules.html:waiting:0 membership-terms-2025.pdf:waiting:0 membership-terms.pdf:waiting:0 signed-waiver-scan.pdf:pictures:0
+16.6s reading $0.0351 front-desk-notes.md:reading:0 guest-passes.docx:read:31 house-rules.html:waiting:0 membership-terms-2025.pdf:waiting:0 membership-terms.pdf:waiting:0 signed-waiver-scan.pdf:pictures:0
+16.6s reading $0.0351 front-desk-notes.md:reading:0 guest-passes.docx:read:31 house-rules.html:reading:0 membership-terms-2025.pdf:waiting:0 membership-terms.pdf:waiting:0 signed-waiver-scan.pdf:pictures:0
+17.5s reading $0.0729 front-desk-notes.md:read:36 guest-passes.docx:read:31 house-rules.html:reading:0 membership-terms-2025.pdf:waiting:0 membership-terms.pdf:waiting:0 signed-waiver-scan.pdf:pictures:0
+17.5s reading $0.0729 front-desk-notes.md:read:36 guest-passes.docx:read:31 house-rules.html:reading:0 membership-terms-2025.pdf:reading:0 membership-terms.pdf:waiting:0 signed-waiver-scan.pdf:pictures:0
+35.8s reading $0.1160 front-desk-notes.md:read:36 guest-passes.docx:read:31 house-rules.html:read:44 membership-terms-2025.pdf:reading:0 membership-terms.pdf:waiting:0 signed-waiver-scan.pdf:pictures:0
+40.2s reading $0.1662 front-desk-notes.md:read:36 guest-passes.docx:read:31 house-rules.html:read:44 membership-terms-2025.pdf:read:46 membership-terms.pdf:setup-budget:0 signed-waiver-scan.pdf:pictures:0
+40.2s reading $0.1662 front-desk-notes.md:read:36 guest-passes.docx:read:31 house-rules.html:read:44 membership-terms-2025.pdf:read:46 membership-terms.pdf:reading:0 signed-waiver-scan.pdf:pictures:0
+70.0s reading $0.2314 front-desk-notes.md:read:36 guest-passes.docx:read:31 house-rules.html:read:44 membership-terms-2025.pdf:read:46 membership-terms.pdf:read:56 signed-waiver-scan.pdf:pictures:0
+70.0s reading $0.2314 front-desk-notes.md:read:36 guest-passes.docx:read:31 house-rules.html:read:44 membership-terms-2025.pdf:read:46 membership-terms.pdf:read:56 signed-waiver-scan.pdf:pictures:0
+70.0s comparing $0.2314 front-desk-notes.md:read:36 guest-passes.docx:read:31 house-rules.html:read:44 membership-terms-2025.pdf:read:46 membership-terms.pdf:read:56 signed-waiver-scan.pdf:pictures:0
+89.3s ready $0.2939 front-desk-notes.md:read:36 guest-passes.docx:read:31 house-rules.html:read:44 membership-terms-2025.pdf:read:46 membership-terms.pdf:read:56 signed-waiver-scan.pdf:pictures:0
+89.3s done, $0.2939, pages 1798119959618, failed false, not compared null

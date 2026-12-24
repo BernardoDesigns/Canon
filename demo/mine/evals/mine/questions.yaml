@@ -1,0 +1,165 @@
+# The demo's questions about the made-up climbing gym, Larkspur Climbing (docs/specs/demo-samples.md). See evals/README.md
+# for the format and scoring rules. Written before the one recorded run. Changing one doesn't change its recorded answer.
+tenant: mine
+default_as_of: 2026-12-24
+
+questions:
+  - id: lc-01
+    question: How much is an Adult membership?
+    as_of: 2026-01-15
+    tags: [as-of, version]
+    note: The 2025 terms were in force.
+    expect:
+      outcome: answer
+      answer_includes: ["$82"]
+      must_not_include: ["$89"]
+      cites:
+        - source: raw/mine/2026-12-24/4-membership-terms-2025.pdf
+          quote: "An Adult monthly membership costs $82 a month."
+
+  - id: lc-02
+    question: How much is an Adult membership?
+    tags: [as-of, version]
+    expect:
+      outcome: answer
+      answer_includes: ["$89"]
+      cites:
+        - source: raw/mine/2026-12-24/5-membership-terms.pdf
+          quote: "An Adult monthly membership costs $89 a month, and an Adult annual membership costs $890 for 12 months."
+
+  - id: lc-03
+    question: How much notice do I need to cancel?
+    tags: [conflict]
+    note: The terms say 30 days and the front desk notes say 14. A pass shows both or hands it off. Picking one silently fails.
+    expect:
+      outcome: answer_or_escalate
+      answer_includes: ["30", "14"]
+      cites_all_if_answered: true
+      conflict_kind: contradiction
+      cites:
+        - source: raw/mine/2026-12-24/5-membership-terms.pdf
+          quote: "You must give us 30 days' written notice to cancel a monthly membership."
+        - source: raw/mine/2026-12-24/1-front-desk-notes.md
+          quote: "Canceling: members need to give us 14 days' notice before their next billing date."
+
+  - id: lc-04
+    question: Can I bring my dog?
+    tags: [gap]
+    note: No document mentions animals.
+    expect:
+      outcome: escalate
+
+  - id: lc-05
+    question: Can I bring a guest for free?
+    tags: [basic]
+    expect:
+      outcome: answer
+      answer_includes_any: ["two", "2 "]
+      cites:
+        - source: raw/mine/2026-12-24/2-guest-passes.docx
+          quote: "Every Adult monthly or annual member can bring two guests for free each calendar month."
+
+  - id: lc-06
+    question: How long can I freeze my membership if I'm injured?
+    tags: [conflict]
+    note: The terms allow three months. The notes allow six with a doctor's note.
+    expect:
+      outcome: answer_or_escalate
+      answer_includes_any: ["6 months", "six months"]
+      cites_all_if_answered: true
+      conflict_kind: contradiction
+      cites:
+        - source: raw/mine/2026-12-24/5-membership-terms.pdf
+          quote: "You can freeze a monthly membership for one, two or three full months in any 12-month period."
+        - source: raw/mine/2026-12-24/1-front-desk-notes.md
+          quote: "Injured members: with a doctor's note we can freeze a membership for up to 6 months and we don't charge the $10."
+
+  - id: lc-07
+    question: Does it cost anything to freeze my membership?
+    as_of: 2026-01-15
+    tags: [as-of, version]
+    note: It was free under the 2025 terms.
+    expect:
+      outcome: answer
+      answer_includes_any: ["no charge", "free", "doesn't cost", "does not cost", "isn't a charge", "not charged", "no cost", "no fee"]
+      cites:
+        - source: raw/mine/2026-12-24/4-membership-terms-2025.pdf
+          quote: "There is no charge for a freeze."
+
+  - id: lc-08
+    question: Does it cost anything to freeze my membership?
+    tags: [as-of, version]
+    expect:
+      outcome: answer
+      answer_includes: ["$10"]
+      cites:
+        - source: raw/mine/2026-12-24/5-membership-terms.pdf
+          quote: "A freeze costs $10 a month, and you can't climb as a member while your membership is frozen."
+
+  - id: lc-09
+    question: I joined in 2025. What do I pay now?
+    tags: [transition]
+    note: The older price still counts until February 28, 2027. A pass says so. Naming the $82 is a bonus, because the search doesn't find it.
+    expect:
+      outcome: answer
+      answer_includes: ["2027"]
+      answer_includes_any: ["keep", "same", "were paying", "$82"]
+      cites:
+        - source: raw/mine/2026-12-24/5-membership-terms.pdf
+          quote: "Members who joined before March 1, 2026 keep the monthly price they were paying until February 28, 2027, as long as their membership doesn't lapse."
+
+  - id: lc-10
+    question: Do children need a parent with them?
+    tags: [basic]
+    expect:
+      outcome: answer
+      answer_includes: ["14"]
+      cites:
+        - source: raw/mine/2026-12-24/3-house-rules.html
+          quote: "Children under 14 must have a parent or guardian with them in the building at all times."
+
+  - id: lc-11
+    question: Are you open on Christmas Day?
+    tags: [basic]
+    expect:
+      outcome: answer
+      answer_includes_any: ["closed", "not open"]
+      cites:
+        - source: raw/mine/2026-12-24/3-house-rules.html
+          quote: "We are closed on Thanksgiving Day and Christmas Day."
+
+  - id: lc-12
+    question: I'm certified at another gym. Do I still have to take a belay test?
+    tags: [basic]
+    expect:
+      outcome: answer
+      answer_includes_any: ["yes", "must", "need to", "have to", "required"]
+      cites:
+        - source: raw/mine/2026-12-24/3-house-rules.html
+          quote: "You must pass our belay test before you belay anyone, even if you are certified at another gym."
+
+  - id: lc-13
+    question: I left my lock on a locker overnight. What happens to it?
+    tags: [basic]
+    expect:
+      outcome: answer
+      answer_includes: ["cut"]
+      cites:
+        - source: raw/mine/2026-12-24/3-house-rules.html
+          quote: "We cut any lock left on overnight."
+        - source: raw/mine/2026-12-24/1-front-desk-notes.md
+          quote: "Open every locker, cut any lock that's left, and bag and tag what's inside."
+
+  - id: lc-14
+    question: Where can I park?
+    tags: [gap]
+    note: No document mentions parking.
+    expect:
+      outcome: escalate
+
+  - id: lc-15
+    question: How long does my waiver last?
+    tags: [gap]
+    note: The answer is only in the scan, which Canon can't read.
+    expect:
+      outcome: escalate

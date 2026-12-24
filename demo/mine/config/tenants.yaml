@@ -1,0 +1,2 @@
+tenants:
+  - {id: mine, name: Your company, kind: private, description: Added documents}

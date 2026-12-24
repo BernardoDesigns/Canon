@@ -5,7 +5,7 @@ import { MAX_DOCUMENT_CHARS, MAX_RETRIES, READ_MAX_OUTPUT_TOKENS, READ_TIMEOUT_M
 import { getStructuredProvider } from "./models/index.ts";
 import { ModelCallError, type StructuredProvider, type StructuredRequest, type Usage } from "./models/types.ts";
 import { ROOT } from "./paths.ts";
-import { extractText, formatOf, hasWords, htmlToText, markdownToText, normalize, pdfPages } from "./text.ts";
+import { extractText, formatOf, hasWords, htmlToText, markdownToText, normalize, pdfPages, shownHtml } from "./text.ts";
 
 /**
  * Reads one document a person adds (Phase 3b): its text for free, then one model call that lists
@@ -23,6 +23,8 @@ export interface DocumentText {
   text: string;
   /** Pages of a PDF that hold a picture and no words, counted from 1. */
   picturePages: number[];
+  /** The text without the words a web page hides or crosses out. Missing when it has none. */
+  shown?: string;
 }
 
 export interface Rule {
@@ -42,7 +44,7 @@ export interface Reading {
   /** Null when rules were found. */
   reason: ReadReason | null;
   rules: Rule[];
-  /** Rules the model listed that Canon left out: not in the document word for word, cut from a sentence, or aimed at an AI. */
+  /** Rules the model listed that Canon left out: not in the document word for word, cut from a sentence, hidden or crossed out on a web page, or aimed at an AI. */
   dropped: number;
   /** Lines aimed at an AI, word for word. None of them is followed or kept as a rule. */
   instructions: string[];
@@ -72,6 +74,8 @@ function markdownBlocks(source: string): string {
 }
 const htmlBlocks = (source: string) => htmlToText(source.replace(/\s+/g, " ").replace(/<br\b[^>]*> ?(?=\p{Ll})/giu, " ").replace(/<\/?t[dh]\b[^>]*>/gi, " ")).replace(/\n+/g, "\n\n");
 
+const tidy = (s: string) => s.replace(/[^\S\n]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+
 /** A file's text, or why Canon can't use it. Never calls the model. */
 export async function documentText(file: string): Promise<DocumentText | { reason: FileReason; picturePages: number[] }> {
   const format = formatOf(file);
@@ -80,6 +84,7 @@ export async function documentText(file: string): Promise<DocumentText | { reaso
   const bytes = await readFile(file);
   if (!bytes.length) return none("empty");
   let text: string;
+  let shown: string | undefined;
   let picturePages: number[] = [];
   let pictures = false;
   try {
@@ -98,6 +103,8 @@ export async function documentText(file: string): Promise<DocumentText | { reaso
       const source = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
       if (source.includes("\0")) return none("damaged");
       text = format === "md" ? markdownBlocks(source) : htmlBlocks(source);
+      const visible = format === "html" ? shownHtml(source) : null;
+      if (visible !== null) shown = tidy(htmlBlocks(visible));
       const words = text.replace(PICTURE, "");
       pictures = words !== text || /<(img|svg|picture)\b/i.test(source);
       if (!hasWords(words)) text = "";
@@ -106,8 +113,8 @@ export async function documentText(file: string): Promise<DocumentText | { reaso
     return none(e instanceof Error && e.name === "PasswordException" ? "locked" : "damaged");
   }
   if (!hasWords(text)) return none(pictures ? "pictures" : "empty", picturePages);
-  text = text.replace(/[^\S\n]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-  return text.length > MAX_DOCUMENT_CHARS ? none("too-long", picturePages) : { name: path.basename(file), text, picturePages };
+  text = tidy(text);
+  return text.length > MAX_DOCUMENT_CHARS ? none("too-long", picturePages) : { name: path.basename(file), text, picturePages, ...(shown === undefined ? {} : { shown }) };
 }
 
 const text = (description: string) => ({ type: "string", description });
@@ -297,9 +304,12 @@ const NOT_A_START = /\b(next|review date|until|till|through|before|ends?|ending|
 export function checkRules(data: unknown, doc: DocumentText): Pick<Reading, "rules" | "dropped" | "instructions" | "date"> | null {
   if (!isObject(data) || !Array.isArray(data.rules) || !Array.isArray(data.ai_instructions)) return null;
   const source = sourceOf(doc.text);
+  // The model sees hidden words, so it can report one aimed at an AI. A rule or a date needs words people see.
+  const shown = doc.shown === undefined ? source : sourceOf(doc.shown);
   /** The stated date, when its words stand where `near` allows and give that one day only. */
   const stated = (v: unknown, near: (at: number) => boolean) => {
     if (!isObject(v) || NOT_A_START.test(str(v.words))) return null;
+    if (!shown.find(str(v.words)).length) return null;
     if (!source.find(str(v.words)).some((at) => near(at) && !NOT_A_START.test(source.leading(at)))) return null;
     const dates = new Set(datesIn(str(v.words)));
     return dates.size === 1 && dates.has(String(v.date)) ? String(v.date) : null;
@@ -318,7 +328,7 @@ export function checkRules(data: unknown, doc: DocumentText): Pick<Reading, "rul
     const key = normalize(quote);
     const places = key.length < MIN_QUOTE_CHARS ? [] : source.findWhole(quote);
     const isPlanted = places.every((p) => planted.some(([from, to]) => p < to && from < p + key.length)) || misquoted.some((i) => alike(i, quote));
-    if (!isObject(r) || !places.length || isPlanted) {
+    if (!isObject(r) || !places.length || isPlanted || !shown.findWhole(quote).length) {
       dropped++;
       continue;
     }

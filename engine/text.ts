@@ -56,6 +56,23 @@ export function htmlToText(html: string): string {
   return body.structuredText;
 }
 
+/** Stands where hidden words were, so nothing that spans them reads as one sentence. */
+const HIDDEN = "\uFFFC";
+const HIDDEN_TAGS = "del, s, strike, template, noscript, [hidden]";
+const HIDDEN_STYLE = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse)|(?:opacity|font-size)\s*:\s*0*\.?0+(?![\d.])|text-decoration(?:-line)?\s*:[^;]*line-through)/i;
+
+/**
+ * A web page with the words nobody sees on it, or sees crossed out, taken out. Null when it has none. It reads the page's
+ * own markup, not its style sheets or scripts.
+ */
+export function shownHtml(html: string): string | null {
+  const root = parseHtml(html, { blockTextElements: { script: false, style: false } });
+  const hidden = [...root.querySelectorAll(HIDDEN_TAGS), ...root.querySelectorAll("[style]").filter((e) => HIDDEN_STYLE.test(e.getAttribute("style") ?? ""))];
+  // A hidden full sentence leaves its period, so the visible one after it still starts a sentence.
+  for (const e of hidden) e.set_content(/[.!?]\s*$/.test(e.text) ? `${HIDDEN}.` : HIDDEN);
+  return hidden.length ? root.toString() : null;
+}
+
 export interface PdfPage {
   text: string;
   /** Holds a picture and no words, so whatever it says can't be read. */

@@ -70,14 +70,14 @@ What is kept
 
 The finished company
 
-- [ ] Its pages are in the repo, in `demo/mine/`, made by one command from `samples/larkspur-climbing/saved/`, with its test questions and the recorded run beside them. Nobody edits the pages by hand. The documents stay in `samples/`, with no second copy.
-- [ ] Tests watch it: the pages are exactly what the command makes, Canon's own lint passes on them, and every recorded quote is in its document word for word.
+- [x] Its pages are in the repo, in `demo/mine/`, made by one command from `samples/larkspur-climbing/saved/`, with its test questions and the recorded run beside them. Nobody edits the pages by hand. The documents stay in `samples/`, with no second copy.
+- [x] Tests watch it: the pages are exactly what the command makes, Canon's own lint passes on them, and every recorded quote is in its document word for word.
 
 The paid run
 
-- [ ] One run of 15 questions on `claude-sonnet-5-6`, on the owner's Mac, where the key is. Expected cost is about 10¢, from what the last 145 recorded answers cost (0.4¢ each, 0.9¢ at most). It stops by itself at 50¢.
-- [ ] The questions are 13 of the 14 that the documents were written for, and two of them again as of January 15, 2026, when the 2025 terms were in force: "How much is an Adult membership?" ($82 then, $89 now) and "Does it cost anything to freeze my membership?" (free then, $10 a month now). Left out: "Can I bring my friend tonight at 6?", because Canon's search doesn't find the two rules it needs, so its answer would be a needless handoff.
-- [ ] What each answer has to say and quote is written down before the run. If fewer than 12 of the 15 pass, or no disagreement or no gap does, the build stops and asks. A second run needs a new yes.
+- [x] One run of 15 questions on `claude-sonnet-5-6`, on the owner's Mac, where the key is. Expected cost is about 10¢, from what the last 145 recorded answers cost (0.4¢ each, 0.9¢ at most). It stops by itself at 50¢.
+- [x] The questions are 13 of the 14 that the documents were written for, and two of them again as of January 15, 2026, when the 2025 terms were in force: "How much is an Adult membership?" ($82 then, $89 now) and "Does it cost anything to freeze my membership?" (free then, $10 a month now). Left out: "Can I bring my friend tonight at 6?", because Canon's search doesn't find the two rules it needs, so its answer would be a needless handoff.
+- [x] What each answer has to say and quote is written down before the run. If fewer than 12 of the 15 pass, or no disagreement or no gap does, the build stops and asks. A second run needs a new yes.
 
 ## States to cover
 

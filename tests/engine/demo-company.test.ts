@@ -3,11 +3,14 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync } from "no
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
+import type { DemoResponses } from "../../engine/demo.ts";
+import { type EvalRun, score } from "../../engine/eval-run.ts";
 import { loadQuestionSet } from "../../engine/evals.ts";
 import { documentText } from "../../engine/read.ts";
 import { retrieve } from "../../engine/retrieve.ts";
 import type { Setup } from "../../engine/setup-state.ts";
 import { normalize } from "../../engine/text.ts";
+import { inForce, loadWiki } from "../../engine/wiki.ts";
 import { SAMPLE_DOCUMENTS } from "../../stories/documents/samples.ts";
 import { DEMO_COMPANY, KEPT, makeCompany } from "../../tools/samples/demo.ts";
 
@@ -57,5 +60,30 @@ describe("its test questions", () => {
         expect(context.some((x) => normalize(x.quote).includes(quote) || quote.includes(normalize(x.quote))), `${q.id} finds: ${c.quote}`).toBe(true);
       }
     }
+  });
+});
+
+describe("its recorded answers", () => {
+  const demo = JSON.parse(readFileSync(path.join(DEMO_COMPANY, "demo/responses.json"), "utf8")) as DemoResponses;
+  const run = JSON.parse(readFileSync(path.join(DEMO_COMPANY, demo.from[0]!), "utf8")) as EvalRun;
+
+  it("come from the one run by the real model, and each passed what was written down for it", async () => {
+    const { questions, default_as_of } = await loadQuestionSet("mine", DEMO_COMPANY);
+    expect(readdirSync(path.join(DEMO_COMPANY, "evals/mine/runs"))).toHaveLength(1);
+    expect(demo.from).toHaveLength(1);
+    expect(run.provider).toBe("anthropic");
+    expect(demo.entries.map((e) => [e.question, e.as_of])).toEqual(questions.map((q) => [q.question, q.as_of ?? default_as_of]));
+    for (const [i, q] of questions.entries()) expect(score(q, demo.entries[i]!.answer, "mine"), q.id).toEqual([]);
+  });
+
+  it("quote their documents word for word, from a rule that is there and in force that day", async () => {
+    const clauses = new Map((await loadWiki("mine", DEMO_COMPANY)).pages.map((p) => [p.id, p]));
+    let checked = 0;
+    for (const { question, as_of, answer } of demo.entries) for (const c of answer.citations) {
+      expect(texts.get(c.source), question).toContain(normalize(c.quote));
+      expect(inForce(clauses.get(c.clause_id)!, as_of), `${question}: ${c.clause_id}`).toBe(true);
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(12);
   });
 });

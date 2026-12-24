@@ -268,7 +268,7 @@ Someone's own documents on the hosted copy wait for hosted storage (Phase 4b). T
 
 **2. Walk the sample documents**
 - [ ] A visitor adds the climbing gym's six documents, watches them get read, and asks recorded questions. Nothing is stored for them and no model runs
-- [ ] 15 real answers about the samples, recorded in one paid run of about 10¢ that stops at 50¢. The owner said yes to it on 2026-12-24
+- [x] 15 real answers about the samples, recorded in one paid run on 2026-12-24 for 8¢. All 15 passed
 
 **3. Checks by hand**, from the pre-1.0 review list:
   - [ ] Safari

@@ -1,5 +1,17 @@
 # SPEC: The empty pages of your own company
 
+Gaps: 10, 10 answered
+- Gap 1: How does the card tell "not covered" from "sources that disagree"? | answer: "yes to all, with the Evals button", to the full list with this pick: one title that is true for both, "Your documents don't settle this" | Bernardo, 2026-12-24 16:22
+- Gap 2: What does Ask say while newer documents are read and Canon can already answer? | answer: "yes to all, with the Evals button", to the full list with this pick: it stays as it is | Bernardo, 2026-12-24 16:22
+- Gap 3: Does a pressed suggested question go or stay? | answer: "yes to all, with the Evals button", to the full list with this pick: all three stay until a question is sent, and are back after a reload | Bernardo, 2026-12-24 16:22
+- Gap 4: What does Ask say when the documents can't be answered from? | answer: "yes to all, with the Evals button", to the full list with this pick: the empty look, with "Canon can't use your documents yet, so there is nothing to answer from." | Bernardo, 2026-12-24 16:22
+- Gap 5: Which documents count as "couldn't be read", and what does the line say for two? | answer: "yes to all, with the Evals button", to the full list with this pick: all but those with no rules in them, with the ones left waiting for money; one or two are named, from three they are counted | Bernardo, 2026-12-24 16:22
+- Gap 6: What happens on the page when the documents become ready, or go? | answer: "yes to all, with the Evals button", to the full list with this pick: the box comes by itself, and when they go the empty page is back and keeps the question | Bernardo, 2026-12-24 16:22
+- Gap 7: Do the asked-too-early cards keep "Copy for a person"? | answer: there are no such cards: "there should be no question field, date or cta in the Ask view if there are no documents" | Bernardo, 2026-12-24 16:13
+- Gap 8: Are both "Add documents" buttons primary? | answer: there is one: "there should be no question field, date or cta in the Ask view if there are no documents" | Bernardo, 2026-12-24 16:13
+- Gap 9: What does the Wiki's "See how it's built" say in an empty company? | answer: "yes to all, with the Evals button", to the full list with this pick: the same as the Wiki | Bernardo, 2026-12-24 16:22
+- Gap 10: What happens to words already in the box when a suggested question is pressed? | answer: "yes to all, with the Evals button", to the full list with this pick: they are replaced, and the date stays | Bernardo, 2026-12-24 16:22
+
 ## Goal
 
 A person whose own company is empty, still being read, or can't answer yet sees that on Ask, the Wiki, Review and Evals, in plain words, with the way to fix it one press away. Asking too early never calls the model. When the documents are in and none covers a question, Canon says so and offers to add one that does. This is the last piece of Phase 3b.
@@ -54,7 +66,7 @@ The Wiki and Review, and the Wiki's "See how it's built", which says the same as
 
 Evals
 
-- [ ] In your own company it always says "The test questions are about the two example companies, so there are no scores for your own documents." with no button.
+- [ ] In your own company it always says "The test questions are about the two example companies, so there are no scores for your own documents." with the button "See an example company's scores", which opens the Evals page of the first example company, Halden Goods.
 
 The Documents page
 

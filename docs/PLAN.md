@@ -251,7 +251,7 @@ A person signs in, adds documents to a company that has none, and asks a questio
 
 - [x] Canon's own sign-in, "Check your email" and "not on the list" pages, in Carbon, replacing Auth.js's default ones. The form stands beside one real answer, with the bookshelf faint behind the answer. Until Resend is wired (Phase 4), a hosted copy offers GitHub only
 - [x] The engine reads one document: text out first, for free, which is where a scan is found out. Then one model call lists its rules, and code keeps only the ones whose quote is in the document word for word. One last call compares the documents for disagreements. Tested in mock mode, so it spends nothing
-- [ ] One private company per signed-in person, empty at first, with "Start over". The routes that take files (proposed: up to 10, 5 MB each) and report progress, and the 50¢ cap (section 7)
+- [x] One private company per signed-in person, empty at first, with "Start over". The routes that take files (up to 10, 5 MB each) and report progress, and the 50¢ cap (section 7)
 - [ ] Six sample documents for a made-up climbing gym, in a new `samples/` folder, covering PDF, Word, web page and Markdown. Two disagree, one is last year's version and one is a scan that can't be read. Their results are saved from one live run, asked for first
 - [ ] The Documents page: drag and drop, buttons that do the same, each file's progress, and what couldn't be read. On phones, buttons and a list
 - [ ] The empty Ask, Wiki, Review and Evals pages, and what Canon says when asked with no documents, while it is still reading, and when no document covers the question. The first two never call the model

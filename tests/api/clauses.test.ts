@@ -117,6 +117,12 @@ describe("whether it holds, and what to compare it with", () => {
       expect(c.other).toMatchObject({ id: `halden-goods/clauses/${other}`, relation: "disagrees" });
     }
   });
+
+  it("never calls a rule in force when its start is unclear", () => {
+    const page = { id: "t/clauses/later@v1", type: "clause", tenant: "t", title: "Later", sources: ["raw/t/2026-01-01/p.md"], status: "draft", updated: "2026-01-01", links: [], body: "", summary: "s", quote: "From March 2027, bikes may stay.", version: 1, effective_from: "2026-01-01", effective_to: null } as unknown as IndexPage;
+    expect(clauseView([page], [], page.id, "2026-12-24")).toMatchObject({ in_force: false, needs_review: true });
+  });
+
   it("a rule a person still has to check says so, and keeps its Unverified tag", async () => {
     const c = await read("brightwater-labs", "work-from-abroad@v1");
     expect(c.needs_review).toBe(true);

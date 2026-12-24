@@ -1,3 +1,5 @@
+import { ROOT } from "../engine/paths.ts";
+import { OWN, ownCompany } from "../engine/setup-state.ts";
 import { assertTenant, type Tenant } from "../engine/tenants.ts";
 import { isAllowed } from "./allowlist.ts";
 import { IP_REQUESTS_PER_MINUTE, QUESTIONS_PER_USER_PER_DAY } from "./limits.ts";
@@ -8,7 +10,7 @@ declare const authorized: unique symbol;
  * A tenant that passed the gate. Only `withAuthorizedTenant()` creates one, and
  * `lib/kb` only accepts this type, so code that skips the gate doesn't compile.
  */
-export type AuthorizedTenant = Tenant & { readonly [authorized]: true };
+export type AuthorizedTenant = Tenant & { /** The folder that holds its raw/, wiki/ and review/. */ readonly root: string; readonly [authorized]: true };
 
 export interface GateUser { email: string }
 
@@ -39,6 +41,8 @@ export interface GateOptions<P extends TenantParams = TenantParams> {
   question?: boolean;
   /** Writes review decisions: owner-only (AUTH_REVIEWERS), local-only in v1, refused in demo mode. */
   reviewWrite?: boolean;
+  /** Adds or removes documents: a person's own company only, and local-only until hosted storage exists. */
+  documents?: boolean;
   /**
    * In read-only demo mode, serve this to everyone instead of the handler. Routes
    * without one keep the normal sign-in gate in demo mode (and writes are refused).
@@ -49,7 +53,8 @@ export interface GateOptions<P extends TenantParams = TenantParams> {
 /** Error bodies the app can switch on. `state` is stable; `error` is for people. */
 export type GateState =
   | "rate_limited" | "signed_out" | "not_allowed" | "unknown_tenant" | "limit_reached"
-  | "not_reviewer" | "review_local_only" | "demo_readonly";
+  | "not_reviewer" | "review_local_only" | "demo_readonly"
+  | "documents_local_only" | "not_your_company" | "review_not_yet";
 
 function deny(status: number, state: GateState, error: string, headers: Record<string, string> = {}): Response {
   return Response.json({ state, error }, { status, headers });
@@ -74,9 +79,14 @@ const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
  * 2. Signed in                               401 signed_out
  * 3. On the allowlist                        403 not_allowed
  * 4. Tenant from the route, never the body   404 unknown_tenant
+ *    `mine` is the signed-in person's own company, and only here: the demo never opens one.
+ *    Document routes only:
+ *    a. On a hosted deployment                403 documents_local_only
+ *    b. For a demo company                    403 not_your_company
  * 5. Review writes only:
  *    a. On a hosted deployment                403 review_local_only (even for reviewers)
- *    b. On AUTH_REVIEWERS                     403 not_reviewer
+ *    b. In a person's own company             403 review_not_yet
+ *    c. On AUTH_REVIEWERS                     403 not_reviewer
  * 6. Daily question cap (question routes)    429 limit_reached
  *    The question is counted before the handler runs, so parallel requests can't
  *    slip past the cap, and given back if the request fails.
@@ -96,9 +106,10 @@ export function makeGate(deps: GateDeps) {
       }
 
       const { tenant: tenantId, ...params } = await route.params;
-      const resolve = (): Tenant | null => {
+      const root = deps.root ?? ROOT;
+      const resolve = (): (Tenant & { root: string }) | null => {
         try {
-          return assertTenant(tenantId, deps.root);
+          return { ...assertTenant(tenantId, root), root };
         } catch {
           return null;
         }
@@ -117,11 +128,16 @@ export function makeGate(deps: GateDeps) {
       if (!user?.email) return deny(401, "signed_out", "Sign in to use live answers.");
       if (!isAllowed(user.email, deps.allowlist())) return deny(403, "not_allowed", "This account isn't on the list for live answers.");
 
-      const tenant = resolve();
+      const tenant = tenantId === OWN ? await ownCompany(user.email, root) : resolve();
       if (!tenant) return deny(404, "unknown_tenant", "No such knowledge base.");
 
+      if (opts.documents) {
+        if (deps.hosted()) return deny(403, "documents_local_only", "Adding your own documents works in a local copy of Canon for now.");
+        if (tenantId !== OWN) return deny(403, "not_your_company", "This is a demo company. Add documents to your own company instead.");
+      }
       if (opts.reviewWrite) {
         if (deps.hosted()) return deny(403, "review_local_only", "Review is local-only in v1. Record decisions from a local copy of Canon.");
+        if (tenantId === OWN) return deny(403, "review_not_yet", "Questions in your own company can't be settled yet.");
         if (!isAllowed(user.email, deps.reviewers())) return deny(403, "not_reviewer", "Only the knowledge base owner can record review decisions.");
       }
 

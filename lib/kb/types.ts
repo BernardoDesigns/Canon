@@ -102,7 +102,7 @@ export type EvalRunSummary = Omit<SavedRun, "results"> & { id: string; score: Ev
 
 /** Every non-2xx response body. `state` is stable for the app to switch on. */
 export interface ApiError {
-  state: GateState | "bad_request" | "not_found" | "server_error";
+  state: GateState | "bad_request" | "not_found" | "server_error" | "no_documents" | "still_reading" | "busy" | "too_big";
   error: string;
   /** Seconds to wait before asking again, when the server says so (`rate_limited` and `limit_reached`). */
   retry_after_seconds?: number;

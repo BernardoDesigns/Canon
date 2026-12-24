@@ -82,8 +82,12 @@ export const gaveNothing = ({ state, documents }: Setup) => state === "ready" &&
 export const hasRoom = (setup: Setup) =>
   !isBusy(setup) && setup.documents.length < MAX_DOCUMENTS && setup.not_compared?.reason !== "setup-budget" && setup.documents.every((doc) => doc.reason !== "setup-budget");
 
+/** The day the model read the samples, as a person writes it. */
+const onDay = (day: string) => new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date(day));
+
 /** The line under the page's title. */
 export function introOf(setup: Setup): string {
+  if (setup.samples) return `Made-up documents from Larkspur Climbing, a climbing gym. Canon read them on ${onDay(setup.samples)}, and saved what it found.`;
   if (!setup.documents.length) return "Canon has nothing to answer from yet. Give it documents, and it answers only from what they say.";
   if (isBusy(setup)) return "You can leave this page. Canon keeps reading.";
   if (gaveNothing(setup) || !setup.answers || setup.state === "failed") return "";
@@ -99,6 +103,16 @@ export function progressOf(setup: Setup): Progress | null {
   if (!max) return { label: "Reading your documents" };
   return { label: `Reading your documents, ${value} of ${max} done`, value, max };
 }
+
+const ADDING = "Adding the sample documents";
+/** The samples while their results show one by one: the first `done` as they are, the rest still waiting. */
+export const fillingIn = (setup: Setup, done: number): Setup => ({
+  ...setup,
+  state: "reading",
+  documents: setup.documents.map((doc, i) => (i < done ? doc : { ...doc, state: "waiting" })),
+});
+/** Without a count until the server has answered. */
+export const addingOf = (done?: number, max?: number): Progress => (done === undefined ? { label: ADDING } : { label: `${ADDING}, ${done} of ${max} done`, value: done, max });
 
 /** When the day's $2 starts again, in the owner's time: midnight UTC, which is 7 PM in New York, or 8 PM in summer. */
 export function moneyBack(now: Date): string {

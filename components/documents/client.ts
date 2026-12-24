@@ -20,6 +20,8 @@ export interface DocumentsClient {
   look: () => Promise<Result<Setup>>;
   /** Sends files, or with none has what is waiting or failed read again. Ends when the reading does. A lost connection rejects. */
   read: (files: File[], watch: Watch) => Promise<Result<null>>;
+  /** Adds the sample documents, already read. */
+  addSamples: () => Promise<Result<Setup>>;
   startOver: () => Promise<Result<Setup>>;
 }
 
@@ -30,12 +32,13 @@ export function documentsClient(f: typeof fetch = (...args) => fetch(...args)): 
     const wait = Number(res.headers.get("retry-after"));
     return { ...body, ok: false, status: res.status, ...(wait > 0 ? { retry_after_seconds: wait } : {}) };
   }
-  async function whole(init?: RequestInit): Promise<Result<Setup>> {
-    const res = await f(url, { cache: "no-store", ...init });
+  async function whole(init?: RequestInit, at = url): Promise<Result<Setup>> {
+    const res = await f(at, { cache: "no-store", ...init });
     return res.ok ? { ok: true, data: (await res.json()) as Setup } : failed(res);
   }
   return {
     look: () => whole(),
+    addSamples: () => whole({ method: "POST" }, `${url}/samples`),
     startOver: () => whole({ method: "DELETE" }),
     async read(files, watch) {
       const form = new FormData();

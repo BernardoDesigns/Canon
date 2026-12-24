@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -26,6 +26,7 @@ const { ownFolder } = await import("../../engine/setup-state.ts");
 const { startOver } = await import("../../engine/setup.ts");
 const { QUESTIONS_PER_USER_PER_DAY } = await import("../../auth/limits.ts");
 const documents = await import("../../app/api/[tenant]/documents/route.ts");
+const samples = await import("../../app/api/[tenant]/documents/samples/route.ts");
 const askRoute = await import("../../app/api/[tenant]/ask/route.ts");
 const wiki = await import("../../app/api/[tenant]/wiki/route.ts");
 const questions = await import("../../app/api/[tenant]/questions/route.ts");
@@ -176,5 +177,38 @@ describe("the drop", () => {
     expect((await lines(await documents.POST(req("POST"), at()))).at(-1)).toMatchObject({ state: "ready" });
     expect(await (await documents.DELETE(req("DELETE"), at())).json()).toMatchObject({ state: "empty" });
     expect(existsSync(ownFolder(ADA))).toBe(false);
+  });
+});
+
+describe("the sample documents", () => {
+  const press = (tenant = "mine") => samples.POST(req("POST"), at(tenant));
+  it("come in with one request, and a question about them is answered with a quote", async () => {
+    cpSync(path.join(import.meta.dirname, "../../samples"), path.join(ROOT, "samples"), { recursive: true });
+    const res = await press();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ state: "ready", answers: true, samples: "2026-12-24", documents: { length: 6 } });
+    const answer = await (await ask("I'm certified at another gym. Do I still have to take a belay test?")).json();
+    expect(answer.citations[0].quote).toBe("You must pass our belay test before you belay anyone, even if you are certified at another gym.");
+    await add(["prices.md", DAY_PASS]);
+    expect(await (await press()).json(), "it has documents, so nothing is added").toMatchObject({ documents: { length: 7 } });
+  });
+
+  it("are refused as busy, and wherever adding documents is", async () => {
+    let go = () => {};
+    const held = new Promise<void>((r) => (go = r));
+    vi.mocked(getStructuredProvider).mockResolvedValue({ ...mockProvider, structured: async (r) => (await held, mockProvider.structured(r)) });
+    const reading = await documents.POST(req("POST", form(["prices.md", DAY_PASS])), at());
+    const state = async (r: Promise<Response>) => [(await r).status, (await (await r).json()).state];
+    expect(await state(press())).toEqual([409, "busy"]);
+    go();
+    await reading.text();
+    expect(await state(press("acme"))).toEqual([403, "not_your_company"]);
+    vi.stubEnv("VERCEL", "1");
+    expect(await state(press())).toEqual([403, "documents_local_only"]);
+    vi.stubEnv("VERCEL", "");
+    as(null);
+    expect((await press()).status).toBe(401);
+    as("eve@example.com");
+    expect((await press()).status).toBe(403);
   });
 });

@@ -252,11 +252,11 @@ A person signs in, adds documents to a company that has none, and asks a questio
 - [x] Canon's own sign-in, "Check your email" and "not on the list" pages, in Carbon, replacing Auth.js's default ones. The form stands beside one real answer, with the bookshelf faint behind the answer. Until Resend is wired (Phase 4), a hosted copy offers GitHub only
 - [x] The engine reads one document: text out first, for free, which is where a scan is found out. Then one model call lists its rules, and code keeps only the ones whose quote is in the document word for word. One last call compares the documents for disagreements. Tested in mock mode, so it spends nothing
 - [x] One private company per signed-in person, empty at first, with "Start over". The routes that take files (up to 10, 5 MB each) and report progress, and the 50¢ cap (section 7)
-- [ ] Six sample documents for a made-up climbing gym, in a new `samples/` folder, covering PDF, Word, web page and Markdown. Two disagree, one is last year's version and one is a scan that can't be read. Their results are saved from one live run, asked for first
-- [ ] The Documents page: drag and drop, buttons that do the same, each file's progress, and what couldn't be read. On phones, buttons and a list
+- [x] Six sample documents for a made-up climbing gym, in a new `samples/` folder, covering PDF, Word, web page and Markdown. Two disagree, one is last year's version and one is a scan that can't be read. Their results are saved from one live run, asked for first. A button on the Documents page adds them for $0 ([SPEC](specs/sample-documents.md))
+- [x] The Documents page: drag and drop, buttons that do the same, each file's progress, and what couldn't be read. On phones, buttons and a list
 - [ ] The empty Ask, Wiki, Review and Evals pages, and what Canon says when asked with no documents, while it is still reading, and when no document covers the question. The first two never call the model
 
-Someone's own documents on the hosted copy also wait for hosted storage (Phase 4). The samples don't, because they replay saved results.
+Someone's own documents on the hosted copy wait for hosted storage (Phase 4), and so do the samples: they fill a person's own company, which has nowhere to live there yet.
 
 ### Phase 4: demo mode + launch (days 13–14)
 - [ ] `DEMO_MODE=readonly`: chat serves from `demo/responses.json`, review actions are disabled with a clear "local only" note, eval shows committed runs. API side done in 1c (replay, review writes refused, eval runs public); the UI notes come with the surfaces
@@ -299,7 +299,7 @@ Someone's own documents on the hosted copy also wait for hosted storage (Phase 4
 | Building with Claude Code / Atelier | Covered by Max (watch Aurora) |
 | `/compile` runs | Covered by Max |
 | Responder + eval runs (API) | Pay per token, small for two fictional tenants. Spend limit set in the Console |
-| Reading uploaded documents (Phase 3b) | Pay per token. Estimated, not measured: 3 to 4¢ for a short document, about 12¢ for ten pages, about 20¢ for the six samples. Capped at 50¢ per setup, inside the $2 daily budget. Samples replayed from saved results cost $0 |
+| Reading uploaded documents (Phase 3b) | Pay per token. Estimated, not measured: 3 to 4¢ for a short document, about 12¢ for ten pages, about 20¢ for the six samples (the one real run cost 29¢). Capped at 50¢ per setup, inside the $2 daily budget. Samples replayed from saved results cost $0 |
 | Hosted demo, public | $0: Vercel free tier, replayed answers, no live model calls |
 | Hosted demo, signed-in live chat | Pay per token, capped per user per day (7.2) |
 | v2 local models | $0 per token. Electricity and patience |
@@ -370,6 +370,7 @@ Settled questions, newest first. Open ones stay at the bottom.
 |---|---|---|
 | 2026-12-24 | Can people add their own documents? | Yes, by drag and drop, "so a user can run the full onboarding experience from an empty canon to one that answers truthfully". This replaces "no uploads UI" for v1. It is Phase 3b, before launch |
 | 2026-12-24 | Where do documents get added? | On a Documents page of their own, a fifth item in the nav, over dropping them on the empty bookshelf or questions that unlock ([docs/sketches/documents](sketches/documents/sketch.md)) |
+| 2026-12-24 | Do the sample documents work on the hosted copy? | Not yet. They fill a person's own company, which needs hosted storage (Phase 4). Adding them is free, and a question about them costs what any live question does |
 | 2026-12-24 | Does Canon read uploaded documents live? | Live, plus saved samples. Public visitors see the samples at $0. This replaces the rule that compile runs only in Claude Code or through the Batch API (section 7.1) |
 | 2026-12-24 | What does the login screen look like? | The form beside one real answer, with "the bookshelf as a subtle background for the mock answer on its right side" ([docs/sketches/login](sketches/login/sketch.md)) |
 | 2026-12-23 | How does Canon say why an eval question passed or failed? | One sentence, with the evidence behind one line, "because its the simplest and still gives you a path to dig deeper". The verdict is always an icon with words, never a red x alone ([docs/sketches/eval-question](sketches/eval-question/sketch.md)) |

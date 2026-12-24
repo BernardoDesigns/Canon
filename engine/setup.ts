@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { writeCompany } from "./company.ts";
 import { compareDocuments, compareWorstCaseUsd, type ReadDocument } from "./compare.ts";
@@ -10,7 +10,7 @@ import { ModelCallError, type StructuredProvider } from "./models/types.ts";
 import { ROOT } from "./paths.ts";
 import { documentTextApart } from "./read-apart.ts";
 import { type DocumentText, readDocument, worstCaseUsd } from "./read.ts";
-import { Cancelled, COMPARE_HOLD_USD, EMPTY, files, type Going, hasRules, load, MAX_DOCUMENT_BYTES, MAX_DOCUMENTS, type MoneyReason, OWN, type RefusedReason, type Run, save, type SavedDocument, SETUP_BUDGET_USD, type Setup, shared, today, type Upload, view } from "./setup-state.ts";
+import { Cancelled, COMPARE_HOLD_USD, EMPTY, files, type Going, hasRules, load, MAX_DOCUMENT_BYTES, MAX_DOCUMENTS, type MoneyReason, OWN, type RefusedReason, type Run, save, type Saved, type SavedDocument, SETUP_BUDGET_USD, type Setup, shared, today, type Upload, view } from "./setup-state.ts";
 import { formatOf } from "./text.ts";
 
 /**
@@ -41,11 +41,31 @@ async function take(run: Going, dir: string, uploads: Upload[]): Promise<{ name:
       await mkdir(path.dirname(path.join(dir, file)), { recursive: true });
       await writeFile(path.join(dir, file), bytes);
     });
+    delete run.saved.samples;
     documents.push({ path: file, name, added, sha256, state: "waiting", waits: null, text: null, reading: null });
   }
   // Saved before any is opened, so a server that stops now still knows them.
   if (documents.length) await save(run, dir);
   return refused;
+}
+
+/** Takes the sample documents and what the model once found in them, as if they were added today. */
+async function takeSamples(run: Going, dir: string): Promise<[]> {
+  if (run.saved.documents.length) throw new Cancelled(); // Someone was faster.
+  const from = path.join(ROOT, "samples/larkspur-climbing");
+  const read = JSON.parse(await readFile(path.join(from, "saved/setup.json"), "utf8")) as Saved;
+  const [then, added] = [read.documents[0]!.added, today()];
+  const moved = (file: string) => file.replace(then, added);
+  const documents = read.documents.map((d) => ({ ...d, path: moved(d.path), added }));
+  await files(run, async () => {
+    for (const d of documents) {
+      await mkdir(path.dirname(path.join(dir, d.path)), { recursive: true });
+      await copyFile(path.join(from, "start-here", d.name), path.join(dir, d.path));
+    }
+  });
+  Object.assign(run.saved, { documents, comparison: read.comparison, compared: read.compared.map(moved), samples: then });
+  await save(run, dir);
+  return [];
 }
 
 /**
@@ -182,7 +202,7 @@ async function makePages(run: Going, dir: string): Promise<void> {
  * Adds files, or with none reads again what is waiting or failed. Returns once the files are saved. The reading goes on by
  * itself, whether anyone watches or not. Whoever watches is told where things stand at once, then at each change. "busy" when this company is already being read.
  */
-export async function startSetup(dir: string, uploads: Upload[], root = ROOT): Promise<"busy" | { refused: { name: string; reason: RefusedReason }[]; watch: (tell: (s: Setup) => void) => () => void; done: Promise<void> }> {
+export async function startSetup(dir: string, uploads: Upload[] | "samples", root = ROOT): Promise<"busy" | { refused: { name: string; reason: RefusedReason }[]; watch: (tell: (s: Setup) => void) => () => void; done: Promise<void> }> {
   if (shared.runs.has(dir)) return "busy";
   const run: Run = { cancelled: false, phase: "reading", saved: null, files: Promise.resolve(), listeners: new Set(), done: Promise.resolve() };
   shared.runs.set(dir, run);
@@ -192,7 +212,7 @@ export async function startSetup(dir: string, uploads: Upload[], root = ROOT): P
   try {
     const saved = await load(dir);
     going = Object.assign(run, { saved });
-    refused = await take(going, dir, uploads);
+    refused = await (uploads === "samples" ? takeSamples(going, dir) : take(going, dir, uploads));
   } catch (e) {
     end();
     if (e instanceof Cancelled) return "busy"; // It is being emptied.
@@ -228,6 +248,19 @@ export async function startSetup(dir: string, uploads: Upload[], root = ROOT): P
       return () => void run.listeners.delete(tell);
     },
   };
+}
+
+/**
+ * Fills an empty company with the sample documents, for free: they were read once, and only the pages are made here. A
+ * company that has documents is left as it is.
+ */
+export async function addSamples(dir: string, root = ROOT): Promise<"busy" | "done"> {
+  if (shared.runs.has(dir)) return "busy";
+  if ((await load(dir)).documents.length) return "done";
+  const run = await startSetup(dir, "samples", root);
+  if (run === "busy") return run;
+  await run.done;
+  return "done";
 }
 
 /** Empties a person's company. A reading that is going on is stopped, and what it already sent still counts in the day's spending. */

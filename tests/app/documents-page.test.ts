@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createKeep } from "../../components/ask/askKeep.ts";
 import { documentsClient } from "../../components/documents/client.ts";
-import { gaveNothing, hasRoom, heldBy, introOf, leftOver, MAX_DOCUMENTS, MAX_DROP_MB, moneyBack, progressOf, readLine, rowOf, type Setup, type SetupDocument } from "../../components/documents/documents.ts";
+import { addingOf, fillingIn, gaveNothing, hasRoom, heldBy, introOf, leftOver, MAX_DOCUMENTS, MAX_DROP_MB, moneyBack, progressOf, readLine, rowOf, type Setup, type SetupDocument } from "../../components/documents/documents.ts";
 import * as server from "../../engine/setup-state.ts";
 
 const doc = (more: Partial<SetupDocument> = {}): SetupDocument => ({ name: "terms.pdf", state: "read", reason: null, rules: 9, older: 0, gone: 0, left_out: 0, disagrees_with: [], picture_pages: [], ...more });
@@ -210,5 +210,31 @@ describe("the client", () => {
   it("gives back why the server said no, and how long to wait", async () => {
     const f = async () => Response.json({ state: "rate_limited", error: "Slow down." }, { status: 429, headers: { "retry-after": "12" } });
     expect(await documentsClient(f as typeof fetch).look()).toEqual({ ok: false, status: 429, state: "rate_limited", error: "Slow down.", retry_after_seconds: 12 });
+  });
+});
+
+describe("the sample documents", () => {
+  const samples = setup({ documents: [doc({ name: "a.md" }), doc({ name: "b.pdf", disagrees_with: ["a.md"] })], samples: "2026-12-24" });
+
+  it("show their results one by one, and never as being read", () => {
+    const one = fillingIn(samples, 1);
+    expect(one.documents.map((d) => rowOf(d).line)).toEqual(["9 rules", "Waiting"]);
+    expect(readLine(one)).toBeNull();
+    expect(hasRoom(one)).toBe(false);
+    expect(addingOf(1, 2)).toEqual({ label: "Adding the sample documents, 1 of 2 done", value: 1, max: 2 });
+    expect(addingOf().label).toBe("Adding the sample documents");
+  });
+
+  it("are said to be made up, and when they were read", () => {
+    const line = "Made-up documents from Larkspur Climbing, a climbing gym. Canon read them on December 24, 2026, and saved what it found.";
+    expect(introOf(samples)).toBe(line);
+    expect(introOf(fillingIn(samples, 0))).toBe(line);
+    expect(introOf({ ...samples, samples: undefined })).toContain("What Canon answers from.");
+  });
+
+  it("are asked for at their own address", async () => {
+    const f = vi.fn(async () => Response.json(samples));
+    expect(await documentsClient(f as unknown as typeof fetch).addSamples()).toEqual({ ok: true, data: samples });
+    expect(f).toHaveBeenCalledWith("/api/mine/documents/samples", expect.objectContaining({ method: "POST" }));
   });
 });

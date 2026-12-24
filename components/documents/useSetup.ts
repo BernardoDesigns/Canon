@@ -7,10 +7,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Result } from "../../lib/kb/client.ts";
 import { failureOf, type Failure } from "../ask/outcome.ts";
 import type { DocumentsClient } from "./client.ts";
-import { isBusy, MAX_DROP_MB, TOO_MUCH, type Refused, type Setup } from "./documents.ts";
+import { fillingIn, isBusy, MAX_DROP_MB, TOO_MUCH, type Refused, type Setup } from "./documents.ts";
 
 /** The API takes 20 requests a minute from one address, so this leaves room for one tab and a few questions. With two tabs one is told to wait for a moment, and does. */
 export const ASK_EVERY_MS = 5000;
+
+/** How long each sample document waits for its result to show. */
+const FILL_EVERY_MS = 500;
+
+const STILL_READING = "Canon is still reading. Add these when it is done.";
 
 const isSetup = (data: unknown): data is Setup => typeof (data as Setup | null)?.state === "string" && Array.isArray((data as Setup).documents);
 
@@ -19,8 +24,10 @@ export function useSetup(client: DocumentsClient) {
   /** Why the last look failed. The setup from before stays. */
   const [failure, setFailure] = useState<Failure>();
   const [looking, setLooking] = useState(true);
-  /** What is on its way and not taken yet: files, or the ask to read the rest. */
-  const [sending, setSending] = useState<"files" | "rest">();
+  /** What is on its way and not taken yet: files, the ask to read the rest, or the ask for the samples. */
+  const [sending, setSending] = useState<"files" | "rest" | "samples">();
+  /** How many of the samples show their result, while they come in one by one. They are all there already. */
+  const [filled, setFilled] = useState<number>();
   const [refused, setRefused] = useState<Refused[]>([]);
   /** Why nothing of the last drop was taken, or the rest isn't being read. */
   const [unsent, setUnsent] = useState<{ title: string; why: string }>();
@@ -85,10 +92,34 @@ export function useSetup(client: DocumentsClient) {
     setListening(false);
     const isBusyElsewhere = reply && !reply.ok && reply.state === "busy";
     // Someone who only wanted the rest read has it being read.
-    if (!arrived && (files.length || !isBusyElsewhere)) setUnsent({ title, why: isBusyElsewhere ? "Canon is still reading. Add these when it is done." : failureOf(reply, Date.now()).why });
+    if (!arrived && (files.length || !isBusyElsewhere)) setUnsent({ title, why: isBusyElsewhere ? STILL_READING : failureOf(reply, Date.now()).why });
     // The reply ended, broke off or was a refusal. Either way the server knows where things stand.
     void look();
   }, [client, look]);
+
+  const addSamples = useCallback(async () => {
+    setRefused([]);
+    setUnsent(undefined);
+    const mine = ++turn.current;
+    setLooking(false);
+    setSending("samples");
+    const reply = await client.addSamples().catch(() => null);
+    if (mine !== turn.current) return;
+    setSending(undefined);
+    if (reply?.ok && isSetup(reply.data)) {
+      if (reply.data.samples && !matchMedia("(prefers-reduced-motion: reduce)").matches) setFilled(0);
+      return take(reply);
+    }
+    setUnsent({ title: "The sample documents weren't added", why: reply && !reply.ok && reply.state === "busy" ? STILL_READING : failureOf(reply, Date.now()).why });
+    void look();
+  }, [client, look, take]);
+
+  const most = setup?.documents.length ?? 0;
+  useEffect(() => {
+    if (filled === undefined) return;
+    const timer = setTimeout(() => setFilled(filled + 1 < most ? filled + 1 : undefined), FILL_EVERY_MS);
+    return () => clearTimeout(timer);
+  }, [filled, most]);
 
   /** Empties the company. False when it didn't work. */
   const startOver = useCallback(async () => {
@@ -99,11 +130,12 @@ export function useSetup(client: DocumentsClient) {
     setListening(false);
     setLooking(false);
     setSending(undefined);
+    setFilled(undefined);
     setRefused([]);
     setUnsent(undefined);
     take(reply);
     return true;
   }, [client, take]);
 
-  return { setup, failure, looking, sending, refused, unsent, look, read, startOver, closeRefused: () => (setRefused([]), setUnsent(undefined)) };
+  return { setup: setup && filled !== undefined ? fillingIn(setup, filled) : setup, filled, failure, looking, sending, refused, unsent, look, read, addSamples, startOver, closeRefused: () => (setRefused([]), setUnsent(undefined)) };
 }

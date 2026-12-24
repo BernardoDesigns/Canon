@@ -16,7 +16,6 @@ import { demoFailureOf, isSame, recordedNote, type Dated } from "./demo.ts";
 import { DemoList } from "./DemoList.tsx";
 import styles from "./demo.module.scss";
 import { useSecondsLeft } from "./RetryButton.tsx";
-import { Shelf } from "./Shelf.tsx";
 import steps from "./steps.module.scss";
 import { useAnswerStep } from "./useAnswerStep.ts";
 import { useArrival } from "./useArrival.ts";
@@ -124,7 +123,6 @@ export function DemoAsk({ company, companies, today }: Props) {
             />
           )}
           <DemoList company={company} companies={companies} disabled={waitLeft > 0} onPick={pick} returnTo={returnTo} />
-          <Shelf />
         </div>
       </div>
     </>

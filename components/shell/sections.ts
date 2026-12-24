@@ -7,7 +7,7 @@ import { Conversation, DataInsights, Library, ReviewChecklist } from "@carbon/pi
 import type { ComponentType } from "react";
 
 export interface Section {
-  id: "wiki" | "ask" | "review" | "evals";
+  id: "ask" | "wiki" | "review" | "evals";
   label: string;
   icon: ComponentType<{ size?: number }>;
   pictogram: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
@@ -17,18 +17,18 @@ export interface Section {
 
 export const SECTIONS: readonly Section[] = [
   {
-    id: "wiki",
-    label: "Wiki",
-    icon: Book,
-    pictogram: Library,
-    description: "Browse the rules in force policy by policy, search them, and open one to check its exact words.",
-  },
-  {
     id: "ask",
     label: "Ask",
     icon: Chat,
     pictogram: Conversation,
     description: "Ask a question for any date and get an answer that cites the exact clauses in force then, or a clear handoff to a person.",
+  },
+  {
+    id: "wiki",
+    label: "Wiki",
+    icon: Book,
+    pictogram: Library,
+    description: "Browse the rules in force policy by policy, search them, and open one to check its exact words.",
   },
   {
     id: "review",
@@ -46,7 +46,7 @@ export const SECTIONS: readonly Section[] = [
   },
 ];
 
-export const DEFAULT_SECTION: Section["id"] = "wiki";
+export const DEFAULT_SECTION: Section["id"] = "ask";
 
 export function sectionHref(tenant: string, section: Section["id"]): string {
   return `/${encodeURIComponent(tenant)}/${section}`;

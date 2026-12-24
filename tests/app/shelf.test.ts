@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { MOST_LINES, shelfOf } from "../../components/ask/shelf.ts";
+import { MOST_LINES, shelfOf } from "../../components/shell/shelf.ts";
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 
-describe("the shelf beside the question", () => {
+describe("the shelf on every page", () => {
   it("has one book for each policy, with a line for each rule", () => {
     expect(shelfOf([2, 1, 5])!.books.map((book) => book.lines)).toEqual([2, 1, 5]);
   });

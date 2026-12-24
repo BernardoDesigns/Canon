@@ -6,6 +6,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState, type MouseEvent } from "react";
 import { evalsHref, placeOf, scoredRuns, type Result, type ScoredRun } from "../../components/evals/evals.ts";
 import { EvalsPage } from "../../components/evals/EvalsPage.tsx";
+import { AskKeepProvider } from "../../components/providers/AskKeepProvider.tsx";
 import { KbClientProvider } from "../../components/providers/KbClientProvider.tsx";
 import { AppShell } from "../../components/shell/AppShell.tsx";
 import { sectionHref } from "../../components/shell/sections.ts";
@@ -70,11 +71,13 @@ function EvalsPageStory(args: Args) {
   };
   return (
     <KbClientProvider client={kb}>
-      <div style={{ display: "contents" }} onClickCapture={follow}>
-        <AppShell tenants={COMPANIES} tenant={args.tenant}>
-          <EvalsPage company={fixtures(args.tenant).tenant} {...placeOf(url.searchParams)} />
-        </AppShell>
-      </div>
+      <AskKeepProvider company={args.tenant}>
+        <div style={{ display: "contents" }} onClickCapture={follow}>
+          <AppShell tenants={COMPANIES} tenant={args.tenant}>
+            <EvalsPage company={fixtures(args.tenant).tenant} {...placeOf(url.searchParams)} />
+          </AppShell>
+        </div>
+      </AskKeepProvider>
     </KbClientProvider>
   );
 }

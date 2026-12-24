@@ -112,7 +112,7 @@ export function WikiPage({ company, demo, policy }: { company: TenantOption; dem
   if (rules?.length === 0) return <EmptyState section={SECTION} tenantName={company.name} note={`No rule is in force for ${company.name} today, so there is nothing to browse.`} />;
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-shelf-room="wiki">
       <header className={styles.intro}>
         <h1 ref={title} tabIndex={-1} className={styles.title}>{SECTION.label}</h1>
         {rules && <p className={answer.asOf}>{knownText(company.name, policiesOf(rules).length, rules.length)}</p>}

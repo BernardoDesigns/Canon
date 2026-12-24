@@ -1,0 +1,65 @@
+// The bookshelf at the bottom right of every page (docs/specs/shelf-everywhere.md). Colors and spacing come only from Canon
+// tokens (theme/canon-tokens.css), and its size from the shell's own mini units (0.5rem each).
+@use '@carbon/react/scss/motion' as m;
+@use '@carbon/styles/scss/components/ui-shell/functions' as shell;
+
+// One size on every page, the owner's call (2026-12-24): the most that fits beside the Wiki on a 90rem (1440px) window.
+$width: shell.mini-units(29);
+$height: shell.mini-units(40);
+
+// The window each page needs for the shelf to stand clear of it. No Carbon breakpoint falls on them.
+$beside-column: '(min-width: 80rem)'; // Ask, Review, Evals and a clause: the 12rem nav and a 48rem column
+$beside-wiki: '(min-width: 90rem)'; // the Wiki's list and rules: 59.5rem
+$in-graph-column: '(min-width: 75rem)'; // the Graph view's own column on the right, 20rem
+
+// A panel that opens on the right lies over it: the panels have a z-index and this has none.
+.shelf {
+  display: none;
+  position: fixed;
+  inset-block-end: 0;
+  inset-inline-end: var(--canon-space-page-padding);
+  inline-size: $width;
+  block-size: min(#{$height}, 60vh);
+  pointer-events: none;
+  animation: arrive m.$duration-moderate-02 m.motion(entrance, productive);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+
+  svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    fill: none;
+    stroke: var(--canon-color-divider);
+  }
+
+  rect, path {
+    vector-effect: non-scaling-stroke;
+  }
+}
+
+@media #{$beside-column} {
+  :global(body):not(:has(:global([data-shelf-room]))) .shelf {
+    display: block;
+  }
+}
+
+@media #{$beside-wiki} {
+  :global(body):has(:global([data-shelf-room='wiki'])) .shelf {
+    display: block;
+  }
+}
+
+@media #{$in-graph-column} {
+  :global(body):has(:global([data-shelf-room='graph'])) .shelf {
+    display: block;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}

@@ -47,14 +47,19 @@ export function useAnswerStep(keep: AskKeep, ready: boolean) {
     entry.current = history.state;
   }, [open]);
 
-  return {
-    open,
-    reopen: () => keep.setPutAway(false),
-    back: () => {
-      if (leaving.current) return;
-      leaving.current = true;
-      if (onAnswer()) history.back();
-      else keep.setPutAway(true);
-    },
+  const back = () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    if (onAnswer()) history.back();
+    else keep.setPutAway(true);
   };
+
+  // The shell's links to Ask go back to the question while the answer is on the screen.
+  useEffect(() => {
+    if (!open) return;
+    keep.toQuestion = back;
+    return () => void (keep.toQuestion = null);
+  }, [keep, open]);
+
+  return { open, reopen: () => keep.setPutAway(false), back };
 }

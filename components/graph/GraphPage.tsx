@@ -35,7 +35,7 @@ export function GraphPage({ company, policy }: { company: TenantOption; policy?:
   if (rules?.length === 0) return <EmptyState section={SECTION} tenantName={company.name} note={`No rule is in force for ${company.name} today, so there is nothing to browse.`} />;
 
   return (
-    <div className={`${styles.page} ${failure ? "" : styles.beside}`}>
+    <div className={`${styles.page} ${failure ? "" : styles.beside}`} data-shelf-room={failure ? undefined : "graph"}>
       <span role="status" className="cds--visually-hidden">{status}</span>
       {rules ? (
         <Built company={company} rules={rules} policy={policy} title={title} />
@@ -205,7 +205,7 @@ function Column({ of, children }: { of: string | null; children: ReactNode }) {
     return () => watch.disconnect();
   }, [of]);
   return (
-    <aside ref={column} className={styles.column} aria-label="The rule's words and links" tabIndex={scrolls ? 0 : undefined}>
+    <aside ref={column} className={styles.column} data-open={of !== null || undefined} aria-label="The rule's words and links" tabIndex={scrolls ? 0 : undefined}>
       <div className={styles.words}>{children}</div>
     </aside>
   );

@@ -203,8 +203,12 @@ $beside: '(min-width: 75rem)';
     inline-size: $column-width;
     overflow-y: auto;
     padding: var(--canon-space-stack);
-    background: var(--canon-color-page);
     border-inline-start: 1px solid var(--canon-color-structural-border);
+
+    // Until a rule is pressed, the shelf under it shows through.
+    &[data-open] {
+      background: var(--canon-color-page);
+    }
   }
 
   &:focus-visible {

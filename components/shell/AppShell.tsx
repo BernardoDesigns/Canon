@@ -101,7 +101,7 @@ function Frame({ tenants, tenant, children, isSideNavExpanded, onClickSideNavExp
       <Content id={MAIN_ID} tabIndex={-1} className={styles.content}>
         {children}
       </Content>
-      <Shelf />
+      <Shelf tenant={tenant} />
     </>
   );
 }

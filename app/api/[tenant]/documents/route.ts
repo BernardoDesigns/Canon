@@ -1,5 +1,7 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { withAuthorizedTenant } from "../../../../auth/index.ts";
-import { getSetup, isBusy, MAX_DOCUMENT_BYTES, MAX_DOCUMENTS, ownFolder, type Setup, type Upload } from "../../../../engine/setup-state.ts";
+import { getSetup, isBusy, MAX_DOCUMENT_BYTES, MAX_DOCUMENTS, OWN, ownFolder, type Setup, type Upload } from "../../../../engine/setup-state.ts";
 import { startOver, startSetup } from "../../../../engine/setup.ts";
 import { apiError } from "../../../../lib/kb/http.ts";
 
@@ -23,8 +25,14 @@ async function filesIn(req: Request): Promise<Upload[] | null> {
   return Promise.all(files.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })));
 }
 
-/** GET → where the signed-in person's own company stands. */
-export const GET = withAuthorizedTenant(async (_req, { user }) => Response.json(await getSetup(ownFolder(user.email))), { documents: true });
+/** GET → where the signed-in person's own company stands. In read-only demo mode, the finished one, which is the same for everyone. */
+export const GET = withAuthorizedTenant(async (_req, { user }) => Response.json(await getSetup(ownFolder(user.email))), {
+  documents: true,
+  demo: async (_req, { tenant }) =>
+    tenant.id === OWN
+      ? Response.json(JSON.parse(await readFile(path.join(tenant.root, "setup.json"), "utf8")))
+      : apiError(403, "not_your_company", "Only your own company has documents to look at here."),
+});
 
 /**
  * POST a form with files → takes the ones that fit and reads them. POST with no form → reads again what is waiting or

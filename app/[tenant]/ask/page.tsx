@@ -25,5 +25,9 @@ export default async function Page({ params }: { params: Promise<{ tenant: strin
       </NeedsDocuments>
     );
   }
-  return <DemoAsk company={company} companies={tenantOptions()} today={today} />;
+  return (
+    <NeedsDocuments key={tenant.id} company={company} section="ask">
+      <DemoAsk company={company} companies={tenantOptions()} today={today} />
+    </NeedsDocuments>
+  );
 }

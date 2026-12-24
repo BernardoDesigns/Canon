@@ -74,17 +74,19 @@ describe("the Ask page", () => {
 
   it("in read-only demo mode never reads the session, and asks nobody to sign in", async () => {
     process.env.DEMO_MODE = "readonly";
-    const page = await open("halden-goods");
+    const page = (await open("halden-goods")).props.children;
     expect(page.type).toBe(DemoAsk);
     expect(page.props).not.toHaveProperty("signedIn");
   });
 
   it("in read-only demo mode shows the recorded questions, with every company and today's date in UTC", async () => {
     process.env.DEMO_MODE = "readonly";
-    const page = await open("brightwater-labs");
+    const outer = await open("brightwater-labs");
+    const page = outer.props.children;
+    expect([outer.type, outer.key]).toEqual([NeedsDocuments, "brightwater-labs"]);
     expect(page.type).toBe(DemoAsk);
     expect(page.props.company).toEqual({ id: "brightwater-labs", name: "Brightwater Labs" });
-    expect(page.props.companies.map(({ id }: { id: string }) => id)).toEqual(["halden-goods", "brightwater-labs"]);
+    expect(page.props.companies.map(({ id }: { id: string }) => id)).toEqual(["halden-goods", "brightwater-labs", "mine"]);
     expect(page.props.today).toBe(new Date().toISOString().slice(0, 10));
   });
 });

@@ -267,7 +267,7 @@ Someone's own documents on the hosted copy wait for hosted storage (Phase 4b). T
 - [x] Every push to `main` updates it. Other branches don't
 
 **2. Walk the sample documents**
-- [ ] A visitor adds the climbing gym's six documents, watches them get read, and asks recorded questions. Nothing is stored for them and no model runs
+- [x] A visitor adds the climbing gym's six documents, watches them fill in, and asks recorded questions. Nothing is stored for them and no model runs
 - [x] 15 real answers about the samples, recorded in one paid run on 2026-12-24 for 8¢. All 15 passed
 
 **3. Checks by hand**, from the pre-1.0 review list:

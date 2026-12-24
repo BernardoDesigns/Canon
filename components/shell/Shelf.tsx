@@ -8,8 +8,10 @@
 import { usePathname } from "next/navigation.js";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useAskKeep } from "../providers/AskKeepProvider.tsx";
+import { useSamplesAdded, useIsDemo } from "../providers/DemoProvider.tsx";
 import { useKbClient } from "../providers/KbClientProvider.tsx";
 import { policiesOf } from "../wiki/wiki.ts";
+import { OWN_COMPANY } from "./sections.ts";
 import { shelfAsker } from "./shelf.ts";
 import styles from "./shelf.module.scss";
 import { ShelfDrawing } from "./ShelfDrawing.tsx";
@@ -17,11 +19,14 @@ import { ShelfDrawing } from "./ShelfDrawing.tsx";
 /** The narrowest window any page has room for it in, as in the styles. With less, nothing is asked for. */
 const ROOM = "(min-width: 75rem)";
 
-export function Shelf() {
+export function Shelf({ tenant }: { tenant: string }) {
   const kb = useKbClient();
   const keep = useAskKeep();
   const pathname = usePathname();
   const company = useSyncExternalStore(keep.subscribe, () => keep.company, () => 0);
+  /** In the demo, "Your company" has no books until its documents are added. */
+  const added = useSamplesAdded();
+  const bare = useIsDemo() && tenant === OWN_COMPANY && !added;
   const [rules, setRules] = useState(keep.shelf);
   const [ask] = useState(() =>
     shelfAsker(
@@ -36,6 +41,7 @@ export function Shelf() {
     ),
   );
   useEffect(() => {
+    if (bare) return;
     if (keep.shelf) setRules(keep.shelf);
     if (keep.shelf?.length) return;
     const room = matchMedia(ROOM);
@@ -48,9 +54,9 @@ export function Shelf() {
     room.addEventListener("change", load);
     load();
     return () => room.removeEventListener("change", load);
-  }, [ask, keep, pathname, company]);
+  }, [ask, keep, pathname, company, bare]);
 
-  if (!rules || rules.length === 0) return null;
+  if (bare || !rules || rules.length === 0) return null;
   return (
     <div className={styles.shelf} aria-hidden data-shelf>
       <ShelfDrawing rules={rules} />

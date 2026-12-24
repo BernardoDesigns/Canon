@@ -1,7 +1,7 @@
 /**
  * Picking a demo question never calls a model, proven at the server boundary
- * (docs/specs/s4b-1c-demo-page.md, build notes). Every recorded question of both
- * companies goes through the real `ask` route in read-only demo mode, the way the
+ * (docs/specs/s4b-1c-demo-page.md, build notes). Every recorded question of the
+ * two example companies and of the climbing gym goes through the real `ask` route in read-only demo mode, the way the
  * page sends it, while creating a model provider fails the test.
  */
 import { readFileSync } from "node:fs";
@@ -28,8 +28,9 @@ const { getProvider } = await import("../../engine/models/index.ts");
 const askRoute = await import("../../app/api/[tenant]/ask/route.ts");
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
-const recorded = JSON.parse(readFileSync(path.join(ROOT, "demo/responses.json"), "utf8")) as DemoResponses;
-const TENANTS = ["halden-goods", "brightwater-labs"];
+/** What is recorded in each root: the example companies' together, and "Your company"'s in its own. */
+const entries = ["demo/responses.json", "demo/mine/demo/responses.json"].flatMap((file) => (JSON.parse(readFileSync(path.join(ROOT, file), "utf8")) as DemoResponses).entries);
+const TENANTS = ["halden-goods", "brightwater-labs", "mine"];
 
 let ip = 0;
 /** Each from its own address, so the per-minute limit never gets in the way. */
@@ -50,8 +51,8 @@ beforeEach(() => {
 });
 
 describe("read-only demo mode, through the real ask route", () => {
-  it("has recorded questions for both companies", () => {
-    for (const tenant of TENANTS) expect(recorded.entries.filter((e) => e.tenant === tenant).length, tenant).toBeGreaterThan(0);
+  it("has recorded questions for every company", () => {
+    for (const tenant of TENANTS) expect(entries.filter((e) => e.tenant === tenant).length, tenant).toBeGreaterThan(0);
   });
 
   for (const tenant of TENANTS) {
@@ -59,7 +60,7 @@ describe("read-only demo mode, through the real ask route", () => {
       const listed = await askRoute.GET(request(tenant), params(tenant));
       expect(listed.status).toBe(200);
       const questions = (await listed.json()) as { question: string; as_of: string }[];
-      expect(questions.length).toBe(recorded.entries.filter((e) => e.tenant === tenant).length);
+      expect(questions.length).toBe(entries.filter((e) => e.tenant === tenant).length);
 
       for (const { question, as_of } of questions) {
         const res = await askRoute.POST(request(tenant, { method: "POST", body: JSON.stringify({ question, as_of }) }), params(tenant));
@@ -70,6 +71,14 @@ describe("read-only demo mode, through the real ask route", () => {
       expect(getProvider).not.toHaveBeenCalled();
     });
   }
+
+  it("one company's questions are never answered in another", async () => {
+    const { question, as_of } = entries.find((e) => e.tenant === "mine")!;
+    for (const [tenant, replayed] of [["mine", true], ["halden-goods", false]] as const) {
+      const res = await askRoute.POST(request(tenant, { method: "POST", body: JSON.stringify({ question, as_of }) }), params(tenant));
+      expect(await res.json(), tenant).toMatchObject({ tenant, replay: { replayed } });
+    }
+  });
 
   it("a question with no recording gets the not-in-demo handoff, and no model either", async () => {
     const tenant = TENANTS[0]!;

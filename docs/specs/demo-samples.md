@@ -38,35 +38,35 @@ Promises:
 
 The way in
 
-- [ ] The demo still opens on Ask in Halden Goods. The company menu has a third entry, "Your company", there from the first visit.
-- [ ] On Ask in the two example companies, under the questions, one line says "Or start with an empty company and add its documents." The words "start with an empty company" are a link to the Documents page of "Your company". With the documents in, it says "Or go back to your company and its documents.", with "go back to your company" as the link. The line shows in every state, a failed load included.
-- [ ] Before the documents are in, Ask, the Wiki and Review in "Your company" say what they say today in an empty company, each with "Add documents". Evals says what it says today, and the same after the documents are in, with the note "Scores are shown for the two example companies only."
+- [x] The demo still opens on Ask in Halden Goods. The company menu has a third entry, "Your company", there from the first visit.
+- [x] On Ask in the two example companies, under the questions, one line says "Or start with an empty company and add its documents." The words "start with an empty company" are a link to the Documents page of "Your company". With the documents in, it says "Or go back to your company and its documents.", with "go back to your company" as the link. The line shows in every state, a failed load included.
+- [x] Before the documents are in, Ask, the Wiki and Review in "Your company" say what they say today in an empty company, each with "Add documents". Evals says what it says today, and the same after the documents are in, with the note "Scores are shown for the two example companies only."
 
 Adding the documents
 
-- [ ] The empty Documents page has no drop box, because the demo can't take a file. It says "In the demo, Canon works with six made-up documents from a climbing gym. Two of them disagree, and one can't be read." and has the button "Add the sample documents", filled, because it is the only thing to do there. The line under the title stays. The heading "No documents handy?" goes.
-- [ ] A file dropped on the page anyway is not opened and not sent.
-- [ ] Pressing the button works as in the full app: the rows show as "Waiting" and fill in from the top about half a second apart, or all at once for someone who asked for less motion. It ends in "5 documents read, 198 rules." with "Ask a question". The word "Reading" never shows. announced: "Adding the sample documents", then "5 documents read, 198 rules." focus: the title "Documents".
-- [ ] The line "Made-up documents from Larkspur Climbing, a climbing gym. Canon read them on December 24, 2026, and saved what it found." shows from the first row on.
-- [ ] With the documents in, there is no drop box either. "Start over" empties the company again.
+- [x] The empty Documents page has no drop box, because the demo can't take a file. It says "In the demo, Canon works with six made-up documents from a climbing gym. Two of them disagree, and one can't be read." and has the button "Add the sample documents", filled, because it is the only thing to do there. The line under the title stays. The heading "No documents handy?" goes.
+- [x] A file dropped on the page anyway is not opened and not sent.
+- [x] Pressing the button works as in the full app: the rows show as "Waiting" and fill in from the top about half a second apart, or all at once for someone who asked for less motion. It ends in "5 documents read, 198 rules." with "Ask a question". The word "Reading" never shows. announced: "Adding the sample documents", then "5 documents read, 198 rules." focus: the title "Documents".
+- [x] The line "Made-up documents from Larkspur Climbing, a climbing gym. Canon read them on December 24, 2026, and saved what it found." shows from the first row on.
+- [x] With the documents in, there is no drop box either. "Start over" empties the company again.
 
 Asking
 
-- [ ] Ask in "Your company" works as in the example companies: a list of recorded questions, and picking one shows its answer with its quotes. The first six show an answer, a disagreement, a gap, and one question on two dates.
-- [ ] The lines at the top say "A read-only demo of your company. Pick a question to see the answer Canon recorded for it." and "You can't type your own here, because no AI model runs in the demo."
-- [ ] A question that failed its check in the recorded run is never shown, as in the example companies.
-- [ ] When Canon hands off a question there, the card has the full app's words, with "signed-waiver-scan.pdf couldn't be read, so Canon can't say what's in it.", and no button to add a document.
-- [ ] A rule opened at its own address shows the rule, in any tab. Ask, the Wiki and Review in that tab still start empty.
-- [ ] A quote opens the rule with its exact words. The Wiki, the Graph view and Review show what these six documents gave.
+- [x] Ask in "Your company" works as in the example companies: a list of recorded questions, and picking one shows its answer with its quotes. The first six show an answer, a disagreement, a gap, and one question on two dates.
+- [x] The lines at the top say "A read-only demo of your company. Pick a question to see the answer Canon recorded for it." and "You can't type your own here, because no AI model runs in the demo."
+- [x] A question that failed its check in the recorded run is never shown, as in the example companies.
+- [x] When Canon hands off a question there, the card has the full app's words, with "signed-waiver-scan.pdf couldn't be read, so Canon can't say what's in it.", and no button to add a document.
+- [x] A rule opened at its own address shows the rule, in any tab. Ask, the Wiki and Review in that tab still start empty.
+- [x] A quote opens the rule with its exact words. The Wiki, the Graph view and Review show what these six documents gave.
 
 What is kept
 
-- [ ] That the documents are in is remembered in the browser tab only. A reload keeps it. Closing the tab forgets it, and another visitor starts empty.
-- [ ] The server keeps nothing about a visitor and is told nothing. It gives everyone the same finished company.
-- [ ] Where the browser refuses to remember, the walk still works until the page is reloaded.
-- [ ] The whole walk, from the empty page to an answer, the Wiki and Review, stays inside the 20 requests a minute.
-- [ ] Adding, removing and reading documents stay refused by the server in the demo, as today.
-- [ ] The full app works exactly as before, its Documents page with the drop box included.
+- [x] That the documents are in is remembered in the browser tab only. A reload keeps it. Closing the tab forgets it, and another visitor starts empty.
+- [x] The server keeps nothing about a visitor and is told nothing. It gives everyone the same finished company.
+- [x] Where the browser refuses to remember, the walk still works until the page is reloaded.
+- [x] The whole walk, from the empty page to an answer, the Wiki and Review, stays inside the 20 requests a minute.
+- [x] Adding, removing and reading documents stay refused by the server in the demo, as today.
+- [x] The full app works exactly as before, its Documents page with the drop box included.
 
 The finished company
 

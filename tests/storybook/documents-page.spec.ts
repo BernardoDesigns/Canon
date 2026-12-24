@@ -318,7 +318,7 @@ test("the 50¢ takes the box away and offers no button, the day's $2 keeps the b
   await expect(box(root)).toHaveCount(0);
   await expect(root.getByRole("button", { name: /Read the rest|Try again/ })).toHaveCount(0);
   root = await open("day-money-out");
-  await expect(seen(root, /You can read the rest after [78] PM Eastern\./)).toBeVisible();
+  await expect(seen(root, /Canon gets a new \$2 every day at [78] PM Eastern\./)).toBeVisible();
   await expect(box(root)).toBeVisible();
   await expect(root.getByRole("button", { name: "Read the rest" })).toBeVisible();
 });

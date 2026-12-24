@@ -1,4 +1,4 @@
-import type { AnswerDraft, ModelProvider, ModelRequest, ModelResult } from "./types.ts";
+import type { AnswerDraft, ModelProvider, ModelRequest, ModelResult, StructuredProvider, StructuredRequest, StructuredResult } from "./types.ts";
 
 const ZERO = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
 
@@ -31,12 +31,15 @@ export function mockDraft(request: ModelRequest): AnswerDraft {
   };
 }
 
-export const mockProvider: ModelProvider = {
+export const mockProvider: ModelProvider & StructuredProvider = {
   name: "mock",
   async complete(request: ModelRequest): Promise<ModelResult> {
     return { draft: mockDraft(request), usage: { ...ZERO }, batch: false };
   },
   async completeMany(requests: ModelRequest[]): Promise<ModelResult[]> {
     return requests.map((r) => ({ draft: mockDraft(r), usage: { ...ZERO }, batch: false }));
+  },
+  async structured(request: StructuredRequest): Promise<StructuredResult> {
+    return { data: request.standIn(), usage: { ...ZERO } };
   },
 };

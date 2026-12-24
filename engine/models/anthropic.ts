@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { MAX_OUTPUT_TOKENS, MODEL, REQUEST_TIMEOUT_MS } from "./config.ts";
-import { ANSWER_SCHEMA, ModelCallError, type AnswerDraft, type ModelProvider, type ModelRequest, type ModelResult, type Usage } from "./types.ts";
+import { ANSWER_SCHEMA, ModelCallError, type AnswerDraft, type ModelProvider, type ModelRequest, type ModelResult, type StructuredProvider, type StructuredRequest, type StructuredResult, type Usage } from "./types.ts";
 
 /**
  * Server-side only. The key is read from the environment here and nowhere else.
@@ -25,6 +25,28 @@ export function params(r: ModelRequest) {
     // The API guarantees the reply is JSON matching ANSWER_SCHEMA.
     output_config: { effort: "low" as const, format: { type: "json_schema" as const, schema: ANSWER_SCHEMA } },
   };
+}
+
+/** The same model and lowest effort as an answer, with the request's own reply shape and limit. */
+export function structuredParams(r: StructuredRequest) {
+  return {
+    model: MODEL,
+    max_tokens: r.maxOutputTokens,
+    system: r.system,
+    messages: [{ role: "user" as const, content: r.prompt }],
+    thinking: { type: "adaptive" as const },
+    output_config: { effort: "low" as const, format: { type: "json_schema" as const, schema: r.schema } },
+  };
+}
+
+/** The reply's JSON, or undefined when it stopped for any reason but being finished. */
+export function dataOf(message: Pick<Anthropic.Messages.Message, "content" | "stop_reason">): unknown {
+  if (message.stop_reason !== "end_turn") return undefined;
+  try {
+    return JSON.parse(message.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join(""));
+  } catch {
+    return undefined;
+  }
 }
 
 function usageOf(u: Anthropic.Messages.Usage): Usage {
@@ -112,22 +134,31 @@ async function collect(c: Anthropic, batch: Anthropic.Messages.MessageBatch, cou
   }
 }
 
-export const anthropicProvider: ModelProvider = {
+/** Sends one request and gives it up after `timeoutMs`. */
+async function send(body: Anthropic.Messages.MessageCreateParamsNonStreaming, timeoutMs: number): Promise<Anthropic.Messages.Message> {
+  const c = client();
+  // The SDK's own timeout stops once the reply starts, so this one covers the whole call.
+  const giveUp = new AbortController();
+  const timer = setTimeout(() => giveUp.abort(), timeoutMs);
+  try {
+    return await c.messages.create(body, { signal: giveUp.signal });
+  } catch (e) {
+    if (giveUp.signal.aborted) throw new ModelCallError("lost", `The model didn't reply within ${timeoutMs / 1000} seconds.`, { cause: e });
+    throw callError(e);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export const anthropicProvider: ModelProvider & StructuredProvider = {
   name: "anthropic",
   async complete(request: ModelRequest): Promise<ModelResult> {
-    const c = client();
-    // The SDK's own timeout stops once the reply starts, so this one covers the whole call.
-    const giveUp = new AbortController();
-    const timer = setTimeout(() => giveUp.abort(), REQUEST_TIMEOUT_MS);
-    try {
-      const message = await c.messages.create(params(request), { signal: giveUp.signal });
-      return { ...draftOf(message), usage: usageOf(message.usage), batch: false };
-    } catch (e) {
-      if (giveUp.signal.aborted) throw new ModelCallError("lost", `The model didn't reply within ${REQUEST_TIMEOUT_MS / 1000} seconds.`, { cause: e });
-      throw callError(e);
-    } finally {
-      clearTimeout(timer);
-    }
+    const message = await send(params(request), REQUEST_TIMEOUT_MS);
+    return { ...draftOf(message), usage: usageOf(message.usage), batch: false };
+  },
+  async structured(request: StructuredRequest): Promise<StructuredResult> {
+    const message = await send(structuredParams(request), request.timeoutMs);
+    return { data: dataOf(message), usage: usageOf(message.usage) };
   },
   async completeMany(requests: ModelRequest[]): Promise<ModelResult[]> {
     const c = client();

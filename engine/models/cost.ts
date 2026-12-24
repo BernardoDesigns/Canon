@@ -34,8 +34,16 @@ export async function spentToday(root = ROOT, day = today()): Promise<number> {
   return (JSON.parse(await readFile(file, "utf8")) as { usd: number }).usd;
 }
 
-/** Adds a live call's cost to today's ledger. Mock calls are never recorded. */
-export async function recordSpend(usd: number, root = ROOT, day = today()): Promise<number> {
+let writing: Promise<unknown> = Promise.resolve();
+
+/** Adds a live call's cost to today's ledger, one at a time, so calls that end together all count. Mock calls are never recorded. */
+export function recordSpend(usd: number, root = ROOT, day = today()): Promise<number> {
+  const next = writing.then(() => addSpend(usd, root, day));
+  writing = next.catch(() => {});
+  return next;
+}
+
+async function addSpend(usd: number, root: string, day: string): Promise<number> {
   const total = (await spentToday(root, day)) + usd;
   const file = ledgerFile(root, day);
   await mkdir(path.dirname(file), { recursive: true });

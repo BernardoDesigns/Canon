@@ -131,7 +131,14 @@ describe("adding documents", () => {
 
 describe("reading", () => {
   it("reads two at once, and one that fails never stops the others", async () => {
-    const model = live(100, (r) => (r.prompt.includes("Shed 1 ") ? new ModelCallError("lost", "gone") : undefined));
+    // The first two wait for each other. On a slow machine the first was done before the second was sent.
+    let meet = () => {};
+    const both = new Promise<void>((resolve) => (meet = resolve));
+    const model = live(100, async (r, n) => {
+      if (n === 2) meet();
+      if (n <= 2) await both;
+      return r.prompt.includes("Shed 1 ") ? new ModelCallError("lost", "gone") : undefined;
+    });
     const { now } = await run(bikes(6));
     expect(model.at.most).toBe(2);
     expect(now.documents.map((d) => d.state)).toEqual(["read", "not-read", "read", "read", "read", "read"]);

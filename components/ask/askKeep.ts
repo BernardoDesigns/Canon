@@ -46,6 +46,8 @@ export function createKeep() {
     from: null as { label: string; href: string } | null,
     /** The policy last seen on a wide screen, in the Graph view or on the Wiki, so that the Wiki opens on it whichever way the person goes back. */
     policy: null as string | null,
+    /** How many rules each policy has, for the shelf beside the question, so that it is asked for once and not on every visit. */
+    shelf: null as number[] | null,
     /** One request at a time, from whichever page asked: the newest one is the one that counts. */
     latestAsk: 0,
     /** The newest render of the page the server has made, so that an older copy of it, which Back brings, is never believed over it. */

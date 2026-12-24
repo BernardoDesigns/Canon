@@ -31,7 +31,7 @@
 }
 
 .page {
-  gap: var(--canon-space-section);
+  gap: var(--canon-space-block);
 }
 
 .intro {
@@ -43,11 +43,15 @@
 }
 
 .lead, .meta {
+  @include t.type(ui);
+}
+
+.lead {
+  color: var(--canon-color-text);
+}
+
+.meta {
   color: var(--canon-color-text-muted);
-  font-size: var(--canon-type-ui-font-size);
-  font-weight: var(--canon-type-ui-font-weight);
-  line-height: var(--canon-type-ui-line-height);
-  letter-spacing: var(--canon-type-ui-letter-spacing);
 }
 
 .form {

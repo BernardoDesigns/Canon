@@ -89,8 +89,8 @@ const question = (id: string, run?: number, company = HALDEN) => {
   return new URL(evalsHref(company, { question: id, run: run === undefined ? undefined : runs[run]!.id }), "http://story").search;
 };
 /** Made up: what the question would look like had it failed this way. */
-const failed = (failure: string, over: Partial<Result["answer"]> = {}, needs?: (rule: NonNullable<Result["trace"]>["needs"][number]) => NonNullable<Result["trace"]>["needs"]) => (r: Result): Result => ({
-  ...r, pass: false, failures: [failure], answer: { ...r.answer, ...over },
+const failed = (failures: string | string[], over: Partial<Result["answer"]> = {}, needs?: (rule: NonNullable<Result["trace"]>["needs"][number]) => NonNullable<Result["trace"]>["needs"]) => (r: Result): Result => ({
+  ...r, pass: false, failures: [failures].flat(), answer: { ...r.answer, ...over },
   trace: { ...r.trace!, needs: needs ? r.trace!.needs.flatMap(needs) : r.trace!.needs, needs_all: Boolean(needs) },
 });
 const at = (run: ScoredRun, questions = false) => new URL(evalsHref(HALDEN, { run: run.id, questions }), "http://story").search;
@@ -172,7 +172,7 @@ export const QuestionQuoteCheck: Story = {
 export const QuestionBudget: Story = {
   args: {
     at: question(MADE_UP),
-    made: failed("no answer: the daily budget ran out", { answer: null, escalate: true, escalate_reason: "Canon has used its daily budget for live answers.", citations: [], grounding: { passed: false, attempts: 0, problems: [] } }),
+    made: failed(["no answer: the daily budget ran out", "expected an answer, got an escalation (x)"], { answer: null, escalate: true, escalate_reason: "Canon has used its daily budget for live answers.", citations: [], grounding: { passed: false, attempts: 0, problems: [] } }),
   },
 };
 /** Asked about another day than most of its run. */

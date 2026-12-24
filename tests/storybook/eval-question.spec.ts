@@ -87,6 +87,28 @@ test("evidence: an answer shows what it said and quoted, and names no part it do
   await expect(none.getByRole("heading", { level: 2, name: "Why it handed off", exact: true })).toBeVisible();
 });
 
+test("evidence: a failed question opens with what the test objected to, unless the page already says it", async ({ open }) => {
+  const objected = (root: Locator) => root.getByRole("heading", { level: 2, name: "What the test objected to" });
+  for (const [state, words] of [
+    ["quoted-the-rule", "Canon quoted the right words, but not from the document the test looked for."],
+    ["answered-from-other-rules", 'The answer left out "1 hour".'],
+    ["no-rule-named", /^The answer had to say one of these, and said none: "not provided", /],
+    ["budget", "The test expected an answer, not a handoff."],
+  ] as const) {
+    const root = await open(`question-${state}`);
+    await expect(objected(root)).toBeHidden();
+    await line(root).click();
+    await expect(root.getByRole("heading", { level: 2 }).first()).toHaveText("What the test objected to");
+    await expect(root.getByRole("listitem").filter({ hasText: words })).toBeVisible();
+  }
+  for (const state of ["never-found", "had-the-rule", "should-have-handed-off", "leak", "no-reply", "quote-check", "passed", "handed-off-right"]) {
+    const root = await open(`question-${state}`);
+    await line(root).click();
+    await expect(root.getByText(/^(Quote check: |No quotes to check)/)).toBeVisible();
+    await expect(objected(root)).toHaveCount(0);
+  }
+});
+
 test("evidence: an older run says the rule is the one it needs today, and the first has no history", async ({ open }) => {
   const root = await open("question-first-run");
   await expect(root.getByText("First run with this question.")).toBeVisible();

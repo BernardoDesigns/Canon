@@ -12,6 +12,7 @@ import { Fold } from "../fold/Fold.tsx";
 import { Link } from "../shell/link.ts";
 import type { Result } from "./evals.ts";
 import styles from "./evals.module.scss";
+import { objections } from "./objections.ts";
 import { history, reasonFor, SENTENCES } from "./reasons.ts";
 
 type Props = {
@@ -50,7 +51,9 @@ export function Question({ result, titles, usual, older, back, title }: Props) {
   );
 }
 
-function Evidence({ result: { answer: reply, as_of, trace }, titles, older }: Pick<Props, "result" | "titles" | "older">) {
+function Evidence({ result, titles, older }: Pick<Props, "result" | "titles" | "older">) {
+  const { answer: reply, as_of, trace } = result;
+  const objected = objections(result);
   const { escalate, citations, grounding, usage } = reply;
   // Never asked, so the model read nothing.
   const read = grounding.attempts ? reply.context_ids : [];
@@ -62,6 +65,13 @@ function Evidence({ result: { answer: reply, as_of, trace }, titles, older }: Pi
   const check = escalate && grounding.passed ? "No quotes to check" : `Quote check: ${groundingText(grounding).toLowerCase()}`;
   return (
     <div className={styles.evidence}>
+      {objected.length > 0 && (
+        <Part title="What the test objected to">
+          <ul className={styles.read}>
+            {objected.map((line) => <li key={line}>{line}</li>)}
+          </ul>
+        </Part>
+      )}
       {needs.length > 0 && (
         <Part title={`The rule${needs.length === 1 ? "" : "s"} it ${older || trace?.changed ? "needs today" : "needed"}`}>
           {needs.map(({ id, title, quote }) => (

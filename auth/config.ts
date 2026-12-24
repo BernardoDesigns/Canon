@@ -18,6 +18,8 @@ export const store = fileStore();
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: storeAdapter(store),
   session: { strategy: "jwt" },
+  // Canon's own pages (docs/specs/login-pages.md). One page has the form and says why signing in stopped.
+  pages: { signIn: "/sign-in", error: "/sign-in", signOut: "/sign-out" },
   providers: [GitHub, emailProvider()],
   callbacks: {
     signIn: ({ user }) => allowSignIn({ user }, parseAllowlist(process.env.AUTH_ALLOWLIST)),

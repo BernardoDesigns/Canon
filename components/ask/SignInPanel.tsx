@@ -3,7 +3,7 @@
  * Takes the place of the question box, the date and Ask when there is nobody to answer
  * (docs/specs/s4b-2b-signing-in.md): the page opened signed out, the session ended on a
  * press, or the account is not on the list. It shows the question it holds, and the button
- * is a link to Auth.js's own page.
+ * is a link to the page to sign in or out.
  */
 import { Button, Tile } from "@carbon/react";
 import { useEffect, useId, useRef } from "react";

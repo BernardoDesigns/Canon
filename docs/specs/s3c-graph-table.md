@@ -38,10 +38,10 @@ Promises:
 - [ ] A rule whose sources contradict each other says "Sources disagree" under its name.
 - [ ] Pressing a rule highlights its row and shows its name, exact quote, "Open this rule" and its links. announced: the name, the number of links and the quote. focus: stays on the rule.
 - [ ] Only rules can be pressed. Pressing the same rule again, or changing policy, clears the panel.
-- [ ] From 1200px, the panel is always on the right, so a press never moves the table. With nothing pressed it says "Press a rule to read its exact words and see its links." Below 1200px, it sits under the table.
+- [ ] From 1200px, the panel opens on the right, in room the page always leaves for it, so a press never moves the table. Below 1200px, it sits under the table. With nothing pressed there is no panel, and the line under the title says "Press a rule to read its exact words and see its links." (Changed 2026-12-24: the hint stood alone in an empty panel, and the owner found it "out of place". "It should fit with the page's main content if its not redundant".)
 - [ ] A panel too long for the screen scrolls on its own, and the keyboard can reach all of it.
 - [ ] "Open this rule" opens the rule's page, which has "Back to the Wiki".
-- [ ] While loading, the space for the table and panel is held. If loading fails or there are no rules, neither shows.
+- [ ] While loading, the space for the table is held. If loading fails or there are no rules, neither shows.
 - [ ] Phones keep today's message.
 
 ## States to cover

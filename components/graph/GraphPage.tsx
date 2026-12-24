@@ -5,7 +5,7 @@
  * Below 42rem the table doesn't fit, and one message stands in its place. Data comes only through the KbClient
  * provider, from the same list as the Wiki.
  */
-import { ContainedList, ContainedListItem, Link as CarbonLink, Select, SelectItem, SkeletonPlaceholder, SkeletonText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tag } from "@carbon/react";
+import { ContainedList, ContainedListItem, Link as CarbonLink, Select, SelectItem, SkeletonPlaceholder, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tag } from "@carbon/react";
 import { CheckmarkFilled, Link as LinkIcon, WarningAlt } from "@carbon/icons-react";
 import { Laptop } from "@carbon/pictograms-react";
 import { useRouter } from "next/navigation.js";
@@ -28,6 +28,7 @@ import styles from "./graph.module.scss";
 const SECTION = SECTIONS.find((s) => s.id === "wiki")!;
 const LOADING = "Loading the table";
 const NOT_LOADED = "The table didn't load";
+const HINT = "Press a rule to read its exact words and see its links.";
 
 export function GraphPage({ company, policy }: { company: TenantOption; policy?: string }) {
   const { rules, failure, waiting, load, title } = useRules();
@@ -35,7 +36,7 @@ export function GraphPage({ company, policy }: { company: TenantOption; policy?:
   if (rules?.length === 0) return <EmptyState section={SECTION} tenantName={company.name} note={`No rule is in force for ${company.name} today, so there is nothing to browse.`} />;
 
   return (
-    <div className={`${styles.page} ${failure ? "" : styles.beside}`}>
+    <div className={`${styles.page} ${failure ? "" : styles.beside}`} data-shelf-room={failure ? undefined : "graph"}>
       <span role="status" className="cds--visually-hidden">{status}</span>
       {rules ? (
         <Built company={company} rules={rules} policy={policy} title={title} />
@@ -45,7 +46,7 @@ export function GraphPage({ company, policy }: { company: TenantOption; policy?:
           <CarbonLink as={Link} className={styles.way} href={wikiPolicyHref(company.id, policy ?? "")}>Back to the Wiki</CarbonLink>
           <header className={styles.intro}>
             <h1 ref={title} tabIndex={-1} className={styles.title}>How it's built</h1>
-            {!failure && <p className={`${answer.asOf} ${styles.unseen}`} aria-hidden>Last updated September 30, 2026.</p>}
+            {!failure && <p className={`${answer.asOf} ${styles.unseen}`} aria-hidden>Last updated September 30, 2026. {HINT}</p>}
           </header>
           {failure ? (
             <ListFailed company={company.id} back={graphHref(company.id, policy ?? "")} title={NOT_LOADED} failure={failure} waiting={waiting} onRetry={load} />
@@ -55,7 +56,6 @@ export function GraphPage({ company, policy }: { company: TenantOption; policy?:
               <div className={styles.unseen} aria-hidden><Legend withRelated /></div>
               <div aria-hidden data-loading className={styles.loading}>
                 <SkeletonPlaceholder className={styles.heldTable} />
-                <div className={styles.column}><SkeletonText paragraph lineCount={5} /></div>
               </div>
             </>
           )}
@@ -98,7 +98,7 @@ function Built({ company, rules, policy, title }: { company: TenantOption; rules
       {back}
       <header className={styles.intro}>
         <h1 ref={title} tabIndex={-1} className={styles.title}>How {name} is built</h1>
-        <p className={answer.asOf}>Last updated {longDate(updated)}.</p>
+        <p className={answer.asOf}>Last updated {longDate(updated)}. {HINT}</p>
       </header>
       <Select
         id="graph-policy"
@@ -117,21 +117,17 @@ function Built({ company, rules, policy, title }: { company: TenantOption; rules
       <Legend withRelated={graph.related.length > 0} />
       <span role="status" className="cds--visually-hidden">{status}</span>
       <RulesTable rules={held} graph={graph} pressed={pressed} press={(id) => setPressed((was) => (was === id ? null : id))} />
-      <Column of={pressed}>
-        {rule ? (
-          <>
-            <h2 className={answer.title}>{rule.title}</h2>
-            <figure className={answer.quote}>
-              <div className={answer.partHead}><span className={answer.label}>{quotedFrom(rule.sources[0]?.path)}</span></div>
-              <blockquote className={answer.quoteText}>{rule.quote}</blockquote>
-            </figure>
-            <CarbonLink as={Link} className={styles.way} href={clauseHref(company.id, rule.id)} onClick={(e) => plainPress(e) && (keep.from = backToWiki(company.id))}>Open this rule</CarbonLink>
-            <LinkList company={company.id} graph={graph} id={rule.id} />
-          </>
-        ) : (
-          <p className={answer.asOf}>Press a rule to read its exact words and see its links.</p>
-        )}
-      </Column>
+      {rule && (
+        <Column of={rule.id}>
+          <h2 className={answer.title}>{rule.title}</h2>
+          <figure className={answer.quote}>
+            <div className={answer.partHead}><span className={answer.label}>{quotedFrom(rule.sources[0]?.path)}</span></div>
+            <blockquote className={answer.quoteText}>{rule.quote}</blockquote>
+          </figure>
+          <CarbonLink as={Link} className={styles.way} href={clauseHref(company.id, rule.id)} onClick={(e) => plainPress(e) && (keep.from = backToWiki(company.id))}>Open this rule</CarbonLink>
+          <LinkList company={company.id} graph={graph} id={rule.id} />
+        </Column>
+      )}
     </>
   );
 }
@@ -190,10 +186,10 @@ function RulesTable({ rules, graph, pressed, press }: { rules: WikiRule[]; graph
 }
 
 /**
- * The column with the pressed rule's words: beside the table with room, under it without. When it is too long for
+ * The column with the pressed rule's words, there only while one is pressed: beside the table with room, under it without. When it is too long for
  * the screen it scrolls on its own, and takes Tab so that a keyboard can scroll it. `of` is what it shows.
  */
-function Column({ of, children }: { of: string | null; children: ReactNode }) {
+function Column({ of, children }: { of: string; children: ReactNode }) {
   const column = useRef<HTMLElement>(null);
   const [scrolls, setScrolls] = useState(false);
   useLayoutEffect(() => {

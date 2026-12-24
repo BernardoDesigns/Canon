@@ -5,6 +5,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, within } from "storybook/test";
+import { AskKeepProvider } from "../../components/providers/AskKeepProvider.tsx";
 import { AppShell } from "../../components/shell/AppShell.tsx";
 import { EmptyState } from "../../components/shell/EmptyState.tsx";
 import { SECTIONS, sectionHref, type Section } from "../../components/shell/sections.ts";
@@ -17,9 +18,11 @@ type Args = { tenant: string; section: Section["id"] };
 function ShellPage({ tenant, section }: Args) {
   const s = SECTIONS.find((x) => x.id === section)!;
   return (
-    <AppShell tenants={TENANTS} tenant={tenant}>
-      <EmptyState section={s} tenantName={fixtures(tenant).tenant.name} />
-    </AppShell>
+    <AskKeepProvider company={tenant}>
+      <AppShell tenants={TENANTS} tenant={tenant}>
+        <EmptyState section={s} tenantName={fixtures(tenant).tenant.name} />
+      </AppShell>
+    </AskKeepProvider>
   );
 }
 

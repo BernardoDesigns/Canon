@@ -3,11 +3,11 @@
  * Carbon's UI shell for one tenant (docs/plans/phase-2.md, section 4).
  *
  * Header: menu button (below lg), product name, the tenant dropdown, a skip
- * link and the theme switch. Left panel: Wiki, Ask, Review, Evals. No right
- * panel in Phase 2.
+ * link and the theme switch. Left panel: Ask, Wiki, Review, Evals. The shelf
+ * stands at the bottom right of every page.
  *
- * Takes no data client: the app wraps it in the real KbClientProvider and
- * Storybook in the fixture one, so the shell itself never reaches the API.
+ * The app wraps it in the real KbClientProvider and Storybook in the fixture
+ * one, so the shell itself never reaches the API.
  */
 import {
   Content,
@@ -22,10 +22,13 @@ import {
   SkipToContent,
 } from "@carbon/react";
 import { usePathname } from "next/navigation.js";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { plainPress } from "../clause/clause.ts";
+import { useAskKeep } from "../providers/AskKeepProvider.tsx";
 import { Link } from "./link.ts";
-import { sectionFromPath, sectionHref, SECTIONS } from "./sections.ts";
+import { DEFAULT_SECTION, sectionFromPath, sectionHref, SECTIONS } from "./sections.ts";
+import { Shelf } from "./Shelf.tsx";
 import styles from "./shell.module.scss";
 import { TenantSwitcher, type TenantOption } from "./TenantSwitcher.tsx";
 import { ThemeSwitch } from "./ThemeSwitch.tsx";
@@ -43,12 +46,19 @@ export function AppShell(props: ShellProps) {
 function Frame({ tenants, tenant, children, isSideNavExpanded, onClickSideNavExpand }: ShellProps & { isSideNavExpanded: boolean; onClickSideNavExpand: () => void }) {
   const pathname = usePathname();
   const active = sectionFromPath(pathname, tenant);
+  const keep = useAskKeep();
   /** Below lg the menu lies over the page. Picking a section closes it, and the focus goes to the page. */
   const picked = () => {
     if (!isSideNavExpanded) return;
     // Closed first: the menu also toggles when the focus leaves it while it is open, which would open it again.
     flushSync(onClickSideNavExpand);
     document.getElementById(MAIN_ID)?.focus({ preventScroll: true });
+  };
+  /** Ask is already the page while an answer is open, so its links go back to the question, as "Ask another question" does. */
+  const toAsk = (e: MouseEvent) => {
+    if (!keep.toQuestion || !plainPress(e)) return;
+    e.preventDefault();
+    keep.toQuestion();
   };
   return (
     <>
@@ -60,7 +70,7 @@ function Frame({ tenants, tenant, children, isSideNavExpanded, onClickSideNavExp
           isActive={isSideNavExpanded}
           aria-expanded={isSideNavExpanded}
         />
-        <HeaderName href={sectionHref(tenant, "wiki")} prefix="" element={Link} className={styles.productName}>
+        <HeaderName href={sectionHref(tenant, DEFAULT_SECTION)} prefix="" element={Link} className={styles.productName} onClick={toAsk}>
           Canon
         </HeaderName>
         <TenantSwitcher tenants={tenants} current={tenant} />
@@ -77,7 +87,10 @@ function Frame({ tenants, tenant, children, isSideNavExpanded, onClickSideNavExp
                 renderIcon={s.icon}
                 isActive={active === s.id}
                 aria-current={active === s.id ? "page" : undefined}
-                onClick={picked}
+                onClick={(e: MouseEvent) => {
+                  picked();
+                  if (s.id === "ask") toAsk(e);
+                }}
               >
                 {s.label}
               </SideNavLink>
@@ -88,6 +101,7 @@ function Frame({ tenants, tenant, children, isSideNavExpanded, onClickSideNavExp
       <Content id={MAIN_ID} tabIndex={-1} className={styles.content}>
         {children}
       </Content>
+      <Shelf />
     </>
   );
 }

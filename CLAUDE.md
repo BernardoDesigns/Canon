@@ -191,7 +191,7 @@ The owner's rule since 2026-12-23. It covers every change except a quick fix (a 
 
 Both files are in `~/.claude/atelier/`, or in the Atelier repo. If you can't reach either, stop and say so. Don't skip the step.
 
-The pull request names both on its `Steps run:` line and adds `Gap test: <n> gaps, <n> answered`. GitHub refuses it otherwise, unless it says `Nothing built: <reason>` or `Skipped on the owner's word: "<their words>"`.
+The pull request names both on its `Steps run:` line and adds `Gap test: <n> gaps, <n> answered`. When the assumptions log ran, it lists it too: `Assumptions: <n> logged`, then one line for each, `- A1: <the choice>`. In a stack, one pull request lists it and the others say `Assumptions: <n> logged, listed in #<number>`. GitHub refuses it otherwise, unless it says `Nothing built: <reason>` or `Skipped on the owner's word: "<their words>"`.
 
 A new folder in `docs/sketches/` names the real components it is drawn from, with where each one is, or says `none, everything is new`. The shape is Atelier's `templates/sketch.md`.
 

@@ -167,12 +167,13 @@ Planted on purpose, so every surface has something real to show:
 | Canary | Near-identical PTO docs in both tenants with unique marker phrases | Cross-tenant leak test |
 | Unverified claim | A handbook line citing a policy that doesn't exist | `[Unverified]` tag, review queue |
 
-## 5. The four surfaces
+## 5. The five surfaces
 
 1. **Wiki viewer (Obsidian lite).** Navigator tree by page type, rendered page with frontmatter panel, sources, backlinks, version history, graph view. Tenant switcher in the shell.
 2. **Chat responder.** Ask, get an answer card with the quoted clause highlighted, source link, policy age badge, confidence, and a clear escalation state. "As of" date picker for time travel questions.
 3. **Review console.** Queue of things needing a human: conflicts, `[Unverified]` claims, new versions, lint warnings. Detail view puts the wiki claim next to the highlighted raw source. Actions: approve, reject, mark authoritative (override with expiry, from the Chen note). Every decision lands in `review/` as an append-only line.
 4. **Eval dashboard.** Three altitudes from the Sami note: a scorecard (accuracy, escalation accuracy, leak test pass/fail), run comparison (which run is better and why: retrieval vs generation), and per-question drilldown with the answer, citations and score.
+5. **Documents.** Where a person adds documents by drag and drop, watches each one being read, and sees what couldn't be used and why. Not built yet: Phase 3b.
 
 ## 6. Phases
 
@@ -244,6 +245,19 @@ The S4b tickets are built in that order, each from `main` after the one before m
 
 S4 was drafted in the appendix as a template for the rest. Run `/spec` for the others. It will move fast becuase most answers are in this doc.
 
+### Phase 3b: onboarding, from an empty Canon to a true answer (before Phase 4)
+
+A person signs in, adds documents to a company that has none, and asks a question Canon answers truthfully. Sketches: [login](sketches/login/sketch.md) and [documents](sketches/documents/sketch.md). Each piece is its own ticket with its own SPEC. The locked folders it touches are `auth/`, `engine/`, `app/api/` and `lib/kb/`, each with the owner's OK when its pull request is ready. `raw/` stays as it is: an uploaded company lives in its own gitignored folder, never beside the demo companies.
+
+- [ ] Canon's own sign-in, "Check your email" and "not on the list" pages, in Carbon, replacing Auth.js's default ones. The form stands beside one real answer, with the bookshelf faint behind the answer. Until Resend is wired (Phase 4), a hosted copy offers GitHub only
+- [ ] The engine reads one document: text out first, for free, which is where a scan is found out. Then one model call lists its rules, and code keeps only the ones whose quote is in the document word for word. One last call compares the documents for disagreements. Tested in mock mode, so it spends nothing
+- [ ] One private company per signed-in person, empty at first, with "Start over". The routes that take files (proposed: up to 10, 5 MB each) and report progress, and the 50¢ cap (section 7)
+- [ ] Six sample documents for a made-up climbing gym, in a new `samples/` folder, covering PDF, Word, web page and Markdown. Two disagree, one is last year's version and one is a scan that can't be read. Their results are saved from one live run, asked for first
+- [ ] The Documents page: drag and drop, buttons that do the same, each file's progress, and what couldn't be read. On phones, buttons and a list
+- [ ] The empty Ask, Wiki, Review and Evals pages, and what Canon says when asked with no documents, while it is still reading, and when no document covers the question. The first two never call the model
+
+Someone's own documents on the hosted copy also wait for hosted storage (Phase 4). The samples don't, because they replay saved results.
+
 ### Phase 4: demo mode + launch (days 13–14)
 - [ ] `DEMO_MODE=readonly`: chat serves from `demo/responses.json`, review actions are disabled with a clear "local only" note, eval shows committed runs. API side done in 1c (replay, review writes refused, eval runs public); the UI notes come with the surfaces
 - [ ] Signed-in allowlisted visitors get live chat on the hosted demo (section 7.2); everyone else gets the replay
@@ -253,7 +267,6 @@ S4 was drafted in the appendix as a template for the rest. Run `/spec` for the o
 - [ ] Confirm which IP header Vercel sets and trusts for the per-IP rate limit (the gate reads the first `x-forwarded-for` entry, then `x-real-ip`), and that a client can't spoof it past the platform
 - [ ] Before any hosting, cap failed attempts per person, so one account can't drain the shared daily budget. A failed attempt gives its question back, so today only the per-IP limit and the daily budget stop repeated tries
 - [ ] Before hosting, S4b-2b has shipped or live asking is behind a flag. S4b-2a ships without one, because only signed-in, allowlisted people on a local server reach it
-- [ ] Canon's own sign-in and "not on the list" pages, in Carbon, replacing Auth.js's default ones. Its own ticket, before 1.0, with the owner's OK to change `auth/`
 - [ ] Before any hosting, decide whether company names, the switcher and company URLs stay visible to signed-out visitors, including whether a known company's URL still looks different from an unknown one
 - [ ] Before hosting anything but fictional data: a gate on every page that shows company content, access per company (the allowlist covers all companies today), and demo mode off for it
 - [ ] Deploy to Vercel (free tier)
@@ -286,6 +299,7 @@ S4 was drafted in the appendix as a template for the rest. Run `/spec` for the o
 | Building with Claude Code / Atelier | Covered by Max (watch Aurora) |
 | `/compile` runs | Covered by Max |
 | Responder + eval runs (API) | Pay per token, small for two fictional tenants. Spend limit set in the Console |
+| Reading uploaded documents (Phase 3b) | Pay per token. Estimated, not measured: 3 to 4¢ for a short document, about 12¢ for ten pages, about 20¢ for the six samples. Capped at 50¢ per setup, inside the $2 daily budget. Samples replayed from saved results cost $0 |
 | Hosted demo, public | $0: Vercel free tier, replayed answers, no live model calls |
 | Hosted demo, signed-in live chat | Pay per token, capped per user per day (7.2) |
 | v2 local models | $0 per token. Electricity and patience |
@@ -325,7 +339,7 @@ Every guardrail gets a test, so "it can't overspend" is checked the same way gro
 
 **Features that grow quietly (scenario 7)**
 - [ ] v1 chat is single turn: each question stands alone, no conversation history is resent. Adding multi-turn later is a written cost decision in this plan first, with a cap on history tokens
-- [ ] Compile stays in Claude Code (`/compile`, covered by Max). An API-based compile script is out of scope for v1. If one is ever added, it runs through the Batch API with its own budget line here
+- [ ] The demo companies are compiled in Claude Code (`/compile`, covered by Max). Documents a person uploads are read by live API calls, because a batch can take up to a day and someone is watching the screen. That reading stops at 50¢ per setup and counts toward the $2 daily budget. When either runs out, Canon keeps what it has read and says which documents are waiting (owner's decision, 2026-12-24)
 - [ ] Any new feature that calls the model adds a line to the table above before it's built
 
 ### 7.2 Auth gate for the hosted demo
@@ -346,7 +360,7 @@ Every guardrail gets a test, so "it can't overspend" is checked the same way gro
 | Lexical search misses paraphrased questions | index.md routing + topic pages with synonyms in v1. Embeddings in v2. The eval set includes paraphrases so we see the miss rate |
 | Wiki outgrows context | Retrieval runs over pages, not the whole wiki, so it scales past the context limit from day one |
 | Atelier diffs run long on dense screens | Tickets already split (S5/S6, S7/S8). Builder proposes splits past 400 lines |
-| Scope creep into a real product | v1 has no auth, no uploads UI, no multi-user. Tenants are folders |
+| Scope creep into a real product | Uploading is one empty company per signed-in person, with no company management, sharing or roles. Tenants are folders |
 
 ## 9. Decisions log
 
@@ -354,6 +368,10 @@ Settled questions, newest first. Open ones stay at the bottom.
 
 | Date | Question | Decision |
 |---|---|---|
+| 2026-12-24 | Can people add their own documents? | Yes, by drag and drop, "so a user can run the full onboarding experience from an empty canon to one that answers truthfully". This replaces "no uploads UI" for v1. It is Phase 3b, before launch |
+| 2026-12-24 | Where do documents get added? | On a Documents page of their own, a fifth item in the nav, over dropping them on the empty bookshelf or questions that unlock ([docs/sketches/documents](sketches/documents/sketch.md)) |
+| 2026-12-24 | Does Canon read uploaded documents live? | Live, plus saved samples. Public visitors see the samples at $0. This replaces the rule that compile runs only in Claude Code or through the Batch API (section 7.1) |
+| 2026-12-24 | What does the login screen look like? | The form beside one real answer, with "the bookshelf as a subtle background for the mock answer on its right side" ([docs/sketches/login](sketches/login/sketch.md)) |
 | 2026-12-23 | How does Canon say why an eval question passed or failed? | One sentence, with the evidence behind one line, "because its the simplest and still gives you a path to dig deeper". The verdict is always an icon with words, never a red x alone ([docs/sketches/eval-question](sketches/eval-question/sketch.md)) |
 | 2026-12-23 | Does the model see the question a person was answering? | Yes, beside their words, so a short reply reads as a reply. Only the reply can be quoted |
 | 2026-12-23 | Which model answers questions? | Claude Sonnet 5.6, in place of Sonnet 5.5, at the same price per token. On the same 48 Halden questions, one run each, 5.5 passed 45 and handed off the refund question a person had answered; 5.6 passed 47 and quoted the answer. On Brightwater's 45 it passed 44. It can't turn thinking off, so effort is low and the answer cap is 2,000 tokens |
@@ -473,7 +491,7 @@ From articles the owner read and approved: A to H on 2026-12-03, I to O on 2026-
 - **Compiles that resume.** A long compile saves its progress, and each step can safely run twice, so a crash picks up where it stopped and nothing is written twice. From the article learnings (#131).
 - **Proactive suggestions**, Canon raising things before anyone asks. A different promise that needs its own trust rules.
 
-**Left out on purpose** (2026-12-20): hybrid search and chunking tricks (Canon answers from compiled clauses; Phase 5 already has local embeddings), compiling each run on its own branch (D covers the "never overwrite a settled fact" part), Graphiti, OpenFGA and changedetection.io, and a third demo company.
+**Left out on purpose** (2026-12-20): hybrid search and chunking tricks (Canon answers from compiled clauses; Phase 5 already has local embeddings), compiling each run on its own branch (D covers the "never overwrite a settled fact" part), Graphiti, OpenFGA and changedetection.io, and a third demo company. The climbing gym's sample documents (Phase 3b) are files a person adds, not a third company in `config/tenants.yaml`.
 
 ### Still open
 

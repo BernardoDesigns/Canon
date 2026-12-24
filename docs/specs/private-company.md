@@ -65,7 +65,7 @@ Reading and progress
 - [ ] A document that was read says how many rules it gave, how many are older wordings or gone, how many were left out, which documents it disagrees with, and which pages are only pictures.
 - [ ] The same picture can be asked for at any time, so a reload shows where things stand. Leaving the page doesn't stop the reading.
 - [ ] Up to two documents are read at once, which is what fits in the 50¢ when replies are as long as they may be. One that can't be read never stops the others.
-- [ ] If the server stops in the middle, documents that weren't finished show as waiting, and the day's spending can still be read. One request reads whatever is waiting or `failed`, and compares again if that failed. It never pays again for a document the model answered about, even when something else fails meanwhile, and never tries a file problem again.
+- [ ] If the server stops in the middle, documents that weren't finished show as waiting, and the day's spending can still be read. One request reads whatever is waiting or `failed`, and compares again if that failed. It never pays again for a document the model answered about, even when something else fails meanwhile, and never tries a file problem again. If it stops while comparing documents added later, they show as not compared, with `failed`, and not as ready with nothing to say.
 - [ ] Documents added later are read on their own, then all are compared again.
 
 Spending

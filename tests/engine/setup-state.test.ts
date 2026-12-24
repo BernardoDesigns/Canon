@@ -53,6 +53,15 @@ describe("where a person's company stands", () => {
     const now = await shown("half@example.com", { pages: 2, documents: [doc(0), doc(1)], compared: [doc(0).path], notCompared: "failed" });
     expect(now.not_compared).toEqual({ reason: "failed", documents: ["rules-1.md"] });
   });
+
+  it("says so too when the server stopped while comparing documents added later, and not when there was nothing to compare", async () => {
+    const stopped = await shown("cut@example.com", { pages: 1, documents: [doc(0), doc(1), doc(2)], compared: [doc(0).path, doc(1).path] });
+    expect(stopped).toMatchObject({ state: "ready", answers: true, not_compared: { reason: "failed", documents: ["rules-2.md"] } });
+    // The first company was one document, which has nothing to be compared with.
+    expect((await shown("second@example.com", { pages: 1, documents: [doc(0), doc(1)] })).not_compared).toEqual({ reason: "failed", documents: ["rules-0.md", "rules-1.md"] });
+    expect((await shown("one@example.com", { pages: 1, documents: [doc(0)] })).not_compared).toBeNull();
+    expect((await shown("one-of-two@example.com", { pages: 1, documents: [doc(0), doc(1, { state: "not-read", reading: { ...doc(1).reading!, reason: "pictures", rules: [] } })] })).not_compared).toBeNull();
+  });
 });
 
 describe("the day's spending", () => {

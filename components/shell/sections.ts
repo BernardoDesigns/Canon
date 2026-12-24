@@ -15,6 +15,9 @@ export interface Section {
   description: string;
 }
 
+/** The address of a person's own company, the same for everyone. The engine's OWN, which a browser can't import. */
+export const OWN_COMPANY = "mine";
+
 export const SECTIONS: readonly Section[] = [
   {
     id: "ask",

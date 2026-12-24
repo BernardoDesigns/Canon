@@ -59,8 +59,9 @@ function Escalation({ answer, own }: { answer: Answer; own?: OwnDocuments }) {
     <>
       <Tile decorator={logic.modelWroteReason(answer) && <AnswerExplanation answer={answer} />}>
         <Part label="Reason" text={logic.escalationReason(answer)} />
-        {own?.unread && <p className={`${styles.reading} ${styles.unread}`}>{own.unread}</p>}
       </Tile>
+      {/* Canon's own words, so not in the tile, which has the look of what a model wrote. */}
+      {own?.unread && <p className={styles.reading}>{own.unread}</p>}
       <CopyForHuman
         text={logic.handoffText(answer)}
         beside={own && <Button as={Link} kind="ghost" size="lg" renderIcon={Upload} href={own.href}>Add a document that does</Button>}

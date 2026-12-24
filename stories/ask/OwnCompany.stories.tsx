@@ -3,10 +3,10 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { LiveAsk } from "../../components/ask/LiveAsk.tsx";
 import { OWN_COMPANY, sectionHref } from "../../components/shell/sections.ts";
 import type { KbClient } from "../../lib/kb/client.ts";
-import { SERVER_ERROR } from "../clause/scripted.ts";
+import { SERVER_ERROR, SIGNED_OUT } from "../clause/scripted.ts";
 import { answering, COMPANY, NO_RULES, NONE, OwnCompany, READING, READING_MORE, readyBut, SAMPLES, type Look } from "../documents/own.tsx";
 
-type Args = { looks: Look[]; kb?: Partial<KbClient>; /** The room the page has, when it is less than the screen's. */ width?: string };
+type Args = { looks: Look[]; kb?: Partial<KbClient>; lookMs?: number; /** The room the page has, when it is less than the screen's. */ width?: string };
 
 const DAY = "2026-12-24";
 const meta: Meta<Args> = {
@@ -31,19 +31,25 @@ export const Empty: Story = { args: { looks: [NONE] } };
 export const StillReading: Story = { args: { looks: [READING] } };
 /** The box comes by itself after five seconds. */
 export const ReadingEnds: Story = { args: { looks: [READING, readyBut()] } };
+/** The first reading ends, and gave no rule. */
+export const ReadingGivesNothing: Story = { args: { looks: [READING, NO_RULES] } };
+export const SignInEnds: Story = { args: { looks: [READING, SIGNED_OUT] } };
+/** It can't find out how far Canon is any more. The box is there after about 15 seconds. */
+export const ConnectionLost: Story = { args: { looks: [READING, "lost"] } };
 export const NoRules: Story = { args: { looks: [NO_RULES] } };
 export const ReadingMore: Story = { args: { looks: [READING_MORE] } };
 export const LookFailed: Story = { args: { looks: [SERVER_ERROR] } };
 export const Samples: Story = { args: { looks: [SAMPLES] } };
 /** Ask anything: the documents were removed in another tab. */
 export const GoneWhenAsked: Story = {
-  args: { looks: [readyBut(), NONE], kb: { ask: async () => ({ ok: false, status: 409, state: "no_documents", error: "Your company has no documents yet. Add some, and Canon can answer from them." }) } },
+  args: { looks: [readyBut(), NONE], lookMs: 800, kb: { ask: async () => ({ ok: false, status: 409, state: "no_documents", error: "Your company has no documents yet. Add some, and Canon can answer from them." }) } },
 };
 /** Ask anything: another tab started over and is adding documents. The box is back after five seconds, with the question. */
 export const ReadingWhenAsked: Story = {
   args: { looks: [readyBut(), READING, readyBut("old-lease.pdf")], kb: { ask: async () => ({ ok: false, status: 409, state: "still_reading", error: "Canon is still reading your documents. Ask again when they are ready." }) } },
 };
 /** Ask anything in the stories below. */
+export const UnreadMeanwhile: Story = { args: { looks: [READING_MORE, readyBut("signed-waiver-scan.pdf")] } };
 export const OneUnread: Story = { args: { looks: [readyBut("signed-waiver-scan.pdf")] } };
 export const TwoUnread: Story = { args: { looks: [readyBut("signed-waiver-scan.pdf", "old-lease.pdf")] } };
 export const ThreeUnread: Story = { args: { looks: [readyBut("signed-waiver-scan.pdf", "old-lease.pdf", "wall-photos.docx")] } };

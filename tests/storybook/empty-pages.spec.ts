@@ -39,12 +39,61 @@ for (const [state, note, way] of [
   });
 }
 
-test("the box comes by itself when the reading is done, takes the focus of the link that went, and is said once", async ({ page, open }) => {
+test("the box comes by itself when the reading is done, takes the focus of the link that went, and is said", async ({ page, open }) => {
   const root = await open("ask-your-company--reading-ends");
   await root.getByRole("link", { name: "See how far it is" }).focus();
   await expect(box(root)).toBeVisible({ timeout: 8000 });
   await expect(box(root)).toBeFocused();
   await said(page, "Your documents are ready.");
+});
+
+test("a reading that gives nothing changes the words, says them, and keeps the keyboard's place", async ({ page, open }) => {
+  const root = await open("ask-your-company--reading-gives-nothing");
+  await root.getByRole("link", { name: "See how far it is" }).focus();
+  await expect(root).toContainText("Canon can't use your documents yet", { timeout: 8000 });
+  await expect(root.getByRole("heading", { level: 1 })).toBeFocused();
+  await said(page, "Canon can't use your documents yet, so there is nothing to answer from.");
+});
+
+test("a page that can't find out any more stops saying that Canon is reading", async ({ page, open }) => {
+  const root = await open("ask-your-company--sign-in-ends");
+  await expect(root).toContainText("still reading");
+  await expect(box(root)).toBeVisible({ timeout: 8000 });
+  const looks = () => page.evaluate(() => (window as unknown as { looks: number }).looks);
+  const before = await looks();
+  await page.waitForTimeout(5500);
+  expect(await looks(), "it doesn't ask for ever").toBe(before);
+  const lost = await open("ask-your-company--connection-lost");
+  await page.waitForTimeout(6000);
+  await expect(lost, "one lost look is no news").toContainText("still reading");
+  await expect(box(lost)).toBeVisible({ timeout: 12000 });
+});
+
+test("the page says that it is loading, and shows its title", async ({ page, open }) => {
+  const root = await open("ask-your-company--loading");
+  await expect(root.getByRole("heading", { level: 1, name: "Ask" })).toBeVisible();
+  await expect(root.locator("textarea")).toHaveCount(0);
+  await said(page, "Loading your documents");
+});
+
+test("an answer stays when the reader comes back to it while newer documents are read", async ({ page, open }) => {
+  const root = await open("ask-your-company--reading-more");
+  await askIt(root);
+  const title = root.getByRole("heading", { level: 1, name: "Your documents don't settle this" });
+  await expect(title).toBeVisible();
+  await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("nav a")].find((a) => a.textContent === "Wiki")!.click());
+  await expect(title).toHaveCount(0);
+  await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("nav a")].find((a) => a.textContent === "Ask")!.click());
+  await expect(title).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(title).toBeVisible();
+  expect(await asks(page)).toBe(1);
+});
+
+test("a document that couldn't be read since the page opened is named too", async ({ open }) => {
+  const root = await open("ask-your-company--unread-meanwhile");
+  await askIt(root);
+  await expect(root).toContainText("signed-waiver-scan.pdf couldn't be read");
 });
 
 test("a reader who was elsewhere keeps their place when the box comes", async ({ page, open }) => {
@@ -60,6 +109,7 @@ test("with something to answer from the page is as ever, also while newer docume
     const root = await open(`ask-your-company--${state}`);
     await expect(root).toContainText("Ask a question. Every answer quotes the document it comes from.");
     await expect(box(root)).toBeVisible();
+    await expect(root).not.toContainText("Your company");
     await expect(root.getByText("Try one of these")).toHaveCount(0);
   }
 });
@@ -68,9 +118,12 @@ test("a sample question fills the box and isn't sent, and the three go once one 
   const root = await open("ask-your-company--samples");
   await expect(root.getByRole("listitem")).toHaveText(QUESTIONS);
   await box(root).fill("Something else");
+  await root.getByLabel("Date").fill("01/10/2026");
+  await root.getByLabel("Date").press("Enter");
   await root.getByRole("button", { name: QUESTIONS[2] }).click();
   await expect(box(root)).toHaveValue(QUESTIONS[2]!);
   await expect(box(root)).toBeFocused();
+  await expect(root.getByLabel("Date")).toHaveValue("01/10/2026");
   expect(await asks(page)).toBe(0);
   await root.getByRole("button", { name: "Ask", exact: true }).click();
   await root.getByRole("button", { name: "Ask another question" }).click();
@@ -82,6 +135,8 @@ test("a sample question fills the box and isn't sent, and the three go once one 
 test("a question sent after the documents went brings the empty page", async ({ page, open }) => {
   const root = await open("ask-your-company--gone-when-asked");
   await askIt(root);
+  await page.waitForTimeout(300);
+  await expect(root, "no card before the empty page").not.toContainText("wasn't answered");
   await expect(root).toContainText("No documents yet, so there is nothing to answer from.");
   await expect(root.locator("textarea")).toHaveCount(0);
   await expect(root.getByRole("heading", { level: 1 })).toBeFocused();

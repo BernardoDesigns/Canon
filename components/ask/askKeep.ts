@@ -79,11 +79,11 @@ export function createKeep() {
     /** Goes up when they changed, so that the shelf asks again. */
     company: 0,
     /** Hears what the documents hold now. An answer given before they changed isn't the answer any more: its question goes back in the box, not sent. */
-    documentsAre(now: string, changing = false) {
+    documentsAre(now: string, changing = false, answerStays = false) {
       const before = keep.documents;
       keep.changing = changing;
-      // Coming back to Ask meanwhile shows the question, and not an answer that may be old.
-      if (changing && keep.asked?.outcome?.answer) keep.putAway = true;
+      // Coming back to Ask from adding documents shows the question, and not an answer that may be old. Not when a page only looked: Canon still answers.
+      if (changing && !answerStays && keep.asked?.outcome?.answer) keep.putAway = true;
       if (changing && before !== null) return;
       keep.documents = now;
       if (before === null || before === now) return;

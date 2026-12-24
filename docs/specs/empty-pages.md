@@ -47,7 +47,7 @@ Ask
 - [ ] With something to answer from, the page is as today, and the line under "Ask" says "Ask a question. Every answer quotes the document it comes from." It never says "Ask Your company a question". It stays so while newer documents are read, because Canon still answers from the earlier ones.
 - [ ] When a question is sent and the documents are gone by then, emptied in another tab, the page turns into the empty one. No model is called and no question is used up. The question is back in the box once there is something to answer from.
 - [ ] While the company holds only the samples and nothing was asked yet, "Try one of these" stands under the box, with three questions: "Can I bring a guest for free?", "How much notice do I need to cancel?" and "Can I bring my dog?". The first has an answer, the second finds two documents that disagree, the third isn't covered. Pressing one replaces what is in the box, leaves the date, and puts the focus in the box. It isn't sent, because a question costs money. The three stay until a question is sent, and are back after a reload.
-- [ ] Until the page knows where the company stands, it shows its title and a loading shape in place of the rest. When it can't find out, it shows the box as today.
+- [ ] Until the page knows where the company stands, it shows its title and a loading shape in place of the rest. When it can't find out, it shows the box as today, also when it could before: at once when the sign-in ended, and after three failed looks otherwise (added in the build).
 
 Ask, not covered
 

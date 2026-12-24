@@ -89,7 +89,7 @@ export function LiveAsk({
   const keep = useAskKeep();
   const { asked, ask, askAgain } = useAsk(undefined, keep);
   const links = useQuoteLinks(company.id);
-  const documents = useDocuments();
+  const { setup: documents, checking } = useDocuments();
   const isOwn = company.id === OWN_COMPANY;
   // The render to believe: the newest the server has made, which is not the copy Back brought when that is older.
   const known = useSyncExternalStore(keep.subscribe, () => keep.render, () => undefined);
@@ -119,7 +119,8 @@ export function LiveAsk({
   const [keptDate, setKeptDate] = useState(keep.draft?.date ? fieldDay(keep.draft.date) : undefined);
   const ids = { question: useId(), date: useId(), count: useId(), limit: useId() };
 
-  const waiting = Boolean(asked?.waiting);
+  // There was nothing to answer from. Until the page knows whether it is the empty one now, the question is still out.
+  const waiting = Boolean(asked?.waiting) || checking;
   const failure = asked?.outcome?.failure;
   // After too many requests, Ask can't get around the wait.
   // A failure with no wait has none to count, which a clock set back from when it happened must not make one.
@@ -435,7 +436,7 @@ export function LiveAsk({
       )}
       <AskOutcome
         // An answer that was put away is a step of its own, not a card under the box.
-        asked={asked?.outcome?.answer ? null : asked}
+        asked={asked?.outcome?.answer || checking ? null : asked}
         askAgain={askAgain}
         // What is on the page keeps the day it was asked on.
         today={sent?.today ?? today}

@@ -79,6 +79,8 @@ export function createKeep() {
     documentsAre(now: string, changing = false) {
       const before = keep.documents;
       keep.changing = changing;
+      // Coming back to Ask meanwhile shows the question, and not an answer that may be old.
+      if (changing && keep.asked?.outcome?.answer) keep.putAway = true;
       if (changing && before !== null) return;
       keep.documents = now;
       if (before === null || before === now) return;

@@ -163,7 +163,7 @@ describe("what the other pages keep", () => {
     const keep = kept();
     keep.documentsAre(heldBy(setup()));
     keep.documentsAre(heldBy(setup({ state: "reading" })), true);
-    expect(keep).toMatchObject({ asked, changing: true });
+    expect(keep).toMatchObject({ asked, changing: true, putAway: true });
     keep.documentsAre(heldBy(setup({ documents: [doc(), doc()] })));
     expect(keep).toMatchObject({ asked: null, changing: false });
   });

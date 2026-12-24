@@ -150,8 +150,10 @@ export function LiveAsk({
   const step = useAnswerStep(keep, Boolean(asked?.outcome?.answer) && !stop);
   /** Whether the page opened on the answer, until the person goes back to the question. */
   const openedOnAnswer = useRef(step.open);
-  // Asking what the answer already answers, on the same day, opens it again. Not while documents are being read: the answer may be from before them.
-  const answered = !keep.changing && Boolean(asked?.outcome?.answer) && sent?.value === value && sent.date === date && (date !== null || sent.today === today);
+  /** The box still holds what the answer answers, on the same day. */
+  const same = Boolean(asked?.outcome?.answer) && sent?.value === value && sent.date === date && (date !== null || sent.today === today);
+  // Asking that opens the answer again. Not while documents are being read: the answer may be from before them.
+  const answered = same && !keep.changing;
   // What is in the box now, or the question that was sent when the box is empty. A date field holding text that
   // can't be read gives the date the question was last sent with, which is today when it was sent with none. A
   // field emptied on purpose is not that: it means today.
@@ -252,7 +254,7 @@ export function LiveAsk({
       openedOnAnswer.current = false;
       if (wasOpen.current && !stop) {
         box.current?.focus();
-        if (answered) box.current?.select();
+        if (same) box.current?.select();
       }
     }
     wasOpen.current = step.open;

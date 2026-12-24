@@ -180,6 +180,21 @@ The locks live in two files, and `tests/locks/locks.test.ts` keeps them matching
 
 Changing a protected path, including regenerating `lib/kb/fixtures/` with `npm run fixtures:build`, needs a plain Claude Code session and the owner's OK.
 
+A pull request that changes a protected path, or the check itself, quotes that OK on a line that names each rule: `Locked files: engine/, lib/kb/ | "<the owner's words>" | <yyyy-mm-dd hh:mm>`. GitHub refuses it without one, however the files were edited.
+
+## Every build runs two reviews
+
+The owner's rule since 2026-12-23. It covers every change except a quick fix (a bug, or a value the owner already picked), also when a session builds without `/build`.
+
+1. **The gap test, before the first edit.** Start a fresh agent on the SPEC with Atelier's `disciplines/gap-test.md`. It writes no code, only the questions it would have to guess at. The owner answers each one before the build starts.
+2. **The Critic, before the pull request.** Start a fresh agent with Atelier's `agents/critic.md` on the diff. Fix what it finds, or bring it to the owner.
+
+Both files are in `~/.claude/atelier/`, or in the Atelier repo. If you can't reach either, stop and say so. Don't skip the step.
+
+The pull request names both on its `Steps run:` line and adds `Gap test: <n> gaps, <n> answered`. GitHub refuses it otherwise, unless it says `Nothing built: <reason>` or `Skipped on the owner's word: "<their words>"`.
+
+A new folder in `docs/sketches/` names the real components it is drawn from, with where each one is, or says `none, everything is new`. The shape is Atelier's `templates/sketch.md`.
+
 ## Cost and secrets (plan section 7)
 
 - Never commit a key. `.env*` is ignored; `.env.example` holds names only.

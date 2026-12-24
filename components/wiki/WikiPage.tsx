@@ -24,7 +24,7 @@ import { useKbClient } from "../providers/KbClientProvider.tsx";
 import { graphHref } from "../graph/graph.ts";
 import { EmptyState } from "../shell/EmptyState.tsx";
 import { Link } from "../shell/link.ts";
-import { backToWiki, sectionHref, SECTIONS } from "../shell/sections.ts";
+import { backToWiki, nameInside, sectionHref, SECTIONS } from "../shell/sections.ts";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
 import { countOfMatches, countOfRules, found, inWords, knownText, matchMessage, mentions, NO_POLICY, noMention, pieces, policiesOf } from "./wiki.ts";
 import styles from "./wiki.module.scss";
@@ -58,6 +58,8 @@ export function useList<T>(get: () => Promise<Result<T[]>>, valid: (data: unknow
   const own = useRef<HTMLHeadingElement>(null);
   const title = focus ?? own;
   const failedBefore = useRef(false);
+  /** The title had the focus while the list loaded. Some pages put up another one with the list. */
+  const onTitle = useRef(false);
 
   const load = useCallback(() => {
     const mine = ++latest.current;
@@ -65,18 +67,19 @@ export function useList<T>(get: () => Promise<Result<T[]>>, valid: (data: unknow
     // A lost connection rejects. Every other failure is a result.
     void get().catch(() => null).then((reply) => {
       if (mine !== latest.current) return;
+      onTitle.current = title.current !== null && document.activeElement === title.current;
       if (reply?.ok && valid(reply.data)) return setState({ list: reply.data, waiting: false });
       setState({ failure: failureOf(reply, Date.now()), waiting: false });
     });
-  }, [get, valid]);
+  }, [get, valid, title]);
   useEffect(() => {
     load();
     return () => void latest.current++;
   }, [load]);
 
-  // "Try again" goes when the list loads, and the focus goes with it: to the page's title.
+  // "Try again" goes when the list loads, and so may the title that had the focus: to the page's title.
   useEffect(() => {
-    if (state.list && failedBefore.current && document.activeElement === document.body) title.current?.focus();
+    if (state.list && (failedBefore.current || onTitle.current) && document.activeElement === document.body) title.current?.focus();
     failedBefore.current = Boolean(state.failure);
   }, [state.list, state.failure]);
 
@@ -109,16 +112,16 @@ export function ListFailed({ company, back, title, page = "the Wiki", failure, w
 export function WikiPage({ company, demo, policy }: { company: TenantOption; demo?: boolean; policy?: string }) {
   const { rules, failure, waiting, load, title } = useRules();
   const status = useAnnouncement(failure ? `${NOT_LOADED}. ${failure.why}` : rules ? "" : LOADING);
-  if (rules?.length === 0) return <EmptyState section={SECTION} tenantName={company.name} note={`No rule is in force for ${company.name} today, so there is nothing to browse.`} />;
+  if (rules?.length === 0) return <EmptyState section={SECTION} tenantName={company.name} note={`No rule is in force for ${nameInside(company)} today, so there is nothing to browse.`} />;
 
   return (
     <div className={styles.page} data-shelf-room="wiki">
       <header className={styles.intro}>
         <h1 ref={title} tabIndex={-1} className={styles.title}>{SECTION.label}</h1>
-        {rules && <p className={answer.asOf}>{knownText(company.name, policiesOf(rules).length, rules.length)}</p>}
+        {rules && <p className={answer.asOf}>{knownText(nameInside(company), policiesOf(rules).length, rules.length)}</p>}
         {!rules && !failure && (
           <div className={answer.oneCell} aria-hidden>
-            <p className={`${answer.asOf} ${answer.heldSpace}`}>{knownText(company.name, 10, 10)}</p>
+            <p className={`${answer.asOf} ${answer.heldSpace}`}>{knownText(nameInside(company), 10, 10)}</p>
             <div className={styles.overLine}><SkeletonText /></div>
           </div>
         )}

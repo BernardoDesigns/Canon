@@ -19,7 +19,7 @@ import { useAskKeep } from "../providers/AskKeepProvider.tsx";
 import { useKbClient } from "../providers/KbClientProvider.tsx";
 import { EmptyState } from "../shell/EmptyState.tsx";
 import { Link } from "../shell/link.ts";
-import { SECTIONS } from "../shell/sections.ts";
+import { nameInside, SECTIONS } from "../shell/sections.ts";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
 import { ListFailed, useList, useRules } from "../wiki/WikiPage.tsx";
 import { Decide } from "./Decide.tsx";
@@ -60,7 +60,7 @@ export function ReviewPage({ company, reason, question, closed }: { company: Ten
     return reply;
   };
   const status = useAnnouncement(failure ? `${NOT_LOADED}. ${failure.why}` : list ? "" : LOADING);
-  if (list?.length === 0) return <EmptyState section={SECTION} tenantName={company.name} note={`Nothing is open for ${company.name}.`} />;
+  if (list?.length === 0) return <EmptyState section={SECTION} tenantName={company.name} note={`Nothing is open for ${nameInside(company)}.`} />;
   if (list) return <Steps company={company} questions={list} title={title} reason={reason} question={question} closed={closed} onSave={save} />;
 
   return (
@@ -115,7 +115,7 @@ function Steps({ company, questions, title, closed, onSave, ...place }: { compan
         <>
           <header className={styles.intro}>
             <h1 ref={title} tabIndex={-1} className={styles.title}>{SECTION.label}</h1>
-            <p className={answer.asOf}>{open.length ? `${countOfOpen(open.length)} for ${company.name}. Canon files one when the documents don't settle something.` : `Nothing is open for ${company.name}. Every question is settled.`}</p>
+            <p className={answer.asOf}>{open.length ? `${countOfOpen(open.length)} for ${nameInside(company)}. Canon files one when the documents don't settle something.` : `Nothing is open for ${nameInside(company)}. Every question is settled.`}</p>
           </header>
           {open.length > 0 && <ul className={styles.cards}>
             {reasons.map(({ kind, questions: held }) => (

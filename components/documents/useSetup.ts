@@ -15,7 +15,7 @@ export const ASK_EVERY_MS = 5000;
 /** How long each sample document waits for its result to show. */
 const FILL_EVERY_MS = 500;
 
-const STILL_READING = "Canon is still reading. Add these when it is done.";
+const STILL_READING = "Canon is still reading your documents.";
 
 const SAMPLES_NOT_ADDED = "The sample documents weren't added";
 

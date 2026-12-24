@@ -20,6 +20,9 @@ export interface Section {
 /** The address of a person's own company, the same for everyone. The engine's OWN, which a browser can't import. */
 export const OWN_COMPANY = "mine";
 
+/** A company's name in the middle of a sentence. */
+export const nameInside = ({ id, name }: { id: string; name: string }) => (id === OWN_COMPANY ? "your company" : name);
+
 export const SECTIONS: readonly Section[] = [
   {
     id: "ask",

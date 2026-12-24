@@ -174,7 +174,7 @@ test("samples asked for while another tab reads show that reading", async ({ ope
   const root = await open("samples-busy");
   await samplesButton(root).click();
   await expect(seen(root, "The sample documents weren't added")).toBeVisible();
-  await expect(seen(root, "Canon is still reading. Add these when it is done.")).toBeVisible();
+  await expect(seen(root, "Canon is still reading your documents.")).toBeVisible();
   await expect(seen(root, "Reading your documents, 2 of 6 done")).toBeVisible();
 });
 
@@ -330,7 +330,7 @@ test("a reply that breaks off says nothing, and the page goes on by asking", asy
 test("another tab's reading is shown when a drop is refused because of it", async ({ page, open }) => {
   const root = await open("busy-elsewhere");
   await drop(page, box(root), ["guest-passes.docx"]);
-  await expect(seen(root, "Canon is still reading. Add these when it is done.")).toBeVisible();
+  await expect(seen(root, "Canon is still reading your documents.")).toBeVisible();
   await expect(seen(root, "Reading your documents, 2 of 6 done")).toBeVisible();
 });
 

@@ -57,7 +57,7 @@ test("from 672px a table: a row for each rule in today's order, a column for eac
     await expect(table(root).getByRole("columnheader")).toHaveText(["Rule", "Quoted from", "Related to", OLD_SOURCE, SOURCE, "Getting money back"]);
     await expect(root.locator("path[data-link], [data-page]")).toHaveCount(0);
     await expect(root.getByRole("heading", { level: 1 })).toHaveText("How Returns is built");
-    await expect(root.getByText("Last updated March 1, 2026.", { exact: true })).toBeVisible();
+    await expect(root.getByText(`Last updated March 1, 2026. ${HINT}`, { exact: true })).toBeVisible();
   }
 });
 
@@ -156,7 +156,7 @@ test("a press by keyboard or anywhere on the row toggles once, says name, links 
     await button.press(key);
     await expect(button).toHaveAttribute("aria-pressed", "false");
     await expect(button).toBeFocused();
-    await expect(column(root)).toHaveText(HINT);
+    await expect(column(root)).toHaveCount(0);
   }
   await button.click();
   await expect(button).toHaveAttribute("aria-pressed", "true");
@@ -176,7 +176,7 @@ test("only rules can be pressed, and changing policy clears the column, with the
   await expect(table(root).getByRole("button")).toHaveText(RULES);
   await expect(table(root).locator("thead button, thead a, tbody a")).toHaveCount(0);
   await table(root).getByRole("columnheader", { name: SOURCE }).click();
-  await expect(column(root)).toHaveText(HINT);
+  await expect(column(root)).toHaveCount(0);
   await rule(root, "Return window").click();
   await rule(root, "Exchanges").click();
   await expect(column(root).getByRole("heading", { level: 2 }).first()).toHaveText("Exchanges");
@@ -185,7 +185,7 @@ test("only rules can be pressed, and changing policy clears the column, with the
   await policy.focus();
   await policy.selectOption("Warranty");
   await expect(root.getByRole("heading", { level: 1 })).toHaveText("How Warranty is built");
-  await expect(column(root)).toHaveText(HINT);
+  await expect(column(root)).toHaveCount(0);
   await expect(policy).toBeFocused();
   await root.getByRole("link", { name: "Back to the Wiki" }).click();
   await expect(root.getByRole("heading", { level: 2, name: "Warranty" })).toBeVisible();
@@ -195,14 +195,15 @@ test("from 1200px the column is on the right and a press never moves the table; 
   for (const viewport of [COLUMN, DESKTOP]) {
     await page.setViewportSize(viewport);
     const root = await open("default");
-    await expect(column(root)).toHaveText(HINT);
+    await expect(column(root)).toHaveCount(0);
     const before = await box(table(root));
+    await rule(root, LONG).click();
+    expect(await box(table(root))).toEqual(before);
     const at = await box(column(root));
     expect(at.x + at.width, `right edge at ${viewport.width}`).toBe(viewport.width);
     expect(at.width).toBe(320);
     expect(before.x + before.width).toBeLessThan(at.x);
-    await rule(root, LONG).click();
-    expect(await box(table(root))).toEqual(before);
+    await rule(root, "Exchanges").click();
     expect(await box(column(root))).toEqual(at);
   }
   for (const viewport of [LEAST, { width: 1199, height: 800 }]) {
@@ -255,7 +256,6 @@ test("no word in the table breaks inside itself, at the least room for it and be
 test("a column too long for the screen scrolls on its own, and the keyboard reaches all of it", async ({ page, open }) => {
   await page.setViewportSize({ width: 1280, height: 500 });
   const root = await open("default");
-  await expect(column(root)).not.toHaveAttribute("tabindex");
   await rule(root, "Return window").click();
   await expect(column(root)).toHaveAttribute("tabindex", "0");
   // After the last rule comes the column itself, so it can be scrolled with no link of its own in view.
@@ -308,7 +308,7 @@ test("Open this rule, and a rule in the list of links, open the rule's page, whi
   await expect(root.getByRole("link", { name: "Back to the Wiki" })).toBeVisible();
 });
 
-test("while loading, the room of the title, the lines above the table, the table and the column is held", async ({ page, open }) => {
+test("while loading, the room of the title, the lines above the table and the table is held", async ({ page, open }) => {
   for (const viewport of [LEAST, COLUMN, DESKTOP]) {
     await page.setViewportSize(viewport);
     const loading = await open("loading");
@@ -316,7 +316,6 @@ test("while loading, the room of the title, the lines above the table, the table
     await expect(table(loading)).toHaveCount(0);
     const placeholder = loading.locator("[data-loading] .cds--skeleton__placeholder");
     await expect(placeholder).toBeVisible();
-    await expect(loading.locator("[data-loading] .cds--skeleton__text").first()).toBeVisible();
     const held = { title: await box(loading.getByRole("heading", { level: 1 })), table: await box(placeholder) };
 
     const root = await open("default");

@@ -59,6 +59,15 @@ type Args = {
 function client({ tenant, scenario, questions, fails, quotes, decisions, saving }: Args): KbClient {
   const recorded = fixtureClient(tenant, scenario);
   let [failure, quotesFailure, saveFailure] = [fails, quotes, saving];
+  // The shelf asks for the same list as the quotes, so it fails until "Try again" is pressed, and not only the first time.
+  if (quotesFailure && quotesFailure !== "never") {
+    const retried = (e: Event) => {
+      if (!(e.target as Element).closest("button")?.textContent?.includes("Try again")) return;
+      quotesFailure = undefined;
+      document.removeEventListener("click", retried, true);
+    };
+    document.addEventListener("click", retried, true);
+  }
   return {
     ...recorded,
     questions: async () => {
@@ -82,9 +91,7 @@ function client({ tenant, scenario, questions, fails, quotes, decisions, saving 
     wiki: async () => {
       if (!quotesFailure) return recorded.wiki();
       if (quotesFailure === "never") return new Promise(() => {});
-      const reply = { ok: false as const, ...quotesFailure };
-      quotesFailure = undefined;
-      return reply;
+      return { ok: false, ...quotesFailure };
     },
   };
 }

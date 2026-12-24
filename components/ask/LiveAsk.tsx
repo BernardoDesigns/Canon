@@ -43,7 +43,6 @@ import { failureHandoff, limitLifted, limitMessage, serverNow } from "./outcome.
 import { useAnnouncement, useReached, useSecondsLeft, useWatched } from "./RetryButton.tsx";
 import { newest, serverDay } from "./serverRender.ts";
 import { PANELS, type Stop } from "./signIn.ts";
-import { Shelf } from "./Shelf.tsx";
 import { SignInPanel } from "./SignInPanel.tsx";
 import steps from "./steps.module.scss";
 import { useAnswerStep } from "./useAnswerStep.ts";
@@ -433,7 +432,6 @@ export function LiveAsk({
         }}
         alertAfterMs={FOCUS_SETTLES_MS}
       />
-      <Shelf />
     </div>
   );
 }

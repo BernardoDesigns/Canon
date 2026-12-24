@@ -34,6 +34,8 @@ export function useAnswerStep(keep: AskKeep, ready: boolean) {
       // "Skip to main content" makes an entry with no state. It is still the same step, so it gets that step's state,
       // the router's part of it too.
       if (history.state === null) history.replaceState(entry.current, "");
+      // "Skip to main content" was used on the answer, so it has more than one entry: on to the question's own.
+      else if (leaving.current && onAnswer()) return history.back();
       else if (latest.current) keep.setPutAway(!onAnswer());
       entry.current = history.state;
     };
@@ -47,14 +49,19 @@ export function useAnswerStep(keep: AskKeep, ready: boolean) {
     entry.current = history.state;
   }, [open]);
 
-  return {
-    open,
-    reopen: () => keep.setPutAway(false),
-    back: () => {
-      if (leaving.current) return;
-      leaving.current = true;
-      if (onAnswer()) history.back();
-      else keep.setPutAway(true);
-    },
+  const back = () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    if (onAnswer()) history.back();
+    else keep.setPutAway(true);
   };
+
+  // The shell's links to Ask go back to the question while the answer is on the screen.
+  useEffect(() => {
+    if (!open) return;
+    keep.toQuestion = back;
+    return () => void (keep.toQuestion = null);
+  }, [keep, open]);
+
+  return { open, reopen: () => keep.setPutAway(false), back };
 }

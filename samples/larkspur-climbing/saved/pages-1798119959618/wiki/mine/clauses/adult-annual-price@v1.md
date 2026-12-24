@@ -1,0 +1,18 @@
+---
+id: "mine/clauses/adult-annual-price@v1"
+type: "clause"
+tenant: "mine"
+title: "Adult annual price"
+sources: ["raw/mine/2026-12-24/4-membership-terms-2025.pdf"]
+status: "superseded"
+updated: "2026-12-24"
+policy: "mine/policies/prices"
+version: 1
+effective_from: "2025-01-15"
+effective_to: "2026-02-28"
+supersedes: null
+---
+
+> Adult $82 $820
+
+An Adult membership is $82 monthly or $820 annually.

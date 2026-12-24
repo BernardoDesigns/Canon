@@ -330,7 +330,7 @@ Budget: about **$24 a month** of API spend during active building, Sonnet 5.6 at
 Every guardrail gets a test, so "it can't overspend" is checked the same way grounding is.
 
 **Key safety**
-- [ ] `.env*` in `.gitignore` from the first commit, a committed `.env.example` with no values, GitHub secret scanning and push protection on
+- [x] `.env*` in `.gitignore` from the first commit, a committed `.env.example` with no values, GitHub secret scanning and push protection on (since 2026-12-24)
 - [ ] The API key is read only in server code (`engine/models/anthropic.ts`). A lint rule fails the build on any `NEXT_PUBLIC_` variable holding a key
 - [ ] A separate API key for this project, in its own Console workspace, with a hard monthly spend limit of $30 and an alert at 50%
 

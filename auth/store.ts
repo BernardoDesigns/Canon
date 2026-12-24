@@ -8,9 +8,10 @@ import { ROOT } from "../engine/paths.ts";
  * The small key-value store behind the auth gate: rate limit and daily cap counters,
  * and the Auth.js users, accounts and one-time sign-in tokens.
  *
- * Phase 1c ships a file store (local) and a memory store (tests). Vercel can't keep
- * files between requests, so the hosted demo (Phase 4) plugs a hosted store in behind
- * this same interface. Nothing else changes.
+ * The full app keeps files. The read-only demo and the tests count in memory: on Vercel
+ * each running copy counts for itself, which is fine while no request costs money.
+ * Live questions on a hosted copy (Phase 4b) plug a hosted store in behind this same
+ * interface. Nothing else changes.
  */
 export interface Store {
   get<T>(key: string): Promise<T | null>;

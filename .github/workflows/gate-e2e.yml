@@ -1,6 +1,6 @@
 # Canon's own checks, beside Atelier's CI kit (checks.yml, paperwork.yml).
 # The kit builds Storybook but doesn't run the browser tests against it, and it
-# only knows the usual script names, so these three live here. The kit's
+# only knows the usual script names, so these live here. The kit's
 # installer never touches this file.
 #
 # Mock mode only: no key is set here, so nothing can call a model.
@@ -45,6 +45,30 @@ jobs:
       # The two steps of `npm run test:storybook`, one browser per runner.
       - run: npm run build-storybook
       - run: npx playwright test --project=${{ matrix.browser }}
+
+  # The finished read-only demo, started the way Vercel runs it (docs/specs/demo-link.md).
+  hosted-demo:
+    name: hosted demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+        env:
+          VERCEL: "1"
+          DEMO_MODE: readonly
+      # Vercel lets a running app write nothing. The suite checks that this holds.
+      - run: chmod -R a-w .
+      - run: npx playwright test -c playwright.hosted.config.ts
+      # So that the job's own cleanup can remove files again.
+      - if: always()
+        run: chmod -R u+w .
 
   content:
     name: evals and release notes

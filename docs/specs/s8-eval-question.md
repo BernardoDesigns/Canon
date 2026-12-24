@@ -37,6 +37,7 @@ Promises:
 - [ ] The verdict is always an icon with words beside it, "Failed this test" or "Passed this test". It is never an icon alone and never color alone.
 - [ ] The large sentence comes from the table below. The first line that fits wins, and it never says the search or the answer went wrong unless the saved run shows it.
 - [ ] "See the evidence" opens in place at the speed of the answer card's sources (400ms, and at once under reduced motion): the rule it needed, what Canon answered (or why it handed off, in its own words), what it quoted, and the rules it read. A part with nothing in it is left out, except that a run that read no rules says so.
+- [ ] On a failed question, the evidence opens with what the test objected to, in plain words made from the saved run, such as: The answer left out "1 hour". It is left out where the large sentence or the reason for the handoff already says it, and a passed question never shows it. A failure Canon doesn't know gets a plain line, never the engine's own text. (Added after the page shipped, 2026-12-23. The owner was asked "should the evidence also show what the test objected to?" and answered "Yes".)
 - [ ] The last line of the evidence is quiet and says what the quote check found, the tokens in and out, and the cost.
 - [ ] The history line counts the live runs up to this one that asked the same question: "Wrong in all 10 runs so far."
 - [ ] On an older run, the rule is titled "The rule it needs today", because the test may have changed since.

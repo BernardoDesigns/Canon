@@ -42,7 +42,7 @@ The project starts with a plan, not code. This version holds the full build plan
 |---|---|---|
 | Raw sources | The law library. Nobody writes in the books | `raw/<tenant>/`, original files, never edited |
 | Wiki | The paralegal's briefing binder | `wiki/<tenant>/`, pages Claude writes and maintains |
-| Schema | The firm's style manual | `CLAUDE.md`, the rules for both |
+| Schema | The firm's style manual | `CLAUDE.md` and `docs/wiki-schema.md`, the rules for both |
 | Responder | The front desk associate who only answers from the binder and cites the page | Chat and API |
 | Review | The partner who signs off on the binder | Review console |
 | Evals | The bar exam, retaken after every change | Eval dashboard |

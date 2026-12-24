@@ -30,7 +30,7 @@ The metaphor carries through the whole product:
 |---|---|---|
 | RAW | The law library. Nobody writes in the books | `raw/<tenant>/`, immutable source files |
 | Wiki | The paralegal's briefing binder | `wiki/<tenant>/`, pages Claude writes and maintains |
-| Schema | The firm's style manual | `CLAUDE.md`, the rules for both |
+| Schema | The firm's style manual | `CLAUDE.md` and `docs/wiki-schema.md`, the rules for both |
 | Responder | The front desk associate who only answers from the binder and cites the page | Chat + API |
 | Review | The partner who signs off on the binder | Review console |
 | Evals | The bar exam, retaken after every change | Eval dashboard |
@@ -111,7 +111,7 @@ Tags inside page text, from Ramm: `[Inference]` for conclusions, `[Unverified]` 
 | Verb | What it does | Runs as |
 |---|---|---|
 | `ingest` | Converts a raw drop (PDF, HTML, MD, DOCX) to text extracts next to the originals. Never edits originals | `npm run ingest` |
-| `compile` | Claude reads new extracts and creates or updates source, policy, clause, topic and conflict pages per `CLAUDE.md` | Claude Code slash command `/compile <tenant>` (Max plan, no API cost) |
+| `compile` | Claude reads new extracts and creates or updates source, policy, clause, topic and conflict pages per `docs/wiki-schema.md` | Claude Code slash command `/compile <tenant>` (Max plan, no API cost) |
 | `answers` | Copies the answers people wrote in Review into `raw/`, word for word, each as a new dated file. Never edits one | `npm run answers` |
 | `lint` | Broken links, orphans, missing fields, **clause text not found verbatim in raw**, overlapping effective dates, unresolved conflicts, cross-tenant links | `npm run lint` |
 | `index` | Builds `index.json` per tenant for the app (pages, links, search index, graph edges) | `npm run index` |

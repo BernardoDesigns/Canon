@@ -8,7 +8,7 @@ Same rubric as Atelier. Every version gets two write-ups: the technical one in `
 
 - **0.x while the repo is private.** Each minor (0.2.0, 0.3.0...) is one plan phase or one finished surface. A patch (0.2.1) is a fix.
 - **1.0.0 is the public launch:** the hosted demo is live and the repo goes public.
-- **After 1.0.0:** a major version means a breaking change to a contract people build on (the wiki frontmatter, `CLAUDE.md` schema rules, the responder's answer shape, or the engine CLI). A minor adds a capability. A patch fixes one.
+- **After 1.0.0:** a major version means a breaking change to a contract people build on (the wiki frontmatter, the schema rules in `docs/wiki-schema.md`, the responder's answer shape, or the engine CLI). A minor adds a capability. A patch fixes one.
 
 Rough map from the plan: 0.2.0 engine, 0.3.0 app shell, 0.4.0 to 0.7.0 the four surfaces, 0.8.0 demo mode and auth gate, 1.0.0 launch, 1.1.0 local models.
 

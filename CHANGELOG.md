@@ -86,6 +86,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The wiki schema has its own file**. It moved from `CLAUDE.md` to `docs/wiki-schema.md`, word for word, so sessions that don't compile or lint no longer load it. `CLAUDE.md` keeps a pointer that says when to read it, and `/compile`, the README, the plan and `RELEASING.md` point at the new file. No rule changed.
 - **A pull request lists what the build guessed**. Every choice an agent made without asking is now in the pull request itself, and GitHub refuses one that leaves the list out. The list used to disappear with the machine that built it. A new sketch folder also says what each part of the page is for, and what a person meets from the first visit to the return. No app code changed.
 - **The plan now has onboarding in it**. Before launch, a person will be able to sign in, add their own documents on a new Documents page and get a true answer, starting from an empty Canon. The plan, its cost table and the sketches of the login and Documents pages are updated. Nothing is built yet.
 - **Every build gets two reviews, and GitHub checks for both**. Before a build, a fresh agent lists what it would have to guess, and the owner answers. After it, a second one looks for mistakes in the code. GitHub also refuses a change to a locked file that doesn't quote the owner's yes, and a new sketch that doesn't name the real components it uses. Quick fixes skip the two reviews.

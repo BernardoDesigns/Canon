@@ -6,8 +6,8 @@ A person whose own company is empty, still being read, or can't answer yet sees 
 
 Core task: Get from any empty page to documents Canon can answer from.
 Core task done when: "Documents" + "Add the sample documents"
-Form after an edit: Ask's box keeps the question through "Add documents" and back, as it does through any other page today
-Focus when gone: a suggested question goes when it is pressed, focus lands in the box "Your question"
+Form after an edit: Ask's box keeps the question through any other page and back, as it does today
+Focus when gone: the button or link of Ask's empty page goes when the documents are ready, focus lands in the box "Your question"
 Button version: the build is words, links and buttons on pages that are there. Model needed for: nothing, build the button
 
 ## User and core tension
@@ -27,29 +27,23 @@ Promises:
 
 Everything here is for "Your company" only. The two example companies and the read-only demo stay as they are.
 
-Ask, before a question
+Ask
 
-- [ ] With no documents, the line under "Ask" says "Canon has nothing to answer from yet. Give it documents, and it answers only from what they say." Under it is the primary button "Add documents", which opens the Documents page. The box, the date and "Ask" stay under it, and "Ask" is a tertiary button.
-- [ ] While documents are read, the line says "Canon is still reading your documents. You can ask when it is done." with a link "See how far it is". While the samples are added it is the same line. When the reading is done the page changes by itself, within five seconds. announced: "Your documents are ready.", once.
-- [ ] With documents that gave no rule, or that weren't finished, the line says "Canon can't answer from your documents yet." with a link "Go to Documents".
-- [ ] With something to answer from, the line says "Ask a question. Every answer quotes the document it comes from." It never says "Ask Your company a question".
-- [ ] While the company holds only the samples and nothing was asked yet, "Try one of these" stands under the box, with three questions: "Can I bring a guest for free?", "How much notice do I need to cancel?" and "Can I bring my dog?". The first has an answer, the second finds two documents that disagree, the third isn't covered. Pressing one puts it in the box and the focus with it. It isn't sent, because a question costs money. The three stay until a question was asked.
+- [ ] With no documents, Ask has no question box, no date and no "Ask" button. It looks like the other empty pages: its picture, "Ask", what the page is for, then "No documents yet, so there is nothing to answer from." and the button "Add documents".
+- [ ] While documents are read for the first time it looks the same, with "Canon is still reading your documents. You can ask when it is done." and the link "See how far it is". When the reading is done the box comes by itself, within five seconds. announced: "Your documents are ready.", once.
+- [ ] With documents that gave no rule, or that weren't finished, it looks the same, with "Canon can't use your documents yet, so there is nothing to answer from." and "Go to Documents".
+- [ ] With something to answer from, the page is as today, and the line under "Ask" says "Ask a question. Every answer quotes the document it comes from." It never says "Ask Your company a question". It stays so while newer documents are read, because Canon still answers from the earlier ones.
+- [ ] When a question is sent and the documents are gone by then, emptied in another tab, the page turns into the empty one. No model is called and no question is used up. The question is back in the box once there is something to answer from.
+- [ ] While the company holds only the samples and nothing was asked yet, "Try one of these" stands under the box, with three questions: "Can I bring a guest for free?", "How much notice do I need to cancel?" and "Can I bring my dog?". The first has an answer, the second finds two documents that disagree, the third isn't covered. Pressing one replaces what is in the box, leaves the date, and puts the focus in the box. It isn't sent, because a question costs money. The three stay until a question is sent, and are back after a reload.
 - [ ] Until the page knows where the company stands, it shows its title and a loading shape in place of the rest. When it can't find out, it shows the box as today.
-
-Ask, asked too early
-
-- [ ] Asked with no documents, the card under the box is titled "Canon has no documents yet" and says "Canon answers only from your documents, and there are none. It won't guess." and "Your question is kept, so you can ask it again once they are in." with the button "Add documents". No model is called and no question is used up. announced: the title and the first sentence.
-- [ ] Asked while Canon reads, the card is titled "Canon is still reading" and says "Your question is kept. Ask it again when the documents are ready." with "Ask again" and "See how far it is".
-- [ ] Asked with documents that can't be answered from, the card says why in the server's words, with "Go to Documents".
-- [ ] None of the three is red: they are information, not errors.
 
 Ask, not covered
 
-- [ ] When no rule settles the question, the title is "Your documents don't cover this", with the reason as today. When a document couldn't be read, a second line names it: "signed-waiver-scan.pdf couldn't be read, so Canon can't say what's in it." With more than two: "3 documents couldn't be read, so Canon can't say what's in them."
+- [ ] When Canon hands a question over because no rule settles it, the title is "Your documents don't settle this", with the reason as today. It is also the title when the documents disagree, because the engine doesn't say which of the two it was. When a document couldn't be read, a second line names it: "signed-waiver-scan.pdf couldn't be read, so Canon can't say what's in it." Two are both named. From three: "3 documents couldn't be read, so Canon can't say what's in them." A document with no rules in it was read, so it isn't listed. One left waiting because the money ran out is.
 - [ ] "Copy for a person" stays the first action. Beside it is "Add a document that does", which opens the Documents page.
-- [ ] A question handed over for another reason (sources that disagree, a failed check, the money for the day) keeps today's title and has no "Add a document that does".
+- [ ] A question handed over for another reason (a failed check, the money for the day) keeps today's title and has no "Add a document that does".
 
-The Wiki and Review
+The Wiki and Review, and the Wiki's "See how it's built", which says the same as the Wiki
 
 - [ ] With no documents, the Wiki says "No documents yet, so there are no rules to browse." and Review says "No documents yet, so nothing is open." Each has the button "Add documents".
 - [ ] While documents are read for the first time, they say "Canon is still reading your documents. Its rules show here when it is done." and "Canon is still reading your documents. What they don't settle shows here when it is done.", with the link "See how far it is". They fill by themselves when it is done.
@@ -76,8 +70,7 @@ The Documents page
 - still reading
 - documents without rules
 - samples with suggested questions
-- asked with no documents
-- asked while reading
+- documents gone when asked
 - not covered
 - not covered with an unread document
 - wiki empty
@@ -109,7 +102,7 @@ none, no motion
 
 ## Visual baseline
 
-docs/sketches/documents/ask-empty.png, asked-with-no-documents.png and not-covered.png. They differ in two ways: the company keeps the name "Your company", and a question asked too early stays under the box, where Canon shows every question that got no answer, instead of on a page of its own.
+docs/sketches/documents/not-covered.png for a question handed over. The empty Ask page follows the Wiki's and Review's empty state instead of ask-empty.png, on the owner's word: "there should be no question field, date or cta in the Ask view if there are no documents, it should follow the look and feel of the other views if there are no documents" (Bernardo, 2026-12-24 16:13). The company keeps the name "Your company".
 
 Sketch: docs/sketches/documents/
 
@@ -144,7 +137,7 @@ Protected paths, none of which this build changes:
 - G7 Lane
 - G8 Readability
 - G9 PR hygiene
-  G9: about 340 source lines (240 x 1.4) in two pull requests: Ask, then the Wiki, Review and Evals. Stop and ask past 350 in either.
+  G9: about 280 source lines (200 x 1.4) in two pull requests: Ask, then the Wiki, Review and Evals. Stop and ask past 350 in either.
 - G10 Taste
 - G11 Motion
 
@@ -158,7 +151,7 @@ Build-session artefacts the PR gate checks:
 Also:
 
 - Mock mode only, no model calls
-- By hand, in the running app without a key: every empty page, a question asked too early, the samples and one suggested question
+- By hand, in the running app without a key: every empty page, the samples and one suggested question
 
 ## Open questions
 

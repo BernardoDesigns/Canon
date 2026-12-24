@@ -81,6 +81,10 @@
 
   > h2, > p {
     @include t.type(ui);
+  }
+
+  // Without the heading, as in the demo.
+  > p:first-child {
     text-wrap: pretty;
   }
 

@@ -64,6 +64,13 @@ describe("the demo's own company", () => {
     expect(samplesAdded()).toBe(false);
   });
 
+  it("follows the tab when another page of it started over", async () => {
+    const earlier = await open();
+    await earlier.client.addSamples();
+    await (await open()).client.startOver();
+    expect(earlier.samplesAdded()).toBe(false);
+  });
+
   it("tells whoever listens, and sends no file anywhere", async () => {
     const fetched = vi.fn();
     vi.stubGlobal("fetch", fetched);

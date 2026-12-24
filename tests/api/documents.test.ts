@@ -112,7 +112,7 @@ describe("a person's own company", () => {
     expect((await documents.POST(req("POST", form(["a.md", DAY_PASS])), at())).status).toBe(403);
   });
 
-  it("is the one finished company in the read-only demo, for everyone, and nothing can be added or removed", async () => {
+  it("is the one finished company in the read-only demo, for everyone, and a visitor can't add or remove anything", async () => {
     await add(["prices.md", DAY_PASS]);
     vi.stubEnv("DEMO_MODE", "readonly");
     const finished = path.resolve(import.meta.dirname, "../../demo/mine");

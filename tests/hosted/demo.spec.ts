@@ -103,6 +103,11 @@ test("your company: from empty to an answer that quotes a document, and back to 
   await main.getByRole("button", { name: "Start over" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Start over" }).click();
   await expect(main.getByRole("button", { name: "Add the sample documents" })).toBeVisible();
+  for (const section of ["Ask", "Wiki", "Review"]) {
+    await menu.getByRole("link", { name: section, exact: true }).click();
+    await expect(main.getByRole("heading", { level: 1, name: section })).toBeVisible();
+    await expect(main.getByRole("link", { name: "Add documents" }), `${section} is empty again`).toBeVisible();
+  }
 
   expect(calls.length, calls.join("\n")).toBeLessThanOrEqual(20);
   expect(calls.filter((c) => !c.startsWith("GET") && !c.includes("/ask"))).toEqual([]);

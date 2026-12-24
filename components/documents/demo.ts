@@ -9,24 +9,24 @@ const KEY = "canon-demo-samples";
 const EMPTY: Setup = { state: "empty", answers: false, documents: [], not_compared: null, spent_usd: 0 };
 
 const listeners = new Set<() => void>();
-/** For a browser that refuses to remember. It lasts until the page is reloaded. */
+/** Only for a browser that refuses to remember. It lasts until the page is reloaded. */
 let addedHere = false;
 
 export function samplesAdded(): boolean {
   try {
-    return addedHere || sessionStorage.getItem(KEY) !== null;
+    return sessionStorage.getItem(KEY) !== null || addedHere;
   } catch {
     return addedHere;
   }
 }
 
 function setAdded(added: boolean) {
-  addedHere = added;
   try {
     if (added) sessionStorage.setItem(KEY, "added");
     else sessionStorage.removeItem(KEY);
+    addedHere = false;
   } catch {
-    // `addedHere` has it.
+    addedHere = added;
   }
   listeners.forEach((listener) => listener());
 }

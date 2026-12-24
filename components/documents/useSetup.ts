@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Result } from "../../lib/kb/client.ts";
 import { failureOf, type Failure } from "../ask/outcome.ts";
 import type { DocumentsClient } from "./client.ts";
-import { fillingIn, isBusy, MAX_DROP_MB, TOO_MUCH, type Refused, type Setup } from "./documents.ts";
+import { fillingIn, isBusy, isSetup, MAX_DROP_MB, TOO_MUCH, type Refused, type Setup } from "./documents.ts";
 
 /** The API takes 20 requests a minute from one address, so this leaves room for one tab and a few questions. With two tabs one is told to wait for a moment, and does. */
 export const ASK_EVERY_MS = 5000;
@@ -18,8 +18,6 @@ const FILL_EVERY_MS = 500;
 const STILL_READING = "Canon is still reading. Add these when it is done.";
 
 const SAMPLES_NOT_ADDED = "The sample documents weren't added";
-
-const isSetup = (data: unknown): data is Setup => typeof (data as Setup | null)?.state === "string" && Array.isArray((data as Setup).documents);
 
 export function useSetup(client: DocumentsClient) {
   const [setup, setSetup] = useState<Setup>();

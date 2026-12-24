@@ -93,6 +93,9 @@ export const ESCALATION_TITLES = {
   notInDemo: "This question isn't in the demo",
 };
 
+/** The first one, in a person's own company. It is true when nothing covers the question and when the documents disagree, which the engine doesn't tell apart. */
+export const NOT_SETTLED = "Your documents don't settle this";
+
 /**
  * An answer has no field for its cause, so this reads how engine/respond.ts and
  * lib/kb/demo.ts leave each case: a draft that failed its check keeps its

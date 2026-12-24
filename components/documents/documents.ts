@@ -5,6 +5,7 @@
 import type { RefusedReason, Setup, SetupDocument } from "../../engine/setup-state.ts";
 
 export type { Setup, SetupDocument };
+export const isSetup = (data: unknown): data is Setup => typeof (data as Setup | null)?.state === "string" && Array.isArray((data as Setup).documents);
 /** A folder is never sent, so the server has no word for it. */
 export type Refused = { name: string; reason: RefusedReason | "folder" };
 
@@ -154,4 +155,4 @@ export function leftOver(setup: Setup, now: Date): { lines: string[]; action: "R
 }
 
 /** What Canon answers from, in one string that changes when an answer could. */
-export const heldBy = ({ state, answers, documents, not_compared }: Setup) => (documents.length ? JSON.stringify([state, answers, documents.filter((doc) => doc.rules), not_compared]) : "");
+export const heldBy = ({ state, answers, documents, not_compared }: Setup) => (documents.length ? JSON.stringify([state === "failed", answers, documents.filter((doc) => doc.rules), not_compared]) : "");

@@ -15,8 +15,11 @@ import { longDate } from "../answer/answer.ts";
 import answer from "../answer/answer.module.scss";
 import { CopyForHuman } from "../answer/CopyForHuman.tsx";
 import { useQuoteLinks } from "../clause/useQuoteLinks.ts";
+import { unreadLine } from "../documents/empty.ts";
+import { useDocuments } from "../documents/NeedsDocuments.tsx";
 import { useAskKeep } from "../providers/AskKeepProvider.tsx";
 import { signedInNow } from "../providers/sessionCheck.ts";
+import { OWN_COMPANY, sectionHref } from "../shell/sections.ts";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
 import { AnswerStep } from "./AnswerStep.tsx";
 import { AskOutcome } from "./AskOutcome.tsx";
@@ -44,6 +47,7 @@ import { useAnnouncement, useReached, useSecondsLeft, useWatched } from "./Retry
 import { newest, serverDay } from "./serverRender.ts";
 import { PANELS, type Stop } from "./signIn.ts";
 import { SignInPanel } from "./SignInPanel.tsx";
+import { Suggestions } from "./Suggestions.tsx";
 import steps from "./steps.module.scss";
 import { useAnswerStep } from "./useAnswerStep.ts";
 import { useArrival } from "./useArrival.ts";
@@ -85,6 +89,8 @@ export function LiveAsk({
   const keep = useAskKeep();
   const { asked, ask, askAgain } = useAsk(undefined, keep);
   const links = useQuoteLinks(company.id);
+  const { setup: documents, checking } = useDocuments();
+  const isOwn = company.id === OWN_COMPANY;
   // The render to believe: the newest the server has made, which is not the copy Back brought when that is older.
   const known = useSyncExternalStore(keep.subscribe, () => keep.render, () => undefined);
   const render = renderedAt === undefined ? undefined : newest(known, renderedAt, renderedSignedIn).render;
@@ -113,7 +119,8 @@ export function LiveAsk({
   const [keptDate, setKeptDate] = useState(keep.draft?.date ? fieldDay(keep.draft.date) : undefined);
   const ids = { question: useId(), date: useId(), count: useId(), limit: useId() };
 
-  const waiting = Boolean(asked?.waiting);
+  // There was nothing to answer from. Until the page knows whether it is the empty one now, the question is still out.
+  const waiting = Boolean(asked?.waiting) || checking;
   const failure = asked?.outcome?.failure;
   // After too many requests, Ask can't get around the wait.
   // A failure with no wait has none to count, which a clock set back from when it happened must not make one.
@@ -153,7 +160,7 @@ export function LiveAsk({
   /** The box still holds what the answer answers, on the same day. */
   const same = Boolean(asked?.outcome?.answer) && sent?.value === value && sent.date === date && (date !== null || sent.today === today);
   // Asking that opens the answer again. Not while documents are being read: the answer may be from before them.
-  const answered = same && !keep.changing;
+  const answered = same && !keep.changing && (asked?.about ?? keep.documents) === keep.documents;
   // What is in the box now, or the question that was sent when the box is empty. A date field holding text that
   // can't be read gives the date the question was last sent with, which is today when it was sent with none. A
   // field emptied on purpose is not that: it means today.
@@ -289,7 +296,7 @@ export function LiveAsk({
   const intro = (
     <header className={styles.intro}>
       <h1 className={styles.title}>Ask</h1>
-      <p className={styles.lead}>Ask {company.name} a question. Every answer quotes the policy it comes from.</p>
+      <p className={styles.lead}>{isOwn ? "Ask a question. Every answer quotes the document it comes from." : `Ask ${company.name} a question. Every answer quotes the policy it comes from.`}</p>
     </header>
   );
   const statusRegion = (
@@ -326,6 +333,7 @@ export function LiveAsk({
         onBack={step.back}
         withPage={openedOnAnswer.current}
         quiet={quiet}
+        own={isOwn ? { href: sectionHref(company.id, "documents"), unread: documents && unreadLine(documents) } : undefined}
       />
     );
   }
@@ -418,9 +426,17 @@ export function LiveAsk({
         )}
         {statusRegion}
       </div>
+      {documents?.samples && !asked && (
+        <Suggestions
+          onPick={(question) => {
+            change(question);
+            box.current?.focus();
+          }}
+        />
+      )}
       <AskOutcome
         // An answer that was put away is a step of its own, not a card under the box.
-        asked={asked?.outcome?.answer ? null : asked}
+        asked={asked?.outcome?.answer || checking ? null : asked}
         askAgain={askAgain}
         // What is on the page keeps the day it was asked on.
         today={sent?.today ?? today}

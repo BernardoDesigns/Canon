@@ -1,6 +1,6 @@
 /** The words of the Documents page and its client (docs/specs/documents-page.md). The page itself is checked by tests/storybook/documents-page.spec.ts. */
 import { describe, expect, it, vi } from "vitest";
-import { createKeep } from "../../components/ask/askKeep.ts";
+import { createKeep, type Asked } from "../../components/ask/askKeep.ts";
 import { documentsClient } from "../../components/documents/client.ts";
 import { addingOf, fillingIn, gaveNothing, hasRoom, heldBy, introOf, leftOver, MAX_DOCUMENTS, MAX_DROP_MB, moneyBack, progressOf, readLine, rowOf, type Setup, type SetupDocument } from "../../components/documents/documents.ts";
 import * as server from "../../engine/setup-state.ts";
@@ -138,8 +138,8 @@ describe("what wasn't done", () => {
 });
 
 describe("what the other pages keep", () => {
-  const asked = { client: {} as never, input: { question: "Can I bring a guest?" } as never, waiting: false, outcome: { answer: {} } as never, at: 0 };
-  const kept = () => Object.assign(createKeep(), { asked, draft: { value: "Can I bring a guest?", date: null, sent: { value: "Can I bring a guest?", date: null, today: "2026-12-24" } }, policy: "guests", shelf: [2, 3] });
+  const asked: Asked = { client: {} as never, input: { question: "Can I bring a guest?" } as never, waiting: false, outcome: { answer: {} } as never, at: 0 };
+  const kept = () => Object.assign(createKeep(), { asked: { ...asked }, draft: { value: "Can I bring a guest?", date: null, sent: { value: "Can I bring a guest?", date: null, today: "2026-12-24" } }, policy: "guests", shelf: [2, 3] });
 
   it("stays while the documents are the same, however often the page is opened", () => {
     const keep = kept();
@@ -166,6 +166,27 @@ describe("what the other pages keep", () => {
     expect(keep).toMatchObject({ asked, changing: true, putAway: true });
     keep.documentsAre(heldBy(setup({ documents: [doc(), doc()] })));
     expect(keep).toMatchObject({ asked: null, changing: false });
+  });
+
+  it("stays while the person reads it, whatever was added meanwhile, and goes at the next page", () => {
+    const keep = kept();
+    keep.documentsAre(heldBy(setup()));
+    keep.documentsAre(heldBy(setup({ state: "reading" })), true, "reading");
+    expect(keep).toMatchObject({ asked, putAway: false });
+    keep.documentsAre(heldBy(setup({ documents: [doc(), doc()] })), false, "reading");
+    expect(keep).toMatchObject({ asked, shelf: null, company: 1 });
+    keep.documentsAre(heldBy(setup({ documents: [doc(), doc()] })), false, "elsewhere");
+    expect(keep).toMatchObject({ asked: null, draft: { value: "Can I bring a guest?", sent: null } });
+  });
+
+  it("stays when it was asked after the documents changed", () => {
+    const keep = createKeep();
+    keep.documentsAre(heldBy(setup()));
+    keep.documentsAre(heldBy(setup({ state: "reading" })), true, "elsewhere");
+    keep.documentsAre(heldBy(setup({ documents: [doc(), doc()] })), false, "elsewhere");
+    keep.asked = { ...asked, about: keep.documents };
+    keep.documentsAre(heldBy(setup({ documents: [doc(), doc()] })), false, "elsewhere");
+    expect(keep.asked).not.toBeNull();
   });
 
   it("is let go of when a retry makes the pages that failed before, with the same documents", () => {

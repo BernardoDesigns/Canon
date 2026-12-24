@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, type ReactNode } from "react";
 import styles from "../answer/answer.module.scss";
-import { AnswerCard } from "../answer/AnswerCard.tsx";
+import { AnswerCard, type OwnDocuments } from "../answer/AnswerCard.tsx";
 import type { QuoteLinks } from "../clause/useQuoteLinks.ts";
 import { FailedRequest } from "./FailedRequest.tsx";
 import { answerName } from "./live.ts";
@@ -30,9 +30,11 @@ type Props = Pick<ReturnType<typeof useAsk>, "asked" | "askAgain"> & {
   links?: QuoteLinks;
   /** The answer has the page to itself, so its title is the page's main heading. */
   alone?: boolean;
+  /** Set in a person's own company. */
+  own?: OwnDocuments;
 };
 
-export function AskOutcome({ asked, askAgain, today, note, onArrive, onReload, onLimit, alertAfterMs, quiet, links, alone }: Props) {
+export function AskOutcome({ asked, askAgain, today, note, onArrive, onReload, onLimit, alertAfterMs, quiet, links, alone, own }: Props) {
   const outcome = asked?.outcome ?? null;
   const result = useRef<HTMLDivElement>(null);
   const before = useRef<Outcome | null>(null);
@@ -58,7 +60,7 @@ export function AskOutcome({ asked, askAgain, today, note, onArrive, onReload, o
     <div ref={result} className={styles.result} role="group" aria-label={outcome.answer ? answerName(question) : "Result"} tabIndex={-1}>
       {outcome.answer ? (
         <>
-          <AnswerCard answer={outcome.answer} today={today} links={links} alone={alone} />
+          <AnswerCard answer={outcome.answer} today={today} links={links} alone={alone} own={own} />
           {note}
         </>
       ) : (

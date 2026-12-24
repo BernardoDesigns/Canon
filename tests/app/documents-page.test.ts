@@ -111,7 +111,7 @@ describe("what wasn't done", () => {
 
   it("offers to read the rest after the day's $2, and after a stop in the middle", () => {
     expect(left({ documents: [waiting("daily-budget")] })).toEqual({
-      lines: ["1 document wasn't read, because Canon had used its $2 for the day. You can read the rest after 7 PM Eastern."],
+      lines: ["1 document wasn't read, because Canon had used its $2 for the day. Canon gets a new $2 every day at 7 PM Eastern."],
       action: "Read the rest",
     });
     expect(left({ state: "waiting", documents: [waiting(null), waiting(null), waiting(null)] })).toEqual({ lines: ["3 documents are still waiting."], action: "Read the rest" });
@@ -133,7 +133,7 @@ describe("what wasn't done", () => {
     const { lines, action } = left({ documents: [waiting("setup-budget"), waiting("daily-budget"), failed], not_compared: { reason: "daily-budget", documents: ["a"] } })!;
     expect(action).toBe("Read the rest");
     expect(lines).toHaveLength(4);
-    expect(lines.join(" ").match(/\$2/g)).toHaveLength(1);
+    expect(lines.join(" ").match(/used its \$2/g)).toHaveLength(1);
   });
 });
 

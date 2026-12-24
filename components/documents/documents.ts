@@ -106,6 +106,9 @@ export function moneyBack(now: Date): string {
   return `${new Intl.DateTimeFormat("en-US", { hour: "numeric", timeZone: "America/New_York" }).format(midnight).replace(/\s/, " ")} Eastern`;
 }
 
+/** True on any day it is read, also the next morning. */
+const newMoney = (now: Date) => `Canon gets a new $2 every day at ${moneyBack(now)}.`;
+
 const SPENT = "This company has used the 50¢ it may spend.";
 
 /** Everything that wasn't done, as sentences for one warning, and the one button that helps. Null when all of it was. */
@@ -121,13 +124,13 @@ export function leftOver(setup: Setup, now: Date): { lines: string[]; action: "R
   const were = (n: number) => `${documentsOf(n)} ${n === 1 ? "wasn't" : "weren't"} read`;
   const lines = [
     setupOut && `${were(setupOut)}. ${SPENT} Start over with fewer or shorter ones.`,
-    dayOut && `${were(dayOut)}, because Canon had used its $2 for the day. You can read the rest after ${moneyBack(now)}.`,
+    dayOut && `${were(dayOut)}, because Canon had used its $2 for the day. ${newMoney(now)}`,
     stopped && `${documentsOf(stopped)} ${stopped === 1 ? "is" : "are"} still waiting.`,
     unfinished && `Canon read ${documentsOf(read)} but was stopped before it could use ${read === 1 ? "it" : "them"}.`,
     failed && `Canon couldn't reach the model for ${documentsOf(failed)}.`,
     not_compared && "Your documents weren't compared, so Canon can't say yet where they disagree.",
     not_compared?.reason === "setup-budget" && !setupOut && SPENT,
-    not_compared?.reason === "daily-budget" && !dayOut && `Canon had used its $2 for the day. You can try again after ${moneyBack(now)}.`,
+    not_compared?.reason === "daily-budget" && !dayOut && `Canon had used its $2 for the day. ${newMoney(now)}`,
     setup.state === "failed" && `Canon read your documents but couldn't use them.${answers ? " Answers still come from before." : ""}`,
   ].filter((line) => typeof line === "string");
   if (!lines.length) return null;

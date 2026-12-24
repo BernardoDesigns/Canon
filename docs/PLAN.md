@@ -263,12 +263,12 @@ Someone's own documents on the hosted copy wait for hosted storage (Phase 4b). T
 1.0 launches as a free, read-only demo of recorded answers, with the document story in it. Nobody types their own question yet: that is Phase 4b. The order is the owner's pick, 2026-12-24.
 
 **1. The demo on a private link** ([SPEC](specs/demo-link.md))
-- [ ] The read-only demo runs on Vercel, where nothing can be written to disk, on a link only the owner can open
-- [ ] Every push to `main` updates it. Other branches don't
+- [x] The read-only demo runs on Vercel, where nothing can be written to disk, on a link only the owner can open
+- [x] Every push to `main` updates it. Other branches don't
 
 **2. Walk the sample documents**
 - [ ] A visitor adds the climbing gym's six documents, watches them get read, and asks recorded questions. Nothing is stored for them and no model runs
-- [ ] About 18 real answers about the samples, recorded in one paid run of about 30¢, asked for first
+- [ ] 15 real answers about the samples, recorded in one paid run of about 10¢ that stops at 50¢. The owner said yes to it on 2026-12-24
 
 **3. Checks by hand**, from the pre-1.0 review list:
   - [ ] Safari
@@ -319,6 +319,7 @@ Already done for it:
 | `/compile` runs | Covered by Max |
 | Responder + eval runs (API) | Pay per token, small for two fictional tenants. Spend limit set in the Console |
 | Reading uploaded documents (Phase 3b) | Pay per token. Estimated, not measured: 3 to 4¢ for a short document, about 12¢ for ten pages, about 20¢ for the six samples (the one real run cost 29¢). Capped at 50¢ per setup, inside the $2 daily budget. Samples replayed from saved results cost $0 |
+| Answers about the samples, for the demo (Phase 4, step 2) | Pay per token, once: 15 questions, about 10¢, stopped at 50¢. Visitors then see them for $0 |
 | Hosted demo, public | $0: Vercel free tier, replayed answers, no live model calls |
 | Hosted demo, signed-in live chat | Pay per token, capped per user per day (7.2) |
 | v2 local models | $0 per token. Electricity and patience |

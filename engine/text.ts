@@ -56,6 +56,31 @@ export function htmlToText(html: string): string {
   return body.structuredText;
 }
 
+export interface PdfPage {
+  text: string;
+  /** Holds a picture and no words, so whatever it says can't be read. */
+  picture: boolean;
+}
+
+/** Whether there is anything to read: one letter or digit is enough. */
+export const hasWords = (text: string) => /[\p{L}\p{N}]/u.test(text);
+
+/** A PDF's text, page by page. */
+export async function pdfPages(bytes: Uint8Array): Promise<PdfPage[]> {
+  const { extractText: pdfText, getDocumentProxy, getResolvedPDFJS } = await import("unpdf");
+  const pdf = await getDocumentProxy(bytes);
+  const { text } = await pdfText(pdf, { mergePages: false });
+  const { OPS } = await getResolvedPDFJS();
+  const paintsImage = new Set(Object.entries(OPS).flatMap(([name, op]) => (/^paint(Inline)?Image/.test(name) ? [op] : [])));
+  return Promise.all(
+    text.map(async (words, i) => {
+      if (hasWords(words)) return { text: words, picture: false };
+      const { fnArray } = await (await pdf.getPage(i + 1)).getOperatorList();
+      return { text: "", picture: fnArray.some((op) => paintsImage.has(op)) };
+    }),
+  );
+}
+
 export async function extractText(file: string): Promise<string> {
   const format = formatOf(file);
   switch (format) {

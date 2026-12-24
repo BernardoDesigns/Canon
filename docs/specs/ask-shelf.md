@@ -1,6 +1,6 @@
 # SPEC: Ask lines up with the other pages, with a shelf beside it
 
-Status: built 2026-12-23
+Status: shipped 2026-12-23, PR #106
 
 ## Goal
 

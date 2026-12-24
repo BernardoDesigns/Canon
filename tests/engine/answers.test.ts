@@ -108,8 +108,9 @@ describe("lint on answer files", () => {
     }
   });
 
+  // The one in other letters is in a folder of its own: on a Mac's disk it would replace the real answer beside it.
   it("fails one that isn't where answers go: loose, a folder deeper, or in other letters", async () => {
-    for (const file of ["raw/acme/answer-q.md", "raw/acme/2026-12-23/more/answer-q.md", "raw/acme/extra/answer-q.md", "raw/acme/2026-12-23/Answer-q.md", "raw/acme/2026-12-23/answer-q.txt"]) {
+    for (const file of ["raw/acme/answer-q.md", "raw/acme/2026-12-23/more/answer-q.md", "raw/acme/extra/answer-q.md", "raw/acme/2026-12-24/Answer-q.md", "raw/acme/2026-12-23/answer-q.txt"]) {
       const root = setup([save("2026-12-23", "One.")]);
       await writeAnswers("acme", root);
       mkdirSync(path.dirname(path.join(root, file)), { recursive: true });

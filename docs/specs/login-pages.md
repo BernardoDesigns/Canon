@@ -1,6 +1,16 @@
 # SPEC: Canon's login pages
 
-Status: draft, waiting for the owner's answers. The build waits for Atelier's "walk the house"
+Gaps: 8, 8 answered
+- Gap 1: How does the locked file change? | answer: "Yes to both", to the full list with this pick: One entry in auth/config.ts, in its own small pull request, last | Bernardo, 2026-12-24 05:38
+- Gap 2: Which real answer stands beside the form? | answer: "Yes to both", to the full list with this pick: "Tracking says my package was delivered but it isn't here. What now?" | Bernardo, 2026-12-24 05:38
+- Gap 3: The full answer card, or the sketch's simpler block? | answer: "Yes to both", to the full list with this pick: the simpler block, with no links | Bernardo, 2026-12-24 05:38
+- Gap 4: Does the answer carry the AI label? | answer: "Yes to both", to the full list with this pick: yes, the same one as in the app | Bernardo, 2026-12-24 05:38
+- Gap 5: Which dates show? | answer: "Yes to both", to the full list with this pick: "As of December 23, 2026" and the policy's "last updated" date | Bernardo, 2026-12-24 05:38
+- Gap 6: Does signing out get Canon's look too? | answer: "Yes to both", to the full list with this pick: yes, one page with one "Sign out" button | Bernardo, 2026-12-24 05:38
+- Gap 7: After an expired link, does the person still land where they were heading? | answer: "Yes to both", to the full list with this pick: yes, if the browser remembers, otherwise Canon's first page | Bernardo, 2026-12-24 05:38
+- Gap 8: What does someone signed in but taken off the list see? | answer: "Yes to both", to the full list with this pick: "This account isn't on the list" | Bernardo, 2026-12-24 05:38
+
+Times are UTC. "Yes to both" answered two questions: are the picks for the 8 gaps and the page checklist okay, and can one entry be added to the locked `auth/config.ts`. The build waits for Atelier's "walk the house".
 
 ## Goal
 
@@ -95,8 +105,8 @@ A link that doesn't work, and any other failure
 ## Data to cover
 
 - Longest realistic string: an email address of 64 characters, on "Check your email" at 320px. Covered by "longest string"
-- Missing optional fields: none, every field on the page is required
-- Counts: one answer, fixed. "empty" is the form with nothing typed
+- Optional fields: does not apply, every field on the page is required
+- No list is shown: the page has one fixed answer. "empty" is the form with nothing typed
 - Fixture source: `demo/responses.json`, a recorded live answer, read-only
 
 ## Motion to cover
@@ -165,6 +175,6 @@ Also:
 
 ## Open questions
 
-Everything above that the owner hasn't said is a proposal until they answer: the criteria, the states, the promise's check and the 8 gaps from the test on 2026-12-24.
+none
 
-- The form tells anyone whether an address is on the list, as it does today. Recommended: keep it, since Canon holds made-up data and a mistyped address is the likelier case. Owner: Bernardo.
+Kept as it is today, and told to the owner on 2026-12-24: the form tells anyone whether an address is on the list.

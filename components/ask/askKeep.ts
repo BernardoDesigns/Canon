@@ -69,6 +69,27 @@ export function createKeep() {
       keep.putAway = next;
       listeners.forEach((listener) => listener());
     },
+    /** What a person's own documents held when they were last seen, and "" with none. Null until then. */
+    documents: null as string | null,
+    /** Whether they were being read when last seen, so that an answer may be from before without the page knowing yet. */
+    changing: false,
+    /** Goes up when they changed, so that the shelf asks again. */
+    company: 0,
+    /** Hears what the documents hold now. An answer given before they changed isn't the answer any more: its question goes back in the box, not sent. */
+    documentsAre(now: string, changing = false) {
+      const before = keep.documents;
+      keep.changing = changing;
+      // Coming back to Ask meanwhile shows the question, and not an answer that may be old.
+      if (changing && keep.asked?.outcome?.answer) keep.putAway = true;
+      if (changing && before !== null) return;
+      keep.documents = now;
+      if (before === null || before === now) return;
+      const question = keep.draft?.value || keep.asked?.input.question;
+      keep.latestAsk++;
+      Object.assign(keep, { asked: null, putAway: false, seen: null, opened: null, from: null, policy: null, shelf: now ? null : [], company: keep.company + 1 });
+      keep.draft = now && question ? { value: question, date: keep.draft?.date ?? null, sent: null } : null;
+      listeners.forEach((listener) => listener());
+    },
     /**
      * The page's render, from the server at `at`. It is believed if it is newer than any seen, and then it is the one kept.
      * With no time to tell by, it is believed. True when it is.

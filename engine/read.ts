@@ -34,6 +34,8 @@ export interface Rule {
   summary: string;
   /** YYYY-MM-DD when the document states a full date, otherwise null. */
   effective_from: string | null;
+  /** The document gives this rule a start of its own, and it isn't one day Canon can check: "From March 2027". */
+  unclear_start?: true;
 }
 
 export interface Reading {
@@ -326,7 +328,8 @@ export function checkRules(data: unknown, doc: DocumentText): Pick<Reading, "rul
     topics.set(topicKey(name), topic);
     // A date beside the rule wins. One that can't be checked leaves the rule undated: the document's date would be a guess.
     const beside = (at: number) => places.some((p) => at > p - BESIDE_CHARS && at < p + key.length + BESIDE_CHARS);
-    rules.set(key, { title: str(r.title) || quote.slice(0, 60), topic, quote, summary: str(r.summary), effective_from: r.starts ? stated(r.starts, beside) : documentDate });
+    const effective_from = r.starts ? stated(r.starts, beside) : documentDate;
+    rules.set(key, { title: str(r.title) || quote.slice(0, 60), topic, quote, summary: str(r.summary), effective_from, ...(r.starts && !effective_from ? { unclear_start: true } : {}) });
   }
   return { rules: [...rules.values()], dropped, instructions, date: documentDate };
 }

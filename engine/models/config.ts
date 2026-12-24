@@ -20,6 +20,12 @@ export const DEDUPE_WINDOW_MS = 30_000;
 /** How long one model call may take before it is given up, in milliseconds. */
 export const REQUEST_TIMEOUT_MS = 60_000;
 
+/**
+ * Reading one document (Phase 3b): the longest text sent. A document that is nothing but rules comes back longer than it
+ * went in, so the text is kept to about ten pages: more would fill the reply, cost its full price and give nothing.
+ */
+export const MAX_DOCUMENT_CHARS = 24_000;
+
 /** The answer schema's share of a prompt, in tokens, for cost estimates. */
 export const SCHEMA_TOKENS = 600;
 

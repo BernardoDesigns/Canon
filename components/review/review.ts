@@ -26,10 +26,11 @@ export const countOfOpen = (n: number) => (n === 1 ? "1 open question" : `${n} o
 export const ownerOf = (question: OpenQuestion) => (question.owner === "unassigned" ? "No owner" : question.owner);
 
 /** Why this copy of Canon can't save a decision, when it can't: it is the read-only demo, or it is on a server. */
-export type Closed = "demo" | "hosted";
+export type Closed = "demo" | "hosted" | "own";
 export const CLOSED: Record<Closed, string> = {
   demo: "This demo is read-only. Decisions are made in a local copy of Canon.",
   hosted: "Decisions are made in a local copy of Canon, not here.",
+  own: "Settling a question works in the two example companies for now.",
 };
 
 /** Which step the address asks for. A question brings its own reason. */

@@ -43,7 +43,8 @@ export const HANDED_OVER = fixtures("halden-goods").answers.find(({ answer }) =>
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-type Args = { page: Filled; looks: Look[]; children: ReactNode; kb?: Partial<KbClient>; /** How long each look after the first takes. */ lookMs?: number };
+/** With no `page` it isn't about the documents, as on Evals. */
+type Args = { page?: Filled; looks: Look[]; children: ReactNode; kb?: Partial<KbClient>; /** How long each look after the first takes. */ lookMs?: number };
 
 /** `looks` is where the company stands at each look. The last one stays. The menu's links leave the page and come back to it. */
 export function OwnCompany({ page, looks, kb, lookMs = 0, children }: Args) {
@@ -60,7 +61,11 @@ export function OwnCompany({ page, looks, kb, lookMs = 0, children }: Args) {
           const now = left.length > 1 ? left.shift()! : left[0]!;
           if (now === "never") return new Promise<never>(() => {});
           if (now === "lost") throw new TypeError("Failed to fetch");
-          if ("status" in now) return { ok: false as const, ...now };
+          if ("status" in now) {
+            // Only the look fails. There is something to answer from.
+            answers = true;
+            return { ok: false as const, ...now };
+          }
           answers = now.answers;
           return { ok: true as const, data: now };
         },
@@ -81,7 +86,7 @@ export function OwnCompany({ page, looks, kb, lookMs = 0, children }: Args) {
       <AskKeepProvider company={OWN_COMPANY}>
         <div style={{ display: "contents" }} onClickCapture={follow}>
           <AppShell tenants={COMPANIES} tenant={OWN_COMPANY}>
-            {here && <NeedsDocuments company={COMPANY} section={page} client={client}>{children}</NeedsDocuments>}
+            {here && (page ? <NeedsDocuments company={COMPANY} section={page} client={client}>{children}</NeedsDocuments> : children)}
           </AppShell>
         </div>
       </AskKeepProvider>

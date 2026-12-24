@@ -233,7 +233,60 @@ test("a question handed over for another reason keeps its title and offers no do
   await expect(root).not.toContainText("couldn't be read");
 });
 
-for (const story of ["ask-your-company--empty", "ask-your-company--still-reading", "ask-your-company--samples", "ask-your-company--least-room", "ask-your-company--longest-string"]) {
+for (const [state, note, way] of [
+  ["wiki-empty", "No documents yet, so there are no rules to browse.", "Add documents"],
+  ["wiki-still-reading", "Canon is still reading your documents. Its rules show here when it is done.", "See how far it is"],
+  ["wiki-no-rules", "Canon can't use your documents yet, so there is nothing here.", "Go to Documents"],
+  ["how-its-built-empty", "No documents yet, so there are no rules to browse.", "Add documents"],
+  ["review-empty", "No documents yet, so nothing is open.", "Add documents"],
+  ["review-still-reading", "Canon is still reading your documents. What they don't settle shows here when it is done.", "See how far it is"],
+  ["review-no-rules", "Canon can't use your documents yet, so there is nothing here.", "Go to Documents"],
+] as const) {
+  test(`the other pages say why they are empty and give one way on: ${state}`, async ({ open }) => {
+    const root = await open(`shell-your-company--${state}`);
+    await expect(root.getByRole("heading", { level: 1, name: state.startsWith("review") ? "Review" : "Wiki" })).toBeVisible();
+    await expect(root).toContainText(note);
+    await expect(root.getByRole("link")).toHaveCount(1);
+    await expect(root.getByRole("link", { name: way })).toHaveAttribute("href", "/mine/documents");
+  });
+}
+
+for (const [state, title, filled] of [
+  ["wiki-reading-ends", "Wiki", "What Canon knows about your company:"],
+  ["how-its-built-reading-ends", /^How .+ is built$/, "Last updated"],
+  ["review-reading-ends", "Review", "for your company. Canon files one"],
+  ["review-reading-ends-clear", "Review", "Nothing is open for your company."],
+] as const) {
+  test(`the page fills by itself when the reading is done, and its title takes the focus of the link that went: ${state}`, async ({ page, open }) => {
+    const root = await open(`shell-your-company--${state}`);
+    await root.getByRole("link", { name: "See how far it is" }).focus();
+    await expect(root).toContainText(filled, { timeout: 8000 });
+    await expect(root.locator("[data-loading]")).toHaveCount(0);
+    await expect(root.getByRole("heading", { level: 1, name: title })).toBeFocused();
+    await said(page, "Your documents are ready.");
+  });
+}
+
+test("the Wiki and Review show what they have while newer documents are read, or when they can't find out", async ({ open }) => {
+  for (const state of ["wiki", "wiki-reading-more", "wiki-look-failed"]) await expect(await open(`shell-your-company--${state}`)).toContainText("What Canon knows about your company:");
+  for (const state of ["review", "review-reading-more"]) await expect(await open(`shell-your-company--${state}`)).toContainText("for your company. Canon files one");
+});
+
+test("a question in your own Review shows what the documents say, and no form that would be refused", async ({ open }) => {
+  let root = await open("shell-your-company--review");
+  await expect(root).toContainText("for your company. Canon files one");
+  root = await open("shell-your-company--review-question");
+  await expect(root).toContainText("Settling a question works in the two example companies for now.");
+  await expect(root.locator("form, textarea, input[type=radio]")).toHaveCount(0);
+});
+
+test("Evals says why there are no scores, and leads to an example company's", async ({ open }) => {
+  const root = await open("shell-your-company--evals");
+  await expect(root).toContainText("The test questions are about the two example companies, so there are no scores for your own documents.");
+  await expect(root.getByRole("link", { name: "See an example company's scores" })).toHaveAttribute("href", "/halden-goods/evals");
+});
+
+for (const story of ["shell-your-company--wiki-empty", "shell-your-company--evals", "ask-your-company--empty", "ask-your-company--still-reading", "ask-your-company--samples", "ask-your-company--least-room", "ask-your-company--longest-string"]) {
   test(`${story} fits a phone`, async ({ page, open }) => {
     await page.setViewportSize(PHONE);
     const root = await open(story);

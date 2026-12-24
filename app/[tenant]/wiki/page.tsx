@@ -1,5 +1,6 @@
 import { demoMode } from "../../../auth/env.ts";
-import { SECTIONS }from "../../../components/shell/sections.ts";
+import { NeedsDocuments } from "../../../components/documents/NeedsDocuments.tsx";
+import { SECTIONS } from "../../../components/shell/sections.ts";
 import { WikiPage } from "../../../components/wiki/WikiPage.tsx";
 import { tenantOrNotFound } from "../tenant.ts";
 
@@ -11,5 +12,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const tenant = tenantOrNotFound((await params).tenant);
   const { policy } = await searchParams;
   // Keyed by company, so that switching starts the page over.
-  return <WikiPage key={tenant.id} company={{ id: tenant.id, name: tenant.name }} demo={demoMode() === "readonly"} policy={typeof policy === "string" ? policy : undefined} />;
+  const company = { id: tenant.id, name: tenant.name };
+  return (
+    <NeedsDocuments key={tenant.id} company={company} section="wiki">
+      <WikiPage company={company} demo={demoMode() === "readonly"} policy={typeof policy === "string" ? policy : undefined} />
+    </NeedsDocuments>
+  );
 }

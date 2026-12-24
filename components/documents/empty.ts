@@ -6,13 +6,23 @@ import type { Action } from "../shell/EmptyState.tsx";
 import { documentsOf, isBusy, type Setup } from "./documents.ts";
 
 /** The pages that show what the documents gave. */
-export type Filled = "ask";
+export type Filled = "ask" | "wiki" | "review";
 
 const WORDS: Record<Filled, Record<"none" | "reading" | "unusable", string>> = {
   ask: {
     none: "No documents yet, so there is nothing to answer from.",
     reading: "Canon is still reading your documents. You can ask when it is done.",
     unusable: "Canon can't use your documents yet, so there is nothing to answer from.",
+  },
+  wiki: {
+    none: "No documents yet, so there are no rules to browse.",
+    reading: "Canon is still reading your documents. Its rules show here when it is done.",
+    unusable: "Canon can't use your documents yet, so there is nothing here.",
+  },
+  review: {
+    none: "No documents yet, so nothing is open.",
+    reading: "Canon is still reading your documents. What they don't settle shows here when it is done.",
+    unusable: "Canon can't use your documents yet, so there is nothing here.",
   },
 };
 const ACTIONS: Record<"none" | "reading" | "unusable", Omit<Action, "href">> = {

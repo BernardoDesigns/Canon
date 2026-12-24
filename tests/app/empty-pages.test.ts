@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { liveFailureOf } from "../../components/ask/outcome.ts";
 import type { Setup, SetupDocument } from "../../components/documents/documents.ts";
 import { emptyFor, unreadLine } from "../../components/documents/empty.ts";
+import { nameInside } from "../../components/shell/sections.ts";
 
 const doc = (name: string, state: SetupDocument["state"], reason: SetupDocument["reason"] = null): SetupDocument => ({ name, state, reason, rules: 0, older: 0, gone: 0, left_out: 0, disagrees_with: [], picture_pages: [] });
 const setup = (state: Setup["state"], documents: SetupDocument[], answers = false): Setup => ({ state, documents, answers, not_compared: null, spent_usd: 0 });
@@ -20,6 +21,11 @@ describe("why a page is empty", () => {
   it("is nothing while Canon can answer, also from before newer documents", () => {
     for (const state of ["ready", "reading", "comparing", "failed"] as const) expect(emptyFor("ask", setup(state, [READ], true))).toBeNull();
   });
+});
+
+it("a company is \"your company\" inside a sentence, and an example company keeps its name", () => {
+  expect(nameInside({ id: "mine", name: "Your company" })).toBe("your company");
+  expect(nameInside({ id: "halden-goods", name: "Halden Goods" })).toBe("Halden Goods");
 });
 
 describe("the documents that couldn't be read", () => {

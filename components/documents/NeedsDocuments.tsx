@@ -132,8 +132,8 @@ function Own({ company, section: id, client: given, children }: Props) {
     say(empty ? empty.note : was === "loading" || unknown ? "" : READY);
     if (was === "loading" || !hadFocus.current || document.activeElement !== document.body) return;
     if (empty) title.current?.focus();
-    else document.querySelector<HTMLElement>("main textarea")?.focus();
-  }, [shows, empty, unknown]);
+    else document.querySelector<HTMLElement>(id === "ask" ? "main textarea" : "main h1")?.focus();
+  }, [shows, empty, unknown, id]);
 
   const checking = refused && outcome !== checked;
   const seen = useMemo(() => ({ setup, checking }), [setup, checking]);

@@ -254,7 +254,7 @@ A person signs in, adds documents to a company that has none, and asks a questio
 - [x] One private company per signed-in person, empty at first, with "Start over". The routes that take files (up to 10, 5 MB each) and report progress, and the 50¢ cap (section 7)
 - [x] Six sample documents for a made-up climbing gym, in a new `samples/` folder, covering PDF, Word, web page and Markdown. Two disagree, one is last year's version and one is a scan that can't be read. Their results are saved from one live run, asked for first. A button on the Documents page adds them for $0 ([SPEC](specs/sample-documents.md))
 - [x] The Documents page: drag and drop, buttons that do the same, each file's progress, and what couldn't be read. On phones, buttons and a list
-- [ ] The empty Ask, Wiki, Review and Evals pages, and what Canon says when asked with no documents, while it is still reading, and when no document covers the question. The first two never call the model
+- [x] The empty Ask, Wiki, Review and Evals pages, and what Canon says with no documents, while it is still reading, and when the documents don't settle the question. The first two never call the model, because Ask has no question box then ([SPEC](specs/empty-pages.md))
 
 Someone's own documents on the hosted copy wait for hosted storage (Phase 4), and so do the samples: they fill a person's own company, which has nowhere to live there yet.
 

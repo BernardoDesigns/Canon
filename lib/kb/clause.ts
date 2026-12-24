@@ -9,7 +9,7 @@ type Clause = IndexPage & { quote: string; version: number; effective_from: stri
 
 const isClause = (p: IndexPage): p is Clause => p.type === "clause" && Boolean(p.quote);
 const versionless = (id: string) => id.split("@")[0];
-const inForceOn = (c: Clause, day: string) => c.effective_from <= day && (!c.effective_to || day <= c.effective_to);
+const inForceOn = (c: Clause, day: string) => c.status !== "draft" && c.effective_from <= day && (!c.effective_to || day <= c.effective_to);
 
 /**
  * The clause with its other wording: the source that disagrees if there is one, otherwise another version.
@@ -47,7 +47,7 @@ export function clauseView(pages: IndexPage[], conflicts: OpenConflict[], id: st
     ...wording(clause),
     summary: (clause.summary ?? "").replace(/\[\[([^\]]+)\]\]/g, (_, link: string) => titleOf(link)),
     policy: clause.policy ? titleOf(clause.policy) : null,
-    needs_review: clause.status === "needs-review",
+    needs_review: clause.status === "needs-review" || clause.status === "draft",
     conflict: conflict?.title ?? null,
     conflict_kind: conflict?.kind ?? null,
     settled_by: answerTo(conflict)?.id ?? null,

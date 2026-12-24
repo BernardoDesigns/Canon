@@ -1,7 +1,7 @@
 import { withAuthorizedTenant } from "../../../../auth/index.ts";
 import { demoQuestions, replay } from "../../../../lib/kb/demo.ts";
 import { apiError, readJson } from "../../../../lib/kb/http.ts";
-import { ask } from "../../../../lib/kb/server.ts";
+import { ask, notYet } from "../../../../lib/kb/server.ts";
 import type { AskInput } from "../../../../lib/kb/types.ts";
 import { parseAskInput } from "../../../../lib/kb/validate.ts";
 
@@ -27,9 +27,11 @@ export const GET = withAuthorizedTenant(async () => Response.json([]), {
  * model is ever called.
  */
 export const POST = withAuthorizedTenant(
-  async (req, { tenant }) => {
+  async (req, { tenant, user }) => {
     const i = await input(req);
     if (i instanceof Response) return i;
+    const wait = await notYet(tenant, user);
+    if (wait) return apiError(409, wait.state, wait.error);
     try {
       return Response.json(await ask(tenant, i));
     } catch (e) {

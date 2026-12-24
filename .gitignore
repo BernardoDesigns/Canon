@@ -31,6 +31,9 @@ id_ed25519*
 # Engine scratch (text extracts are rebuilt from raw/ by npm run ingest)
 .canon-cache/
 
+# People's own companies: their documents and the pages made from them
+.canon-private/
+
 # Atelier build sessions (screenshots, notes, test record)
 .atelier/
 

@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { ROOT } from "../paths.ts";
 import { BATCH_DISCOUNT, DEFAULT_DAILY_BUDGET_USD, PRICE_PER_MTOK } from "./config.ts";
@@ -47,7 +48,10 @@ async function addSpend(usd: number, root: string, day: string): Promise<number>
   const total = (await spentToday(root, day)) + usd;
   const file = ledgerFile(root, day);
   await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(file, JSON.stringify({ day, usd: Math.round(total * 1_000_000) / 1_000_000 }));
+  // Whole or not at all: a half-written ledger can't be read, and then nothing live runs until tomorrow.
+  const next = `${file}.${randomUUID()}.tmp`;
+  await writeFile(next, JSON.stringify({ day, usd: Math.round(total * 1_000_000) / 1_000_000 }));
+  await rename(next, file);
   return total;
 }
 

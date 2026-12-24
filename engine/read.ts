@@ -374,10 +374,10 @@ export async function call(request: StructuredRequest, provider: StructuredProvi
   }
 }
 
-/** Reads one document into rules. Every way it can end is a result with a reason, so one bad file never stops the others. */
-export async function readDocument(file: string, opts: { root?: string; provider?: StructuredProvider } = {}): Promise<Reading> {
+/** Reads one document into rules. Every way it can end is a result with a reason, so one bad file never stops the others. `doc` is its text, when that is already known. */
+export async function readDocument(file: string, opts: { root?: string; provider?: StructuredProvider; doc?: DocumentText } = {}): Promise<Reading> {
   const none = { rules: [], dropped: 0, instructions: [], date: null, cost_usd: 0 };
-  const doc = await documentText(file);
+  const doc = opts.doc ?? (await documentText(file));
   if ("reason" in doc) return { ...none, ...doc };
   const { picturePages } = doc;
   const { data, reason, cost_usd } = await call(readRequest(doc), opts.provider ?? (await getStructuredProvider()), opts.root ?? ROOT);

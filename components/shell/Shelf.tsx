@@ -10,8 +10,9 @@ import { useEffect, useState } from "react";
 import { useAskKeep } from "../providers/AskKeepProvider.tsx";
 import { useKbClient } from "../providers/KbClientProvider.tsx";
 import { policiesOf } from "../wiki/wiki.ts";
-import { shelfAsker, shelfOf } from "./shelf.ts";
+import { shelfAsker } from "./shelf.ts";
 import styles from "./shelf.module.scss";
+import { ShelfDrawing } from "./ShelfDrawing.tsx";
 
 /** The narrowest window any page has room for it in, as in the styles. With less, nothing is asked for. */
 const ROOM = "(min-width: 75rem)";
@@ -47,20 +48,10 @@ export function Shelf() {
     return () => room.removeEventListener("change", load);
   }, [ask, keep, pathname]);
 
-  const shelf = rules && shelfOf(rules);
-  if (!shelf) return null;
+  if (!rules || rules.length === 0) return null;
   return (
     <div className={styles.shelf} aria-hidden data-shelf>
-      <svg viewBox={`0 0 ${shelf.width} ${shelf.height}`} preserveAspectRatio="xMaxYMax meet" focusable="false">
-        {shelf.books.map(({ x, width, height, lines, lean }, i) => (
-          <g key={i} transform={`translate(${x} ${shelf.height}) rotate(${-lean})`}>
-            <rect y={-height} width={width} height={height} />
-            {Array.from({ length: lines }, (_, line) => (
-              <path key={line} d={`M10 ${28 + 12 * line - height}H${width - 10}`} />
-            ))}
-          </g>
-        ))}
-      </svg>
+      <ShelfDrawing rules={rules} />
     </div>
   );
 }

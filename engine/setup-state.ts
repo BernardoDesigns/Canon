@@ -51,6 +51,8 @@ export interface Saved {
   pages: number;
   /** The last pages couldn't be made, so the ones from before are still used. */
   failed: boolean;
+  /** The day the model read them, while the company holds the sample documents and nothing else. */
+  samples?: string;
 }
 
 export interface SetupDocument {
@@ -71,6 +73,8 @@ export interface Setup {
   documents: SetupDocument[];
   not_compared: { reason: NonNullable<Saved["notCompared"]>; documents: string[] } | null;
   spent_usd: number;
+  /** The company holds only the sample documents, which the model read on this day. */
+  samples?: string;
 }
 
 export const EMPTY: Saved = { documents: [], spent_usd: 0, comparison: null, compared: [], notCompared: null, pages: 0, failed: false };
@@ -139,6 +143,7 @@ export function view(s: Saved, phase: Run["phase"]): Setup {
     })),
     not_compared: why && left.length ? { reason: why, documents: left.map((d) => d.name) } : null,
     spent_usd: s.spent_usd,
+    ...(s.samples ? { samples: s.samples } : {}),
   };
 }
 

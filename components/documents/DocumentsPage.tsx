@@ -4,7 +4,7 @@
  * read, and sees what couldn't be used and why. Its data comes from the client it is handed.
  */
 import { Button, FileUploaderDropContainer, InlineNotification, Link as CarbonLink, ProgressBar, SkeletonText } from "@carbon/react";
-import { CheckmarkFilled, CircleDash, Document, DocumentPdf, DocumentWordProcessor, ErrorFilled, InProgress, Upload, WarningAltFilled } from "@carbon/icons-react";
+import { Add, CheckmarkFilled, CircleDash, Document, DocumentPdf, DocumentWordProcessor, ErrorFilled, InProgress, Upload, WarningAltFilled } from "@carbon/icons-react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import answer from "../answer/answer.module.scss";
 import { useAnnouncement } from "../ask/RetryButton.tsx";
@@ -15,7 +15,7 @@ import { sectionHref, SECTIONS } from "../shell/sections.ts";
 import type { TenantOption } from "../shell/TenantSwitcher.tsx";
 import { ListFailed } from "../wiki/WikiPage.tsx";
 import type { DocumentsClient } from "./client.ts";
-import { documentsOf, gaveNothing, hasRoom, heldBy, introOf, isBusy, leftOver, MAX_DOCUMENTS, progressOf, readLine, REFUSED, rowOf, type Progress, type Row, type SetupDocument } from "./documents.ts";
+import { addingOf, documentsOf, gaveNothing, hasRoom, heldBy, introOf, isBusy, leftOver, MAX_DOCUMENTS, progressOf, readLine, REFUSED, rowOf, type Progress, type Row, type SetupDocument } from "./documents.ts";
 import styles from "./documents.module.scss";
 import { StartOver } from "./StartOver.tsx";
 import { useSetup } from "./useSetup.ts";
@@ -23,7 +23,7 @@ import { useSetup } from "./useSetup.ts";
 const SECTION = SECTIONS.find((s) => s.id === "documents")!;
 const LOADING = "Loading your documents";
 const NOT_LOADED = "Your documents didn't load";
-const PROGRESS = { files: { label: "Sending your documents" }, rest: { label: "Reading your documents" } };
+const PROGRESS = { files: { label: "Sending your documents" }, rest: { label: "Reading your documents" }, samples: addingOf() };
 const MAY_READ = "Canon may still be reading.";
 const NOTHING = "None of these gave Canon a rule to answer from. Try other documents.";
 
@@ -36,7 +36,7 @@ export function DocumentsPage({ company, client, hosted }: { company: TenantOpti
 }
 
 function Documents({ company, client }: { company: TenantOption; client: DocumentsClient }) {
-  const { setup, failure, looking, sending, refused, unsent, look, read, startOver, closeRefused } = useSetup(client);
+  const { setup, filled, failure, looking, sending, refused, unsent, look, read, addSamples, startOver, closeRefused } = useSetup(client);
   const keep = useAskKeep();
   const title = useRef<HTMLHeadingElement>(null);
   const box = useRef<HTMLButtonElement>(null);
@@ -44,7 +44,7 @@ function Documents({ company, client }: { company: TenantOption; client: Documen
   const [emptied, setEmptied] = useState(false);
   useNothingOpens();
 
-  const progress: Progress | null | undefined = sending ? PROGRESS[sending] : setup && progressOf(setup);
+  const progress: Progress | null | undefined = sending ? PROGRESS[sending === "rest" && setup?.samples ? "samples" : sending] : filled !== undefined ? addingOf(filled, setup?.documents.length) : setup && progressOf(setup);
   const done = setup && !sending ? (gaveNothing(setup) ? NOTHING : readLine(setup)) : null;
   // The bar's words without its count, which would be heard at every document.
   const status = useAnnouncement(failure && (!setup || failure.signIn) ? `${NOT_LOADED}. ${failure.why}` : !setup ? LOADING : (progress?.label.split(",")[0] ?? done ?? (emptied ? "Your company is empty." : "")));
@@ -76,7 +76,7 @@ function Documents({ company, client }: { company: TenantOption; client: Documen
     if ((sending || emptied || (signIn && hadDocuments.current)) && document.activeElement === document.body) title.current?.focus();
   }, [sending, emptied, signIn]);
 
-  const intro = setup && (sending === "files" ? "Keep this page open until they are sent." : introOf(setup));
+  const intro = setup && sending !== "samples" && (sending === "files" ? "Keep this page open until they are sent." : introOf(setup));
   const room = setup && !sending && hasRoom(setup);
   return (
     <div className={styles.page}>
@@ -121,12 +121,19 @@ function Documents({ company, client }: { company: TenantOption; client: Documen
                 (box.current ?? title.current)?.focus();
               }}
             >
-              {unsent && <p>{unsent.why}</p>}
+              {unsent && <p className={styles.lines}>{unsent.why}</p>}
               {refused.length > 0 && <ul className={styles.lines}>{whyNot.map((why, i) => <li key={i}>{why}</li>)}</ul>}
             </InlineNotification>
           )}
           {lost && <InlineNotification className={answer.marker} kind="warning" aria-live="off" lowContrast hideCloseButton title={failure.why} subtitle={MAY_READ} />}
           {room && <Box buttonRef={box} first={!setup.documents.length} onFiles={(files, folders) => void read(files, folders)} />}
+          {room && !hasDocuments && (
+            <section className={styles.samples}>
+              <h2 className={styles.handy}>No documents handy?</h2>
+              <p>Use six made-up documents from a climbing gym. Two of them disagree, and one can&apos;t be read.</p>
+              <Button kind="tertiary" renderIcon={Add} onClick={() => void addSamples()}>Add the sample documents</Button>
+            </section>
+          )}
           {!room && !reading && !sending && setup.documents.length >= MAX_DOCUMENTS && <p className={answer.asOf}>That is all {MAX_DOCUMENTS} documents. Start over to use others.</p>}
           {progress && <ProgressBar label={progress.label} value={progress.value} max={progress.max} />}
           {hasDocuments && (

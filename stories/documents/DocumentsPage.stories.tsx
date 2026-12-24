@@ -1,6 +1,6 @@
 /**
  * The Documents page inside the real app shell (docs/specs/documents-page.md). The documents are the six of a made-up
- * climbing gym, and every count is made up too: nothing here was read by a model. The page is handed a client that plays
+ * climbing gym, and every count is made up too, but for the samples: those are what the model really found. The page is handed a client that plays
  * back these states, so no story can reach the network.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
@@ -15,6 +15,7 @@ import { AppShell } from "../../components/shell/AppShell.tsx";
 import { OWN_COMPANY, sectionHref } from "../../components/shell/sections.ts";
 import { FIXTURE_TENANTS, fixtureClient, fixtures } from "../../lib/kb/fixtures/index.ts";
 import type { AskInput } from "../../lib/kb/types.ts";
+import { SAMPLE_DOCUMENTS } from "./samples.ts";
 import { SERVER_ERROR, SIGNED_OUT } from "../clause/scripted.ts";
 
 const COMPANY = { id: OWN_COMPANY, name: "Your company" };
@@ -38,6 +39,8 @@ const readingUpTo = (done: number) => setup("reading", GYM.map((one, i) => (i < 
 const COMPARING = setup("comparing", readingUpTo(6).documents);
 const TEN = [...GYM, doc("birthday-parties.docx", { rules: 4 }), doc("youth-program.pdf", { rules: 6 }), doc("staff-handbook.pdf", { rules: 11, older: 2 }), doc("gear-rental.html", { rules: 2 })];
 const LONGEST = `${"membership-terms-and-conditions-for-the-whole-family-".repeat(5).slice(0, 251)}.pdf`;
+/** What the server answers for the samples, counts included: tests/engine/samples.test.ts keeps it the same. */
+const SAMPLES = setup("ready", SAMPLE_DOCUMENTS, { samples: "2026-12-24" });
 const REFUSED: Refused[] = [
   { name: "wall-map.png", reason: "unsupported" },
   { name: "insurance-policy.pdf", reason: "too-big" },
@@ -51,6 +54,8 @@ type Args = {
   looks: (Setup | Failing | "never" | "lost")[];
   /** What a drop plays back, a moment apart. "wait" never goes on. */
   drop: (Refused[] | Setup | Failing | "wait" | "lost")[];
+  /** What adding the samples answers. */
+  samples?: Setup | Failing | "never" | "added-and-lost" | ("lost" | "slow")[];
   /** How "Start over" goes. */
   emptying?: "fails" | "never";
   hosted?: boolean;
@@ -65,9 +70,10 @@ const never = () => new Promise<never>(() => {});
 const lost = () => Promise.reject(new TypeError("Failed to fetch"));
 
 /** `seen` hears each state the page is given. */
-function scripted({ looks, drop, emptying }: Args, seen: (setup: Setup) => void): DocumentsClient {
+function scripted({ looks, drop, samples = SAMPLES, emptying }: Args, seen: (setup: Setup) => void): DocumentsClient {
   const left = [...looks];
   let last: Setup | undefined;
+  const presses = Array.isArray(samples) ? [...samples] : [];
   return {
     async look() {
       const now = last ?? (left.length > 1 ? left.shift()! : left[0]!);
@@ -90,6 +96,19 @@ function scripted({ looks, drop, emptying }: Args, seen: (setup: Setup) => void)
         }
       }
       return { ok: true, data: null };
+    },
+    async addSamples() {
+      await pause();
+      if (samples === "never") return never();
+      if (presses.shift() === "lost") return lost();
+      // Longer than the page waits before it asks again by itself.
+      if (Array.isArray(samples)) await new Promise((resolve) => setTimeout(resolve, 6500));
+      if (samples === "added-and-lost") seen((last = SAMPLES));
+      if (samples === "added-and-lost") return lost();
+      if (Array.isArray(samples)) return { ok: true, data: (last = SAMPLES) };
+      if ("status" in samples) return { ok: false, ...samples };
+      seen((last = samples));
+      return { ok: true, data: samples };
     },
     async startOver() {
       await pause();
@@ -155,6 +174,19 @@ export const Loading: Story = { args: { looks: ["never"] } };
 export const Empty: Story = { args: { looks: [EMPTY] } };
 /** Drop or choose any files here: they never finish being sent. */
 export const Sending: Story = { args: { looks: [EMPTY], drop: ["wait"] } };
+/** Press "Add the sample documents". */
+export const AddingSamples: Story = { args: { looks: [EMPTY], samples: "never" } };
+export const SamplesReady: Story = { args: { looks: [SAMPLES] } };
+export const SamplesAndOneOwn: Story = { args: { looks: [setup("ready", [...SAMPLE_DOCUMENTS, doc("birthday-parties.docx", { rules: 4 })])] } };
+export const SamplesNotAdded: Story = { args: { looks: [EMPTY], samples: SERVER_ERROR } };
+/** The server adds them, and its answer never arrives. */
+export const SamplesReplyLost: Story = { args: { looks: [EMPTY], samples: "added-and-lost" } };
+/** The first press and the look after it both fail. The second press is slow. */
+export const SamplesSecondPress: Story = { args: { looks: [EMPTY, "lost"], samples: ["lost", "slow"] } };
+/** Opened while another tab adds them. */
+export const SamplesElsewhere: Story = { args: { looks: [{ ...SAMPLES, state: "reading", answers: false }, SAMPLES] } };
+/** Another tab was faster. */
+export const SamplesBusy: Story = { args: { looks: [EMPTY, readingUpTo(2)], samples: { status: 409, state: "busy", error: "Canon is still reading your documents." } } };
 export const Reading: Story = { args: { looks: [readingUpTo(2)] } };
 export const Comparing: Story = { args: { looks: [COMPARING] } };
 export const Disagreement: Story = { args: { looks: [setup("ready", [TERMS, NOTES])] } };

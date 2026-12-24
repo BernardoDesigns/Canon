@@ -10,7 +10,7 @@ const PHONE = { width: 375, height: 667 };
 const DESKTOP = { width: 1280, height: 800 };
 const STATES = [
   "default", "loading", "empty", "reading", "comparing", "disagreement", "no-rules", "ten-documents", "one-item", "longest-string", "least-room",
-  "signed-out", "load-failed", "hosted-copy", "setup-money-out", "day-money-out", "pages-failed", "several-at-once",
+  "samples-ready", "samples-and-one-own", "signed-out", "load-failed", "hosted-copy", "setup-money-out", "day-money-out", "pages-failed", "several-at-once",
 ];
 
 const test = base.extend<{ open: (state: string) => Promise<Locator> }>({
@@ -75,6 +75,107 @@ test("dropping the files is all it takes to have them read", async ({ page, open
   expect((await root.getByRole("link", { name: "Ask a question" }).boundingBox())!.height, "tall enough for a finger").toBeGreaterThanOrEqual(24);
   await expect(page.locator("[data-shelf]"), "the bookshelf, without a reload").toBeVisible();
   await expect(box(root)).toBeVisible();
+});
+
+const samplesButton = (root: Locator) => root.getByRole("button", { name: "Add the sample documents" });
+
+test("one button adds the samples, whose results come in one by one and never as being read", async ({ page, open }) => {
+  await page.setViewportSize(DESKTOP);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const root = await open("empty");
+  await expect(root.getByRole("heading", { level: 2, name: "No documents handy?" })).toBeVisible();
+  await expect(root).toContainText("Use six made-up documents from a climbing gym. Two of them disagree, and one can't be read.");
+  // Every word the page shows from the press on.
+  await root.evaluate((main) => {
+    const w = window as unknown as { words: string[] };
+    w.words = [];
+    new MutationObserver(() => w.words.push((main as HTMLElement).innerText)).observe(main, { childList: true, subtree: true, characterData: true });
+  });
+  await samplesButton(root).focus();
+  await page.keyboard.press("Enter");
+  await expect(seen(root, "Adding the sample documents")).toBeVisible();
+  await expect(rows(root)).toHaveCount(0);
+  await expect(box(root)).toHaveCount(0);
+  await expect(samplesButton(root)).toHaveCount(0);
+  await expect(title(root)).toBeFocused();
+  await said(page, "Adding the sample documents");
+  await expect(root).not.toContainText("Canon has nothing to answer from yet.");
+  await expect(seen(root, "Adding the sample documents, 2 of 6 done")).toBeVisible();
+  await expect(rows(root).nth(1)).toContainText("31 rules");
+  await expect(rows(root).nth(2)).toContainText("Waiting");
+  await expect(root).toContainText("Made-up documents from Larkspur Climbing, a climbing gym. Canon read them on December 24, 2026, and saved what it found.");
+  await expect(seen(root, "5 documents read, 198 rules.")).toBeVisible();
+  await said(page, "5 documents read, 198 rules.");
+  await expect(root.getByRole("link", { name: "Ask a question" })).toBeVisible();
+  await expect(box(root)).toBeVisible();
+  await expect(samplesButton(root)).toHaveCount(0);
+  await expect(page.locator("[data-shelf]")).toBeVisible();
+  const words = await page.evaluate(() => (window as unknown as { words: string[] }).words);
+  expect(words.length).toBeGreaterThan(5);
+  expect(words.filter((w) => /Reading/.test(w))).toEqual([]);
+});
+
+test("the samples show all at once for someone who wants less motion", async ({ page, open }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const root = await open("empty");
+  await samplesButton(root).click();
+  await expect(rows(root).first()).toBeVisible();
+  expect(await rows(root).filter({ hasText: "Waiting" }).count()).toBe(0);
+  await expect(seen(root, "5 documents read, 198 rules.")).toBeVisible();
+});
+
+test("starting over while the samples come in empties the page, and the button is back", async ({ page, open }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const root = await open("empty");
+  await samplesButton(root).click();
+  await expect(rows(root).first()).toBeVisible();
+  await root.getByRole("button", { name: "Start over" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Start over" }).click();
+  await expect(samplesButton(root)).toBeVisible();
+  await expect(rows(root)).toHaveCount(0);
+});
+
+test("samples that couldn't be added say why, and the button stays", async ({ open }) => {
+  const root = await open("samples-not-added");
+  await samplesButton(root).click();
+  await expect(seen(root, "The sample documents weren't added")).toBeVisible();
+  await expect(samplesButton(root)).toBeVisible();
+  await expect(box(root)).toBeVisible();
+});
+
+test("a lost reply isn't called a failure when the samples were added", async ({ page, open }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const root = await open("samples-reply-lost");
+  await samplesButton(root).click();
+  await expect(rows(root)).toHaveCount(6);
+  await expect(seen(root, "5 documents read, 198 rules.")).toBeVisible();
+  await expect(root).not.toContainText("weren't added");
+});
+
+test("a second press goes on while its reply is slow, and ends", async ({ page, open }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const root = await open("samples-second-press");
+  await samplesButton(root).click();
+  await expect(seen(root, "The sample documents weren't added")).toBeVisible();
+  await samplesButton(root).click();
+  await expect(seen(root, "5 documents read, 198 rules.")).toBeVisible({ timeout: 10_000 });
+  await expect(seen(root, "Adding the sample documents")).toHaveCount(0);
+  await expect(root).not.toContainText("weren't added");
+});
+
+test("a page opened while another tab adds the samples says so, and never that Canon reads", async ({ open }) => {
+  const root = await open("samples-elsewhere");
+  await expect(seen(root, "Adding the sample documents")).toBeVisible();
+  await expect(root).not.toContainText("Reading");
+  await expect(seen(root, "5 documents read, 198 rules.")).toBeVisible();
+});
+
+test("samples asked for while another tab reads show that reading", async ({ open }) => {
+  const root = await open("samples-busy");
+  await samplesButton(root).click();
+  await expect(seen(root, "The sample documents weren't added")).toBeVisible();
+  await expect(seen(root, "Canon is still reading. Add these when it is done.")).toBeVisible();
+  await expect(seen(root, "Reading your documents, 2 of 6 done")).toBeVisible();
 });
 
 test("the box is one button that opens the file chooser by keyboard, for many files of any kind", async ({ page, open }) => {

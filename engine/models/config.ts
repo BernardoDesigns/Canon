@@ -29,6 +29,10 @@ export const MAX_DOCUMENT_CHARS = 24_000;
 export const READ_MAX_OUTPUT_TOKENS = 16_000;
 export const READ_TIMEOUT_MS = 4 * 60_000;
 
+/** Comparing the documents (Phase 3b): the longest reply (thinking included) and how long it may take. */
+export const COMPARE_MAX_OUTPUT_TOKENS = 4_000;
+export const COMPARE_TIMEOUT_MS = 2 * 60_000;
+
 /** The answer schema's share of a prompt, in tokens, for cost estimates. */
 export const SCHEMA_TOKENS = 600;
 

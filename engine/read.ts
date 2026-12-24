@@ -44,6 +44,8 @@ export interface Reading {
   dropped: number;
   /** Lines aimed at an AI, word for word. None of them is followed or kept as a rule. */
   instructions: string[];
+  /** The full date the document states at its top, YYYY-MM-DD. */
+  date: string | null;
   picturePages: number[];
   cost_usd: number;
 }
@@ -290,7 +292,7 @@ function alike(a: string, b: string): boolean {
 const NOT_A_START = /\b(next|review date|until|till|through|before|ends?|ending|expir\w*|due|born)\b/i;
 
 /** Keeps what the document backs up, word for word. Null when the reply isn't in the shape asked for. */
-export function checkRules(data: unknown, doc: DocumentText): Pick<Reading, "rules" | "dropped" | "instructions"> | null {
+export function checkRules(data: unknown, doc: DocumentText): Pick<Reading, "rules" | "dropped" | "instructions" | "date"> | null {
   if (!isObject(data) || !Array.isArray(data.rules) || !Array.isArray(data.ai_instructions)) return null;
   const source = sourceOf(doc.text);
   /** The stated date, when its words stand where `near` allows and give that one day only. */
@@ -326,11 +328,11 @@ export function checkRules(data: unknown, doc: DocumentText): Pick<Reading, "rul
     const beside = (at: number) => places.some((p) => at > p - BESIDE_CHARS && at < p + key.length + BESIDE_CHARS);
     rules.set(key, { title: str(r.title) || quote.slice(0, 60), topic, quote, summary: str(r.summary), effective_from: r.starts ? stated(r.starts, beside) : documentDate });
   }
-  return { rules: [...rules.values()], dropped, instructions };
+  return { rules: [...rules.values()], dropped, instructions, date: documentDate };
 }
 
 /** The most a request can cost in tokens. Counted from bytes, so text in any alphabet stays under it. */
-function worstCase(r: StructuredRequest): Usage {
+export function worstCase(r: StructuredRequest): Usage {
   const input_tokens = Math.ceil(Buffer.byteLength(r.system + r.prompt) / 3) + SCHEMA_TOKENS;
   return { input_tokens, output_tokens: r.maxOutputTokens, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
 }
@@ -342,7 +344,7 @@ export const worstCaseUsd = (doc: DocumentText) => costUsd(worstCase(readRequest
 const MAX_RETRY_WAIT_MS = 5_000;
 
 /** One budgeted call, retried once and only when the API refuses it for now, which isn't billed. */
-async function call(request: StructuredRequest, provider: StructuredProvider, root: string): Promise<{ data?: unknown; reason?: ReadReason; cost_usd: number }> {
+export async function call(request: StructuredRequest, provider: StructuredProvider, root: string): Promise<{ data?: unknown; reason?: "budget" | "failed" | "not-read"; cost_usd: number }> {
   const live = provider.name !== "mock";
   const charge = async (usage: Usage) => {
     const usd = costUsd(usage);
@@ -359,7 +361,7 @@ async function call(request: StructuredRequest, provider: StructuredProvider, ro
       if (e instanceof BudgetExceededError) return { reason: "budget", cost_usd: 0 };
       if (!(e instanceof ModelCallError)) {
         // Refused outright, such as for a bad key. Not billed, and for whoever runs Canon to look into.
-        console.error("Reading a document failed:", e);
+        console.error("Reading or comparing documents failed:", e);
         return { reason: "failed", cost_usd: 0 };
       }
       if (e.kind === "lost") return { reason: "failed", cost_usd: await charge(worstCase(request)) };
@@ -371,7 +373,7 @@ async function call(request: StructuredRequest, provider: StructuredProvider, ro
 
 /** Reads one document into rules. Every way it can end is a result with a reason, so one bad file never stops the others. */
 export async function readDocument(file: string, opts: { root?: string; provider?: StructuredProvider } = {}): Promise<Reading> {
-  const none = { rules: [], dropped: 0, instructions: [], cost_usd: 0 };
+  const none = { rules: [], dropped: 0, instructions: [], date: null, cost_usd: 0 };
   const doc = await documentText(file);
   if ("reason" in doc) return { ...none, ...doc };
   const { picturePages } = doc;

@@ -95,8 +95,10 @@ describe("adding the samples", () => {
   });
 
   it("once when asked twice at the same moment", async () => {
-    const both = await Promise.all([addSamples(dir, root), addSamples(dir, root)]);
-    expect(both).toEqual(["done", "done"]);
+    const first = addSamples(dir, root);
+    expect(await addSamples(dir, root)).toBe("done");
+    expect((await getSetup(dir)).state, "the second waits for the first").toBe("ready");
+    expect(await first).toBe("done");
     expect((await getSetup(dir)).documents).toHaveLength(6);
   });
 
@@ -120,6 +122,9 @@ describe("adding the samples", () => {
     const again = { name: "copy.md", bytes: new Uint8Array(readFileSync(sample("front-desk-notes.md"))) };
     const refused = await startSetup(dir, [again], root);
     if (refused === "busy") throw new Error("busy");
+    let phase = "";
+    refused.watch((now) => (phase = now.state));
+    expect(phase, "nothing is added, so nothing is said to be").toBe("ready");
     await refused.done;
     expect(refused.refused).toEqual([{ name: "copy.md", reason: "already-added" }]);
     expect((await getSetup(dir)).samples, "still only samples").toBe("2026-12-24");

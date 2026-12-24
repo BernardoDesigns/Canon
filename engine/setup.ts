@@ -205,9 +205,15 @@ async function makePages(run: Going, dir: string): Promise<void> {
  */
 export async function startSetup(dir: string, uploads: Upload[] | Saved, root = ROOT): Promise<"busy" | { refused: { name: string; reason: RefusedReason }[]; watch: (tell: (s: Setup) => void) => () => void; done: Promise<void> }> {
   if (shared.runs.has(dir)) return "busy";
-  const run: Run = { cancelled: false, phase: "reading", saved: null, files: Promise.resolve(), listeners: new Set(), done: Promise.resolve() };
+  let settle = () => {};
+  // Covers taking the files too, for whoever waits for this run.
+  const done = new Promise<void>((resolve) => (settle = resolve));
+  const run: Run = { cancelled: false, phase: "reading", saved: null, files: Promise.resolve(), listeners: new Set(), done };
   shared.runs.set(dir, run);
-  const end = () => void (shared.runs.get(dir) === run && shared.runs.delete(dir));
+  const end = () => {
+    if (shared.runs.get(dir) === run) shared.runs.delete(dir);
+    settle();
+  };
   let refused: { name: string; reason: RefusedReason }[];
   let going: Going;
   try {
@@ -223,6 +229,7 @@ export async function startSetup(dir: string, uploads: Upload[] | Saved, root = 
   const work = async () => {
     try {
       if (!saved.documents.length) return;
+      if (saved.samples && saved.pages && refused.length) return; // Nothing was taken, and the samples are done.
       const live = (await getStructuredProvider()).name !== "mock";
       await readAll(going, dir, root, live);
       await compareAll(going, dir, root, live);
@@ -239,10 +246,10 @@ export async function startSetup(dir: string, uploads: Upload[] | Saved, root = 
       end();
     }
   };
-  run.done = work();
+  void work();
   return {
     refused,
-    done: run.done,
+    done,
     watch: (tell) => {
       tell(view(saved, run.phase));
       run.listeners.add(tell);

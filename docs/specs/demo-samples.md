@@ -1,12 +1,12 @@
 # SPEC: Walk the sample documents in the demo
 
-Gaps: 6, 0 answered
-- Gap 1: Which two questions are asked again as of January 15, 2026?
-- Gap 2: What does Evals in "Your company" say once the documents are in?
-- Gap 3: What does the empty Documents page look like without the drop box?
-- Gap 4: What does the line on an example company's Ask say once the documents are in, or when the questions didn't load?
-- Gap 5: When Canon hands off a question there, does the card name the scan it couldn't read?
-- Gap 6: What does a rule's own address show in a tab where the documents aren't in?
+Gaps: 6, 6 answered
+- Gap 1: Which two questions are asked again as of January 15, 2026? | answer: your picks, shown the full list: "How much is an Adult membership?" and "Does it cost anything to freeze my membership?" | Bernardo, 2026-12-24 15:18
+- Gap 2: What does Evals in "Your company" say once the documents are in? | answer: your picks, shown the full list: the same empty page and button, with "Scores are shown for the two example companies only." | Bernardo, 2026-12-24 15:18
+- Gap 3: What does the empty Documents page look like without the drop box? | answer: your picks, shown the full list: the line under the title, one sentence about the documents and a filled button | Bernardo, 2026-12-24 15:18
+- Gap 4: What does the line on an example company's Ask say once the documents are in, or when the questions didn't load? | answer: your picks, shown the full list: "Or go back to your company and its documents.", and it shows in every state | Bernardo, 2026-12-24 15:18
+- Gap 5: When Canon hands off a question there, does the card name the scan it couldn't read? | answer: your picks, shown the full list: yes, in the full app's words, without the button to add a document | Bernardo, 2026-12-24 15:18
+- Gap 6: What does a rule's own address show in a tab where the documents aren't in? | answer: your picks, shown the full list: the rule, in any tab | Bernardo, 2026-12-24 15:18
 
 ## Goal
 
@@ -70,8 +70,8 @@ What is kept
 
 The finished company
 
-- [ ] It is in the repo, in `demo/mine/`, made by one command from `samples/larkspur-climbing/saved/`, with its test questions and the recorded run beside it. Nobody edits it by hand.
-- [ ] Two tests watch it: Canon's own lint passes on it, and every recorded quote is in its document word for word.
+- [ ] Its pages are in the repo, in `demo/mine/`, made by one command from `samples/larkspur-climbing/saved/`, with its test questions and the recorded run beside them. Nobody edits the pages by hand. The documents stay in `samples/`, with no second copy.
+- [ ] Tests watch it: the pages are exactly what the command makes, Canon's own lint passes on them, and every recorded quote is in its document word for word.
 
 The paid run
 

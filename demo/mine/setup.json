@@ -1,0 +1,82 @@
+{
+  "state": "ready",
+  "answers": true,
+  "documents": [
+    {
+      "name": "front-desk-notes.md",
+      "state": "read",
+      "reason": null,
+      "rules": 36,
+      "older": 0,
+      "gone": 0,
+      "left_out": 0,
+      "disagrees_with": [
+        "membership-terms.pdf"
+      ],
+      "picture_pages": []
+    },
+    {
+      "name": "guest-passes.docx",
+      "state": "read",
+      "reason": null,
+      "rules": 31,
+      "older": 0,
+      "gone": 0,
+      "left_out": 0,
+      "disagrees_with": [],
+      "picture_pages": []
+    },
+    {
+      "name": "house-rules.html",
+      "state": "read",
+      "reason": null,
+      "rules": 44,
+      "older": 0,
+      "gone": 0,
+      "left_out": 0,
+      "disagrees_with": [],
+      "picture_pages": []
+    },
+    {
+      "name": "membership-terms-2025.pdf",
+      "state": "read",
+      "reason": null,
+      "rules": 46,
+      "older": 14,
+      "gone": 1,
+      "left_out": 0,
+      "disagrees_with": [],
+      "picture_pages": []
+    },
+    {
+      "name": "membership-terms.pdf",
+      "state": "read",
+      "reason": null,
+      "rules": 56,
+      "older": 0,
+      "gone": 0,
+      "left_out": 0,
+      "disagrees_with": [
+        "front-desk-notes.md"
+      ],
+      "picture_pages": []
+    },
+    {
+      "name": "signed-waiver-scan.pdf",
+      "state": "not-read",
+      "reason": "pictures",
+      "rules": 0,
+      "older": 0,
+      "gone": 0,
+      "left_out": 0,
+      "disagrees_with": [],
+      "picture_pages": [
+        1,
+        2
+      ]
+    }
+  ],
+  "not_compared": null,
+  "spent_usd": 0,
+  "samples": "2026-12-24"
+}

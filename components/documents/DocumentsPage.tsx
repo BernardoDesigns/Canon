@@ -62,7 +62,7 @@ function Documents({ company, client }: { company: TenantOption; client: Documen
   useEffect(() => {
     if (held !== undefined) keep.documentsAre(held, reading || Boolean(sending));
     // The next page needn't look for itself, unless something is on its way.
-    keep.setup = (!sending && setup) || null;
+    keep.sawSetup((!sending && setup) || null);
   }, [held, reading, sending, setup, keep]);
 
   const hasDocuments = setup && setup.documents.length > 0;

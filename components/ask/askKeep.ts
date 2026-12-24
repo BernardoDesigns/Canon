@@ -79,6 +79,11 @@ export function createKeep() {
     documents: null as string | null,
     /** Where a person's own company stood when a page last looked, so that the next one needn't wait to show. */
     setup: null as Setup | null,
+    /** When that was, by the computer's clock. */
+    setupAt: 0,
+    sawSetup(setup: Setup | null) {
+      Object.assign(keep, { setup, setupAt: Date.now() });
+    },
     /** Whether they were being read when last seen, so that an answer may be from before without the page knowing yet. */
     changing: false,
     /** Goes up when they changed, so that the shelf asks again. */

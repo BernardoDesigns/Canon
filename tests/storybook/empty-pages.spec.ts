@@ -96,6 +96,55 @@ for (const [state, waitMs] of [["reading-more", 0], ["reading-more-ends", 5500]]
   });
 }
 
+test("an answer from before the documents changed stays while it is read, and its question is in the box at the next visit", async ({ page, open }) => {
+  const root = await open("ask-your-company--newer-rules");
+  await askIt(root);
+  const title = root.getByRole("heading", { level: 1, name: "Your documents don't settle this" });
+  await expect(title).toBeVisible();
+  await page.waitForTimeout(5500);
+  await expect(title).toBeVisible();
+  await go(page, "Wiki");
+  await go(page, "Ask");
+  await expect(box(root)).toHaveValue("Can I bring my dog?");
+  await expect(title).toHaveCount(0);
+});
+
+test("a failed question's message stays when the newer documents are done", async ({ page, open }) => {
+  const root = await open("ask-your-company--ask-lost");
+  await askIt(root);
+  const message = root.getByText(/connection/i).first();
+  await expect(message).toBeVisible();
+  await page.waitForTimeout(5500);
+  await expect(message).toBeVisible();
+});
+
+test("a first look that failed is tried again later", async ({ page, open }) => {
+  await page.clock.install();
+  const root = await open("ask-your-company--look-failed-once");
+  await expect(box(root)).toBeVisible();
+  await page.clock.fastForward(31_000);
+  await expect(root).toContainText("No documents yet");
+});
+
+test("what another page saw is believed for a while, and then it looks again", async ({ page, open }) => {
+  await page.clock.install();
+  const root = await open("ask-your-company--samples");
+  await expect(box(root)).toBeVisible();
+  const looks = () => page.evaluate(() => (window as unknown as { looks: number }).looks);
+  const before = await looks();
+  const back = async () => {
+    await go(page, "Wiki");
+    await expect(box(root)).toHaveCount(0);
+    await go(page, "Ask");
+    await expect(box(root)).toBeVisible();
+  };
+  await back();
+  expect(await looks()).toBe(before);
+  await page.clock.fastForward(21_000);
+  await back();
+  await expect.poll(looks).toBe(before + 1);
+});
+
 test("a document that couldn't be read since the page opened is named too", async ({ open }) => {
   const root = await open("ask-your-company--reading-more-ends");
   await askIt(root);

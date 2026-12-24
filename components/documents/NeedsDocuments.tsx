@@ -24,6 +24,8 @@ const READY = "Your documents are ready.";
 const MOST_FAILS = 3;
 /** From then on it looks this often, in case it was only the connection. */
 const LOST_EVERY_MS = 30_000;
+/** What another page saw this lately is believed. The API takes 20 requests a minute. */
+const FRESH_MS = 20_000;
 /** A look that takes longer has failed. */
 const LOOK_MS = 10_000;
 
@@ -77,8 +79,10 @@ function Own({ company, section: id, client: given, children }: Props) {
     known.current = true;
     const now = reply.data;
     const { draft } = keep;
-    keep.documentsAre(heldBy(now), isBusy(now), now.answers && (keep.toQuestion || keep.asked?.waiting) ? "reading" : "elsewhere");
-    keep.setup = now;
+    const failure = id === "ask" && keep.asked?.outcome?.failure;
+    const isReading = keep.toQuestion || keep.asked?.waiting || (failure && !failure.notYet);
+    keep.documentsAre(heldBy(now), isBusy(now), now.answers && isReading ? "reading" : "elsewhere");
+    keep.sawSetup(now);
     // Nothing to answer from any more: what was asked goes, and its question waits for the box to be back.
     if (!now.answers) {
       if (keep.asked) keep.setAsked(null);
@@ -87,16 +91,19 @@ function Own({ company, section: id, client: given, children }: Props) {
     setUnknown(null);
     setSetup(now);
     setAgain({ inMs: ASK_EVERY_MS });
-  }, [client, keep]);
+  }, [client, id, keep]);
   useEffect(() => {
-    // Another page has just looked, and nothing is on its way. The API takes 20 requests a minute.
-    if (!keep.setup?.answers || isBusy(keep.setup)) void look();
-    else keep.documentsAre(heldBy(keep.setup), false, "elsewhere");
-    return () => void turn.current++;
+    const { setup: seen, setupAt, asked } = keep;
+    if (!seen?.answers || isBusy(seen) || Date.now() - setupAt > FRESH_MS || asked?.outcome?.failure?.notYet) void look();
+    return () => {
+      turn.current++;
+      // An answer from before the documents changed stayed while it was read. It goes with the page.
+      if (keep.setup && !keep.asked?.waiting) keep.documentsAre(heldBy(keep.setup), isBusy(keep.setup), "elsewhere");
+    };
   }, [look, keep]);
 
   // Also while Canon can answer from earlier documents, so that a question asked after the reading is known to be about the new ones.
-  const waits = unknown !== "signed out" && setup !== null && isBusy(setup);
+  const waits = unknown !== "signed out" && (setup ? isBusy(setup) : unknown === "lost");
   useEffect(() => {
     if (!waits) return;
     const timer = setTimeout(() => void look(), again.inMs);

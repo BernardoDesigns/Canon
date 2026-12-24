@@ -4,7 +4,7 @@ import { LiveAsk } from "../../components/ask/LiveAsk.tsx";
 import { OWN_COMPANY, sectionHref } from "../../components/shell/sections.ts";
 import type { KbClient } from "../../lib/kb/client.ts";
 import { SERVER_ERROR, SIGNED_OUT } from "../clause/scripted.ts";
-import { answering, COMPANY, NO_RULES, NONE, OwnCompany, READING, READING_MORE, readyBut, SAMPLES, type Look } from "../documents/own.tsx";
+import { answering, COMPANY, NO_RULES, NEWER, NONE, OwnCompany, READING, READING_MORE, readyBut, SAMPLES, type Look } from "../documents/own.tsx";
 
 type Args = { looks: Look[]; kb?: Partial<KbClient>; lookMs?: number; /** The room the page has, when it is less than the screen's. */ width?: string };
 
@@ -40,7 +40,13 @@ export const NoRules: Story = { args: { looks: [NO_RULES] } };
 export const ReadingMore: Story = { args: { looks: [READING_MORE] } };
 /** The newer documents are done after five seconds. */
 export const ReadingMoreEnds: Story = { args: { looks: [READING_MORE, readyBut("signed-waiver-scan.pdf")] } };
+/** The same, and one of them has rules that the answer didn't know of. */
+export const NewerRules: Story = { args: { looks: [READING_MORE, NEWER] } };
 export const LookFailed: Story = { args: { looks: [SERVER_ERROR] } };
+/** The first look fails, and a later one finds no documents. */
+export const LookFailedOnce: Story = { args: { looks: [SERVER_ERROR, NONE] } };
+/** Asking loses the connection while newer documents are read. */
+export const AskLost: Story = { args: { looks: [READING_MORE, readyBut()], kb: { ask: () => Promise.reject(new TypeError("Failed to fetch")) } } };
 export const Samples: Story = { args: { looks: [SAMPLES] } };
 /** Ask anything: the documents were removed in another tab. */
 export const GoneWhenAsked: Story = {

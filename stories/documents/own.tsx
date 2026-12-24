@@ -31,6 +31,8 @@ export const NONE = setup("empty", [], false);
 export const READING = setup("reading", [TERMS, doc("guest-passes.docx", { state: "reading", rules: 0 })], false);
 /** Newer documents are being read, and Canon answers from the earlier ones. */
 export const READING_MORE = { ...READING, answers: true };
+/** They are done, and gave rules of their own. */
+export const NEWER = setup("ready", [TERMS, doc("guest-passes.docx")], true);
 export const NO_RULES = setup("ready", [doc("logo.html", { state: "not-read", reason: "no-rules", rules: 0 })], false);
 export const SAMPLES = setup("ready", SAMPLE_DOCUMENTS, true, { samples: "2026-12-24" });
 /** `names` couldn't be read. One more had no rules in it, which isn't the same. */

@@ -10,7 +10,7 @@ Gaps: 8, 8 answered
 - Gap 7: After an expired link, does the person still land where they were heading? | answer: "Yes to both", to the full list with this pick: yes, if the browser remembers, otherwise Canon's first page | Bernardo, 2026-12-24 05:38
 - Gap 8: What does someone signed in but taken off the list see? | answer: "Yes to both", to the full list with this pick: "This account isn't on the list" | Bernardo, 2026-12-24 05:38
 
-Times are UTC. "Yes to both" answered two questions: are the picks for the 8 gaps and the page checklist okay, and can one entry be added to the locked `auth/config.ts`. The build waits for Atelier's "walk the house".
+Times are UTC. "Yes to both" answered two questions: are the picks for the 8 gaps and the page checklist okay, and can one entry be added to the locked `auth/config.ts`.
 
 ## Goal
 
@@ -129,7 +129,7 @@ Out of scope:
 - What the list decides, session length and the daily limits
 - New npm packages
 
-Two pull requests. The first adds the pages and changes nothing under the paths below. The second, small one adds one entry to `auth/config.ts` that sends people to them, on the owner's OK. It comes last, because before the pages exist it would break signing in.
+The pages and the entry that points at them are separate pull requests. The pages come first, in two parts to stay under the size line (the frame with signing out, then the form), and change nothing under the paths below. The last, small one adds one entry to `auth/config.ts` that sends people to them, on the owner's OK. It comes last, because before the pages exist it would break signing in.
 
 Protected paths:
 

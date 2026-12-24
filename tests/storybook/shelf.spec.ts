@@ -127,18 +127,19 @@ test.describe("the shelf", () => {
     expect(await covered(page)).toBe(false);
   });
 
-  test("shows in the Graph view's empty column until a rule is pressed", async ({ openStory, page }) => {
+  test("shows on the Graph view until a rule is pressed", async ({ openStory, page }) => {
     await page.setViewportSize(WIDE);
     await openStory("wiki-graph-view--default");
-    const column = page.getByRole("complementary", { name: "The rule's words and links" });
-    const background = () => column.evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(await background()).toBe("rgba(0, 0, 0, 0)");
+    await expect(shelf(page)).toBeVisible();
+    expect(await covered(page)).toBe(false);
     const rule = page.getByRole("button", { name: "Exchanges" });
     await rule.click();
-    expect(await background()).toBe("rgb(255, 255, 255)");
+    const column = page.getByRole("complementary", { name: "The rule's words and links" });
+    expect(await column.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
     expect(await covered(page)).toBe(true);
     await rule.click();
-    expect(await background()).toBe("rgba(0, 0, 0, 0)");
+    await expect(column).toHaveCount(0);
+    expect(await covered(page)).toBe(false);
   });
 
   test("is not there on a phone, or when the rules fail to load", async ({ openStory, page }) => {

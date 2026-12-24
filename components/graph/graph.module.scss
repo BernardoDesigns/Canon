@@ -22,7 +22,8 @@ $beside: '(min-width: 75rem)';
   overflow-wrap: anywhere;
 }
 
-// The column is fixed, so the page leaves it room, before anything is pressed too.
+// The column is fixed, so the page leaves it room before anything is pressed too, and a press never moves the table.
+// Until then the shelf stands there.
 .beside {
   @media #{$beside} {
     margin-inline-end: $column-width;
@@ -204,11 +205,7 @@ $beside: '(min-width: 75rem)';
     overflow-y: auto;
     padding: var(--canon-space-stack);
     border-inline-start: 1px solid var(--canon-color-structural-border);
-
-    // Until a rule is pressed, the shelf under it shows through.
-    &[data-open] {
-      background: var(--canon-color-page);
-    }
+    background: var(--canon-color-page);
   }
 
   &:focus-visible {

@@ -37,7 +37,7 @@ The shelf's place
 - [ ] It keeps the look and the rules of docs/specs/ask-shelf.md: one book for each policy, one line for each rule, divider color, bottom right of the window, hidden from screen readers, never pressed, not there when the rules can't be loaded.
 - [ ] It has one standard size on every page: a 14.5rem by 20rem box (232 by 320px), the most that fits beside the Wiki on a 1440px window. The books keep their shape inside it. On a window under about 530px tall it shrinks to 60% of the height.
 - [ ] No text, line or control of the page is ever drawn over it, and it never makes a page scroll. A window with no room for it has none: it shows from 80rem (1280px) on Ask, Review, Evals and a clause's own page, from 90rem (1440px) on the Wiki, and from 75rem (1200px) on the Graph view.
-- [ ] A side panel that opens covers it: the clause beside an answer, and a pressed rule's words on the Graph view. Until a rule is pressed there, it stands in the empty column. It is back when the panel closes.
+- [ ] A side panel that opens covers it: the clause beside an answer, and a pressed rule's words on the Graph view. Until a rule is pressed there, there is no panel, and the shelf stands in the room left for it. It is back when the panel closes.
 - [ ] On phones there is no shelf.
 - [ ] While a page loads, is empty or fails to load, the shelf still stands if the rules are known. Moving between pages of a company neither asks for the rules again nor fades the shelf in again.
 - [ ] Someone who opens Canon signed out sees no shelf, because the rules need a sign-in. When a session ends partway, the shelf stays.

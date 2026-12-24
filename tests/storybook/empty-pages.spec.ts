@@ -253,8 +253,9 @@ for (const [state, note, way] of [
 
 for (const [state, title, filled] of [
   ["wiki-reading-ends", "Wiki", "What Canon knows about your company:"],
-  ["how-its-built-reading-ends", "How it's built", "Last updated"],
+  ["how-its-built-reading-ends", /^How .+ is built$/, "Last updated"],
   ["review-reading-ends", "Review", "for your company. Canon files one"],
+  ["review-reading-ends-clear", "Review", "Nothing is open for your company."],
 ] as const) {
   test(`the page fills by itself when the reading is done, and its title takes the focus of the link that went: ${state}`, async ({ page, open }) => {
     const root = await open(`shell-your-company--${state}`);

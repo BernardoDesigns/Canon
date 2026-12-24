@@ -112,7 +112,7 @@ export function ListFailed({ company, back, title, page = "the Wiki", failure, w
 export function WikiPage({ company, demo, policy }: { company: TenantOption; demo?: boolean; policy?: string }) {
   const { rules, failure, waiting, load, title } = useRules();
   const status = useAnnouncement(failure ? `${NOT_LOADED}. ${failure.why}` : rules ? "" : LOADING);
-  if (rules?.length === 0) return <EmptyState section={SECTION} tenantName={company.name} note={`No rule is in force for ${nameInside(company)} today, so there is nothing to browse.`} />;
+  if (rules?.length === 0) return <EmptyState section={SECTION} titleRef={title} tenantName={company.name} note={`No rule is in force for ${nameInside(company)} today, so there is nothing to browse.`} />;
 
   return (
     <div className={styles.page} data-shelf-room="wiki">

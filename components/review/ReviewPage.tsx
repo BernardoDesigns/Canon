@@ -60,7 +60,7 @@ export function ReviewPage({ company, reason, question, closed }: { company: Ten
     return reply;
   };
   const status = useAnnouncement(failure ? `${NOT_LOADED}. ${failure.why}` : list ? "" : LOADING);
-  if (list?.length === 0) return <EmptyState section={SECTION} tenantName={company.name} note={`Nothing is open for ${nameInside(company)}.`} />;
+  if (list?.length === 0) return <EmptyState section={SECTION} titleRef={title} tenantName={company.name} note={`Nothing is open for ${nameInside(company)}.`} />;
   if (list) return <Steps company={company} questions={list} title={title} reason={reason} question={question} closed={closed} onSave={save} />;
 
   return (

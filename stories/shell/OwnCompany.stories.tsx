@@ -5,6 +5,7 @@ import { GraphPage } from "../../components/graph/GraphPage.tsx";
 import { ReviewPage } from "../../components/review/ReviewPage.tsx";
 import { OWN_COMPANY, sectionHref } from "../../components/shell/sections.ts";
 import { WikiPage } from "../../components/wiki/WikiPage.tsx";
+import type { KbClient } from "../../lib/kb/client.ts";
 import { FIXTURE_TENANTS, fixtures } from "../../lib/kb/fixtures/index.ts";
 import { SERVER_ERROR } from "../clause/scripted.ts";
 import { COMPANY, NO_RULES, NONE, OwnCompany, READING, READING_MORE, readyBut, type Look } from "../documents/own.tsx";
@@ -16,7 +17,7 @@ const PAGES = {
   review: <ReviewPage company={COMPANY} closed="own" />,
   question: <ReviewPage company={COMPANY} closed="own" question={HALDEN.questions[0]!.id} />,
 };
-type Args = { page: keyof typeof PAGES | "evals"; looks: Look[] };
+type Args = { page: keyof typeof PAGES | "evals"; looks: Look[]; kb?: Partial<KbClient> };
 
 const at = (section: "wiki" | "review" | "evals") => ({ nextjs: { appDirectory: true, navigation: { pathname: sectionHref(OWN_COMPANY, section) } } });
 const meta: Meta<Args> = {
@@ -24,11 +25,11 @@ const meta: Meta<Args> = {
   parameters: { layout: "fullscreen", ...at("wiki") },
   args: { page: "wiki", looks: [readyBut()] },
   argTypes: { page: { control: false }, looks: { control: false } },
-  render: ({ page, looks }) =>
+  render: ({ page, looks, kb }) =>
     page === "evals" ? (
       <OwnCompany looks={looks}><EvalsRoute company={COMPANY} example={HALDEN.tenant} /></OwnCompany>
     ) : (
-      <OwnCompany page={page === "wiki" || page === "graph" ? "wiki" : "review"} looks={looks}>{PAGES[page]}</OwnCompany>
+      <OwnCompany page={page === "wiki" || page === "graph" ? "wiki" : "review"} looks={looks} kb={kb}>{PAGES[page]}</OwnCompany>
     ),
 };
 export default meta;
@@ -52,5 +53,7 @@ export const ReviewQuestion: Story = { args: { page: "question" }, parameters: a
 /** What isn't settled comes by itself after five seconds, and so does the table. */
 export const ReviewReadingEnds: Story = { args: { page: "review", looks: [READING, readyBut()] }, parameters: at("review") };
 export const HowItsBuiltReadingEnds: Story = { args: { page: "graph", looks: [READING, readyBut()] } };
+/** The documents disagree on nothing. */
+export const ReviewReadingEndsClear: Story = { args: { page: "review", looks: [READING, readyBut()], kb: { questions: async () => ({ ok: true, data: [] }) } }, parameters: at("review") };
 export const ReviewReadingMore: Story = { args: { page: "review", looks: [READING_MORE] }, parameters: at("review") };
 export const Evals: Story = { args: { page: "evals" }, parameters: at("evals") };

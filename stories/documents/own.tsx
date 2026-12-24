@@ -61,7 +61,11 @@ export function OwnCompany({ page, looks, kb, lookMs = 0, children }: Args) {
           const now = left.length > 1 ? left.shift()! : left[0]!;
           if (now === "never") return new Promise<never>(() => {});
           if (now === "lost") throw new TypeError("Failed to fetch");
-          if ("status" in now) return { ok: false as const, ...now };
+          if ("status" in now) {
+            // Only the look fails. There is something to answer from.
+            answers = true;
+            return { ok: false as const, ...now };
+          }
           answers = now.answers;
           return { ok: true as const, data: now };
         },

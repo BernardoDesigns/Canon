@@ -33,7 +33,7 @@ const HINT = "Press a rule to read its exact words and see its links.";
 export function GraphPage({ company, policy }: { company: TenantOption; policy?: string }) {
   const { rules, failure, waiting, load, title } = useRules();
   const status = useAnnouncement(failure ? `${NOT_LOADED}. ${failure.why}` : rules ? "" : LOADING);
-  if (rules?.length === 0) return <EmptyState section={SECTION} tenantName={company.name} note={`No rule is in force for ${nameInside(company)} today, so there is nothing to browse.`} />;
+  if (rules?.length === 0) return <EmptyState section={SECTION} titleRef={title} tenantName={company.name} note={`No rule is in force for ${nameInside(company)} today, so there is nothing to browse.`} />;
 
   return (
     <div className={`${styles.page} ${failure ? "" : styles.beside}`} data-shelf-room={failure ? undefined : "graph"}>

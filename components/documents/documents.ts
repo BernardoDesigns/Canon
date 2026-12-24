@@ -155,4 +155,4 @@ export function leftOver(setup: Setup, now: Date): { lines: string[]; action: "R
 }
 
 /** What Canon answers from, in one string that changes when an answer could. */
-export const heldBy = ({ state, answers, documents, not_compared }: Setup) => (documents.length ? JSON.stringify([state, answers, documents.filter((doc) => doc.rules), not_compared]) : "");
+export const heldBy = ({ state, answers, documents, not_compared }: Setup) => (documents.length ? JSON.stringify([state === "failed", answers, documents.filter((doc) => doc.rules), not_compared]) : "");

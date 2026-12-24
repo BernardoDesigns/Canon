@@ -38,6 +38,8 @@ export const SignInEnds: Story = { args: { looks: [READING, SIGNED_OUT] } };
 export const ConnectionLost: Story = { args: { looks: [READING, "lost"] } };
 export const NoRules: Story = { args: { looks: [NO_RULES] } };
 export const ReadingMore: Story = { args: { looks: [READING_MORE] } };
+/** The newer documents are done after five seconds. */
+export const ReadingMoreEnds: Story = { args: { looks: [READING_MORE, readyBut("signed-waiver-scan.pdf")] } };
 export const LookFailed: Story = { args: { looks: [SERVER_ERROR] } };
 export const Samples: Story = { args: { looks: [SAMPLES] } };
 /** Ask anything: the documents were removed in another tab. */
@@ -49,7 +51,6 @@ export const ReadingWhenAsked: Story = {
   args: { looks: [readyBut(), READING, readyBut("old-lease.pdf")], kb: { ask: async () => ({ ok: false, status: 409, state: "still_reading", error: "Canon is still reading your documents. Ask again when they are ready." }) } },
 };
 /** Ask anything in the stories below. */
-export const UnreadMeanwhile: Story = { args: { looks: [READING_MORE, readyBut("signed-waiver-scan.pdf")] } };
 export const OneUnread: Story = { args: { looks: [readyBut("signed-waiver-scan.pdf")] } };
 export const TwoUnread: Story = { args: { looks: [readyBut("signed-waiver-scan.pdf", "old-lease.pdf")] } };
 export const ThreeUnread: Story = { args: { looks: [readyBut("signed-waiver-scan.pdf", "old-lease.pdf", "wall-photos.docx")] } };

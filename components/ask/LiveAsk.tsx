@@ -160,7 +160,7 @@ export function LiveAsk({
   /** The box still holds what the answer answers, on the same day. */
   const same = Boolean(asked?.outcome?.answer) && sent?.value === value && sent.date === date && (date !== null || sent.today === today);
   // Asking that opens the answer again. Not while documents are being read: the answer may be from before them.
-  const answered = same && !keep.changing;
+  const answered = same && !keep.changing && (asked?.about ?? keep.documents) === keep.documents;
   // What is in the box now, or the question that was sent when the box is empty. A date field holding text that
   // can't be read gives the date the question was last sent with, which is today when it was sent with none. A
   // field emptied on purpose is not that: it means today.

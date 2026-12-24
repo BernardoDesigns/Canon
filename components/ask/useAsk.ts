@@ -25,15 +25,16 @@ export function useAsk(failureFor: FailureOf = liveFailureOf, kept?: AskKeep) {
   async function send(input: AskInput, outcome: Asked["outcome"]) {
     const ask = ++keep.latestAsk;
     const at = performance.now();
+    const about = keep.documents;
     keep.waiting = true;
     keep.putAway = false;
-    keep.setAsked({ client: kb, input, waiting: true, outcome, at });
+    keep.setAsked({ client: kb, input, waiting: true, outcome, about, at });
     // A lost connection rejects. Every other failure is a result.
     const reply = await kb.ask(input).catch(() => null);
     // A reply that comes after the company changed is for the other company.
     if (ask !== keep.latestAsk || current.current !== kb) return;
     keep.waiting = false;
-    keep.setAsked({ client: kb, input, waiting: false, outcome: outcomeOf(reply, Date.now(), failureFor), at });
+    keep.setAsked({ client: kb, input, waiting: false, outcome: outcomeOf(reply, Date.now(), failureFor), about: keep.asked?.about ?? about, at });
   }
 
   return {

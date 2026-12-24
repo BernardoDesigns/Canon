@@ -18,6 +18,8 @@ export type Asked = {
   waiting: boolean;
   /** What came back. A failure is kept while the same question is asked again. */
   outcome: Outcome | null;
+  /** What the documents held when it was sent, as far as was known. */
+  about?: string | null;
   /** When it was sent, on the browser's own timer (`performance.now()`), which no clock setting moves. */
   at: number;
 };
@@ -29,6 +31,9 @@ type Draft = {
   /** What the last press sent, so that asking the same thing again can wait for a change. */
   sent: { value: string; date: string | null; today: string } | null;
 };
+
+/** What the person is doing when the documents are heard of: adding some, reading an answer (or waiting for it), or neither. */
+type Person = "adding" | "reading" | "elsewhere";
 
 export function createKeep() {
   const listeners = new Set<() => void>();
@@ -78,20 +83,32 @@ export function createKeep() {
     changing: false,
     /** Goes up when they changed, so that the shelf asks again. */
     company: 0,
-    /** Hears what the documents hold now. An answer given before they changed isn't the answer any more: its question goes back in the box, not sent. */
-    documentsAre(now: string, changing = false, answerStays = false) {
-      const before = keep.documents;
+    /**
+     * Hears what the documents hold now, and whether more are being read. An answer from before they changed isn't the
+     * answer any more: its question goes back in the box, not sent. While the person is reading one, or waiting for it, it
+     * stays, and is let go of at the next page.
+     */
+    documentsAre(now: string, changing = false, person: Person = "adding") {
+      const { documents: before, asked } = keep;
       keep.changing = changing;
-      // Coming back to Ask from adding documents shows the question, and not an answer that may be old. Not when a page only looked: Canon still answers.
-      if (changing && !answerStays && keep.asked?.outcome?.answer) keep.putAway = true;
+      // Coming back to Ask from adding documents shows the question, and not an answer that may be old.
+      if (changing && person === "adding" && asked?.outcome?.answer) keep.putAway = true;
       if (changing && before !== null) return;
       keep.documents = now;
-      if (before === null || before === now) return;
-      const question = keep.draft?.value || keep.asked?.input.question;
-      keep.setup = null;
-      keep.latestAsk++;
-      Object.assign(keep, { asked: null, putAway: false, seen: null, opened: null, from: null, policy: null, shelf: now ? null : [], company: keep.company + 1 });
-      keep.draft = now && question ? { value: question, date: keep.draft?.date ?? null, sent: null } : null;
+      if (before === null) {
+        if (asked) asked.about ??= now;
+        return;
+      }
+      const isOld = asked !== null && (asked.about ?? before) !== now;
+      if (before === now && (!isOld || person === "reading")) return;
+      if (before !== now) Object.assign(keep, { setup: null, policy: null, shelf: now ? null : [], company: keep.company + 1 });
+      if (asked) asked.about ??= before;
+      if (!asked || (isOld && person !== "reading")) {
+        const question = keep.draft?.value || asked?.input.question;
+        keep.latestAsk++;
+        Object.assign(keep, { asked: null, putAway: false, seen: null, opened: null, from: null });
+        keep.draft = now && question ? { value: question, date: keep.draft?.date ?? null, sent: null } : null;
+      }
       listeners.forEach((listener) => listener());
     },
     /**

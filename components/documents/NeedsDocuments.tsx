@@ -22,6 +22,10 @@ const LOADING = "Loading your documents";
 const READY = "Your documents are ready.";
 /** How many looks in a row may fail before the page no longer says that Canon is reading. */
 const MOST_FAILS = 3;
+/** From then on it looks this often, in case it was only the connection. */
+const LOST_EVERY_MS = 30_000;
+/** A look that takes longer has failed. */
+const LOOK_MS = 10_000;
 
 const Documents = createContext<{ setup: Setup | null; checking: boolean }>({ setup: null, checking: false });
 /**
@@ -40,9 +44,10 @@ function Own({ company, section: id, client: given, children }: Props) {
   const section = SECTIONS.find((s) => s.id === id)!;
   const [client] = useState(() => given ?? documentsClient());
   const keep = useAskKeep();
-  // Seen on another page: this one shows at once, and is checked meanwhile.
+  // Seen on another page: this one shows at once.
   const [setup, setSetup] = useState<Setup | null>(keep.setup?.answers ? keep.setup : null);
-  const [unknown, setUnknown] = useState(false);
+  /** Why the page can't say how far Canon is. */
+  const [unknown, setUnknown] = useState<"signed out" | "lost" | null>(null);
   /** Goes up with each look, so that only the newest one counts. */
   const turn = useRef(0);
   const fails = useRef(0);
@@ -56,38 +61,42 @@ function Own({ company, section: id, client: given, children }: Props) {
 
   const look = useCallback(async () => {
     const mine = ++turn.current;
-    const reply = await client.look().catch(() => null);
+    const slow = new Promise<null>((resolve) => setTimeout(resolve, LOOK_MS, null));
+    const reply = await Promise.race([client.look().catch(() => null), slow]);
     if (mine !== turn.current) return;
     hadFocus.current = Boolean(document.activeElement?.closest("main *"));
     if (!reply?.ok || !isSetup(reply.data)) {
       const { signIn, waitSeconds } = failureOf(reply, Date.now());
       if (!waitSeconds) fails.current++;
       // The page itself says what is wrong, and asks for the sign-in.
-      if (signIn || !known.current || fails.current >= MOST_FAILS) setUnknown(true);
-      return setAgain({ inMs: Math.max(ASK_EVERY_MS, waitSeconds * 1000) });
+      const isLost = !known.current || fails.current >= MOST_FAILS;
+      if (signIn || isLost) setUnknown(signIn ? "signed out" : "lost");
+      return setAgain({ inMs: Math.max(isLost ? LOST_EVERY_MS : ASK_EVERY_MS, waitSeconds * 1000) });
     }
     fails.current = 0;
     known.current = true;
     const now = reply.data;
     const { draft } = keep;
-    // An answer that is being read stays, whatever was added meanwhile. It is let go of at the next page.
-    if (!keep.toQuestion || !now.answers) keep.documentsAre(heldBy(now), isBusy(now), true);
+    keep.documentsAre(heldBy(now), isBusy(now), now.answers && (keep.toQuestion || keep.asked?.waiting) ? "reading" : "elsewhere");
     keep.setup = now;
     // Nothing to answer from any more: what was asked goes, and its question waits for the box to be back.
     if (!now.answers) {
       if (keep.asked) keep.setAsked(null);
       keep.draft = draft && { ...draft, sent: null };
     }
-    setUnknown(false);
+    setUnknown(null);
     setSetup(now);
     setAgain({ inMs: ASK_EVERY_MS });
   }, [client, keep]);
   useEffect(() => {
-    void look();
+    // Another page has just looked, and nothing is on its way. The API takes 20 requests a minute.
+    if (!keep.setup?.answers || isBusy(keep.setup)) void look();
+    else keep.documentsAre(heldBy(keep.setup), false, "elsewhere");
     return () => void turn.current++;
-  }, [look]);
+  }, [look, keep]);
 
-  const waits = !unknown && setup !== null && !setup.answers && isBusy(setup);
+  // Also while Canon can answer from earlier documents, so that a question asked after the reading is known to be about the new ones.
+  const waits = unknown !== "signed out" && setup !== null && isBusy(setup);
   useEffect(() => {
     if (!waits) return;
     const timer = setTimeout(() => void look(), again.inMs);
@@ -99,10 +108,10 @@ function Own({ company, section: id, client: given, children }: Props) {
   const outcome = useSyncExternalStore(keep.subscribe, () => keep.asked?.outcome ?? null, () => null);
   const refused = Boolean(outcome?.failure?.notYet);
   const asksAgain = refused || Boolean(outcome?.answer?.escalate);
-  const [checked, setChecked] = useState<Outcome | null>(null);
+  const [checked, setChecked] = useState<Outcome | null>(outcome);
   useEffect(() => {
-    if (asksAgain) void look().then(() => setChecked(outcome));
-  }, [asksAgain, outcome, look]);
+    if (asksAgain && outcome !== checked) void look().then(() => setChecked(outcome));
+  }, [asksAgain, outcome, checked, look]);
 
   const empty = setup && !unknown ? emptyFor(id, setup) : null;
   const shows = empty ? empty.note : setup || unknown ? "page" : "loading";

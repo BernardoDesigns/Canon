@@ -76,22 +76,28 @@ test("the page says that it is loading, and shows its title", async ({ page, ope
   await said(page, "Loading your documents");
 });
 
-test("an answer stays when the reader comes back to it while newer documents are read", async ({ page, open }) => {
-  const root = await open("ask-your-company--reading-more");
-  await askIt(root);
-  const title = root.getByRole("heading", { level: 1, name: "Your documents don't settle this" });
-  await expect(title).toBeVisible();
-  await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("nav a")].find((a) => a.textContent === "Wiki")!.click());
-  await expect(title).toHaveCount(0);
-  await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("nav a")].find((a) => a.textContent === "Ask")!.click());
-  await expect(title).toBeVisible();
-  await page.waitForTimeout(500);
-  await expect(title).toBeVisible();
-  expect(await asks(page)).toBe(1);
-});
+const go = (page: Page, to: string) => page.evaluate((name) => [...document.querySelectorAll<HTMLElement>("nav a")].find((a) => a.textContent === name)!.click(), to);
+
+for (const [state, waitMs] of [["reading-more", 0], ["reading-more-ends", 5500]] as const) {
+  test(`an answer Canon gave is still there after another page: ${state}`, async ({ page, open }) => {
+    const root = await open(`ask-your-company--${state}`);
+    // Asked once the newer documents are done, it is about those.
+    await page.waitForTimeout(waitMs);
+    await askIt(root);
+    const title = root.getByRole("heading", { level: 1, name: "Your documents don't settle this" });
+    await expect(title).toBeVisible();
+    await go(page, "Wiki");
+    await expect(title).toHaveCount(0);
+    await go(page, "Ask");
+    await expect(title).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(title).toBeVisible();
+    expect(await asks(page)).toBe(1);
+  });
+}
 
 test("a document that couldn't be read since the page opened is named too", async ({ open }) => {
-  const root = await open("ask-your-company--unread-meanwhile");
+  const root = await open("ask-your-company--reading-more-ends");
   await askIt(root);
   await expect(root).toContainText("signed-waiver-scan.pdf couldn't be read");
 });

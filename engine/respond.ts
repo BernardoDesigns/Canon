@@ -176,16 +176,17 @@ const recent = new Map<string, { at: number; answer: Promise<Answer> }>();
  */
 export async function respond(
   tenant: string, question: string, asOf: string,
-  opts: { root?: string; provider?: ModelProvider; now?: number } = {},
+  /** `ledger` is the root whose daily budget pays, when it isn't the company's own. */
+  opts: { root?: string; ledger?: string; provider?: ModelProvider; now?: number } = {},
 ): Promise<Answer> {
   const root = opts.root ?? ROOT;
   assertTenant(tenant, root);
-  const key = `${tenant}|${asOf}|${normalize(question).toLowerCase()}`;
+  const key = `${root}|${tenant}|${asOf}|${normalize(question).toLowerCase()}`;
   const now = opts.now ?? Date.now();
   for (const [k, v] of recent) if (now - v.at > DEDUPE_WINDOW_MS) recent.delete(k);
   const hit = recent.get(key);
   if (hit) return hit.answer;
-  const answer = run(tenant, question, asOf, root, opts.provider);
+  const answer = run(tenant, question, asOf, root, opts.ledger ?? root, opts.provider);
   recent.set(key, { at: now, answer });
   answer.catch(() => {
     // A slow failure must not drop a newer attempt at the same question.
@@ -194,7 +195,7 @@ export async function respond(
   return answer;
 }
 
-async function run(tenant: string, question: string, asOf: string, root: string, given?: ModelProvider): Promise<Answer> {
+async function run(tenant: string, question: string, asOf: string, root: string, ledger: string, given?: ModelProvider): Promise<Answer> {
   const provider = given ?? (await getProvider());
   const live = provider.name !== "mock";
   const { context, openConflicts, request } = await prepare(tenant, question, asOf, root);
@@ -205,7 +206,7 @@ async function run(tenant: string, question: string, asOf: string, root: string,
   for (; attempts <= MAX_RETRIES; ) {
     if (live) {
       try {
-        await assertBudget(root);
+        await assertBudget(ledger);
       } catch (e) {
         if (e instanceof BudgetExceededError) {
           return finalize({ tenant, question, asOf, context, openConflicts, draft: null, problems: [], attempts, usage, batch: false, provider: provider.name, escalateReason: DAILY_BUDGET_REASON });
@@ -217,7 +218,7 @@ async function run(tenant: string, question: string, asOf: string, root: string,
     const req = !problems.length ? request : { ...request, prompt: renderPrompt(question, asOf, context, problems.join("\n")) };
     const charge = async (u: Usage) => {
       usage = addUsage(usage, u);
-      if (live) await recordSpend(costUsd(u), root);
+      if (live) await recordSpend(costUsd(u), ledger);
     };
     let result: ModelResult;
     try {

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 690" width="1200" height="690" font-family="'IBM Plex Sans',-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" role="img" aria-label="How Canon works: documents are compiled into a wiki, and questions are answered from it with quotes that code has checked">
+<rect width="1200" height="690" fill="#161616"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8d8d8d"/></marker></defs>
+<text x="40" y="50" font-size="20" font-weight="600" fill="#f4f4f4">When documents arrive</text>
+<rect x="40" y="140" width="196" height="96" fill="#262626"/>
+<text x="54" y="170" font-size="18" font-weight="600" fill="#f4f4f4">Documents</text>
+<text x="54" y="195" font-size="15" fill="#c6c6c6">Original files,</text>
+<text x="54" y="215" font-size="15" fill="#c6c6c6">never edited</text>
+<rect x="271" y="140" width="196" height="96" fill="#262626"/>
+<text x="285" y="170" font-size="18" font-weight="600" fill="#f4f4f4">Compile</text>
+<text x="285" y="195" font-size="15" fill="#c6c6c6">Claude writes a page</text>
+<text x="285" y="215" font-size="15" fill="#c6c6c6">for each rule</text>
+<rect x="502" y="140" width="196" height="96" fill="#0f62fe"/>
+<text x="516" y="170" font-size="18" font-weight="600" fill="#ffffff">Check 1, in code</text>
+<text x="516" y="195" font-size="15" fill="#edf5ff">Is every quote really</text>
+<text x="516" y="215" font-size="15" fill="#edf5ff">in the document?</text>
+<rect x="733" y="140" width="196" height="96" fill="#262626"/>
+<text x="747" y="170" font-size="18" font-weight="600" fill="#f4f4f4">Wiki</text>
+<text x="747" y="195" font-size="15" fill="#c6c6c6">Rules with quotes,</text>
+<text x="747" y="215" font-size="15" fill="#c6c6c6">dates and versions</text>
+<rect x="964" y="140" width="196" height="96" fill="#262626"/>
+<text x="978" y="170" font-size="18" font-weight="600" fill="#f4f4f4">Review</text>
+<text x="978" y="195" font-size="15" fill="#c6c6c6">A person settles what</text>
+<text x="978" y="215" font-size="15" fill="#c6c6c6">the documents don’t</text>
+<path d="M240 188.0H266" fill="none" stroke="#8d8d8d" stroke-width="2" marker-end="url(#a)"/>
+<path d="M471 188.0H497" fill="none" stroke="#8d8d8d" stroke-width="2" marker-end="url(#a)"/>
+<path d="M702 188.0H728" fill="none" stroke="#8d8d8d" stroke-width="2" marker-end="url(#a)"/>
+<path d="M933 188.0H959" fill="none" stroke="#8d8d8d" stroke-width="2" marker-end="url(#a)"/>
+<path d="M1062.0 136V92H138.0V134" fill="none" stroke="#8d8d8d" stroke-width="2" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<text x="600.0" y="82" font-size="15" text-anchor="middle" fill="#c6c6c6">A person’s answer becomes a new document</text>
+<text x="40" y="376" font-size="20" font-weight="600" fill="#f4f4f4">When someone asks</text>
+<rect x="40" y="420" width="196" height="96" fill="#262626"/>
+<text x="54" y="450" font-size="18" font-weight="600" fill="#f4f4f4">Question</text>
+<text x="54" y="475" font-size="15" fill="#c6c6c6">And the date it is</text>
+<text x="54" y="495" font-size="15" fill="#c6c6c6">asked for</text>
+<rect x="271" y="420" width="196" height="96" fill="#262626"/>
+<text x="285" y="450" font-size="18" font-weight="600" fill="#f4f4f4">Find the rules</text>
+<text x="285" y="475" font-size="15" fill="#c6c6c6">This company’s only,</text>
+<text x="285" y="495" font-size="15" fill="#c6c6c6">in force on that date</text>
+<rect x="502" y="420" width="196" height="96" fill="#262626"/>
+<text x="516" y="450" font-size="18" font-weight="600" fill="#f4f4f4">Write an answer</text>
+<text x="516" y="475" font-size="15" fill="#c6c6c6">Claude answers and</text>
+<text x="516" y="495" font-size="15" fill="#c6c6c6">cites its quotes</text>
+<rect x="733" y="420" width="196" height="96" fill="#0f62fe"/>
+<text x="747" y="450" font-size="18" font-weight="600" fill="#ffffff">Check 2, in code</text>
+<text x="747" y="475" font-size="15" fill="#edf5ff">Is every quote really</text>
+<text x="747" y="495" font-size="15" fill="#edf5ff">in the rule?</text>
+<path d="M240 468.0H266" fill="none" stroke="#8d8d8d" stroke-width="2" marker-end="url(#a)"/>
+<path d="M471 468.0H497" fill="none" stroke="#8d8d8d" stroke-width="2" marker-end="url(#a)"/>
+<path d="M702 468.0H728" fill="none" stroke="#8d8d8d" stroke-width="2" marker-end="url(#a)"/>
+<rect x="964" y="384" width="196" height="76" fill="#262626"/>
+<text x="978" y="414" font-size="18" font-weight="600" fill="#f4f4f4">Answer</text>
+<text x="978" y="439" font-size="15" fill="#c6c6c6">Shown with its quotes</text>
+<rect x="964" y="476" width="196" height="76" fill="#262626"/>
+<text x="978" y="506" font-size="18" font-weight="600" fill="#f4f4f4">Handoff</text>
+<text x="978" y="531" font-size="15" fill="#c6c6c6">A person answers</text>
+<path d="M933 454.0H946.5V422.0H959" fill="none" stroke="#8d8d8d" stroke-width="2" marker-end="url(#a)"/>
+<path d="M933 482.0H946.5V514.0H959" fill="none" stroke="#8d8d8d" stroke-width="2" marker-end="url(#a)"/>
+<path d="M831.0 240V300H369.0V414" fill="none" stroke="#8d8d8d" stroke-width="2" marker-end="url(#a)"/>
+<text x="600.0" y="290" font-size="15" text-anchor="middle" fill="#c6c6c6">Only the wiki is searched, never the open web</text>
+<path d="M40 596v10H1160v-10" fill="none" stroke="#8d8d8d" stroke-width="2"/>
+<text x="600.0" y="640" font-size="18" text-anchor="middle" fill="#f4f4f4"><tspan font-weight="600">Evals</tspan> send 94 test questions down this same path and score what comes back</text>
+</svg>

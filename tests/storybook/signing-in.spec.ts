@@ -94,6 +94,20 @@ test("a day changed after signing in is the day the field keeps when Ask is pres
   await expect(date).toHaveValue("02/01/2026");
 });
 
+test("in a browser whose Tab passes over buttons, as Safari's does, the calendar closes and Ask can be pressed", async ({ open, page }) => {
+  const root = await open("question-kept-through-sign-in");
+  const date = root.getByLabel("Date");
+  await date.click();
+  await expect(page.locator(".flatpickr-calendar.open")).toBeVisible();
+  await date.fill("02/01/2026");
+  await page.evaluate(() => addEventListener("keydown", (e) => e.key === "Tab" && e.preventDefault(), true));
+  await date.press("Tab");
+  await expect(page.locator(".flatpickr-calendar.open")).toHaveCount(0);
+  await root.getByRole("button", { name: "Ask", exact: true }).click();
+  await root.getByRole("button", { name: "Ask another question" }).click();
+  await expect(date).toHaveValue("02/01/2026");
+});
+
 test("a day cleared after signing in stays cleared when Ask is pressed", async ({ open }) => {
   const root = await open("question-kept-through-sign-in");
   const date = root.getByLabel("Date");

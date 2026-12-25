@@ -73,6 +73,20 @@ for (const { id, question, rule } of COMPANIES) {
   }
 }
 
+test("someone who used Skip to main content comes back from an answer to the question they picked", async ({ page }) => {
+  await open(page, "/halden-goods/ask");
+  const question = page.getByRole("button", { name: COMPANIES[0]!.question }).first();
+  await question.waitFor();
+  await page.getByRole("link", { name: "Skip to main content" }).press("Enter");
+  await expect(page.locator("#main-content")).toBeFocused();
+  await question.press("Enter");
+  await page.getByRole("button", { name: "All questions" }).press("Enter");
+  await expect(question).toBeVisible();
+  // A browser moves the focus to the page's content a moment after going back, when its address ends in it.
+  await page.waitForTimeout(500);
+  await expect(question).toBeFocused();
+});
+
 test("your company: from empty to an answer that quotes a document, and back to empty, as one visitor", async ({ page }) => {
   const calls: string[] = [];
   page.on("request", (r) => r.url().includes("/api/") && calls.push(`${r.method()} ${r.url().slice(URL.length)}`));

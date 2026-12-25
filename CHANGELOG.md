@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-25
+
+The public launch. The four surfaces (Ask, Wiki, Review, Evals) and the Documents page are built, answers come from Claude Sonnet 5.6, and the read-only demo is hosted with recorded answers. Versions 0.4.0 to 0.8.0 from the rough map were never tagged, so this release holds everything since 0.3.0.
+
 ### Added
 
 - **A new README, for someone who has never heard of Canon**. It opens with what Canon does and shows it: a GIF of each page, one picture of how it works, what is guaranteed about a quote and what isn't, and the latest scores with their limits. The setup steps now work from a fresh copy. The old ones stopped at a sign-in page with no way through. Pictures are in `docs/readme/`.
@@ -291,7 +295,8 @@ The groundwork. No runnable code yet: the plan, the repo rules and the folder la
 - `.gitignore` covering Node, Next.js, Storybook output and secrets; `.env.example` with no values.
 - MIT license.
 
-[Unreleased]: https://github.com/BernardoDesigns/canon/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/BernardoDesigns/canon/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/BernardoDesigns/canon/releases/tag/v1.0.0
 [0.3.0]: https://github.com/BernardoDesigns/canon/releases/tag/v0.3.0
 [0.2.0]: https://github.com/BernardoDesigns/canon/releases/tag/v0.2.0
 [0.1.0]: https://github.com/BernardoDesigns/canon/releases/tag/v0.1.0

@@ -128,6 +128,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Canon has an icon in the browser tab**. Three white books on blue, the last one leaning, after the bookshelf in the app. Browsers asked for one and got "not found".
 - **Canon says so when it was stopped while comparing documents you added later**. It used to say all was done, though the new ones weren't in its answers yet. Now they show as not compared, and trying again finishes the job.
 - **Words a document hides or crosses out never become a rule**. This covers web pages, Word files and Markdown. Canon used to accept them, because they are in the file. It now leaves them out and counts them with the rules it threw away, takes no date from them, and still reports a hidden line aimed at an AI. On a web page it reads the page's own markup, so words hidden by a style sheet are not caught. New tests, no model called.
 - **An answer given again is kept**. If a person answered a question, closed it, then saved the same words again, `npm run answers` left the second answer out. It now gets its own file.

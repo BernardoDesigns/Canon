@@ -133,6 +133,7 @@ The public launch. The four surfaces (Ask, Wiki, Review, Evals) and the Document
 
 ### Fixed
 
+- **In Safari, the calendar no longer stays open over the Ask button**. After typing a date in the full app and pressing Tab, the calendar stayed and covered Ask, because Safari's Tab passes over buttons. Tab now takes the date and closes the calendar. New test.
 - **Canon has an icon in the browser tab**. Three white books on blue, the last one leaning, after the bookshelf in the app. Browsers asked for one and got "not found".
 - **"Skip to main content" no longer loses your place**. After using it, going back from an answer put the focus at the top of the page. It now goes to the question you picked, and the skip link adds no step to the browser's Back button. New test.
 - **Canon says so when it was stopped while comparing documents you added later**. It used to say all was done, though the new ones weren't in its answers yet. Now they show as not compared, and trying again finishes the job.

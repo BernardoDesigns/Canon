@@ -10,7 +10,7 @@
  * A reload clears them; only "Sign in" and "Reload page" keep the question through one.
  */
 import { Button, DatePicker, DatePickerInput, InlineLoading, TextArea } from "@carbon/react";
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent, type KeyboardEvent } from "react";
 import { longDate } from "../answer/answer.ts";
 import answer from "../answer/answer.module.scss";
 import { CopyForHuman } from "../answer/CopyForHuman.tsx";
@@ -74,6 +74,16 @@ type Props = {
 
 /** "2026-01-10" as the date field reads it. */
 const fieldDay = (day: string) => `${day.slice(5, 7)}/${day.slice(8)}/${day.slice(0, 4)}`;
+
+type Picker = { close: () => void; setDate: (typed: string, tell: boolean) => void };
+/** The calendar takes what is typed, and closes, when something else gets the focus. In Safari, Tab passes over buttons and links, so nothing did, and it stayed open over Ask. */
+const leaveDate = (e: KeyboardEvent<HTMLElement>) => {
+  if (e.key !== "Tab") return;
+  e.stopPropagation();
+  const field = e.target as HTMLInputElement & { _flatpickr?: Picker };
+  field._flatpickr?.setDate(field.value, true);
+  field._flatpickr?.close();
+};
 
 const bandOf = (count: number) => (count > MAX_QUESTION ? "over" : count >= COUNT_FROM ? "near" : "none");
 
@@ -359,7 +369,7 @@ export function LiveAsk({
         </p>
         {/* Carbon's date field sends Tab into its calendar, and with no day picked it can't get the focus
             there, so the keyboard is trapped. Tab is left to the browser. A day is typed, or picked by mouse. */}
-        <div className={styles.date} onKeyDownCapture={(e) => e.key === "Tab" && e.stopPropagation()}>
+        <div className={styles.date} onKeyDownCapture={leaveDate}>
           <DatePicker
             datePickerType="single"
             dateFormat="m/d/Y"

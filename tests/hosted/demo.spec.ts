@@ -152,6 +152,17 @@ test("nobody can sign in, and the pages about it send people on", async ({ page,
   }
 });
 
+test("the browser tab has Canon's icon", async ({ page, request }) => {
+  await open(page, "/halden-goods/ask");
+  const links = await page.locator('link[rel="icon"], link[rel="apple-touch-icon"]').evaluateAll((all) => all.map((l) => (l as HTMLLinkElement).href));
+  expect(links).toHaveLength(3);
+  for (const to of [...links, `${URL}/favicon.ico`]) {
+    const reply = await request.get(to);
+    expect(reply.status(), to).toBe(200);
+    expect(reply.headers()["content-type"], to).toMatch(/^image\//);
+  }
+});
+
 test("the server log has no errors", () => {
   expect(log).toContain("Ready");
   expect(log).not.toMatch(/error|EACCES|EROFS|⨯/i);

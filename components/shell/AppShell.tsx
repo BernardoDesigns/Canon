@@ -35,6 +35,14 @@ import { ThemeSwitch } from "./ThemeSwitch.tsx";
 
 export const MAIN_ID = "main-content";
 
+/** Without the entry a browser would add to its history: going Back to one that ends in the content's address takes the focus from the question picked. */
+function toMain(e: MouseEvent) {
+  if (!plainPress(e)) return;
+  e.preventDefault();
+  scrollTo(0, 0);
+  document.getElementById(MAIN_ID)?.focus({ preventScroll: true });
+}
+
 type ShellProps = { tenants: TenantOption[]; tenant: string; children: ReactNode };
 
 export function AppShell(props: ShellProps) {
@@ -63,7 +71,7 @@ function Frame({ tenants, tenant, children, isSideNavExpanded, onClickSideNavExp
   return (
     <>
       <Header aria-label="Canon">
-        <SkipToContent href={`#${MAIN_ID}`} />
+        <SkipToContent href={`#${MAIN_ID}`} onClick={toMain} />
         <HeaderMenuButton
           aria-label={isSideNavExpanded ? "Close menu" : "Open menu"}
           onClick={onClickSideNavExpand}

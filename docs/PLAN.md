@@ -281,7 +281,7 @@ Someone's own documents on the hosted copy wait for hosted storage (Phase 4b). T
 **4. The front window, then 1.0**
 - [x] README: the metaphor table, a GIF of each surface, a quickstart, the grounding guarantee, architecture diagram
 - [ ] Case study draft for bellwetherdesigns.io
-- [ ] The public web address, release notes, and the owner's go for 1.0
+- [x] The public web address, release notes, and the owner's go for 1.0
 
 Already done for it:
 - [x] `DEMO_MODE=readonly`: chat serves from `demo/responses.json`, review actions are off with a clear "local only" note, eval shows committed runs

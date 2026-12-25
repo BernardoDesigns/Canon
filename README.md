@@ -8,7 +8,9 @@ Canon turns a pile of documents (policies, terms of service, handbooks, product 
 
 <sub>From an empty company to a quoted answer. The documents disagree about the notice period, so Canon shows both.</sub>
 
-**Status:** a working prototype, getting ready for 1.0. This branch is ahead of the last release, 0.3.0. The online demo opens to everyone with 1.0. Until then, [run it yourself](#run-it) in about two minutes, with no account and no API key.
+**[Open the demo](https://canon-theta-peach.vercel.app).** No account needed. It shows recorded answers, so you can't type your own question there yet. To do that, [run Canon yourself](#run-it).
+
+**Status:** 1.0, a working prototype.
 
 Built by [Bernardo Garcia](https://www.bellwetherdesigns.io), a product designer who builds with AI every day.
 
@@ -167,6 +169,18 @@ Canon is a prototype of an architecture, not a product. These are the six things
 ## Release notes
 
 What each version brought, in plain English. Newest first. The full technical detail is in [CHANGELOG.md](CHANGELOG.md). Every new version gets an entry here; [RELEASING.md](RELEASING.md) has the checklist.
+
+**[1.0.0](https://github.com/BernardoDesigns/canon/releases/tag/v1.0.0), December 25, 2026: open to everyone**
+
+Canon is now something you can open and try. The online demo needs no account. Start with an empty company, add six documents from a made-up climbing gym, and ask about them. Every answer quotes its document word for word, and when the documents don't say, Canon hands the question to a person.
+
+The four empty sections from the last version are all filled in. Ask shows an answer on its own page, with its sources folded underneath and a clear line when they disagree. The Wiki lists every rule in plain words, with its exact quote and what it used to say. Review collects what the documents leave open, so a person can settle it, and Canon quotes that person from then on. Evals gives one score for how well Canon answers, and says in plain words why each question passed or failed.
+
+You can also run your own copy, sign in, and add your own documents. Canon reads each one, shows what it found, and says why when it can't use a file. A spending limit stops it before a busy day gets expensive.
+
+In the latest tests, Canon passed 48 of 49 questions for one made-up company and 44 of 45 for the other. It never answered a question it should have handed to a person, and nothing leaked between the two companies. These are small tests on made-up documents, so take them as proof that the idea works, not as a promise about yours.
+
+The online demo shows recorded answers. Asking it your own questions comes next.
 
 **[0.3.0](https://github.com/BernardoDesigns/canon/releases/tag/v0.3.0), November 23, 2026: the app gets its frame**
 

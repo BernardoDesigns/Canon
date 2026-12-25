@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The README and the 1.0.0 release note say what the interface is built on**: IBM's Carbon Design System, for components, icons, colors, spacing and type.
+
 ## [1.0.0] - 2026-12-25
 
 The public launch. The four surfaces (Ask, Wiki, Review, Evals) and the Documents page are built, answers come from Claude Sonnet 5.6, and the read-only demo is hosted with recorded answers. Versions 0.4.0 to 0.8.0 from the rough map were never tagged, so this release holds everything since 0.3.0.

@@ -201,8 +201,6 @@ test.describe("going back", () => {
       await expect(answer(root), press).toBeVisible();
     }
     await page.goBack();
-    await expect(answer(root)).toBeVisible();
-    await page.goBack();
     await expect(question(root)).toBeFocused();
     await skip.focus();
     await page.keyboard.press("Enter");

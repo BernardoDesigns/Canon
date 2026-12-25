@@ -279,7 +279,7 @@ Someone's own documents on the hosted copy wait for hosted storage (Phase 4b). T
   - [ ] The answer card inside the app shell
 
 **4. The front window, then 1.0**
-- [ ] README: the metaphor table, a GIF of each surface, a quickstart, the grounding guarantee, architecture diagram (made once the product is final)
+- [x] README: the metaphor table, a GIF of each surface, a quickstart, the grounding guarantee, architecture diagram
 - [ ] Case study draft for bellwetherdesigns.io
 - [ ] The public web address, release notes, and the owner's go for 1.0
 

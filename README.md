@@ -1,12 +1,168 @@
 # Canon
 
-Canon turns a pile of documents (policies, terms of service, handbooks, product docs) into a compiled, versioned, cited knowledge base that people and AI responders can trust.
+**Answers from your documents, with the exact words to prove it.**
 
-**Status: in development.** This repo is public until the demo is ready. Version 1.0.0 is the launch target.
+Canon turns a pile of documents (policies, terms of service, handbooks, product docs) into a knowledge base that people and AI can answer from. Every answer quotes its source word for word. When the documents don't say, Canon hands the question to a person instead of guessing.
+
+![Six documents from a made-up climbing gym are added to an empty company. Canon then answers a question about cancelling, and shows that two of the documents disagree.](docs/readme/documents.gif)
+
+<sub>From an empty company to a quoted answer. The documents disagree about the notice period, so Canon shows both.</sub>
+
+**Status:** a working prototype, getting ready for 1.0. This branch is ahead of the last release, 0.3.0. The online demo opens to everyone with 1.0. Until then, [run it yourself](#run-it) in about two minutes, with no account and no API key.
 
 Built by [Bernardo Garcia](https://www.bellwetherdesigns.io), a product designer who builds with AI every day.
 
 ---
+
+## The idea: think of a law firm
+
+A good law firm doesn't answer from memory. Someone keeps the books, someone keeps the binder, and the person at the front desk only says what the binder says. Canon has the same jobs.
+
+| At the law firm | In Canon | Where it lives |
+|---|---|---|
+| The library. Nobody writes in the books | **Documents**, the original files, never edited | `raw/` |
+| The paralegal's binder, with every rule and its page number | **Wiki**, one page per rule, with its quote, dates and versions | `wiki/` |
+| The front desk, which only answers from the binder | **Ask**, answers with quotes, or a handoff to a person | `engine/`, `app/` |
+| The partner, who settles what the books leave open | **Review**, decisions made by a person and kept forever | `review/` |
+| The bar exam, retaken after every change | **Evals**, the same test questions, scored every time | `evals/` |
+| The firm's style manual | **Schema**, the rules the binder is written by | [`docs/wiki-schema.md`](docs/wiki-schema.md) |
+
+## How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/how-it-works-dark.svg">
+  <img alt="When documents arrive, Claude compiles them into a wiki, and code checks that every quote is really in the document. Review settles what the documents leave open, and a person's answer becomes a new document. When someone asks, Canon finds the rules in force on that date, Claude writes an answer with quotes, and code checks the quotes again. The result is an answer with its quotes, or a handoff to a person. Evals send 94 test questions down the same path." src="docs/readme/how-it-works-light.svg">
+</picture>
+
+### What Canon guarantees about a quote
+
+The model writes the answer, but it doesn't get to vouch for its own quotes. Plain code does that, twice:
+
+1. **When a rule is saved:** its quote has to be in the original document, word for word.
+2. **When a question is answered:** each quote has to be in the rule it cites, word for word. The rule has to belong to that company and be in force on the date asked about.
+
+If a quote fails the second check, the model gets one more try. If that fails too, no answer is shown and the question goes to a person.
+
+**What it doesn't guarantee:** the sentence around the quote is still written by a model, and it can still be wrong. That is why the quotes sit right under the answer, and why the evals exist.
+
+## See each part
+
+### Ask: the same question, on two dates
+
+The return window went from 30 days to 14 on March 1, 2026. Canon answers with the rule that was in force on the day you ask about.
+
+![The question "How many days do I have to return something?" gets 30 days as of January 10, 2026 and 14 days as of December 23, 2026, each with its quote.](docs/readme/ask.gif)
+
+### Wiki: every rule, and what it used to say
+
+Browse or search every rule. Each one has its exact words, the document it came from, and the earlier version with the changes marked.
+
+![The Wiki opens the Returns policy, then the Return window rule, which shows the 14-day wording above the earlier 30-day wording.](docs/readme/wiki.gif)
+
+### Review: what the documents don't settle
+
+Two documents give two refund times. Canon never picks a winner. It puts both quotes side by side for a person to settle. That answer becomes a new document, and Canon quotes it from then on.
+
+![Review opens the question of whether a refund takes 10 business days or 5 days, with both quotes side by side and the two values marked.](docs/readme/review.gif)
+
+### Evals: one score, and why each question passed or failed
+
+The score is the percent answered right, minus the percent of questions Canon answered when it should have asked a person. Every miss has a plain reason.
+
+![Evals shows a score of 96, then the one question that failed, with the reason that Canon never found the rule that answers it.](docs/readme/evals.gif)
+
+## How well it does
+
+The latest live runs, on two made-up companies, with Claude Sonnet 5.6:
+
+| | Halden Goods, an online shop | Brightwater Labs, a software company |
+|---|---|---|
+| Passed | 48 of 49 | 44 of 45 |
+| Questions for a person that Canon answered anyway | 0 | 0 |
+| Answers shown with a quote that isn't in its rule | 0 | 0 |
+| Leaks from the other company | 0 | 0 |
+| Cost of a question | about 0.4¢ | about 0.3¢ |
+
+These are small sets of questions, written by the same project they test, and one run each. They show that the measuring works, not how Canon would do on your documents. Both misses are search misses: the question uses other words than the rule does. Every run is saved in [`evals/`](evals).
+
+The documents have traps in them on purpose: a rule that changed, two sources that disagree, a gap, a hidden instruction to the AI, and near-identical policies at both companies. [The answer key](docs/demo-data.md) lists them all.
+
+## Run it
+
+You need [Node](https://nodejs.org) 22 or later.
+
+**Look around, with recorded answers.** No account, no key, no cost.
+
+```
+git clone https://github.com/BernardoDesigns/canon.git
+cd canon
+npm install
+DEMO_MODE=readonly npm run dev
+```
+
+Open http://localhost:3000. To start from nothing, pick "Your company" in the menu at the top and add the sample documents.
+
+**Ask your own questions and add your own documents.** Create a file named `.env.local` in the `canon` folder:
+
+```
+AUTH_SECRET=any-long-random-text
+AUTH_ALLOWLIST=you@example.com
+AUTH_REVIEWERS=you@example.com
+ANTHROPIC_API_KEY=
+```
+
+Run `npm run dev` and sign in with that email address. No email is sent. The sign-in link is printed in the terminal.
+
+Without an API key, a stand-in replies in place of the model, so everything works and nothing costs money, but the answers are rough. With a key, answers are real, and Canon stops at $2 a day unless you change it. [`.env.example`](.env.example) explains every setting.
+
+<details>
+<summary><strong>Commands</strong></summary>
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the app |
+| `npm run ingest` | Get the text out of every original document |
+| `/compile <company>`, in Claude Code | Write the wiki pages from that text |
+| `npm run answers` | Copy answers written in Review into `raw/`, word for word |
+| `npm run lint` | Check the wiki, quotes included |
+| `npm run index` | Rebuild each wiki's index |
+| `npm run eval` | Score the test questions. Uses the stand-in, for free, unless there is a key |
+| `npm test` | Run the tests |
+| `npm run storybook` | See every screen in every state |
+
+</details>
+
+<details>
+<summary><strong>What's in the repo</strong></summary>
+
+| Folder | What's there |
+|---|---|
+| `raw/` | Original documents, one folder per company, never edited |
+| `wiki/` | The compiled knowledge base, one folder per company |
+| `review/` | Decisions made by people. Lines are added, never changed |
+| `evals/` | The test questions and every saved run |
+| `engine/` | Reading, checking, searching, answering and scoring |
+| `app/`, `components/`, `theme/` | The Next.js app, built on IBM's Carbon design system |
+| `auth/` | Sign-in, the guest list and the daily limits |
+| `lib/kb/` | The only way the app reads a company's content |
+| `demo/`, `samples/` | Recorded answers, and the climbing gym's documents |
+| `stories/`, `tests/` | Every screen's states, and the tests |
+| `docs/` | The plan, the specs, the sketches and the decisions |
+
+</details>
+
+## What it set out to prove
+
+Canon is a prototype of an architecture, not a product. These are the six things it had to show:
+
+1. **Compile:** documents become a linked, versioned wiki, and every claim points to its source
+2. **Grounding:** every quote is checked in code, or a person gets the question
+3. **Versioning:** a question about a past date gets the rule from that date
+4. **Isolation:** one company never sees another's content
+5. **Review:** a person can settle what the documents leave open
+6. **Swappable models:** the model sits behind one interface, so others can take its place. Only Claude is built so far
+
+**Not in it yet:** live questions in the online demo, search that understands meaning and not only words, and local models. [The plan](docs/PLAN.md) has what comes next and [every decision so far](docs/PLAN.md#9-decisions-log), with the reasons.
 
 ## Release notes
 
@@ -33,63 +189,6 @@ There's also a front door for a future website: people sign in with GitHub or em
 **[0.1.0](https://github.com/BernardoDesigns/canon/releases/tag/v0.1.0), November 22, 2026: the plan and the groundwork**
 
 The project starts with a plan, not code. This version holds the full build plan, the rules every future version follows, and empty folders for each part of the system so the build has a place to land. Nothing runs yet. The next version brings the engine: the part that reads documents, writes the knowledge base and answers questions with quotes.
-
----
-
-## The idea, in one table
-
-| Layer | Law firm | In Canon |
-|---|---|---|
-| Raw sources | The law library. Nobody writes in the books | `raw/<tenant>/`, original files, never edited |
-| Wiki | The paralegal's briefing binder | `wiki/<tenant>/`, pages Claude writes and maintains |
-| Schema | The firm's style manual | `CLAUDE.md` and `docs/wiki-schema.md`, the rules for both |
-| Responder | The front desk associate who only answers from the binder and cites the page | Chat and API |
-| Review | The partner who signs off on the binder | Review console |
-| Evals | The bar exam, retaken after every change | Eval dashboard |
-
-## What the prototype has to prove
-
-1. **Compile:** raw sources become a linked, versioned wiki with provenance on every claim
-2. **Grounding:** every answer quotes a clause word for word, checked in code, or hands off to a human
-3. **Versioning:** "as of" questions get the clause that was in force on that date
-4. **Isolation:** one tenant can never see another's content
-5. **Review:** a person can approve, reject or override what the system believes
-6. **Swappable models:** the model is one interface, so local models drop in later
-
-The full plan is in [docs/PLAN.md](docs/PLAN.md).
-
-## What's in the repo
-
-| Folder | What goes there |
-|---|---|
-| `raw/` | Original source files, one folder per tenant, never edited |
-| `wiki/` | The compiled knowledge base, one folder per tenant |
-| `review/` | Human decisions, append-only |
-| `evals/` | Frozen question sets and committed eval runs |
-| `engine/` | TypeScript engine: ingest, lint, index, retrieve, respond, eval |
-| `.claude/commands/` | The `/compile` command for Claude Code |
-| `demo/` | Pre-generated answers for the hosted read-only demo |
-| `docs/` | The plan, the demo data answer key and design notes |
-| `config/` | Tenant list |
-| `tests/` | Repo checks: release notes, eval set validity |
-| `tools/` | One-off helpers, such as building the demo PDFs |
-
-## Running it
-
-Needs Node 22 or later.
-
-```
-npm install
-npm run dev           # start the app at http://localhost:3000 (mock mode without a key)
-npm run ingest        # extract text from every raw source
-npm run index         # rebuild each wiki's index
-npm run answers       # copy answers written in Review into raw/, word for word
-npm run lint          # check the wiki against the schema
-npm run eval          # score both question sets (mock mode, free)
-npm test              # the full test suite
-```
-
-Compiling new sources happens in Claude Code with `/compile <tenant>`. Live answers need `ANTHROPIC_API_KEY` in `.env.local` (see `.env.example`); without it everything runs in mock mode and costs nothing.
 
 ## License
 

@@ -259,11 +259,12 @@ describe("spending", () => {
     const broken = new Promise<void>((resolve) => (breakLedger = resolve));
     const model = live(100, async (_, n) => {
       if (n > 2) return;
-      const held = shared.reserved;
+      const { asking } = shared;
       await broken;
       if (n === 1) return;
-      // The first reply gives back what it had set aside once its cost couldn't be written down.
-      await vi.waitFor(() => expect(shared.reserved).toBeLessThan(held), { interval: 1, timeout: 10_000 });
+      // Held until money was asked for the third document, which is what goes wrong here.
+      await vi.waitFor(() => expect(shared.asking).not.toBe(asking), { timeout: 10_000 });
+      await shared.asking;
       rmSync(ledger, { recursive: true });
     });
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});

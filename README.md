@@ -8,7 +8,7 @@ Canon turns a pile of documents (policies, terms of service, handbooks, product 
 
 <sub>From an empty company to a quoted answer. The documents disagree about the notice period, so Canon shows both.</sub>
 
-**[Open the demo](https://canon-theta-peach.vercel.app).** No account needed. It shows recorded answers, so you can't type your own question there yet. To do that, [run Canon yourself](#run-it).
+**[Open the demo](https://canon-theta-peach.vercel.app).** No account needed. Type your own question and watch Canon find the answer, up to 10 a day. When the day's budget runs out, it shows recorded answers instead. To add your own documents, [run Canon yourself](#run-it).
 
 **Status:** 1.0, a working prototype.
 

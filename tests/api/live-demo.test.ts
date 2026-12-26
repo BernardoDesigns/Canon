@@ -217,11 +217,12 @@ describe("a question that fails", () => {
   it("three people on one failing run: each is told, and each gets the question back", async () => {
     let fail!: () => void;
     model = () => new Promise((r) => (fail = () => r(refuses(401)())));
-    const all = [watch(), watch(), watch()];
-    await vi.waitFor(() => expect([asked.length, counted()]).toEqual([1, 3]));
-    await new Promise((r) => setTimeout(r, 20));
+    let writing = 0;
+    const join = () => client().ask({ question: QUESTION }, ({ step }) => void (step === "write" && writing++));
+    const all = [join(), join(), join()];
+    await vi.waitFor(() => expect([asked.length, counted(), writing]).toEqual([1, 3, 3]));
     fail();
-    for (const { reply } of await Promise.all(all)) expect(reply).toMatchObject(unavailable);
+    for (const reply of await Promise.all(all)) expect(reply).toMatchObject(unavailable);
     expect([asked.length, counted(), spent()]).toEqual([1, 0, 0]);
   });
 
@@ -235,6 +236,21 @@ describe("a question that fails", () => {
   it("a reply that breaks off halfway rejects, as a lost connection does", async () => {
     const half = async () => new Response('{"step":{"step":"search","rules":3}}\n{"ans', { headers: { "content-type": STEPS } });
     await expect(kbClient("x", { fetch: half as unknown as typeof fetch }).ask({ question: "q" }, () => {})).rejects.toThrow();
+  });
+});
+
+describe("the full app, signed in", () => {
+  it("gives a question back when it fails after its steps have begun", async () => {
+    vi.stubEnv("DEMO_MODE", "");
+    vi.stubEnv("AUTH_ALLOWLIST", "ada@example.com");
+    const { auth, store } = await import("../../auth/config.ts");
+    vi.mocked(auth as () => Promise<unknown>).mockResolvedValue({ user: { email: "ada@example.com" } });
+    const back = vi.spyOn(store, "decr");
+    model = refuses(401);
+    const { reply, steps } = await watch();
+    expect(reply).toMatchObject({ ok: false, status: 502, state: "server_error" });
+    expect(steps).toEqual(["search", "pick", "write"]);
+    expect(back).toHaveBeenCalledTimes(1);
   });
 });
 

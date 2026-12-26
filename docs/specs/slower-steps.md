@@ -43,7 +43,7 @@ The rules
 - [ ] After 10 seconds the line says "Still working", as today, unless it has news.
 - [ ] A screen reader hears each step once and then the answer, as today. It doesn't hear the spinners or the checks.
 - [ ] For someone who asked for less motion, the rules' spinners stand still and only the one beside the step turns. The checks still come.
-- [ ] Someone who comes back to a question that is still out finds the rules as they are, and nothing comes in again.
+- [ ] Someone who comes back to a question that is still out while Canon reads finds the rules checked, and nothing comes in again. Back before that, the checks come as they would have.
 
 The time
 

@@ -1,4 +1,4 @@
-/** The words, the counts and the time of Canon's steps (docs/specs/live-demo.md). What it looks like is checked by tests/storybook/watching.spec.ts. */
+/** The words, the counts and the time of Canon's steps (docs/specs/slower-steps.md). What it looks like is checked by tests/storybook/watching.spec.ts. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { countLine, pace, readingOf, stepText } from "../../components/ask/watch.ts";
 import type { Step } from "../../lib/kb/types.ts";

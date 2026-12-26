@@ -40,7 +40,7 @@ const heading = (root: Locator) => root.getByRole("heading", { level: 1 });
 const result = (root: Locator) => root.getByRole("group", { name: /^(Answer to|Result)/ });
 const rules = (root: Locator) => root.getByRole("list", { name: "Rules Canon picked" }).getByRole("listitem");
 /** The rules whose check is there in place of their spinner. */
-const checked = (root: Locator) => root.getByRole("list", { name: "Rules Canon picked" }).locator("li [aria-hidden=true] > svg").evaluateAll((all) => all.filter((el) => getComputedStyle(el).opacity === "1").length);
+const checked = (root: Locator) => root.getByRole("list", { name: "Rules Canon picked" }).locator("li [aria-hidden=true] > svg").evaluateAll((all) => all.filter((el) => Number(getComputedStyle(el).opacity) > 0.99).length);
 const line = (root: Locator) => root.locator(".cds--inline-loading__text");
 const heard = (page: Page) => page.evaluate(() => (window as unknown as { said: string[] }).said);
 const ask = async (root: Locator) => {
@@ -94,25 +94,42 @@ test("the rules come in one after the other, 110 ms apart, and at once for someo
   expect(await delays(await open("writing"))).toEqual(Array(8).fill("none"));
 });
 
-test("each picked rule spins until Canon has read it, and none is checked before Canon reads", async ({ open, page }) => {
-  const root = await open("picking");
+test("every picked rule spins until Canon has read it, and gets its check in no order, 0.7 to 3.5 seconds in", async ({ open, page }) => {
+  const spinners = (root: Locator) => rules(root).locator(".cds--loading");
+  let root = await open("picking");
+  await expect(spinners(root)).toHaveCount(8);
   expect(await checked(root)).toBe(0);
-  await expect(rules(root).first().locator(".cds--inline-loading")).toHaveCSS("opacity", "1");
-  await open("play");
+  root = await open("writing");
+  // The spinner goes as the check comes: the same animation at the same time, one of them backwards.
+  const swaps = await rules(root).locator("span[aria-hidden=true]").evaluateAll((all) => all.map((mark) => [...mark.children].map((el) => { const s = getComputedStyle(el); return [parseFloat(s.animationDelay), s.animationDirection]; })));
+  const times = [1.51, 0.72, 2.16, 1.08, 2.95, 1.87, 3.49, 2.52];
+  expect(swaps).toEqual(times.map((time) => [[time, "reverse"], [time, "normal"]]));
+  await expect.poll(() => checked(root)).toBe(8);
+  expect(await rules(root).locator(".cds--inline-loading").evaluateAll((all) => all.map((el) => Math.round(Number(getComputedStyle(el).opacity) * 100)))).toEqual(Array(8).fill(0));
+  // An answer that is written again is written from rules Canon has read.
+  root = await open("writing-again");
+  expect(await checked(root)).toBe(8);
+  await expect(spinners(root)).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  root = await open("writing");
+  expect(await spinners(root).evaluateAll((all) => all.map((el) => getComputedStyle(el).animationName))).toEqual(Array(8).fill("none"));
+  await expect(root.locator(".cds--loading").first()).not.toHaveCSS("animation-name", "none");
+  await expect.poll(() => checked(root)).toBe(8);
+});
+
+test("back while Canon picks, the checks still come one by one, and back while it reads they are there", async ({ open, page }) => {
+  const root = await open("play");
   await ask(root);
+  await expect(line(root)).toHaveText("Picking the rules that could answer it");
+  await menu(root, "Wiki");
+  await menu(root, "Ask");
   await expect(line(root)).toHaveText("Reading 8 rules and writing an answer");
   expect(await checked(root)).toBeLessThan(8);
-  // Not one after the other: some are done while others still spin.
-  await expect.poll(() => checked(root)).toBeGreaterThan(1);
-  expect(await checked(root)).toBeLessThan(8);
-  await expect.poll(() => checked(root)).toBe(8);
-  // An answer that is written again is written from rules Canon has read.
-  await open("writing-again");
+  await page.waitForTimeout(500);
+  await menu(root, "Wiki");
+  await menu(root, "Ask");
+  await expect(rules(root)).toHaveCount(8);
   expect(await checked(root)).toBe(8);
-  await expect(rules(root).locator(".cds--loading")).toHaveCount(0);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await open("picking");
-  await expect(rules(root).first().locator(".cds--loading")).toHaveCSS("animation-name", "none");
 });
 
 test("with the answer, all the rules fold away in 400 ms and its sources are closed", async ({ open, page }) => {

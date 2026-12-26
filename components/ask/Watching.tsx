@@ -43,6 +43,8 @@ export function Watching({ question, steps, stillWorking, focus }: Props) {
   // What was here when the person came back is there at once, and doesn't come in again.
   const [arriving] = useState(focus || !picked.length);
   const reading = readingOf(steps);
+  // Nor do the checks come again to someone who comes back while Canon reads.
+  const [backWhileReading] = useState(!focus && reading === "reading");
   const late = stillWorking && !isNews(steps);
   return (
     <>
@@ -52,7 +54,7 @@ export function Watching({ question, steps, stillWorking, focus }: Props) {
       </header>
       {/* Carbon's own spinner, but not its live region: the page has one announcement. */}
       <InlineLoading ref={step} className={late ? live.stillWorking : undefined} aria-live="off" description={late ? STILL_WORKING : stepText(steps) || ASKING} />
-      <Rules rules={picked} reading={reading === "reading" && !arriving ? "read" : reading} className={arriving ? styles.arriving : ""} />
+      <Rules rules={picked} reading={backWhileReading ? "read" : reading} className={arriving ? styles.arriving : ""} />
     </>
   );
 }
@@ -64,7 +66,7 @@ export function FoldingAway({ steps }: { steps: readonly Step[] }) {
   // Its own animation, and not one of a spinner inside it.
   return (
     <div aria-hidden className={styles.fold} onAnimationEnd={(e) => e.target === e.currentTarget && setGone(true)}>
-      <Rules rules={pickedRules(steps)} reading={readingOf(steps)} />
+      <Rules rules={pickedRules(steps)} reading={readingOf(steps) === "waiting" ? "waiting" : "read"} />
     </div>
   );
 }

@@ -4,7 +4,7 @@
  */
 import type { Step, TitledAnswer } from "../../lib/kb/types.ts";
 
-/** How long a step stays at least, so that the work can be taken in. The rules' checks in watch.module.scss land within the time for "write". */
+/** How long a step stays at least, so that the work can be taken in. The rules' checks in watch.module.scss come within the time for "write", and all at once when an answer cuts it short. */
 const STAY_MS: Record<Step["step"], number> = { search: 1200, pick: 1200, write: 3600, check: 1200 };
 /** The most that can hold a finished answer back, however many steps are still to be shown. */
 const MOST_HELD_MS = 4800;

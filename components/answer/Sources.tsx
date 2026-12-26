@@ -11,7 +11,7 @@ import { conflictMarkers, sourcesLine } from "./answer.ts";
 import styles from "./answer.module.scss";
 import { Quotes } from "./Quotes.tsx";
 
-export function Sources({ answer, links, startsOpen = false }: { answer: TitledAnswer; links?: QuoteLinks; startsOpen?: boolean }) {
+export function Sources({ answer, links }: { answer: TitledAnswer; links?: QuoteLinks }) {
   const unsettled = Object.values(conflictMarkers(answer)).flat();
   // The panel beside the answer goes with the quote it was opened from, and the focus stays on the line.
   const closePanel = () => {
@@ -23,7 +23,7 @@ export function Sources({ answer, links, startsOpen = false }: { answer: TitledA
   return (
     <div className={styles.sources}>
       {/* Back from a clause's page: the quote it was opened from is in here, so it is open and nothing moves. */}
-      <Fold line={sourcesLine(answer)} icon={unsettled.length > 0 && <WarningAlt aria-hidden />} startsOpen={startsOpen || Boolean(links?.opened)} onClose={closePanel}>
+      <Fold line={sourcesLine(answer)} icon={unsettled.length > 0 && <WarningAlt aria-hidden />} startsOpen={Boolean(links?.opened)} onClose={closePanel}>
         <div className={styles.opened}>
           {unsettled.map(({ id, title }) => <p key={id} className={styles.asOf}>{title}</p>)}
           <Quotes citations={answer.citations} asOf={answer.as_of} conflicts={answer.conflicts} titles={answer.clause_titles} links={links} />

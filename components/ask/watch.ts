@@ -1,13 +1,13 @@
 /**
- * Watching Canon work (docs/sketches/watch-canon-work/): what each step says, how long it stays on the screen, and the line that
+ * Watching Canon work (docs/sketches/slower-steps/): what each step says, how long it stays on the screen, and the line that
  * counts them afterwards. Every number is one the server counted. No React.
  */
 import type { Step, TitledAnswer } from "../../lib/kb/types.ts";
 
-/** How long a step stays, so that one that takes no time can be read. */
-export const STEP_MS = 600;
+/** How long a step stays at least, so that the work can be taken in. The rules' checks in watch.module.scss come within the time for "write", and all at once when an answer cuts it short. */
+const STAY_MS: Record<Step["step"], number> = { search: 1200, pick: 1200, write: 3600, check: 1200 };
 /** The most that can hold a finished answer back, however many steps are still to be shown. */
-export const MOST_HELD_MS = 1200;
+const MOST_HELD_MS = 4800;
 
 const rules = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "rule" : "rules"}`;
 const pickedOf = (steps: readonly Step[]) => steps.findLast((step) => step.step === "pick")?.rules;
@@ -39,9 +39,12 @@ export function stepText(steps: readonly Step[]): string {
 /** The rules Canon picked, and none until it has. */
 export const pickedRules = (steps: readonly Step[]) => pickedOf(steps) ?? [];
 
-/** The picked rules the answer doesn't quote, which fold away. */
-export const unquoted = (steps: readonly Step[], { citations }: Pick<TitledAnswer, "citations">) =>
-  pickedRules(steps).filter(({ id }) => !citations.some(({ clause_id }) => clause_id === id));
+/** Whether Canon still has to read the rules it picked, is reading them for the first time, or has read them. */
+export function readingOf(steps: readonly Step[]): "waiting" | "reading" | "read" {
+  const first = steps.findIndex((step) => step.step === "write");
+  if (first < 0) return "waiting";
+  return first === steps.length - 1 ? "reading" : "read";
+}
 
 /** "39 rules searched, 8 read, 1 quoted". Rules that were picked count as read once an answer was being written from them. Null when nobody was told the steps, as with a recorded answer. */
 export function countLine(steps: readonly Step[], { citations }: Pick<TitledAnswer, "citations">): string | null {
@@ -53,13 +56,14 @@ export function countLine(steps: readonly Step[], { citations }: Pick<TitledAnsw
 }
 
 /**
- * Shows steps one after the other, each for STEP_MS at least. `done` resolves once the last has had its time. By then the
+ * Shows steps one after the other, each for its own time at least. `done` resolves once the last has had its time. By then the
  * answer is here, so the steps that are left share MOST_HELD_MS when they would take longer.
  */
 export function pace(show: (step: Step) => void) {
   const queue: Step[] = [];
-  let stay = STEP_MS;
-  let shownAt = 0;
+  /** Below 1 once an answer would wait for the steps longer than it may. */
+  let share = 1;
+  let endsAt = 0;
   /** Runs out when the step on the screen has had its time. */
   let timer: ReturnType<typeof setTimeout> | undefined;
   let finished: (() => void) | undefined;
@@ -68,7 +72,8 @@ export function pace(show: (step: Step) => void) {
     const step = queue.shift();
     if (!step) return finished?.();
     show(step);
-    shownAt = performance.now();
+    const stay = STAY_MS[step.step] * share;
+    endsAt = performance.now() + stay;
     timer = setTimeout(next, stay);
   };
   return {
@@ -80,8 +85,8 @@ export function pace(show: (step: Step) => void) {
       new Promise<void>((resolve) => {
         finished = resolve;
         if (!timer) return resolve();
-        const left = STEP_MS - (performance.now() - shownAt);
-        stay = Math.min(STEP_MS, (MOST_HELD_MS - left) / queue.length);
+        const left = queue.reduce((sum, { step }) => sum + STAY_MS[step], 0);
+        if (left) share = Math.min(1, (MOST_HELD_MS - (endsAt - performance.now())) / left);
       }),
   };
 }

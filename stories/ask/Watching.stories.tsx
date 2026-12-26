@@ -1,5 +1,5 @@
 /**
- * Watching Canon work on the live Ask page, inside the real app shell (docs/specs/live-demo.md). The rules are the ones each
+ * Watching Canon work on the live Ask page, inside the real app shell (docs/specs/slower-steps.md). The rules are the ones each
  * recorded answer was written from. `script` is what the server says and when: a step's name, a wait in milliseconds, or how it ends.
  * What comes back after the script is the recorded answer.
  */
@@ -114,7 +114,7 @@ const ask = async ({ canvasElement, args }: Context) => {
 };
 const sees = (text: string | RegExp) => async (context: Context) => {
   await ask(context);
-  await waitFor(() => expect(within(context.canvasElement).getAllByText(text)[0]).toBeVisible(), { timeout: 5000 });
+  await waitFor(() => expect(within(context.canvasElement).getAllByText(text)[0]).toBeVisible(), { timeout: 9000 });
 };
 const showing = (script: Said[], text: string | RegExp, rest: Partial<Args> = {}): Story => ({ args: { script, ...rest }, play: sees(text) });
 
@@ -133,7 +133,7 @@ export const LongestQuestion: Story = {
     await userEvent.click(await c.findByRole("textbox", { name: "Your question" }));
     await userEvent.paste(args.question);
     await userEvent.click(await c.findByRole("button", { name: "Ask" }));
-    await waitFor(() => expect(c.getByText(/^Reading/)).toBeVisible(), { timeout: 5000 });
+    await waitFor(() => expect(c.getByText(/^Reading/)).toBeVisible(), { timeout: 9000 });
   },
 };
 export const WritingAgain = showing(["search", "pick", "write", "check", "again", "wait"], "A quote didn't match. Writing it again.");
@@ -144,8 +144,8 @@ export const StillWorking = showing(["search", "pick", "write", "wait"], /^Still
 /** Late already when the first answer fails its check, which is news. */
 export const WritingAgainLate = showing(["search", "pick", "write", 300, "check", "again", "wait"], "A quote didn't match. Writing it again.", { stillWorkingAfterMs: 1 });
 /** The ten seconds run out while that news is on the page. */
-export const LateOnNews: Story = { args: { script: ["search", "pick", "write", "check", "again", "wait"], stillWorkingAfterMs: 4500 } };
-/** Every step at once, as from a server that needs no time: they share 1.2 seconds. */
+export const LateOnNews: Story = { args: { script: ["search", "pick", "write", "check", "again", "wait"], stillWorkingAfterMs: 7500 } };
+/** Every step at once, as from a server that needs no time: they share 4.8 seconds. */
 export const AllAtOnce: Story = { args: { script: ["search", "pick", "write", "check"] } };
 /** The day's money is gone, so Canon stops before it reads a rule. */
 export const NotRead = showing(["search", "pick"], /none quoted$/, { question: GIFT_CARD });

@@ -3,7 +3,7 @@
  * person who asked. No React, no fetching.
  */
 import type { Result } from "../../lib/kb/client.ts";
-import type { ApiError, TitledAnswer } from "../../lib/kb/types.ts";
+import type { ApiError, AskInput, TitledAnswer } from "../../lib/kb/types.ts";
 import { longDate } from "../answer/answer.ts";
 
 const DEFAULT_WAIT_SECONDS = 60;
@@ -60,6 +60,8 @@ export type Failure = {
   signIn?: "signed_out" | "not_allowed";
   /** A person's own company has nothing to answer from any more, or not yet. No model was called. */
   notYet?: true;
+  /** No question can be asked for now, whichever it is: the title of the message that says so at the box, in place of a card. */
+  limit?: string;
   /** Canon's daily limit was reached: the moment (epoch ms) the next UTC day starts, which the message names. */
   resetsAt?: number;
   /** And when questions can be asked again on this device's clock, which a wrong clock moves away from `resetsAt`. */
@@ -73,6 +75,8 @@ export type Failure = {
  * timer, which a clock corrected meanwhile can't hold back. The timer can pause when a computer sleeps, so the clock stays.
  */
 export function limitLifted(failure: Failure, now = Date.now(), timer = performance.now()): boolean {
+  // One with no end known lasts until the page looks again.
+  if (failure.limit && !failure.resetsAt) return false;
   const reached = now >= (failure.liftsAt ?? 0);
   return reached || (failure.heardAt !== undefined && timer - failure.heardAt >= (failure.liftsAt ?? 0) - failure.at);
 }
@@ -92,7 +96,7 @@ export function outcomeOf(reply: Result<TitledAnswer> | null, at: number, failur
   return reply?.ok && isAnswer(reply.data) ? { answer: reply.data } : { failure: failureFor(reply, at) };
 }
 
-export type FailureOf = (reply: Result<unknown> | null, at: number) => Failure;
+export type FailureOf = (reply: Result<unknown> | null, at: number, input?: AskInput) => Failure;
 
 /** Why a reply is no use: there was none (null), it failed, or it isn't what was asked for. */
 export function failureOf(reply: Result<unknown> | null, at: number): Failure {
@@ -112,14 +116,20 @@ export function failureOf(reply: Result<unknown> | null, at: number): Failure {
   return failed(fromCanon ? oneSentence(reply.error) : NOT_UNDERSTOOD, { canAskAgain: false, ...signIn, ...notYet });
 }
 
+/** The states that stop every question, each with the title of its message. All but `live_unavailable` lift at the next midnight UTC. */
+export type Limits = Partial<Record<ApiError["state"], string>>;
+const LIMITS: Limits = { limit_reached: "You've asked today's 25 questions." };
+
 /**
  * Why a reply is no use, as the live Ask page says it: whether the attempt used one of the day's
  * questions, where that is known and "may" where it isn't, and the daily limit with its time.
  * Pages that can't use up a question say none of this, and give `failureOf` to `useAsk`.
  */
-export function liveFailureOf(reply: Result<unknown> | null, at: number): Failure {
+export function liveFailureOf(reply: Result<unknown> | null, at: number, limits: Limits = LIMITS): Failure {
   const failure = failureOf(reply, at);
-  if (reply && !reply.ok && reply.state === "limit_reached" && isCanonError(reply)) {
+  const title = reply && !reply.ok && isCanonError(reply) && limits[reply.state];
+  if (title && reply.state === "live_unavailable") return { ...failure, limit: title, why: title, canAskAgain: false };
+  if (title) {
     // The server says how long the limit lasts, which holds on a clock that is wrong. The time shown is the
     // midnight UTC nearest to when that is on this device's clock, which is the right one only while the clock is less
     // than 12 hours wrong (the time of day stays right whatever the error). With no usable wait, the device's own next midnight.
@@ -128,8 +138,8 @@ export function liveFailureOf(reply: Result<unknown> | null, at: number): Failur
     const liftsAt = usable ? at + wait * 1000 : (Math.floor(at / DAY_MS) + 1) * DAY_MS;
     const resetsAt = usable ? Math.round(liftsAt / DAY_MS) * DAY_MS : liftsAt;
     // `heardAt` starts a second count of the wait that a clock set right or wrong can't move.
-    const limit: Failure = { ...failure, resetsAt, liftsAt, ...(usable ? { heardAt: performance.now() } : {}) };
-    return { ...limit, why: limitMessage(resetsAt, serverNow(limit, at)).join(" ") };
+    const limit: Failure = { ...failure, limit: title, resetsAt, liftsAt, ...(usable ? { heardAt: performance.now() } : {}) };
+    return { ...limit, why: limitMessage(limit, serverNow(limit, at)).join(" ") };
   }
   const notCanons = reply && !reply.ok && !isCanonError(reply);
   const used = failure.why === SERVER_ERROR && notCanons ? MAY_COUNT : USED[failure.why];
@@ -139,16 +149,17 @@ export function liveFailureOf(reply: Result<unknown> | null, at: number): Failur
 }
 
 /**
- * The daily limit's message as its title and the rest, with the time in the reader's own time zone, and
+ * The daily limit's message as its title, when it lifts and what happens to the question, with the time in the reader's own time zone, and
  * "tomorrow" when that time falls on the reader's next calendar day as of `now`. Days are compared by
  * Intl in the zone, never by adding 24 hours, so a clock change can't move them.
  */
-export function limitMessage(resetsAt: number, now: number, timeZone?: string): [title: string, rest: string] {
+export function limitMessage({ limit = "", resetsAt }: Pick<Failure, "limit" | "resetsAt">, now: number, timeZone?: string): [title: string, when?: string, stays?: string] {
+  if (!resetsAt) return [limit];
   const day = (at: number) => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
   // Newer engines put a narrow no-break space before AM and PM.
   const time = new Intl.DateTimeFormat("en-US", { timeStyle: "short", timeZone }).format(resetsAt).replace(/\s/g, " ");
   const when = day(resetsAt) > day(now) ? `tomorrow at ${time}` : `at ${time}`;
-  return ["You've asked today's 25 questions.", `You can ask again ${when} your time (midnight UTC). Your question stays here until then.`];
+  return [limit, `You can ask again ${when} your time (midnight UTC).`, "Your question stays here until then."];
 }
 
 /** Whether it has the parts the answer card takes apart. A Wi-Fi sign-in page also says OK. */

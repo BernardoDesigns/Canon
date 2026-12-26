@@ -15,7 +15,7 @@ import { pace } from "./watch.ts";
  * `failureFor` says why there's no answer, when the page says it differently from the live page.
  * `kept` is where the request lives. With none, it lives and goes with the page that asks.
  */
-export function useAsk(failureFor: FailureOf = liveFailureOf, kept?: AskKeep) {
+export function useAsk(failureFor: FailureOf = (reply, at) => liveFailureOf(reply, at), kept?: AskKeep) {
   const kb = useKbClient();
   const [own] = useState(createKeep);
   const keep = kept ?? own;
@@ -41,7 +41,7 @@ export function useAsk(failureFor: FailureOf = liveFailureOf, kept?: AskKeep) {
     // A reply that comes after the company changed is for the other company.
     if (!isLatest()) return;
     keep.waiting = false;
-    keep.setAsked({ client: kb, input, waiting: false, outcome: outcomeOf(reply, Date.now(), failureFor), steps: keep.asked?.steps ?? [], about: keep.asked?.about ?? about, at });
+    keep.setAsked({ client: kb, input, waiting: false, outcome: outcomeOf(reply, Date.now(), (reply, at) => failureFor(reply, at, input)), steps: keep.asked?.steps ?? [], about: keep.asked?.about ?? about, at });
   }
 
   return {

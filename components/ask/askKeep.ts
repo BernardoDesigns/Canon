@@ -8,7 +8,7 @@
 import type { KbClient } from "../../lib/kb/client.ts";
 import type { AskInput, Step } from "../../lib/kb/types.ts";
 import type { Setup } from "../documents/documents.ts";
-import type { Outcome } from "./outcome.ts";
+import type { Failure, Outcome } from "./outcome.ts";
 import { newest, type Render } from "./serverRender.ts";
 
 export type Asked = {
@@ -50,6 +50,14 @@ export function createKeep() {
     saidStep: "",
     /** The recorded question picked from the list, whose answer `asked` holds. */
     picked: null as { question: string; as_of: string; recorded_at: string } | null,
+    /** Why no question can be asked for now, kept while a recorded answer is read. */
+    stopped: null as Failure | null,
+    /** The one that was announced, so that coming back does not announce it again. */
+    toldLimit: null as Failure | null,
+    setStopped(next: Failure | null) {
+      keep.stopped = next;
+      listeners.forEach((listener) => listener());
+    },
     /** The quote opened from the answer, and how far below the top of the screen it stood. `back` is set by "Back to your answer", the only way back that moves the focus. */
     opened: null as { clause: string; top: number; back: boolean } | null,
     /** The way back from a clause opened on the Wiki or in Review, until the Ask page is next shown. */

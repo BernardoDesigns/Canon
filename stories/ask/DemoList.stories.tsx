@@ -6,9 +6,9 @@
  */
 import { Button } from "@carbon/react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
-import { DemoList } from "../../components/ask/DemoList.tsx";
+import { DemoList as List, useDemoQuestions } from "../../components/ask/DemoList.tsx";
 import { KbClientProvider } from "../../components/providers/KbClientProvider.tsx";
 import type { KbClient, Result } from "../../lib/kb/client.ts";
 import { FIXTURE_TENANTS, fixtureClient, fixtures } from "../../lib/kb/fixtures/index.ts";
@@ -18,6 +18,9 @@ const COMPANIES = FIXTURE_TENANTS.map((id) => fixtures(id).tenant);
 const HALDEN = "halden-goods";
 const BRIGHTWATER = "brightwater-labs";
 const company = (id: string) => COMPANIES.find((c) => c.id === id)!;
+
+/** The list with its own questions, as each page loads them. */
+const DemoList = (props: Omit<ComponentProps<typeof List>, "list">) => <List {...props} list={useDemoQuestions()} />;
 
 type Args = { tenant: string; disabled?: boolean; onPick: (question: DemoQuestion) => void; onRequest: (call: string) => void };
 

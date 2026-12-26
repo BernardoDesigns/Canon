@@ -486,9 +486,9 @@ describe("what is said under a question", () => {
 });
 
 describe("demo mode", () => {
-  it("never asks anyone to sign in, and says nothing about questions being used", () => {
+  it("with recorded answers only never asks anyone to sign in, and says nothing about questions being used", () => {
     const dir = path.join(ROOT, "components/ask");
-    const files = readdirSync(dir).filter((f) => /^demo/i.test(f));
+    const files = readdirSync(dir).filter((f) => /^demo/i.test(f) && f !== "DemoLive.tsx");
     expect(files.length).toBeGreaterThan(0);
     const said = /sign(ed)?[ -](in|out)|\b(used|counted|limit)\b/i;
     for (const f of files) expect(readFileSync(path.join(dir, f), "utf8"), f).not.toMatch(said);

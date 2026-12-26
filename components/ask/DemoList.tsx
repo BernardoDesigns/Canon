@@ -29,12 +29,14 @@ type Props = {
   /** True while no question can be picked. */
   disabled?: boolean;
   onPick: (question: DemoQuestion) => void;
+  /** Loaded by the page, so that a list that goes and comes back isn't loaded again. */
+  list: ReturnType<typeof useDemoQuestions>;
   /** The question whose answer the person has just come back from: it gets the focus. */
   returnTo?: Dated | null;
 };
 
-export function DemoList({ company, companies, disabled = false, onPick, returnTo = null }: Props) {
-  const { questions, failure, loading, loadAgain } = useDemoQuestions();
+export function DemoList({ company, companies, disabled = false, onPick, list, returnTo = null }: Props) {
+  const { questions, failure, loading, loadAgain } = list;
   const group = useRef<HTMLDivElement>(null);
   const isEmpty = questions?.first.length === 0 && questions.rest.length === 0;
   let message = "";
@@ -76,7 +78,7 @@ export function DemoList({ company, companies, disabled = false, onPick, returnT
  * Neither the questions nor a failure until something has come back. A failure is kept
  * while they load again. Only ever this company's: a late reply for another one is ignored.
  */
-function useDemoQuestions() {
+export function useDemoQuestions() {
   const kb = useKbClient();
   const [attempt, setAttempt] = useState(0);
   const [latest, setLatest] = useState<{ from: KbClient; attempt: number; loaded: LoadedQuestions } | null>(null);

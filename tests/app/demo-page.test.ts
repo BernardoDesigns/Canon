@@ -12,6 +12,7 @@ vi.mock("../../auth/config.ts", () => ({ auth: async () => (session.user ? { use
 import Page from "../../app/[tenant]/ask/page.tsx";
 import { DemoAsk } from "../../components/ask/DemoAsk.tsx";
 import { demoFailureOf } from "../../components/ask/demo.ts";
+import { DemoLive } from "../../components/ask/DemoLive.tsx";
 import { failureOf, outcomeOf } from "../../components/ask/outcome.ts";
 import { LiveAsk } from "../../components/ask/LiveAsk.tsx";
 import { NeedsDocuments } from "../../components/documents/NeedsDocuments.tsx";
@@ -50,6 +51,7 @@ describe("the Ask page", () => {
   const saved = process.env.DEMO_MODE;
   afterEach(() => {
     session.user = null;
+    delete process.env.DEMO_LIVE;
     if (saved === undefined) delete process.env.DEMO_MODE;
     else process.env.DEMO_MODE = saved;
   });
@@ -88,5 +90,14 @@ describe("the Ask page", () => {
     expect(page.props.company).toEqual({ id: "brightwater-labs", name: "Brightwater Labs" });
     expect(page.props.companies.map(({ id }: { id: string }) => id)).toEqual(["halden-goods", "brightwater-labs", "mine"]);
     expect(page.props.today).toBe(new Date().toISOString().slice(0, 10));
+  });
+
+  it("in the demo with live questions on is the page to ask on, and still never reads the session", async () => {
+    Object.assign(process.env, { DEMO_MODE: "readonly", DEMO_LIVE: "on" });
+    const page = (await open("brightwater-labs")).props.children;
+    expect(page.type).toBe(DemoLive);
+    expect(page.props).not.toHaveProperty("signedIn");
+    expect(page.props.company).toEqual({ id: "brightwater-labs", name: "Brightwater Labs" });
+    expect(page.props.companies).toHaveLength(3);
   });
 });

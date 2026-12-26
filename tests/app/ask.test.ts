@@ -14,6 +14,7 @@ import type { Answer, ApiError } from "../../lib/kb/types.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const AT = 1_000;
+const LIMIT = "You've asked today's 25 questions.";
 const TOO_MANY = "Too many requests came from your network in the last minute. Other people on it count too.";
 const SERVER_ERROR = "Something went wrong on Canon's side.";
 const NOT_UNDERSTOOD = "Canon got a reply it didn't understand.";
@@ -226,7 +227,7 @@ describe("the live page says whether a question was used (docs/specs/s4b-2b-limi
     const { why, resetsAt, canAskAgain } = live(failed(429, "limit_reached"), at);
     expect(new Date(resetsAt!).toISOString()).toBe("2026-11-23T00:00:00.000Z");
     expect(canAskAgain).toBe(false);
-    expect(why).toBe(limitMessage(resetsAt!, at).join(" "));
+    expect(why).toBe(limitMessage({ limit: LIMIT, resetsAt }, at).join(" "));
     expect(live(failed(429, "limit_reached"), Date.parse("2026-11-22T23:59:59.999Z")).resetsAt).toBe(resetsAt);
     expect(live(failed(429, "limit_reached"), Date.parse("2026-11-23T00:00:00Z")).resetsAt).toBe(Date.parse("2026-11-24T00:00:00Z"));
   });
@@ -250,7 +251,7 @@ describe("the live page says whether a question was used (docs/specs/s4b-2b-limi
     it("the message gives 7:00 PM in New York on both clocks", () => {
       for (const at of [TRUE_RESET + 2 * MIN, TRUE_RESET - 8 * MIN]) {
         const { resetsAt } = limit(at, 180);
-        expect(limitMessage(resetsAt!, at, "America/New_York")[1]).toContain("at 7:00 PM your time");
+        expect(limitMessage({ limit: LIMIT, resetsAt }, at, "America/New_York")[1]).toContain("at 7:00 PM your time");
       }
     });
     it.each([undefined, 0, -5, Number.NaN, "180", null, 86_401])("a wait of %s is no wait: the device's next midnight", (wait) => {
@@ -294,7 +295,7 @@ describe("the live page says whether a question was used (docs/specs/s4b-2b-limi
         const now = Date.parse(server);
         const failure = limit(now + error, (TRUE_RESET - now) / 1000);
         expect(failure.resetsAt, server).toBe(TRUE_RESET);
-        expect(failure.why, server).toBe(limitMessage(TRUE_RESET, now).join(" "));
+        expect(failure.why, server).toBe(limitMessage({ limit: LIMIT, resetsAt: TRUE_RESET }, now).join(" "));
       }
     });
     it("a whole day's wait is accepted", () => {
@@ -312,14 +313,14 @@ describe("the live page says whether a question was used (docs/specs/s4b-2b-limi
     ["Asia/Kolkata", "5:30 AM"],
     ["UTC", "12:00 AM"],
   ])("in %s the limit lifts at %s", (zone, time) => {
-    const [title, rest] = limitMessage(Date.parse("2026-11-23T00:00:00Z"), Date.parse("2026-11-22T12:00:00Z"), zone);
-    expect(`${title} ${rest}`).toBe(
+    const said = limitMessage({ limit: LIMIT, resetsAt: Date.parse("2026-11-23T00:00:00Z") }, Date.parse("2026-11-22T12:00:00Z"), zone);
+    expect(said.join(" ")).toBe(
       `You've asked today's 25 questions. You can ask again ${zone === "America/New_York" ? "" : "tomorrow "}at ${time} your time (midnight UTC). Your question stays here until then.`,
     );
   });
 
   describe("'tomorrow' when the time falls on the reader's next day, judged against now", () => {
-    const said = (resetsAt: string, now: string, zone: string) => limitMessage(Date.parse(resetsAt), Date.parse(now), zone)[1];
+    const said = (resetsAt: string, now: string, zone: string) => limitMessage({ limit: LIMIT, resetsAt: Date.parse(resetsAt) }, Date.parse(now), zone)[1]!;
     const MIDNIGHT = "2026-11-23T00:00:00Z";
     it.each([
       // New York: 7:00 PM on the 22nd. Same day from 7 AM, the day before at 11 PM on the 21st.
@@ -355,7 +356,7 @@ describe("the live page says whether a question was used (docs/specs/s4b-2b-limi
     const { why } = live(failed(502, "server_error"));
     expect(failureHandoff("Why?", "2026-01-10", why)).toContain(`What happened: ${SERVER_ERROR} This attempt didn't use up a question.`);
     const limit = live(failed(429, "limit_reached"), AT);
-    expect(failureHandoff("Why?", "2026-01-10", limit.why)).toContain(`What happened: ${limitMessage(limit.resetsAt!, AT).join(" ")}`);
+    expect(failureHandoff("Why?", "2026-01-10", limit.why)).toContain(`What happened: ${limitMessage(limit, AT).join(" ")}`);
   });
 });
 
@@ -389,7 +390,7 @@ describe("components/ask boundaries", () => {
   });
 
   it("says nothing about demo mode, apart from the demo's own files", () => {
-    const shared = files.filter(({ f }) => !["demo.ts", "demo.module.scss", "DemoList.tsx", "DemoAsk.tsx"].includes(f));
+    const shared = files.filter(({ f }) => !["demo.ts", "demo.module.scss", "DemoList.tsx", "DemoAsk.tsx", "DemoLive.tsx", "visitor.ts"].includes(f));
     expect(shared.length).toBeGreaterThan(0);
     // Apart from the name of one of the API's states, in the list of all of them.
     for (const { f, src } of shared) expect(src.replace("  demo_readonly: true,\n", ""), f).not.toMatch(/demo/i);

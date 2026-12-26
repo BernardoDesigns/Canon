@@ -43,7 +43,7 @@ The metaphor carries through the whole product:
 | Models, v1 | Claude only. Compile runs in Claude Code (covered by Max). The app's responder is **fixed on Claude Sonnet 5.6** via the Anthropic API: reliable structured output at about 1.6¢ a question, which is all the architecture proof needs. No model picker, no extended thinking, no fast mode |
 | Models, v2 | Local models on the Mac Studio (M2 Ultra, 64GB) behind the same interface |
 | Surfaces | Wiki viewer (Obsidian lite), chat responder, review console, eval dashboard |
-| Hosting | Runs locally in full. Hosted demo on Vercel: read-only with pre-generated answers for the public, and live chat only behind an **auth gate** for an allowlist of people you invite |
+| Hosting | Runs locally in full. Hosted demo on Vercel: read-only with pre-generated answers for the public, and live questions for anyone, up to $2 a day (2026-12-26). A signed-in copy would keep its **auth gate** and allowlist |
 | Stack | Next.js (App Router) + TypeScript + IBM Carbon v11 (`@carbon/react`, Sass, IBM Plex) + Storybook. Carbon replaced shadcn/ui and Tailwind on 2026-11-23, see section 9 |
 | Demo data | 2 fictional brands I write, with planted conflicts, version changes, a prompt injection and a gap |
 | Timebox | Two weeks or more. v2 local models is a phase after the core ships |
@@ -288,9 +288,13 @@ Already done for it:
 - [x] Script to regenerate `demo/responses.json` from the eval question set (1c: `npm run demo:build`, copied from the latest live run so the replay is real answers)
 - [x] Which IP header Vercel sets for the per-IP rate limit: it overwrites `x-forwarded-for`, so a visitor can't fake it (Vercel's docs, 2026-12-24)
 
-### Phase 4b: live questions for invited guests (after 1.0)
+### Phase 4b: live questions in the public demo (after 1.0)
 
-- [ ] Signed-in allowlisted visitors get live chat on the hosted demo (section 7.2); everyone else gets the replay
+- [ ] Anyone can ask in the hosted demo, 10 questions a day each and $2 a day for everyone, and watch Canon find the answer ([SPEC](specs/live-demo.md)). The recorded answers show when a limit is reached
+- [ ] Visitors' own documents, which need private storage
+
+Only needed if people are to sign in on the hosted copy:
+
 - [ ] Hosted `Store` for the auth gate (counters, sign-in tokens), for the daily spending counter and for review decisions, since Vercel can't keep files between requests (decisions log, 2026-11-22)
 - [ ] Logs on the hosted copy keep details like time, tokens and cost, never the words of a question or an answer. From the article learnings (#137)
 - [ ] Real email sending for magic-link sign-in (Resend). Until then a production build refuses email sign-in
@@ -320,8 +324,8 @@ Already done for it:
 | Responder + eval runs (API) | Pay per token, small for two fictional tenants. Spend limit set in the Console |
 | Reading uploaded documents (Phase 3b) | Pay per token. Estimated, not measured: 3 to 4¢ for a short document, about 12¢ for ten pages, about 20¢ for the six samples (the one real run cost 29¢). Capped at 50¢ per setup, inside the $2 daily budget. Samples replayed from saved results cost $0 |
 | Answers about the samples, for the demo (Phase 4, step 2) | Pay per token, once: 15 questions, about 10¢, stopped at 50¢. Visitors then see them for $0 |
-| Hosted demo, public | $0: Vercel free tier, replayed answers, no live model calls |
-| Hosted demo, signed-in live chat | Pay per token, capped per user per day (7.2) |
+| Hosted demo, recorded answers | $0: Vercel free tier, no live model calls |
+| Hosted demo, live questions (`DEMO_LIVE=on`) | Pay per token, about 1.6¢ a question. Anyone can ask, 10 a day each, and all of them together stop at $2 a UTC day. A month at the limit is about $62. The counts are kept in Upstash's free plan, $0 |
 | v2 local models | $0 per token. Electricity and patience |
 
 Budget: about **$24 a month** of API spend during active building, Sonnet 5.6 at roughly 1.6¢ a question (about 6K tokens in, 400 out).
@@ -333,7 +337,7 @@ Every guardrail gets a test, so "it can't overspend" is checked the same way gro
 **Key safety**
 - [x] `.env*` in `.gitignore` from the first commit, a committed `.env.example` with no values, GitHub secret scanning and push protection on (since 2026-12-24)
 - [ ] The API key is read only in server code (`engine/models/anthropic.ts`). A lint rule fails the build on any `NEXT_PUBLIC_` variable holding a key
-- [ ] A separate API key for this project, in its own Console workspace, with a hard monthly spend limit of $30 and an alert at 50%
+- [ ] A separate API key for this project, in its own Console workspace, with a hard monthly spend limit and an alert at 50%. $30 while only the owner asks, and $65 once the public demo answers live, which can reach $62 in a month
 
 **Automated loops**
 - [ ] **Mock mode is the default.** With no key set, or when `NODE_ENV=test`, or inside Storybook, `ModelProvider` returns fixtures. Atelier's Builder, render harness and e2e tests can never reach the real API
@@ -388,6 +392,7 @@ Settled questions, newest first. Open ones stay at the bottom.
 
 | Date | Question | Decision |
 |---|---|---|
+| 2026-12-26 | Who can ask live questions in the public demo? | Anyone, with no sign-in, up to $2 a day for everyone together and 10 questions each. The recorded answers stay as what shows when a limit is reached. Reason: "the entire idea is to see the user ask a question and see the model work to find the answer". Picked over invited guests only, the plan until now. SPEC: [docs/specs/live-demo.md](specs/live-demo.md) |
 | 2026-12-24 | What does 1.0 launch with? | The whole story first: the recorded demo on a private link, then the sample documents in it, checks by hand, and the README and case study. Live questions for guests and their own documents come after 1.0. Picked over a smaller launch without the documents, and over live guests on day one, which needs the most accounts and spends up to $2 a day. |
 | 2026-12-24 | Can people add their own documents? | Yes, by drag and drop, "so a user can run the full onboarding experience from an empty canon to one that answers truthfully". This replaces "no uploads UI" for v1. It is Phase 3b, before launch |
 | 2026-12-24 | Where do documents get added? | On a Documents page of their own, a fifth item in the nav, over dropping them on the empty bookshelf or questions that unlock ([docs/sketches/documents](sketches/documents/sketch.md)) |

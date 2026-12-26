@@ -1,0 +1,84 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Watching Canon work</title>
+<meta name="claude:search" content="An interactive sketch with three ways an AI answer page can show its steps while it looks for an answer: a list of four steps, the rules it reads, and a bookshelf. A person switches between the three and plays each one. Plain white and blue interface in the style of IBM Carbon.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Plex;font-weight:400;src:url(data:font/woff2;base64,) format("woff2")}
+@font-face{font-family:Plex;font-weight:600;src:url(data:font/woff2;base64,) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161616);--layer:light-dark(#f4f4f4,#262626);--ink:light-dark(#161616,#f4f4f4);--mute:light-dark(#525252,#c6c6c6);--line:light-dark(#e0e0e0,#393939);--strong:light-dark(#8d8d8d,#6f6f6f);--blue:light-dark(#0f62fe,#4589ff);--pale:light-dark(#edf5ff,#001d6c);--ok:light-dark(#198038,#42be65)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Plex,"IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+main{max-width:54rem;margin:auto;padding:32px 16px 64px}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.1;font-weight:400;margin:0 0 8px}h2{font-size:28px;line-height:1.25;font-weight:400;margin:0 0 24px}
+p{margin:0}.lead{color:var(--mute);max-width:42rem}
+nav{display:flex;flex-wrap:wrap;margin:24px 0 0;border-bottom:1px solid var(--line)}
+nav button{flex:1 1 auto;text-align:start;min-height:48px;padding:12px 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--mute);font:inherit;cursor:pointer}
+nav button[aria-pressed=true]{color:var(--ink);font-weight:600;border-color:var(--blue)}
+button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.about{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:16px 0 24px;flex-wrap:wrap}.about p{flex:1 1 20rem;color:var(--mute)}
+#again{min-height:48px;padding:0 24px;border:0;background:#0f62fe;color:#fff;font:inherit;cursor:pointer}
+.stage{border:1px solid var(--line);padding:clamp(16px,4vw,40px);min-height:36rem}
+.you{color:var(--mute);font-size:14px;margin-bottom:4px}
+ol,ul{list-style:none;margin:0;padding:0}
+.steps li{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);color:var(--strong)}
+.steps li.now,.steps li.done{color:var(--ink)}
+.dot{flex:none;width:20px;height:20px;margin-top:2px;border-radius:50%;border:2px solid var(--line)}
+.now .dot,.line .dot.now{border-color:var(--line);border-top-color:var(--blue);animation:spin .9s linear infinite}
+.done .dot,.line .dot.done{border:0;background:var(--ok);position:relative}
+.done .dot::after,.line .dot.done::after{content:"";position:absolute;left:7px;top:3px;width:5px;height:9px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
+@keyframes spin{to{transform:rotate(1turn)}}
+.line{display:flex;gap:12px;margin-bottom:16px}
+.rules li{display:grid;grid-template-rows:1fr;border-bottom:1px solid var(--line);transition:grid-template-rows .4s,opacity .4s,background .3s;animation:in .35s both}
+.rules li>div{overflow:hidden}.rules li>div>div{padding:12px 16px}
+.rules b{font-weight:600;font-size:14px;display:block}.rules span{color:var(--mute);font-size:14px;display:block}
+.rules li.read{background:var(--layer)}
+.rules li.out{grid-template-rows:0fr;opacity:0;border:0}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.shelf{display:flex;align-items:flex-end;gap:clamp(1px,.4vw,3px);height:200px;border-bottom:3px solid var(--strong);margin-bottom:24px;padding-top:44px}
+.shelf i{flex:1;height:var(--h);background:var(--layer);border:1px solid var(--strong);transition:transform .5s cubic-bezier(.2,0,.4,1),background .4s,opacity .4s,flex .5s}
+.shelf i.scan{background:var(--line)}
+.shelf i.up{transform:translateY(-24px);background:var(--pale);border-color:var(--blue)}
+.shelf i.off{opacity:.45}.shelf i.hit{transform:translateY(-36px);background:var(--blue);border-color:var(--blue);flex:2.2}
+.ans{animation:in .4s both}.ans .a{font-size:20px;line-height:1.4;margin:24px 0 16px}
+blockquote{margin:0;padding:16px;background:var(--layer)}blockquote small{display:block;margin-top:8px;color:var(--mute);font-size:14px}
+.sum{margin-top:16px;color:var(--mute);font-size:14px}
+.note{margin-top:16px;color:var(--mute);font-size:14px}
+@media(max-width:480px){nav button{padding:12px 6px;font-size:14px}}
+.stage.top{display:flex;flex-direction:column}.stage.top #work{order:2}.stage.top .sum{margin-bottom:24px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<h1>Watching Canon work</h1>
+<p class="lead">Three ways to show the search while a visitor waits. Every one shows only what Canon really does, never made-up thinking.</p>
+<nav id="tabs" aria-label="Options"></nav>
+<div class="about"><p id="about"></p><button id="again">Play again</button></div>
+<section class="stage" aria-live="off"><p class="you">Your question</p><h2>I unwrapped my new mattress and it's too firm. Can I return it?</h2><div id="work"></div><div id="ans"></div></section>
+<p class="note">The question, the 39 rules, the 8 picked and the answer are real, from Halden Goods in the demo. The timing is made up: really, the search takes a blink and the writing is most of the wait. In the built version, a screen reader would hear the steps, and nothing would move for people who turn motion off.</p>
+</main><script>{
+const $=i=>document.getElementById(i)
+const rules=[["What can't be returned","Final sale items, personalized or monogrammed items, and mattresses that have been unwrapped cannot be returned."],["Exchanges","We don't offer direct exchanges. Return the original item for a refund and place a new order for the item you want."],["Return shipping fee","A return shipping fee of $7.95 is deducted from your refund unless the item arrived damaged or we sent the wrong item."],["Refund timing (a person's answer)","We just changed it to 7 days"],["Damaged or wrong items","If your item arrives damaged or we sent the wrong item, contact Customer Care within 7 days of delivery with a photo. We will cover return shipping and send a replacement or a full refund."],["Return window for orders delivered before March 1, 2026","Orders delivered before March 1, 2026 keep the 30-day return window that applied when they were delivered."],["What can be returned","Items must be unused, in their original packaging, and include all parts and accessories. Textiles such as bedding and towels must be unwashed with tags attached."],["Selling and sharing data","We do not sell your personal information. We share it only with service providers who help us run our business, such as shipping carriers and our payment processor, and only for that purpose."]]
+const say=["Searching 39 rules","Picking the rules that could answer it","Reading 8 rules and writing an answer","Checking the quote, word for word"]
+const did=["Searched 39 rules","Picked 8 that could answer it","Read them and wrote an answer","Checked the quote, word for word, against the document"]
+const opts=[["list","A list of steps","Four lines tick off one by one. The calmest, and it reads well on a phone. You see that Canon works, but not what it reads."],["rules","The rules it reads","The eight rules Canon picked appear, then the ones it didn't use fold away until only its proof is left. Shows the most, and takes the most room."],["shelf","The bookshelf","Your bookshelf comes alive: one book per rule, eight slide up, one comes out. The most memorable, but the books have no names on them."]]
+let cur="rules",timers=[]
+const at=(ms,f)=>timers.push(setTimeout(f,ms))
+const T=[0,1300,2800,6000,7300]
+const line=n=>`<div class="line"><span class="dot ${n>3?'done':'now'}"></span><p>${n>3?'Done':say[n]}</p></div>`
+function answer(){document.querySelector('.stage').classList.toggle('top',cur==='rules');$('ans').innerHTML=`<div class="ans"><p class="a">No. A mattress that has been unwrapped cannot be returned, so it cannot be returned for being too firm.</p>${cur==='rules'?'':`<blockquote>“${rules[0][1]}”<small>${rules[0][0]}, Returns Policy</small></blockquote>`}<p class="sum">39 rules searched, 8 read, 1 quoted.</p></div>`}
+const draw={
+ list(n){$('work').innerHTML='<ol class="steps">'+say.map((s,i)=>`<li class="${i<n?'done':i===n?'now':''}"><span class="dot"></span><span>${i<n?did[i]:s}</span></li>`).join('')+'</ol>'},
+ rules(n){const w=$('work');if(!n)w.innerHTML='<div id="ln"></div><ul class="rules" id="rl"></ul>';$('ln').innerHTML=n>3?'':line(n)
+  if(n===1)$('rl').innerHTML=rules.map((r,i)=>`<li style="animation-delay:${i*110}ms"><div><div><b>${r[0]}</b><span>${r[1]}</span></div></div></li>`).join('')
+  const li=[...$('rl').children];if(n===2)li.forEach((e,i)=>at(i*350,()=>{li.forEach(x=>x.classList.remove('read'));e.classList.add('read')}))
+  if(n===3)li.forEach((e,i)=>{e.classList.toggle('read',!i);if(i)e.classList.add('out')})},
+ shelf(n){const w=$('work'),up=[4,9,12,17,21,26,30,35];if(!n){w.innerHTML='<div class="shelf" id="sh" aria-hidden="true">'+Array.from({length:39},(_,i)=>`<i style="--h:${62+(i*17%38)}%"></i>`).join('')+'</div><div id="ln"></div>'}
+  $('ln').innerHTML=n>3?'':line(n);const b=[...$('sh').children]
+  if(!n)b.forEach((e,i)=>{at(i*28,()=>e.classList.add('scan'));at(i*28+260,()=>e.classList.remove('scan'))})
+  if(n===1)up.forEach((k,i)=>at(i*120,()=>b[k].classList.add('up')))
+  if(n===3)b.forEach((e,i)=>{e.classList.remove('up');e.classList.add(i===17?'hit':'off')})}
+}
+function play(){timers.forEach(clearTimeout);timers=[];document.querySelector('.stage').classList.remove('top');$('ans').innerHTML='';$('work').innerHTML='';T.forEach((ms,n)=>n?at(ms,()=>{draw[cur](n);if(n===4)answer()}):draw[cur](0))}
+function pick(id){cur=id;$('tabs').innerHTML=opts.map(o=>`<button id="t-${o[0]}" data-o="${o[0]}" aria-pressed="${o[0]===cur}">${o[1]}</button>`).join('');$('about').textContent=opts.find(o=>o[0]===cur)[2];play()}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){pick(b.dataset.o);$('t-'+cur).focus()}})
+$('again').addEventListener('click',play)
+pick(cur)
+}</script></body></html>

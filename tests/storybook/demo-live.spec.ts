@@ -44,7 +44,7 @@ test("opens on the box, says where a question goes, and suggests five that only 
   await expect(askButton(root), "nothing was sent").toBeVisible();
   await askButton(root).click();
   await expect(root.getByRole("heading", { level: 1, name: question })).toBeVisible();
-  await expect(result(root)).toContainText("Quoted from source");
+  await expect(result(root)).toHaveAccessibleName(`Answer to: ${question}`);
   await expect(root).toContainText(/rules searched, .* quoted/);
 });
 
@@ -64,7 +64,8 @@ for (const state of ["used-up", "no-money", "not-working"] as const) {
     await expect(root).toContainText("These answers were recorded earlier.");
     await box(root).fill("Can I return a rug?");
     await expect(askButton(root)).toHaveAttribute("aria-disabled", "true");
-    await askButton(root).click();
+    // Playwright won't press a button that says it is disabled.
+    await askButton(root).click({ force: true });
     await page.waitForTimeout(200);
     await expect(box(root)).toHaveValue("Can I return a rug?");
 

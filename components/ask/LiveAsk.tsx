@@ -151,7 +151,7 @@ export function LiveAsk({
   const [badDate, setBadDate] = useState(false);
   /** The day in the date field, as it reads there, from a day kept through signing in until the person changes it. */
   const [keptDate, setKeptDate] = useState(keep.draft?.date ? fieldDay(keep.draft.date) : undefined);
-  const ids = { question: useId(), date: useId(), count: useId(), limit: useId() };
+  const ids = { question: useId(), date: useId(), count: useId(), limit: useId(), hint: useId() };
 
   // There was nothing to answer from. Until the page knows whether it is the empty one now, the question is still out.
   const waiting = Boolean(asked?.waiting) || checking;
@@ -439,14 +439,14 @@ export function LiveAsk({
           value={value}
           readOnly={waiting}
           className={over ? styles.overBox : undefined}
-          aria-describedby={count >= COUNT_FROM ? ids.count : undefined}
+          aria-describedby={[openToAll && ids.hint, count >= COUNT_FROM && ids.count].filter(Boolean).join(" ") || undefined}
           onChange={(e: ChangeEvent<HTMLTextAreaElement>) => change(e.target.value)}
         />
+        {openToAll && <p id={ids.hint} className={styles.meta}>{openToAll.hint}</p>}
         {/* Its space is held, so the count appearing moves nothing. It isn't a live region. */}
         <p id={ids.count} className={`${styles.meta} ${styles.count} ${over ? styles.over : ""}`}>
           {over ? overText(count) : count >= COUNT_FROM ? countText(count) : null}
         </p>
-        {openToAll && <p className={styles.meta}>{openToAll.hint}</p>}
         {/* Carbon's date field sends Tab into its calendar, and with no day picked it can't get the focus
             there, so the keyboard is trapped. Tab is left to the browser. A day is typed, or picked by mouse. */}
         <div className={styles.date} onKeyDownCapture={leaveDate}>

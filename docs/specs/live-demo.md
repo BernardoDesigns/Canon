@@ -1,5 +1,18 @@
 # SPEC: Live questions in the demo
 
+Gaps: 9, 9 answered
+- Gap 1: What happens to the question box after Ask, and after a failure? | answer: "Yes to all nine", to the full list with this pick: it goes when Ask is pressed and the focus goes to the question as a heading. After a failure it comes back with the words in it | Bernardo, 2026-12-26 05:26
+- Gap 2: Do the quoted rules stay open, when sources start closed everywhere else? | answer: "Yes to all nine", to the full list with this pick: after someone watched Canon work, the quoted rule stays open. Everywhere else sources start closed | Bernardo, 2026-12-26 05:26
+- Gap 3: Is the AI asked when no rule matches? | answer: "Yes to all nine", to the full list with this pick: no. Canon says so and hands off, which is free. It still counts as one of the visitor's 10 | Bernardo, 2026-12-26 05:26
+- Gap 4: When does a visitor learn that a limit is reached? | answer: "Yes to all nine", to the full list with this pick: when the page opens, before typing. Looking doesn't count as a question | Bernardo, 2026-12-26 05:26
+- Gap 5: Which store holds the counts? | answer: "Yes to all nine", to the full list with this pick: Upstash Redis on its free plan, which the owner adds from Vercel | Bernardo, 2026-12-26 05:26
+- Gap 6: What does the page show at a limit? | answer: "Yes to all nine", to the full list with this pick: the box stays, Ask is off, and the recorded questions show below in place of the suggestions | Bernardo, 2026-12-26 05:26
+- Gap 7: What shows when the AI account itself stops working? | answer: "Yes to all nine", to the full list with this pick: "Live answers aren't working right now." and the recorded questions. A one-off error keeps "Ask again" | Bernardo, 2026-12-26 05:26
+- Gap 8: Which five questions are suggested, and for which date? | answer: "Yes to all nine", to the full list with this pick: the first different recorded questions that have an answer, asked as of today | Bernardo, 2026-12-26 05:26
+- Gap 9: Does a handoff show the count line too? | answer: "Yes to all nine", to the full list with this pick: yes, such as "39 rules searched, 8 read, none quoted" | Bernardo, 2026-12-26 05:26
+
+Times are UTC.
+
 Who can ask and what it may cost was picked by the owner on 2026-12-26 05:14 UTC: "Anyone, up to $2 a day".
 
 ## Goal
@@ -8,8 +21,8 @@ A visitor to the public demo types their own question and watches Canon find the
 
 Core task: Ask a question of your own and read an answer that quotes a document.
 Core task done when: "Quoted from source"
-Form after an edit: "Your question" keeps what was typed until the answer comes
-Focus when gone: the question box goes when an answer opens, focus lands on the answer
+Form after an edit: "Your question" keeps what was typed, and shows it again if the question fails
+Focus when gone: the question box goes when Ask is pressed, focus lands on the question as a heading
 Button version: the recorded demo, which stays as the fallback. Model needed for: answering a question nobody wrote down before
 
 ## User and core tension
@@ -33,6 +46,7 @@ Promises:
 Who can ask, and the limits
 
 - [ ] In the public demo with live questions on, anyone can ask, with no sign-in, in all three companies.
+- [ ] A question counts as one of the 10 even when no rule matches.
 - [ ] One visitor gets 10 live questions a day. A visitor is an internet address, so people in one office share the 10. For the newer kind of address (IPv6) the first half counts, because one person holds the whole second half. The day starts at midnight UTC.
 - [ ] A question that fails gives itself back, as in the full app.
 - [ ] All live questions together stop at $2 a day. Before a question is sent, the most it could cost is set aside in one shared count, and what it did cost replaces that when it ends. So many questions at once can't pass the limit, and one cut off halfway stays counted at its highest price.
@@ -54,15 +68,15 @@ The page
 - [ ] Below the button, "Or try one of these" lists five questions that have an answer. Pressing one puts it in the box and moves the focus there. It isn't sent until Ask is pressed.
 - [ ] In "Your company", with no documents in, Ask says what it says today.
 - [ ] When a visitor's 10 are used, the message above Ask says "You've asked today's 10 questions." and when they can ask again, in their own time. When the day's money is gone: "The demo has used today's budget for live answers." and the same time. When live answers can't be reached: "Live answers aren't working right now."
-- [ ] With each of those three, the recorded questions show under the message, with "These answers were recorded earlier." Picking one shows its answer, as today.
+- [ ] A limit already reached shows as soon as the page opens. With each of those three, the box stays, Ask is off, and the recorded questions show in place of the suggestions, with "These answers were recorded earlier." Picking one shows its answer, as today.
 
 Watching it work
 
 - [ ] After Ask, the question moves to the top as a heading and Canon's steps show under it, each when it happens: "Searching 39 rules", "Picking the rules that could answer it", "Reading 8 rules and writing an answer", "Checking the quotes, word for word". The numbers are the real ones.
 - [ ] The rules Canon picked show under the step, each with its title and its words.
-- [ ] When the answer is there, the rules it didn't quote fold away and the ones it did become the answer's sources. The line "39 rules searched, 8 read, 1 quoted" stays under the answer.
+- [ ] When the answer is there, the rules it didn't quote fold away and the ones it did become the answer's sources, already open. The line "39 rules searched, 8 read, 1 quoted" stays under the answer. A handoff has it too, ending in "none quoted".
 - [ ] When the first answer fails its check, the step says "A quote didn't match. Writing it again." When Canon hands the question to a person, every rule folds away and the handoff card shows.
-- [ ] When nothing matched, the second step says "No rule matched" and no rules show.
+- [ ] When nothing matched, the second step says "No rule matched", no rules show, and Canon hands the question to a person without asking the AI.
 - [ ] A step that takes no time stays on the screen for at least 0.6 seconds, so it can be read. That never holds a finished answer back by more than 1.2 seconds in all.
 - [ ] After 10 seconds of writing, "Still working" shows as it does today.
 - [ ] A screen reader hears each step once and then the answer, and never the list of rules by itself.

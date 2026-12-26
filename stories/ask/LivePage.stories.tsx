@@ -752,7 +752,7 @@ export const StillWaitingOnReturn = leaving({
   args: { replies: ["nothing yet"] },
   play: then(typed(RETURNS), pressAsk, awayAndBack, async (c) => {
     await within(c.canvasElement).findByText("Asking…");
-    await expect(await box(c)).toHaveAttribute("readonly");
+    await expect(await within(c.canvasElement).findByRole("heading", { level: 1, name: RETURNS })).toBeVisible();
     await nothingSentAgain(c);
   }),
 });

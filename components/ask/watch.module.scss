@@ -1,0 +1,99 @@
+// Watching Canon work (docs/sketches/watch-canon-work/). Colors, spacing and type come only from Canon tokens
+// (theme/canon-tokens.css). The times are the picked sketch's.
+@use '@carbon/react/scss/motion' as m;
+@use '../type' as t;
+
+// As tall as the way back that takes its place, so that the question stays where it is when its answer comes.
+.yours {
+  @include t.type(ui);
+  display: flex;
+  align-items: center;
+  block-size: calc(var(--canon-space-section) + var(--canon-space-inline));
+  margin-block-end: var(--canon-space-stack);
+  color: var(--canon-color-text-muted);
+}
+
+.question {
+  @include t.type(section-title);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+
+  // It takes the focus so that it is read, and does nothing when pressed.
+  &:focus {
+    outline: none;
+  }
+}
+
+.rules {
+  border-block-start: var(--canon-space-hairline) solid var(--canon-color-divider);
+
+  > li {
+    @include t.type(ui);
+    display: flex;
+    flex-direction: column;
+    gap: var(--canon-space-hairline);
+    padding: var(--canon-space-control-gap) var(--canon-space-stack);
+    overflow-wrap: anywhere;
+    border-block-end: var(--canon-space-hairline) solid var(--canon-color-divider);
+  }
+
+  span {
+    color: var(--canon-color-text-muted);
+  }
+}
+
+.arriving > li {
+  animation: arrive m.$duration-moderate-02 m.motion(entrance, productive) both;
+
+  // One after the other. Canon picks 8 rules at most (engine/retrieve.ts).
+  @for $n from 2 through 8 {
+    &:nth-child(#{$n}) {
+      animation-delay: ($n - 1) * 110ms;
+    }
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(var(--canon-space-inline));
+  }
+}
+
+.fold {
+  display: grid;
+  overflow: hidden;
+  animation: fold m.$duration-slow-01 m.motion(standard, productive) both;
+
+  > .rules {
+    min-block-size: 0;
+  }
+}
+
+@keyframes fold {
+  from {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+.count {
+  @include t.type(ui);
+  margin-block-start: var(--canon-space-block);
+  color: var(--canon-color-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arriving > li {
+    animation: none;
+  }
+
+  .fold {
+    display: none;
+  }
+}

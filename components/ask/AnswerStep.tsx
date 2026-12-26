@@ -15,6 +15,9 @@ import { AskOutcome } from "./AskOutcome.tsx";
 import { answerName } from "./live.ts";
 import { useAnnouncement } from "./RetryButton.tsx";
 import styles from "./steps.module.scss";
+import { FoldingAway } from "./Watching.tsx";
+import { countLine, unquoted } from "./watch.ts";
+import watch from "./watch.module.scss";
 
 type Props = {
   company: TenantOption;
@@ -28,15 +31,20 @@ type Props = {
   withPage: boolean;
   /** The answer was shown before the page was left. */
   quiet: boolean;
+  /** The rules it was written from were on the page a moment ago, so they fold away. */
+  fresh?: boolean;
   /** Shown under the answer. */
   note?: ReactNode;
   /** Set in a person's own company. */
   own?: OwnDocuments;
 };
 
-export function AnswerStep({ company, asked, today, links, back, onBack, withPage, quiet, note, own }: Props) {
+export function AnswerStep({ company, asked, today, links, back, onBack, withPage, quiet, fresh = false, note, own }: Props) {
   const [said, say] = useState("");
   const status = useAnnouncement(said);
+  const [folding] = useState(fresh);
+  const answer = asked.outcome?.answer;
+  const count = answer && countLine(asked.steps, answer);
 
   function arrive(result: HTMLDivElement) {
     if (!withPage) {
@@ -58,7 +66,8 @@ export function AnswerStep({ company, asked, today, links, back, onBack, withPag
           <ArrowLeft aria-hidden />
           {back}
         </Button>
-        <AskOutcome asked={asked} askAgain={() => {}} today={today} note={note} onArrive={arrive} links={links} alone own={own} />
+        <AskOutcome asked={asked} askAgain={() => {}} today={today} note={<>{count && <p className={watch.count}>{count}</p>}{note}</>} onArrive={arrive} links={links} alone own={own} />
+        {answer && folding && <FoldingAway rules={unquoted(asked.steps, answer)} />}
         <div role="status" className="cds--visually-hidden">
           {status}
         </div>

@@ -99,7 +99,7 @@ test.describe("a question that is waiting", () => {
   test("still says Asking… when I come back, and was not sent again", async ({ open }) => {
     const root = await open("still-waiting-on-return");
     await expect(root.getByText("Asking…")).toBeVisible();
-    await expect(ask(root)).toHaveAttribute("aria-disabled", "true");
+    await expect(root.getByRole("heading", { level: 1, name: RETURNS })).toBeVisible();
     await expect(result(root)).toHaveCount(0);
   });
 

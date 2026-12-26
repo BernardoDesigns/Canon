@@ -6,7 +6,7 @@
  * in browser storage. No React.
  */
 import type { KbClient } from "../../lib/kb/client.ts";
-import type { AskInput } from "../../lib/kb/types.ts";
+import type { AskInput, Step } from "../../lib/kb/types.ts";
 import type { Setup } from "../documents/documents.ts";
 import type { Outcome } from "./outcome.ts";
 import { newest, type Render } from "./serverRender.ts";
@@ -18,6 +18,8 @@ export type Asked = {
   waiting: boolean;
   /** What came back. A failure is kept while the same question is asked again. */
   outcome: Outcome | null;
+  /** What Canon has done so far, as far as it has been shown. Empty when it wasn't told. */
+  steps: readonly Step[];
   /** What the documents held when it was sent, as far as was known. */
   about?: string | null;
   /** When it was sent, on the browser's own timer (`performance.now()`), which no clock setting moves. */
@@ -44,6 +46,8 @@ export function createKeep() {
     putAway: false,
     /** The outcome the person has already been shown, so that coming back does not announce it again. */
     seen: null as Outcome | null,
+    /** The step of Canon's work that was announced last, so that coming back says only what is new. */
+    saidStep: "",
     /** The recorded question picked from the list, whose answer `asked` holds. */
     picked: null as { question: string; as_of: string; recorded_at: string } | null,
     /** The quote opened from the answer, and how far below the top of the screen it stood. `back` is set by "Back to your answer", the only way back that moves the focus. */

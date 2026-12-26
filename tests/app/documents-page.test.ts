@@ -138,7 +138,7 @@ describe("what wasn't done", () => {
 });
 
 describe("what the other pages keep", () => {
-  const asked: Asked = { client: {} as never, input: { question: "Can I bring a guest?" } as never, waiting: false, outcome: { answer: {} } as never, at: 0 };
+  const asked: Asked = { client: {} as never, input: { question: "Can I bring a guest?" } as never, waiting: false, steps: [], outcome: { answer: {} } as never, at: 0 };
   const kept = () => Object.assign(createKeep(), { asked: { ...asked }, draft: { value: "Can I bring a guest?", date: null, sent: { value: "Can I bring a guest?", date: null, today: "2026-12-24" } }, policy: "guests", shelf: [2, 3] });
 
   it("stays while the documents are the same, however often the page is opened", () => {

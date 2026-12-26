@@ -52,6 +52,8 @@ import steps from "./steps.module.scss";
 import { useAnswerStep } from "./useAnswerStep.ts";
 import { useArrival } from "./useArrival.ts";
 import { useAsk } from "./useAsk.ts";
+import { Watching } from "./Watching.tsx";
+import { stepText } from "./watch.ts";
 
 type Props = {
   company: TenantOption;
@@ -167,6 +169,10 @@ export function LiveAsk({
   const step = useAnswerStep(keep, Boolean(asked?.outcome?.answer) && !stop);
   /** Whether the page opened on the answer, until the person goes back to the question. */
   const openedOnAnswer = useRef(step.open);
+  /** The question is out, so what Canon does with it takes the place of the box. A failure that is asked again stays until there is something to show. */
+  const watching = Boolean(asked?.waiting && (!asked.outcome || asked.steps.length)) && !stop;
+  const openedWatching = useRef(watching);
+  const doing = watching ? stepText(asked!.steps) : "";
   /** The box still holds what the answer answers, on the same day. */
   const same = Boolean(asked?.outcome?.answer) && sent?.value === value && sent.date === date && (date !== null || sent.today === today);
   // Asking that opens the answer again. Not while documents are being read: the answer may be from before them.
@@ -258,15 +264,31 @@ export function LiveAsk({
   // The box and the date field go while the answer is open, so what they hold is put in order for when they are back.
   // Back at the question, the focus is in the box, with the question selected so that the next one can be typed over it.
   // An edit made since it was sent is not selected.
+  const holdDate = () => {
+    setDate(heldDate);
+    setKeptDate(heldDate ? fieldDay(heldDate) : undefined);
+    setBadDate(false);
+    typedDate.current = "";
+  };
+  const wasWatching = useRef(watching);
+  useEffect(() => {
+    if (watching) holdDate();
+    else {
+      openedWatching.current = false;
+      // The daily limit has no card to take the focus from the question that went.
+      if (wasWatching.current && failure?.resetsAt && document.activeElement === document.body) askButton.current?.focus();
+    }
+    wasWatching.current = watching;
+  }, [watching]);
+  useEffect(() => {
+    if (doing) say(doing);
+  }, [doing]);
   const wasOpen = useRef(step.open);
   useEffect(() => {
     if (step.open) {
       arrival.settle();
       say("");
-      setDate(heldDate);
-      setKeptDate(heldDate ? fieldDay(heldDate) : undefined);
-      setBadDate(false);
-      typedDate.current = "";
+      holdDate();
     } else {
       openedOnAnswer.current = false;
       if (wasOpen.current && !stop) {
@@ -343,8 +365,18 @@ export function LiveAsk({
         onBack={step.back}
         withPage={openedOnAnswer.current}
         quiet={quiet}
+        fresh={keep.seen !== asked.outcome}
         own={isOwn ? { href: sectionHref(company.id, "documents"), unread: documents && unreadLine(documents) } : undefined}
       />
+    );
+  }
+
+  if (watching) {
+    return (
+      <div data-ask-step="question" className={`${styles.page} ${steps.column}`}>
+        <Watching question={asked!.input.question} steps={asked!.steps} stillWorking={stillWorking} focus={!openedWatching.current} />
+        {statusRegion}
+      </div>
     );
   }
 
@@ -447,7 +479,10 @@ export function LiveAsk({
       <AskOutcome
         // An answer that was put away is a step of its own, not a card under the box.
         asked={asked?.outcome?.answer || checking ? null : asked}
-        askAgain={askAgain}
+        askAgain={() => {
+          arrival.sent();
+          askAgain();
+        }}
         // What is on the page keeps the day it was asked on.
         today={sent?.today ?? today}
         quiet={quiet}

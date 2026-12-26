@@ -64,7 +64,8 @@ test.describe("step 1", () => {
   test("stays while Canon works and when there is no answer", async ({ open, page }) => {
     for (const state of ["pending", "failed", "network-error", "too-many-requests", "daily-limit-reached"]) {
       const root = await open(state);
-      await expect(question(root), state).toBeVisible();
+      // While Canon works, the question is a heading in place of the box.
+      await expect(state === "pending" ? root.getByRole("heading", { level: 1, name: RETURNS }) : question(root), state).toBeVisible();
       await expect(nav(page), state).toBeVisible();
       await expect(another(root), state).toHaveCount(0);
     }

@@ -21,9 +21,9 @@ const CONFIDENCE_LABELS = { high: null, medium: "Medium confidence", low: "Low c
 /** A person's own documents: where to add one, when they can, and the line that names those Canon couldn't read. */
 export type OwnDocuments = { href?: string; unread: string | null };
 
-type Props = { answer: TitledAnswer; today: string; links?: QuoteLinks; /** Its title is the page's main heading. */ alone?: boolean; own?: OwnDocuments };
+type Props = { answer: TitledAnswer; today: string; links?: QuoteLinks; /** Its title is the page's main heading. */ alone?: boolean; own?: OwnDocuments; /** Its sources start open: whoever asked watched them being read. */ startsOpen?: boolean };
 
-export function AnswerCard({ answer, today, links, alone = false, own }: Props) {
+export function AnswerCard({ answer, today, links, alone = false, own, startsOpen }: Props) {
   const Title = alone ? "h1" : "h2";
   const titleId = useId();
   /** Only a question no rule settles can be helped by another document. */
@@ -39,17 +39,17 @@ export function AnswerCard({ answer, today, links, alone = false, own }: Props) 
         {answer.escalate && <p className={styles.reading}>{answer.question}</p>}
         <p className={styles.asOf}>{asOf}</p>
       </header>
-      {answer.escalate ? <Escalation answer={answer} own={unsettled} /> : <Answered answer={answer} links={links} />}
+      {answer.escalate ? <Escalation answer={answer} own={unsettled} /> : <Answered answer={answer} links={links} startsOpen={startsOpen} />}
     </article>
   );
 }
 
-function Answered({ answer, links }: { answer: TitledAnswer; links?: QuoteLinks }) {
+function Answered({ answer, links, startsOpen }: Pick<Props, "answer" | "links" | "startsOpen">) {
   const confidence = CONFIDENCE_LABELS[answer.confidence];
   return (
     <Tile decorator={<AnswerExplanation answer={answer} />}>
       <Part label="Answer" tag={confidence && <Tag type="gray" className={styles.confidenceTag}>{confidence}</Tag>} text={answer.answer} />
-      <Sources answer={answer} links={links} />
+      <Sources answer={answer} links={links} startsOpen={startsOpen} />
     </Tile>
   );
 }

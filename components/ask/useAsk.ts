@@ -9,6 +9,7 @@ import type { AskInput } from "../../lib/kb/types.ts";
 import { useKbClient } from "../providers/KbClientProvider.tsx";
 import { createKeep, type Asked, type AskKeep } from "./askKeep.ts";
 import { liveFailureOf, outcomeOf, type FailureOf } from "./outcome.ts";
+import { pace } from "./watch.ts";
 
 /**
  * `failureFor` says why there's no answer, when the page says it differently from the live page.
@@ -28,13 +29,19 @@ export function useAsk(failureFor: FailureOf = liveFailureOf, kept?: AskKeep) {
     const about = keep.documents;
     keep.waiting = true;
     keep.putAway = false;
-    keep.setAsked({ client: kb, input, waiting: true, outcome, about, at });
+    keep.setAsked({ client: kb, input, waiting: true, outcome, steps: [], about, at });
+    const isLatest = () => ask === keep.latestAsk && current.current === kb;
+    const steps = pace((step) => {
+      if (isLatest() && keep.asked?.waiting) keep.setAsked({ ...keep.asked, steps: [...keep.asked.steps, step] });
+    });
     // A lost connection rejects. Every other failure is a result.
-    const reply = await kb.ask(input).catch(() => null);
+    const reply = await kb.ask(input, steps.add).catch(() => null);
+    // The steps get their time before an answer. A failure doesn't wait.
+    if (reply?.ok) await steps.done();
     // A reply that comes after the company changed is for the other company.
-    if (ask !== keep.latestAsk || current.current !== kb) return;
+    if (!isLatest()) return;
     keep.waiting = false;
-    keep.setAsked({ client: kb, input, waiting: false, outcome: outcomeOf(reply, Date.now(), failureFor), about: keep.asked?.about ?? about, at });
+    keep.setAsked({ client: kb, input, waiting: false, outcome: outcomeOf(reply, Date.now(), failureFor), steps: keep.asked?.steps ?? [], about: keep.asked?.about ?? about, at });
   }
 
   return {

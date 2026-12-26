@@ -32,8 +32,8 @@ const test = base.extend<{ open: (state: State) => Promise<Locator> }>({
 const question = (root: Locator) => root.getByRole("textbox", { name: "Your question" });
 const ask = (root: Locator) => root.getByRole("button", { name: "Ask", exact: true });
 const result = (root: Locator) => root.getByRole("group", { name: /^(Answer to|Result)/ });
-/** The page's one polite region, beside the box. The retry button and the copy button have their own. */
-const said = (root: Locator) => root.locator(":has(> .cds--form-item) > [role=status]");
+/** The page's one polite region. The retry button and the copy button have their own. */
+const said = (root: Locator) => root.locator("[data-ask-step] > [role=status], :has(> .cds--form-item) > [role=status]");
 const box = async (target: Locator) => (await target.boundingBox())!;
 
 test("no state scrolls sideways at 375px", async ({ page, open }) => {
@@ -174,15 +174,15 @@ test("a date is sent only when picked, and the card says which day it answers fo
   await expect(result(today)).toContainText("Quoted from source");
 });
 
-test("while it waits, the box is read-only and shows the question, there is no cancel and no progress bar, and Asking… is said once", async ({ open }) => {
+test("while it waits, the question is the heading in place of the box, there is no cancel and no progress bar, and Asking… is said once", async ({ open }) => {
   const root = await open("pending");
-  await expect(question(root)).toHaveAttribute("readonly", "");
-  await expect(question(root)).toHaveValue(RETURNS);
+  await expect(question(root)).toHaveCount(0);
+  await expect(root.getByRole("heading", { level: 1, name: RETURNS })).toBeFocused();
   await expect(root.locator(".cds--inline-loading__text")).toHaveText(STATUS_OF_ASKING);
   await expect(said(root)).toHaveText(STATUS_OF_ASKING);
   await expect(root.getByRole("button", { name: /cancel|stop/i })).toHaveCount(0);
   await expect(root.getByRole("progressbar")).toHaveCount(0);
-  await expect(ask(root)).toHaveAttribute("aria-disabled", "true");
+  await expect(ask(root)).toHaveCount(0);
   // Carbon's loading indicator is assertive by default, which would say it a second time.
   await expect(root.locator(".cds--inline-loading")).toHaveAttribute("aria-live", "off");
 });
@@ -262,12 +262,11 @@ test("one press sends one request, for a double click and for Enter held down", 
   for (const state of ["double-click", "enter-held-down"] as const) await open(state);
 });
 
-test("pressing Ask on Ask keeps the focus there through the wait", async ({ open, page }) => {
+test("pressing Ask on Ask moves the focus to the question, and then to its answer", async ({ open, page }) => {
   const root = await open("answer-late");
   await ask(root).focus();
   await ask(root).press("Enter");
-  await expect(question(root)).toHaveAttribute("readonly", "");
-  await expect(ask(root)).toBeFocused();
+  await expect(root.getByRole("heading", { level: 1 })).toBeFocused();
   await expect(result(root)).toBeFocused({ timeout: 3000 });
   expect(await page.evaluate(() => document.activeElement?.getAttribute("aria-label"))).toMatch(/^Answer to/);
 });
@@ -276,7 +275,7 @@ test("an answer that comes late opens on its own at the top, wherever the reader
   const root = await open("answer-late");
   await ask(root).focus();
   await ask(root).press("Enter");
-  await root.getByLabel("Date").focus();
+  await root.getByRole("link", { name: "Wiki" }).focus();
   await expect(result(root)).toBeFocused({ timeout: 3000 });
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   const scrolled = await open("arrived-after-scroll");

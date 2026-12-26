@@ -6,7 +6,7 @@
  * in browser storage. No React.
  */
 import type { KbClient } from "../../lib/kb/client.ts";
-import type { AskInput } from "../../lib/kb/types.ts";
+import type { AskInput, Step } from "../../lib/kb/types.ts";
 import type { Setup } from "../documents/documents.ts";
 import type { Outcome } from "./outcome.ts";
 import { newest, type Render } from "./serverRender.ts";
@@ -18,6 +18,8 @@ export type Asked = {
   waiting: boolean;
   /** What came back. A failure is kept while the same question is asked again. */
   outcome: Outcome | null;
+  /** What Canon has done so far, as far as it has been shown. Empty when it wasn't told. */
+  steps: readonly Step[];
   /** What the documents held when it was sent, as far as was known. */
   about?: string | null;
   /** When it was sent, on the browser's own timer (`performance.now()`), which no clock setting moves. */

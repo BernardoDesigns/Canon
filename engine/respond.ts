@@ -200,7 +200,7 @@ export async function respond(
   opts: { root?: string; ledger?: string | Ledger; provider?: ModelProvider; now?: number;
     /** Hears each step as it happens, and the earlier ones at once when it joins a run that is under way. */
     onStep?: (step: Step) => void;
-    /** Throw BudgetExceededError when there's no money for a first call, instead of handing the question to a person. */
+    /** Throw BudgetExceededError when the money is gone before any reply came, instead of handing the question to a person. */
     throwWhenSpent?: boolean;
   } = {},
 ): Promise<Answer> {
@@ -257,14 +257,14 @@ async function run(
       try {
         settle = await ledger.reserve(costUsd(worst));
       } catch (e) {
-        if (e instanceof BudgetExceededError && (attempts || !throwWhenSpent)) {
+        if (e instanceof BudgetExceededError && (draft || !throwWhenSpent)) {
           return finalize({ tenant, question, asOf, context, openConflicts, draft: null, problems: [], attempts, usage, batch: false, provider: provider.name, escalateReason: DAILY_BUDGET_REASON });
         }
         throw e;
       }
     }
     // A call the API refused for now is sent again as it was, which isn't a new step.
-    if (!attempts || feedback) tell({ step: "write", ...(feedback ? { failed: problems.some((p) => p.startsWith("Quote from")) ? "quote" : "other" } : {}) });
+    if (!attempts || feedback) tell({ step: "write", ...(feedback ? { failed: problems.some((p) => p.includes("is not verbatim")) ? "quote" : "other" } : {}) });
     attempts++;
     const charge = async (u: Usage) => {
       usage = addUsage(usage, u);

@@ -19,7 +19,7 @@ function setup(user: GateUser | null, allow = ALLOWED, extra: Partial<GateDeps> 
   const ask = gate(handler, { question: true, demo });
   const read = gate(handler);
   const write = gate(handler, { reviewWrite: true });
-  return { handler, demo, ask, read, write };
+  return { gate, handler, demo, ask, read, write };
 }
 const req = (ip = "203.0.113.7", body?: unknown) =>
   new Request("http://localhost/api/halden-goods/ask", { method: "POST", headers: { "x-forwarded-for": ip, "content-type": "application/json" }, body: JSON.stringify(body ?? { question: "q" }) });
@@ -58,6 +58,17 @@ describe("withAuthorizedTenant (plan 7.2)", () => {
     expect(res.status).toBe(429);
     expect(await res.json()).toMatchObject({ state: "limit_reached" });
     expect(handler).toHaveBeenCalledTimes(QUESTIONS_PER_USER_PER_DAY);
+  });
+
+  it("a question given back by the route and by the gate goes back once, also when the reply was already a 200", async () => {
+    const store = memoryStore(() => clock);
+    const decr = vi.spyOn(store, "decr");
+    const { gate } = setup({ email: ALLOWED }, ALLOWED, { store });
+    const fails = (status: number) => gate(async (_req, { giveBack }) => (await giveBack(), await giveBack(), new Response(null, { status })), { question: true });
+    await fails(502)(req(), route());
+    expect(decr).toHaveBeenCalledTimes(1);
+    await fails(200)(req(), route());
+    expect(decr).toHaveBeenCalledTimes(2);
   });
 
   it("the limit reply says how many seconds are left until midnight UTC, rounded up, never 0, never over a day", async () => {

@@ -233,7 +233,7 @@ describe("a batch", () => {
     const root = () => makeFixture({ "evals/acme/questions.yaml": "tenant: acme\ndefault_as_of: 2026-11-22\nquestions:\n  - {id: a, question: returns window, expect: {outcome: answer}}\n  - {id: b, question: returns of gift cards, expect: {outcome: escalate}}\n" });
     async function worst(dir: string) {
       let n = 0;
-      for (const q of ["returns window", "gift cards"]) n += costUsd(worstCaseUsage((await prepare("acme", q, "2026-11-22", dir)).request), true);
+      for (const q of ["returns window", "returns of gift cards"]) n += costUsd(worstCaseUsage((await prepare("acme", q, "2026-11-22", dir)).request), true);
       return n;
     }
     it.each([

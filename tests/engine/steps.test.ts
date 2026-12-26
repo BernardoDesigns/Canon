@@ -1,5 +1,6 @@
 /** What someone watching a question is told (docs/specs/live-demo.md): only what this run really did, when it did it. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BudgetExceededError } from "../../engine/models/cost.ts";
 import { ModelCallError, type AnswerDraft, type ModelProvider, type ModelRequest } from "../../engine/models/types.ts";
 import { clearDedupe, NO_RULE_REASON, prepare, respond, type Step } from "../../engine/respond.ts";
 import { retrieve } from "../../engine/retrieve.ts";
@@ -52,6 +53,7 @@ describe("the steps of a question", () => {
 
   it.each([
     ["a quote that isn't in the rule", [{ ...QUOTE, quote: "Returns are welcome any time at all." }], "quote"],
+    ["a quote that is in the rule but too short", [{ ...QUOTE, quote: "14 days" }], "other"],
     ["no quote at all", [], "other"],
   ])("%s: says why it is written again", async (_, citations, failed) => {
     const { steps } = await watch(model(draft(citations), draft()));
@@ -61,6 +63,14 @@ describe("the steps of a question", () => {
   it("a call the API refused for now isn't a new step", async () => {
     const { steps } = await watch(model(new ModelCallError("temporary", "Busy.", { retryAfterMs: 0 }), draft()));
     expect(names(steps)).toEqual(["search", "pick", "write", "check"]);
+  });
+
+  it("money that runs out before any reply came isn't handed to a person, when asked to say so", async () => {
+    const provider = { ...model(new ModelCallError("temporary", "Busy.", { retryAfterMs: 0 })), name: "anthropic" as const };
+    let left = 1;
+    const ledger = { reserve: async () => { if (!left--) throw new BudgetExceededError(2, 2); return async () => {}; } };
+    await expect(respond(...ASK, { root: makeFixture(), provider, ledger, throwWhenSpent: true })).rejects.toThrow(BudgetExceededError);
+    expect(provider.complete).toHaveBeenCalledOnce();
   });
 
   it("no matching rule: no rules, no call to the model, and a handoff that says so", async () => {

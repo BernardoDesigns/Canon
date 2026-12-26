@@ -1,5 +1,5 @@
 import { budgetSpent, liveUnavailable, withAuthorizedTenant, type AuthorizedTenant, type GiveBack } from "../../../../auth/index.ts";
-import { BudgetExceededError, costUsd, type Ledger } from "../../../../engine/models/cost.ts";
+import { BudgetExceededError, type Ledger } from "../../../../engine/models/cost.ts";
 import { isMockMode } from "../../../../engine/models/index.ts";
 import { FailedAttemptError } from "../../../../engine/respond.ts";
 import { STEPS } from "../../../../lib/kb/client.ts";
@@ -60,13 +60,24 @@ function failed(tenant: AuthorizedTenant, e: unknown): Response {
 async function askLive(tenant: AuthorizedTenant, i: AskInput, ledger: Ledger, onStep?: (step: Step) => void): Promise<TitledAnswer> {
   if (isMockMode()) throw new Error("No model is set up.");
   const began = Date.now();
-  const log = (ended: string, usd: number) => console.log(`Live question (${tenant.id}): ${ended}, $${usd.toFixed(4)}, ${Date.now() - began} ms`);
+  // What this question paid for. One that joined someone else's run paid nothing.
+  let usd = 0;
+  const metered: Ledger = {
+    async reserve(worst) {
+      const settle = await ledger.reserve(worst);
+      return (actual) => {
+        usd += actual;
+        return settle(actual);
+      };
+    },
+  };
+  const log = (ended: string) => console.log(`Live question (${tenant.id}): ${ended}, $${usd.toFixed(4)}, ${Date.now() - began} ms`);
   try {
-    const answer = await ask(tenant, i, { ledger, onStep, throwWhenSpent: true });
-    log(answer.escalate ? "handed off" : "answered", answer.usage.cost_usd);
+    const answer = await ask(tenant, i, { ledger: metered, onStep, throwWhenSpent: true });
+    log(answer.escalate ? "handed off" : "answered");
     return answer;
   } catch (e) {
-    log(e instanceof Error ? e.name : "failed", e instanceof FailedAttemptError ? costUsd(e.usage) : 0);
+    log(e instanceof Error ? e.name : "failed");
     throw e;
   }
 }

@@ -81,7 +81,7 @@ export function DemoAsk({ company, companies, today }: Props) {
     arrival.sent();
     setReturnTo(null);
     keep.picked = question;
-    ask({ question: question.question, as_of: question.as_of });
+    ask({ question: question.question, as_of: question.as_of, recorded: true });
   }
 
   // Under the card, worded so it isn't read as the date the answer applies to. Left off

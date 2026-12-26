@@ -111,6 +111,26 @@ describe("a visitor's own question", () => {
     await res.text();
   });
 
+  it("goes on when its visitor leaves, and someone who joins gets the answer and pays nothing", async () => {
+    let reply!: () => void;
+    model = (prompt) => new Promise((r) => (reply = () => r(says()(prompt))));
+    const res = await askRoute.POST(new Request("http://localhost/api/halden-goods/ask", { method: "POST", headers: { accept: STEPS, "x-forwarded-for": "192.0.2.2" }, body: JSON.stringify({ question: QUESTION }) }), { params: Promise.resolve({ tenant: "halden-goods" }) });
+    const joined = watch();
+    await vi.waitFor(() => expect([asked.length, counted()]).toEqual([1, 2]));
+    await res.body!.cancel();
+    reply();
+    expect(await joined).toMatchObject({ reply: { ok: true }, steps: ["search", "pick", "write", "check"] });
+    expect(spent()).toBeCloseTo(0.003, 6);
+    await vi.waitFor(() => expect(logs).toHaveLength(2));
+    expect(logs.map((l) => /\$[\d.]+/.exec(l)![0]).sort()).toEqual(["$0.0000", "$0.0030"]);
+  });
+
+  it("that no rule matches is one of the 10, and costs nothing", async () => {
+    const { reply, steps } = await watch(client(), { question: "zzz qqq" });
+    expect(reply).toMatchObject({ ok: true, data: { escalate: true, citations: [] } });
+    expect([steps, asked.length, counted(), spent()]).toEqual([["search", "pick"], 0, 1, 0]);
+  });
+
   it("works without the steps too", async () => {
     expect(await client().ask({ question: QUESTION })).toMatchObject({ ok: true, data: { escalate: false } });
   });
@@ -128,7 +148,11 @@ describe("a visitor's own question", () => {
     model = refuses(401);
     await watch(client(), { question: "Can I return a rug?" });
     expect(logs[0]).toMatch(/^Live question \(halden-goods\): answered, \$0\.0030, \d+ ms$/);
-    expect(logs.join("\n")).not.toMatch(/mattress|rug|198\.51/);
+    model = (prompt) => (asked.length % 2 ? says("Not in any rule, word for word.")(prompt) : refuses(401)());
+    asked.length = 0;
+    await watch(client(), { question: "Can I return a lamp?" });
+    expect(logs.join("\n")).toMatch(/AuthenticationError, \$0\.0030/);
+    expect(logs.join("\n")).not.toMatch(/mattress|rug|lamp|198\.51/);
   });
 });
 
@@ -183,6 +207,22 @@ describe("a question that fails", () => {
     expect(counted()).toBe(0);
     expect(spent()).toBeGreaterThanOrEqual(atLeast);
     if (!atLeast) expect(spent()).toBe(0);
+  });
+
+  it("with no model set up, the page says so before anyone types", async () => {
+    mock.on = true;
+    expect(await client().demoLive()).toMatchObject(unavailable);
+  });
+
+  it("three people on one failing run: each is told, and each gets the question back", async () => {
+    let fail!: () => void;
+    model = () => new Promise((r) => (fail = () => r(refuses(401)())));
+    const all = [watch(), watch(), watch()];
+    await vi.waitFor(() => expect([asked.length, counted()]).toEqual([1, 3]));
+    await new Promise((r) => setTimeout(r, 20));
+    fail();
+    for (const { reply } of await Promise.all(all)) expect(reply).toMatchObject(unavailable);
+    expect([asked.length, counted(), spent()]).toEqual([1, 0, 0]);
   });
 
   it("the store can't be reached: nothing is asked, and the page says so", async () => {

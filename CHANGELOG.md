@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The plan for live questions in the public demo**. Anyone will be able to ask and watch Canon find the answer, up to $2 a day for everyone together. The spec is in `docs/specs/live-demo.md`.
+
 ### Changed
 
 - **The README and the 1.0.0 release note say what the interface is built on**: IBM's Carbon Design System, for components, icons, colors, spacing and type.

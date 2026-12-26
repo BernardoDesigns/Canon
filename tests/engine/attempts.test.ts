@@ -121,7 +121,7 @@ describe("one question makes at most two model calls, counting the SDK's own ret
     await expect(live(root)).rejects.toThrow(/connection to the model dropped/);
     expect(sent).toHaveLength(1);
     const { request } = await prepare(...ASK, root);
-    expect(await spentToday(root)).toBeCloseTo(costUsd(worstCaseUsage(request)), 6);
+    expect(await spentToday(root)).toBeCloseTo(costUsd(worstCaseUsage(request, ASK[1])), 6);
     expect((await live(root)).answer).toBe("14 days.");
   });
 
@@ -289,7 +289,7 @@ describe("a call that takes too long", () => {
     expect(sent).toHaveLength(1);
     vi.useRealTimers();
     const { request } = await prepare(...ASK, root);
-    expect(await spentToday(root)).toBeCloseTo(costUsd(worstCaseUsage(request)), 6);
+    expect(await spentToday(root)).toBeCloseTo(costUsd(worstCaseUsage(request, ASK[1])), 6);
     expect((await live(root)).answer).toBe("14 days.");
   });
 

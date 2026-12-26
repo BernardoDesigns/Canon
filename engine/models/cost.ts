@@ -72,3 +72,25 @@ export async function assertBudget(root = ROOT): Promise<void> {
   const budget = dailyBudgetUsd();
   if (spent >= budget) throw new BudgetExceededError(spent, budget);
 }
+
+/**
+ * Where a live call's cost is counted. `reserve` runs before the call with the most it
+ * could cost, and throws BudgetExceededError when the day can't cover it. What it returns
+ * is called once afterwards with the real cost. A call that is never settled stays
+ * counted at whatever the ledger set aside.
+ */
+export interface Ledger {
+  reserve(usd: number): Promise<(actualUsd: number) => Promise<void>>;
+}
+
+/** The ledger file under `root`. It sets nothing aside: one local app has one person asking. */
+export function fileLedger(root = ROOT): Ledger {
+  return {
+    async reserve() {
+      await assertBudget(root);
+      return async (actual) => {
+        if (actual > 0) await recordSpend(actual, root);
+      };
+    },
+  };
+}

@@ -20,7 +20,25 @@ export function demoMode(env: NodeJS.ProcessEnv = process.env): "readonly" | nul
   throw new Error(`DEMO_MODE must be empty or "readonly", got "${v}"`);
 }
 
-/** Stops a Vercel build of anything but the read-only demo, so a forgotten setting never puts half an app online. Called by next.config.ts. */
+/** DEMO_LIVE: "on" lets visitors to the public demo ask the model, unset or empty shows recorded answers only. Anything else throws. */
+export function demoLive(env: NodeJS.ProcessEnv = process.env): boolean {
+  const v = env.DEMO_LIVE?.trim() ?? "";
+  if (v !== "" && v !== "on") throw new Error(`DEMO_LIVE must be empty or "on", got "${v}"`);
+  if (v === "on" && demoMode(env) !== "readonly") throw new Error("DEMO_LIVE=on only works in the read-only demo. Set DEMO_MODE=readonly.");
+  return v === "on";
+}
+
+/** What live questions in the demo can't run without: the AI key, and the store Vercel's Upstash integration sets up. */
+const LIVE_NEEDS = ["ANTHROPIC_API_KEY", "KV_REST_API_URL", "KV_REST_API_TOKEN"] as const;
+
+/**
+ * Stops a Vercel build of anything but the read-only demo, so a forgotten setting never
+ * puts half an app online. With live questions on, it also names each setting that is
+ * missing, never its value. Called by next.config.ts.
+ */
 export function assertHostable(env: NodeJS.ProcessEnv = process.env): void {
-  if (env.VERCEL && demoMode(env) !== "readonly") throw new Error("Only the read-only demo can be hosted for now. Set DEMO_MODE=readonly.");
+  if (!env.VERCEL) return;
+  if (demoMode(env) !== "readonly") throw new Error("Only the read-only demo can be hosted for now. Set DEMO_MODE=readonly.");
+  const missing = demoLive(env) ? LIVE_NEEDS.filter((name) => !env[name]?.trim()) : [];
+  if (missing.length) throw new Error(`Live questions in the demo need ${missing.join(", ")}. Add what is missing, or remove DEMO_LIVE.`);
 }

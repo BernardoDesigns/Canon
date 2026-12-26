@@ -11,3 +11,9 @@ export const IP_REQUESTS_PER_MINUTE = 20;
 
 /** How long an email sign-in link stays valid, in seconds. */
 export const EMAIL_LINK_MAX_AGE_S = 10 * 60;
+
+/** Live questions one visitor to the public demo can ask per UTC day. */
+export const QUESTIONS_PER_VISITOR_PER_DAY = 10;
+
+/** The most the public demo may spend on live questions per UTC day, in USD. CANON_DAILY_BUDGET_USD can lower it, never raise it. */
+export const DEMO_DAILY_BUDGET_USD = 2;

@@ -1,10 +1,10 @@
 import { conflictsFor, type OpenConflict } from "./conflicts.ts";
-import { assertBudget, BudgetExceededError, costUsd, DAILY_BUDGET_REASON, recordSpend } from "./models/cost.ts";
+import { BudgetExceededError, costUsd, DAILY_BUDGET_REASON, fileLedger, type Ledger } from "./models/cost.ts";
 import { DEDUPE_WINDOW_MS, MAX_OUTPUT_TOKENS, MAX_RETRIES, MODEL, SCHEMA_TOKENS } from "./models/config.ts";
 import { getProvider } from "./models/index.ts";
 import { ModelCallError, type AnswerDraft, type ContextClause, type ModelProvider, type ModelRequest, type ModelResult, type Usage } from "./models/types.ts";
 import { ROOT } from "./paths.ts";
-import { estimateTokens, retrieve } from "./retrieve.ts";
+import { retrieve } from "./retrieve.ts";
 import { assertTenant } from "./tenants.ts";
 import { normalize, trimStrayBraces } from "./text.ts";
 
@@ -161,9 +161,14 @@ const RETRY_WAIT_MS = 1_000;
 /** The longest wait the API can ask for. Someone is waiting for the answer. */
 const MAX_RETRY_WAIT_MS = 5_000;
 
-/** What a timed-out or dropped call is charged: the whole prompt at its dearest rate plus a full-length answer. */
-export function worstCaseUsage(r: ModelRequest): Usage {
-  return { ...ZERO, cache_creation_input_tokens: estimateTokens(r.system + r.prompt) + SCHEMA_TOKENS, output_tokens: MAX_OUTPUT_TOKENS };
+/**
+ * The most a call can cost, and what a timed-out or dropped one is charged: the whole prompt at its dearest rate plus a
+ * full-length answer. Recorded prompts ran at 2.9 bytes a token or more, so two bytes a token is more than any of them
+ * used. `typed` is the part Canon didn't write, which can be anything, so there every byte counts as a token.
+ */
+export function worstCaseUsage(r: ModelRequest, typed = ""): Usage {
+  const bytes = Buffer.byteLength(r.system + r.prompt) + Buffer.byteLength(typed);
+  return { ...ZERO, cache_creation_input_tokens: Math.ceil(bytes / 2) + SCHEMA_TOKENS, output_tokens: MAX_OUTPUT_TOKENS };
 }
 
 const recent = new Map<string, { at: number; answer: Promise<Answer> }>();
@@ -176,8 +181,8 @@ const recent = new Map<string, { at: number; answer: Promise<Answer> }>();
  */
 export async function respond(
   tenant: string, question: string, asOf: string,
-  /** `ledger` is the root whose daily budget pays, when it isn't the company's own. */
-  opts: { root?: string; ledger?: string; provider?: ModelProvider; now?: number } = {},
+  /** `ledger` is what pays: a root with its own daily budget when it isn't the company's own, or a ledger kept elsewhere. */
+  opts: { root?: string; ledger?: string | Ledger; provider?: ModelProvider; now?: number } = {},
 ): Promise<Answer> {
   const root = opts.root ?? ROOT;
   assertTenant(tenant, root);
@@ -186,7 +191,7 @@ export async function respond(
   for (const [k, v] of recent) if (now - v.at > DEDUPE_WINDOW_MS) recent.delete(k);
   const hit = recent.get(key);
   if (hit) return hit.answer;
-  const answer = run(tenant, question, asOf, root, opts.ledger ?? root, opts.provider);
+  const answer = run(tenant, question, asOf, root, typeof opts.ledger === "object" ? opts.ledger : fileLedger(opts.ledger ?? root), opts.provider);
   recent.set(key, { at: now, answer });
   answer.catch(() => {
     // A slow failure must not drop a newer attempt at the same question.
@@ -195,7 +200,7 @@ export async function respond(
   return answer;
 }
 
-async function run(tenant: string, question: string, asOf: string, root: string, ledger: string, given?: ModelProvider): Promise<Answer> {
+async function run(tenant: string, question: string, asOf: string, root: string, ledger: Ledger, given?: ModelProvider): Promise<Answer> {
   const provider = given ?? (await getProvider());
   const live = provider.name !== "mock";
   const { context, openConflicts, request } = await prepare(tenant, question, asOf, root);
@@ -204,9 +209,13 @@ async function run(tenant: string, question: string, asOf: string, root: string,
   let problems: string[] = [];
   let attempts = 0;
   for (; attempts <= MAX_RETRIES; ) {
+    const feedback = problems.join("\n");
+    const req = !feedback ? request : { ...request, prompt: renderPrompt(question, asOf, context, feedback) };
+    const worst = worstCaseUsage(req, question + feedback);
+    let settle: (usd: number) => Promise<void> = async () => {};
     if (live) {
       try {
-        await assertBudget(ledger);
+        settle = await ledger.reserve(costUsd(worst));
       } catch (e) {
         if (e instanceof BudgetExceededError) {
           return finalize({ tenant, question, asOf, context, openConflicts, draft: null, problems: [], attempts, usage, batch: false, provider: provider.name, escalateReason: DAILY_BUDGET_REASON });
@@ -215,17 +224,17 @@ async function run(tenant: string, question: string, asOf: string, root: string,
       }
     }
     attempts++;
-    const req = !problems.length ? request : { ...request, prompt: renderPrompt(question, asOf, context, problems.join("\n")) };
     const charge = async (u: Usage) => {
       usage = addUsage(usage, u);
-      if (live) await recordSpend(costUsd(u), ledger);
+      await settle(costUsd(u));
     };
     let result: ModelResult;
     try {
       result = await provider.complete(req);
     } catch (e) {
+      // Only a lost call may have been billed. The rest were refused, so what was set aside goes back.
+      await charge(e instanceof ModelCallError && e.kind === "lost" ? worst : ZERO);
       if (!(e instanceof ModelCallError)) throw e;
-      if (e.kind === "lost") await charge(worstCaseUsage(req));
       if (e.kind === "temporary" && attempts <= MAX_RETRIES) {
         const wait = Math.min(e.retryAfterMs ?? RETRY_WAIT_MS, MAX_RETRY_WAIT_MS);
         await new Promise((r) => setTimeout(r, wait));

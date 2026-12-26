@@ -9,9 +9,8 @@ import { ROOT } from "../engine/paths.ts";
  * and the Auth.js users, accounts and one-time sign-in tokens.
  *
  * The full app keeps files. The read-only demo and the tests count in memory: on Vercel
- * each running copy counts for itself, which is fine while no request costs money.
- * Live questions on a hosted copy (Phase 4b) plug a hosted store in behind this same
- * interface. Nothing else changes.
+ * each running copy counts for itself, which is fine because nothing counted here costs
+ * money. The demo's live questions do, so their counts are shared (auth/counts.ts).
  */
 export interface Store {
   get<T>(key: string): Promise<T | null>;

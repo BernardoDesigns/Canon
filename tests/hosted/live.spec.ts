@@ -13,6 +13,8 @@ const ROOT = path.resolve(import.meta.dirname, "../..");
 const PORT = 3211;
 const URL = `http://localhost:${PORT}`;
 const as = process.getuid?.() === 0 ? { uid: 65534, gid: 65534 } : {};
+/** The visitors' addresses are from a range kept for examples, so that none is the address of the computer that runs this, which is in the log. */
+const VISITOR = "203.0.113.";
 const QUESTION = "Could I give a mattress back after a month?";
 
 let server: ChildProcess;
@@ -72,7 +74,7 @@ async function open(page: Page, to: string, visitor: string) {
 }
 
 test("a visitor asks something nobody wrote down before, watches Canon find it, and reads a quote", async ({ page }) => {
-  const main = await open(page, "/halden-goods/ask", "10.1.0.1");
+  const main = await open(page, "/halden-goods/ask", `${VISITOR}1`);
   await main.getByRole("textbox", { name: "Your question" }).fill(QUESTION);
   await main.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(main.getByRole("heading", { level: 1, name: QUESTION })).toBeVisible();
@@ -84,11 +86,11 @@ test("a visitor asks something nobody wrote down before, watches Canon find it, 
   await expect(main).toContainText(/\d+ rules searched, \d+ read, 1 quoted/);
   expect(prompts).toHaveLength(1);
   expect(prompts[0]).toContain(QUESTION);
-  expect([...counts.keys()].join(), "the address itself is never saved").not.toContain("10.1.0.1");
+  expect([...counts.keys()].join(), "the address itself is never saved").not.toContain(`${VISITOR}1`);
 });
 
 test("in the visitor's own company too, once its documents are in", async ({ page }) => {
-  let main = await open(page, "/mine/documents", "10.1.0.2");
+  let main = await open(page, "/mine/documents", `${VISITOR}2`);
   await main.getByRole("button", { name: "Add the sample documents" }).click();
   await expect(main.getByText("5 documents read, 198 rules.").first()).toBeVisible();
   await main.getByRole("link", { name: "Ask a question" }).click();
@@ -99,9 +101,9 @@ test("in the visitor's own company too, once its documents are in", async ({ pag
 });
 
 test("the eleventh question meets the limit, which the page then opens with, and recorded answers still work", async ({ page, request }) => {
-  const headers = { "x-forwarded-for": "10.1.0.3" };
+  const headers = { "x-forwarded-for": `${VISITOR}3` };
   for (let i = 0; i < 10; i++) expect((await request.post(`${URL}/api/halden-goods/ask`, { headers, data: { question: `${QUESTION} ${i}` } })).status()).toBe(200);
-  const main = await open(page, "/halden-goods/ask", "10.1.0.3");
+  const main = await open(page, "/halden-goods/ask", `${VISITOR}3`);
   await expect(main).toContainText("You've asked today's 10 questions.");
   await expect(main.getByRole("button", { name: "Ask", exact: true })).toHaveAttribute("aria-disabled", "true");
   const before = prompts.length;
@@ -113,7 +115,7 @@ test("the eleventh question meets the limit, which the page then opens with, and
 for (const what of ["store", "model"] as const) {
   test(`with the ${what} not working, the visitor gets the recorded answers`, async ({ page }) => {
     works[what] = false;
-    const main = await open(page, "/brightwater-labs/ask", `10.1.1.${what.length}`);
+    const main = await open(page, "/brightwater-labs/ask", `${VISITOR}1${what.length}`);
     if (what === "model") {
       await main.getByRole("textbox", { name: "Your question" }).fill(QUESTION);
       await main.getByRole("button", { name: "Ask", exact: true }).click();
@@ -126,10 +128,10 @@ for (const what of ["store", "model"] as const) {
 
 test("the day's money gone, the page says so", async ({ page }) => {
   for (const key of counts.keys()) if (key.startsWith("spent:")) counts.set(key, 2_000_000);
-  await expect(await open(page, "/halden-goods/ask", "10.1.0.4")).toContainText("The demo has used today's budget for live answers.");
+  await expect(await open(page, "/halden-goods/ask", `${VISITOR}4`)).toContainText("The demo has used today's budget for live answers.");
 });
 
 test("no question, answer, address or key is in the server's log", () => {
   expect(log).toContain("Ready");
-  for (const said of ["mattress", "membership", "Here is what the policy says", "10.1.", "made-up"]) expect(log).not.toContain(said);
+  for (const said of ["mattress", "membership", "Here is what the policy says", VISITOR, "made-up"]) expect(log).not.toContain(said);
 });

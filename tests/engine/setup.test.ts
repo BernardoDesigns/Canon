@@ -116,13 +116,15 @@ describe("adding documents", () => {
   });
 
   it("refuses more while it is reading", async () => {
-    let go = () => {};
+    let go: (() => void) | undefined;
     live(100, () => new Promise<void>((r) => (go = r)));
     const first = await startSetup(dir, bikes(1), root);
     expect(await startSetup(dir, bikes(1, 1), root)).toBe("busy");
     expect(isBusy(dir)).toBe(true);
     await vi.waitFor(async () => expect((await getSetup(dir)).documents[0]!.state).toBe("reading"));
-    go();
+    // "reading" is written before the document is sent. On a slow machine there was nothing to let go of yet.
+    await vi.waitFor(() => expect(go).toBeDefined());
+    go!();
     await (first as { done: Promise<void> }).done;
     expect((await getSetup(dir)).documents).toHaveLength(1);
     expect(isBusy(dir)).toBe(false);

@@ -84,7 +84,7 @@ async function settle<T>(p: Promise<T>): Promise<T | Error> {
 describe("one question makes at most two model calls, counting the SDK's own retries", () => {
   const temporary: [string, Reply][] = [["429", fails(429)], ["500", fails(500)], ["503", fails(503)], ["529 overloaded", fails(529)]];
   const refused: [string, Reply][] = [["400 that asks to be retried", fails(400, { "x-should-retry": "true" })], ["401", fails(401)], ["408", fails(408)], ["409", fails(409)]];
-  const lost: [string, Reply][] = [["a dropped connection", drops], ["a reply that breaks off", breaks], ["a garbled reply", garbled]];
+  const lost: [string, Reply][] = [["a dropped connection", drops], ["a reply that breaks off", breaks], ["a garbled reply", garbled], ["504", fails(504)]];
 
   it.each(temporary)("%s: retried once, then only an error for this question, and nothing is charged", async (_, reply) => {
     const root = makeFixture();
@@ -121,7 +121,7 @@ describe("one question makes at most two model calls, counting the SDK's own ret
     await expect(live(root)).rejects.toThrow(/connection to the model dropped/);
     expect(sent).toHaveLength(1);
     const { request } = await prepare(...ASK, root);
-    expect(await spentToday(root)).toBeCloseTo(costUsd(worstCaseUsage(request)), 6);
+    expect(await spentToday(root)).toBeCloseTo(costUsd(worstCaseUsage(request, ASK[1])), 6);
     expect((await live(root)).answer).toBe("14 days.");
   });
 
@@ -289,7 +289,7 @@ describe("a call that takes too long", () => {
     expect(sent).toHaveLength(1);
     vi.useRealTimers();
     const { request } = await prepare(...ASK, root);
-    expect(await spentToday(root)).toBeCloseTo(costUsd(worstCaseUsage(request)), 6);
+    expect(await spentToday(root)).toBeCloseTo(costUsd(worstCaseUsage(request, ASK[1])), 6);
     expect((await live(root)).answer).toBe("14 days.");
   });
 
@@ -301,6 +301,8 @@ describe("a call that takes too long", () => {
       const worst = worstCaseUsage(request);
       expect(worst.output_tokens).toBe(MAX_OUTPUT_TOKENS);
       expect(costUsd(worst), answer.question).toBeGreaterThanOrEqual(answer.usage.cost_usd);
+      const { input_tokens, cache_read_input_tokens, cache_creation_input_tokens } = answer.usage;
+      expect(worst.cache_creation_input_tokens, answer.question).toBeGreaterThan(1.1 * (input_tokens + cache_read_input_tokens + cache_creation_input_tokens));
       compared++;
     }
     expect(compared).toBeGreaterThan(20);

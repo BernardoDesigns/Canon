@@ -83,11 +83,11 @@ function retryAfterMs(headers: Headers | undefined): number | undefined {
   return Number.isFinite(wait) ? Math.max(0, wait) : undefined;
 }
 
-/** Sorts a failed call. Without a status from the API, there's no knowing whether it was billed. */
+/** Sorts a failed call. Without a status from the API, or when it timed out while working (504), there's no knowing whether it was billed. */
 function callError(e: unknown): unknown {
   const api = e instanceof Anthropic.APIError ? e : undefined;
   const status: number | undefined = api?.status;
-  if (status === undefined) return new ModelCallError("lost", "The connection to the model dropped before its reply arrived.", { cause: e });
+  if (status === undefined || status === 504) return new ModelCallError("lost", "The connection to the model dropped before its reply arrived.", { cause: e });
   if (status === 429 || status >= 500) return new ModelCallError("temporary", `The model is temporarily unavailable (${status}).`, { cause: e, retryAfterMs: retryAfterMs(api?.headers) });
   return e;
 }

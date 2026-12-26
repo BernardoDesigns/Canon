@@ -30,6 +30,8 @@ const CANON_STATES: Record<ApiError["state"], true> = {
   not_allowed: true,
   unknown_tenant: true,
   limit_reached: true,
+  budget_spent: true,
+  live_unavailable: true,
   not_reviewer: true,
   review_local_only: true,
   demo_readonly: true,

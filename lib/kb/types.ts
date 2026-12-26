@@ -9,15 +9,20 @@ import type { EvalRun as SavedRun } from "../../engine/eval-run.ts";
 import type { EvalScore } from "../../engine/eval-score.ts";
 import type { IndexPage, TenantIndex } from "../../engine/indexer.ts";
 import type { QuestionKind } from "../../engine/questions.ts";
-import type { Answer } from "../../engine/respond.ts";
+import type { Answer, Step } from "../../engine/respond.ts";
 
-export type { Answer, ConflictKind, DemoEntry, DemoResponses, EvalScore, IndexPage, OpenConflict, QuestionKind, TenantIndex };
+export type { Answer, ConflictKind, DemoEntry, DemoResponses, EvalScore, IndexPage, OpenConflict, QuestionKind, Step, TenantIndex };
 
 export interface AskInput {
   question: string;
   /** YYYY-MM-DD. Defaults to today (UTC). */
   as_of?: string;
+  /** In the read-only demo: play the recorded answer to this question, which is free, instead of asking live. */
+  recorded?: boolean;
 }
+
+/** One line of a reply that tells its steps: a step as it happens, then the answer or why there is none, with the status it would have had. */
+export type AskLine = { step: Step } | { answer: TitledAnswer } | { failed: ApiError & { status: number } };
 
 export const DECISIONS = ["approve", "reject", "override"] as const;
 export type DecisionKind = (typeof DECISIONS)[number];
@@ -104,7 +109,7 @@ export type EvalRunSummary = Omit<SavedRun, "results"> & { id: string; score: Ev
 export interface ApiError {
   state: GateState | "bad_request" | "not_found" | "server_error" | "no_documents" | "still_reading" | "busy" | "too_big";
   error: string;
-  /** Seconds to wait before asking again, when the server says so (`rate_limited` and `limit_reached`). */
+  /** Seconds to wait before asking again, when the server says so (`rate_limited`, `limit_reached` and `budget_spent`). */
   retry_after_seconds?: number;
 }
 

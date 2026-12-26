@@ -115,8 +115,8 @@ export async function notYet(t: AuthorizedTenant, user: GateUser): Promise<Pick<
 }
 
 /** Answers through the responder: grounding check, retry limit, daily budget and dedupe all apply. */
-export async function ask(t: AuthorizedTenant, input: AskInput): Promise<TitledAnswer> {
-  const answer = await respond(t.id, input.question, input.as_of ?? today(), { root: t.root, ledger: ROOT });
+export async function ask(t: AuthorizedTenant, input: AskInput, opts: Pick<NonNullable<Parameters<typeof respond>[3]>, "ledger" | "onStep" | "throwWhenSpent"> = {}): Promise<TitledAnswer> {
+  const answer = await respond(t.id, input.question, input.as_of ?? today(), { root: t.root, ledger: ROOT, ...opts });
   return { ...answer, clause_titles: clauseTitles((await getIndex(t)).pages, answer) };
 }
 

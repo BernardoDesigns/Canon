@@ -25,7 +25,7 @@ export function parseAskInput(body: unknown): Parsed<AskInput> {
   if (asOf !== undefined && (typeof asOf !== "string" || !DATE.test(asOf) || Number.isNaN(Date.parse(asOf)))) {
     return { ok: false, error: "as_of must be a date, YYYY-MM-DD" };
   }
-  return { ok: true, value: { question: q.trim(), ...(asOf ? { as_of: asOf } : {}) } };
+  return { ok: true, value: { question: q.trim(), ...(asOf ? { as_of: asOf } : {}), ...(body.recorded === true ? { recorded: true } : {}) } };
 }
 
 /** Validates a review body. Who reviewed comes from the session, never from the body. */

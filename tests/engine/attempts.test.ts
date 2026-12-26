@@ -230,10 +230,10 @@ describe("a batch", () => {
   describe("in an eval run, when its results never come", () => {
     // The fake clock runs on while files are really read and written, so on a slow machine it can pass midnight. Every day it may reach counts.
     const spentOnAnyDay = async (dir: string) => (await Promise.all(["2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25"].map((day) => spentToday(dir, day)))).reduce((n, usd) => n + usd, 0);
-    const root = () => makeFixture({ "evals/acme/questions.yaml": "tenant: acme\ndefault_as_of: 2026-11-22\nquestions:\n  - {id: a, question: returns window, expect: {outcome: answer}}\n  - {id: b, question: gift cards, expect: {outcome: escalate}}\n" });
+    const root = () => makeFixture({ "evals/acme/questions.yaml": "tenant: acme\ndefault_as_of: 2026-11-22\nquestions:\n  - {id: a, question: returns window, expect: {outcome: answer}}\n  - {id: b, question: returns of gift cards, expect: {outcome: escalate}}\n" });
     async function worst(dir: string) {
       let n = 0;
-      for (const q of ["returns window", "gift cards"]) n += costUsd(worstCaseUsage((await prepare("acme", q, "2026-11-22", dir)).request), true);
+      for (const q of ["returns window", "returns of gift cards"]) n += costUsd(worstCaseUsage((await prepare("acme", q, "2026-11-22", dir)).request), true);
       return n;
     }
     it.each([
@@ -338,7 +338,7 @@ it("a slow failure doesn't drop a newer attempt at the same question from the ca
 
 describe("evals", () => {
   const root = () => makeFixture({
-    "evals/acme/questions.yaml": `tenant: acme\ndefault_as_of: 2026-11-22\nquestions:\n  - {id: a, question: returns window, expect: {outcome: answer}}\n  - {id: b, question: gift cards, expect: {outcome: escalate}}\n  - {id: c, question: returns window please, expect: {outcome: answer}}\n`,
+    "evals/acme/questions.yaml": `tenant: acme\ndefault_as_of: 2026-11-22\nquestions:\n  - {id: a, question: returns window, expect: {outcome: answer}}\n  - {id: b, question: returns of gift cards, expect: {outcome: escalate}}\n  - {id: c, question: returns window please, expect: {outcome: answer}}\n`,
   });
   const result = (r: ModelRequest) => (r.prompt.includes("gift cards") ? { draft: null, unreadable: "Unreadable.", usage: USAGE, batch: true } : { draft: answering(), usage: USAGE, batch: true });
   const provider = (name: string, gift: "unreadable" | "lost" | "temporary" = "unreadable"): ModelProvider => ({

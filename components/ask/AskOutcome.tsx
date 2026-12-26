@@ -60,7 +60,7 @@ export function AskOutcome({ asked, askAgain, today, note, onArrive, onReload, o
     <div ref={result} className={styles.result} role="group" aria-label={outcome.answer ? answerName(question) : "Result"} tabIndex={-1}>
       {outcome.answer ? (
         <>
-          <AnswerCard answer={outcome.answer} today={today} links={links} alone={alone} own={own} startsOpen={asked.steps.length > 0} />
+          <AnswerCard answer={outcome.answer} today={today} links={links} alone={alone} own={own} />
           {note}
         </>
       ) : (

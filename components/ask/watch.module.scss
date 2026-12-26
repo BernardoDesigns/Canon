@@ -1,5 +1,6 @@
-// Watching Canon work (docs/sketches/watch-canon-work/). Colors, spacing and type come only from Canon tokens
+// Watching Canon work (docs/sketches/slower-steps/). Colors, spacing and type come only from Canon tokens
 // (theme/canon-tokens.css). The times are the picked sketch's.
+@use 'sass:list';
 @use '@carbon/react/scss/motion' as m;
 @use '../type' as t;
 
@@ -29,16 +30,75 @@
 
   > li {
     @include t.type(ui);
-    display: flex;
-    flex-direction: column;
-    gap: var(--canon-space-hairline);
-    padding: var(--canon-space-control-gap) var(--canon-space-stack);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--canon-space-hairline) var(--canon-space-inline);
+    padding-block: var(--canon-space-control-gap);
     overflow-wrap: anywhere;
     border-block-end: var(--canon-space-hairline) solid var(--canon-color-divider);
   }
 
-  span {
+  strong,
+  .quote {
+    grid-column: 2;
+  }
+
+  .quote {
     color: var(--canon-color-text-muted);
+  }
+}
+
+// The spinner and the check that takes its place, one on the other.
+.mark {
+  display: grid;
+  grid-row: 1;
+  place-items: center;
+
+  > * {
+    grid-area: 1 / 1;
+    inline-size: auto;
+    min-block-size: 0;
+  }
+
+  // Carbon leaves room for words beside its spinner.
+  :global(.cds--inline-loading__animation) {
+    margin: 0;
+  }
+
+  > svg {
+    fill: var(--canon-color-success);
+  }
+}
+
+.waiting .mark > svg {
+  opacity: 0;
+}
+
+// Canon reads all of its rules at once, so they are done in no order. When each one is done is for show, and the last is before
+// the 3.6 seconds a "write" step stays at least (watch.ts).
+.reading .mark > * {
+  animation: read 1ms both;
+}
+
+.reading .mark > :not(svg) {
+  animation-direction: reverse;
+}
+
+$done-after: 1510ms, 720ms, 2160ms, 1080ms, 2950ms, 1870ms, 3490ms, 2520ms;
+
+@for $n from 1 through 8 {
+  .reading > li:nth-child(#{$n}) .mark > * {
+    animation-delay: list.nth($done-after, $n);
+  }
+}
+
+@keyframes read {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
   }
 }
 
@@ -95,5 +155,10 @@
 
   .fold {
     display: none;
+  }
+
+  // Eight spinners at once are a lot of movement. The one beside the step still says that Canon works.
+  .mark :global(.cds--loading) {
+    animation: none;
   }
 }

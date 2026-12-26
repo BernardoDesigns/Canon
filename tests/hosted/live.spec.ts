@@ -82,6 +82,7 @@ test("a visitor asks something nobody wrote down before, watches Canon find it, 
   await expect(main).toContainText("Picking the rules that could answer it");
   await expect(main).toContainText(/Reading \d+ rules? and writing an answer/);
   await expect(main.getByRole("list", { name: "Rules Canon picked" }).getByRole("listitem").first()).toBeVisible();
+  await main.getByRole("button", { name: /^\d+ (source|quotes from)/ }).click();
   await expect(main.getByText(/Quoted from source/).first()).toBeVisible();
   await expect(main).toContainText(/\d+ rules searched, \d+ read, 1 quoted/);
   expect(prompts).toHaveLength(1);
@@ -97,6 +98,7 @@ test("in the visitor's own company too, once its documents are in", async ({ pag
   main = page.getByRole("main");
   await main.getByRole("textbox", { name: "Your question" }).fill("What does it cost to cancel a membership?");
   await main.getByRole("button", { name: "Ask", exact: true }).click();
+  await main.getByRole("button", { name: /^\d+ (source|quotes from)/ }).click();
   await expect(main.getByText(/Quoted from source/).first()).toBeVisible();
 });
 

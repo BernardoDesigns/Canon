@@ -1,6 +1,6 @@
 /** The words, the counts and the time of Canon's steps (docs/specs/live-demo.md). What it looks like is checked by tests/storybook/watching.spec.ts. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { countLine, pace, stepText, unquoted } from "../../components/ask/watch.ts";
+import { countLine, pace, readingOf, stepText } from "../../components/ask/watch.ts";
 import type { Step } from "../../lib/kb/types.ts";
 
 const rule = (id: string) => ({ id, title: `Rule ${id}`, quote: `Words of ${id}.` });
@@ -32,7 +32,15 @@ describe("the count under an answer", () => {
   });
   it("doesn't call a picked rule read when no answer was started, such as when the day's money is gone", () => expect(countLine([search, pick("a", "b")], cites())).toBe("1,039 rules searched, none read, none quoted"));
   it("isn't there for an answer whose steps nobody told, such as a recorded one", () => expect(countLine([], cites("a"))).toBeNull());
-  it("the rules that fold away are the ones it doesn't quote", () => expect(unquoted([search, pick("a", "b", "c")], cites("b")).map((r) => r.id)).toEqual(["a", "c"]));
+});
+
+describe("whether the picked rules are read", () => {
+  it.each<[Step[], string]>([
+    [[search, pick("a")], "waiting"],
+    [[search, pick("a"), write], "reading"],
+    [[search, pick("a"), write, { step: "check" }], "read"],
+    [[search, pick("a"), write, { step: "check" }, { step: "write", failed: "quote" }], "read"],
+  ])("%j", (steps, reading) => expect(readingOf(steps)).toBe(reading));
 });
 
 describe("how long a step stays", () => {
@@ -47,26 +55,26 @@ describe("how long a step stays", () => {
     return { shown, steps, end, done: () => void steps.done().then(() => end.push(at())) };
   };
 
-  it("0.6 seconds each, when the answer takes longer", async () => {
+  it("1.2 seconds each and 3.6 for the writing, when the answer takes longer", async () => {
     const { shown, steps, done, end } = start();
     [search, pick("a"), { step: "write" } as const].forEach(steps.add);
-    await vi.advanceTimersByTimeAsync(5000);
+    await vi.advanceTimersByTimeAsync(9000);
     steps.add({ step: "check" });
     done();
     await vi.advanceTimersByTimeAsync(5000);
-    expect(shown).toEqual([["search", 0], ["pick", 600], ["write", 1200], ["check", 5000]]);
-    expect(end).toEqual([5600]);
+    expect(shown).toEqual([["search", 0], ["pick", 1200], ["write", 2400], ["check", 9000]]);
+    expect(end).toEqual([10_200]);
   });
 
-  it("holds a finished answer back by 1.2 seconds at most, and still shows every step", async () => {
-    for (const waited of [0, 300, 599]) {
+  it("holds a finished answer back by 4.8 seconds at most, and still shows every step", async () => {
+    for (const waited of [0, 600, 1199, 3000]) {
       const { shown, steps, done, end } = start();
       [search, pick("a"), { step: "write" } as const, { step: "check" } as const].forEach(steps.add);
       await vi.advanceTimersByTimeAsync(waited);
       done();
-      await vi.advanceTimersByTimeAsync(5000);
+      await vi.advanceTimersByTimeAsync(9000);
       expect(shown.map(([step]) => step)).toEqual(["search", "pick", "write", "check"]);
-      expect(end[0]! - waited).toBeLessThanOrEqual(1201);
+      expect(end[0]! - waited).toBeLessThanOrEqual(4804);
     }
   });
 
@@ -77,9 +85,9 @@ describe("how long a step stays", () => {
     expect(none.end).toEqual([0]);
     const { steps, done, end } = start();
     steps.add(search);
-    await vi.advanceTimersByTimeAsync(700);
+    await vi.advanceTimersByTimeAsync(1300);
     done();
     await vi.advanceTimersByTimeAsync(0);
-    expect(end).toEqual([700]);
+    expect(end).toEqual([1300]);
   });
 });

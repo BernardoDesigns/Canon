@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Watching Canon work is slower, and each rule shows that it is being read**. Every rule Canon picks has a spinner, all at once, and gets a green check when it has been read. A step stays for at least 1.2 seconds, and the reading and writing for at least 3.6. The answer then comes with its sources closed, like every other answer, and all the rules fold away under it.
 - **A question no rule matches is handed to a person without asking the AI**. With nothing to quote it could only hand off too, so this is free and quicker. An eval run sent as a batch still asks.
 - **A call to the AI that gets lost is charged a little more to the daily budget**. The old estimate could come out under the real price for unusual text.
 - **The browser checks on GitHub are quicker, and catch more**. The test that opens every story to look for requests to other sites no longer waits for the network to go quiet. It winds the page's clock forward five seconds instead, which also catches a request made after the story is drawn. The old wait missed those. The browser is kept between runs, and two tests of the setup no longer race a timer.

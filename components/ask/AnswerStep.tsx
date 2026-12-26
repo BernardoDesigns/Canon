@@ -16,7 +16,7 @@ import { answerName } from "./live.ts";
 import { useAnnouncement } from "./RetryButton.tsx";
 import styles from "./steps.module.scss";
 import { FoldingAway } from "./Watching.tsx";
-import { countLine, unquoted } from "./watch.ts";
+import { countLine } from "./watch.ts";
 import watch from "./watch.module.scss";
 
 type Props = {
@@ -67,7 +67,7 @@ export function AnswerStep({ company, asked, today, links, back, onBack, withPag
           {back}
         </Button>
         <AskOutcome asked={asked} askAgain={() => {}} today={today} note={<>{count && <p className={watch.count}>{count}</p>}{note}</>} onArrive={arrive} links={links} alone own={own} />
-        {answer && folding && <FoldingAway rules={unquoted(asked.steps, answer)} />}
+        {answer && folding && <FoldingAway steps={asked.steps} />}
         <div role="status" className="cds--visually-hidden">
           {status}
         </div>

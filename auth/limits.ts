@@ -17,3 +17,6 @@ export const QUESTIONS_PER_VISITOR_PER_DAY = 10;
 
 /** The most the public demo may spend on live questions per UTC day, in USD. CANON_DAILY_BUDGET_USD can lower it, never raise it. */
 export const DEMO_DAILY_BUDGET_USD = 2;
+
+/** The dearest question the demo can be asked, in USD: the longest prompt and the longest reply, at what is set aside for them. With less than this left, the page says the money is gone. */
+export const DEAREST_QUESTION_USD = 0.08;

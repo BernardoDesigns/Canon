@@ -72,8 +72,10 @@ export interface Retrieved {
  * Then the policies themselves are searched as whole documents, and the best one's
  * in-force clauses go in right after the top clause, in the order the policy lists
  * them. Same caps either way: the expansion replaces weak hits, it never grows the prompt.
+ *
+ * `onSearch` hears how many clauses are searched, before the search.
  */
-export async function retrieve(tenant: string, question: string, asOf: string, root = ROOT, maxClauses = 8): Promise<Retrieved> {
+export async function retrieve(tenant: string, question: string, asOf: string, root = ROOT, maxClauses = 8, onSearch: (considered: number) => void = () => {}): Promise<Retrieved> {
   assertTenant(tenant, root);
   if (!DATE.test(asOf)) throw new Error(`as_of must be YYYY-MM-DD, got ${asOf}`);
   const { pages } = await loadWiki(tenant, root);
@@ -82,6 +84,7 @@ export async function retrieve(tenant: string, question: string, asOf: string, r
   // A settled conflict leaves no mark: the person's answer is quoted alone.
   const conflictOf = new Map(open.filter((c) => !c.settled_by).flatMap((c) => c.between.map((id) => [id, c.id] as const)));
   const live = pages.filter((p) => p.data.type === "clause" && p.quote && inForce(p, asOf));
+  onSearch(live.length);
   const asked = new Map(await Promise.all(live.map(async (p) => [p.id, await questionAnswered(String((p.data.sources as unknown[])[0]), root)] as const)));
   const toContext = (p: Page): ContextClause => ({
     id: p.id,

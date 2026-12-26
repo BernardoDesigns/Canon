@@ -10,10 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **The plan for live questions in the public demo**. Anyone will be able to ask and watch Canon find the answer, up to $2 a day for everyone together. The spec is in `docs/specs/live-demo.md`.
+- **Live questions in the public demo, on the server**. With `DEMO_LIVE=on`, a visitor's question goes to the real model and is paid for from the $2 a day. The reply tells each step as it happens: how many rules were searched, which were picked, when the answer is written and when its quotes are checked. The page doesn't use it yet, and it is off until the owner adds a key.
 - **The counts that keep live questions in the demo at $2 a day**. Nothing changes for visitors yet. The most a question could cost is now set aside in one shared store before it is sent, so many questions at once can't pass the limit. Each visitor gets 10 a day, counted under a scrambled address that changes daily. A new setting, `DEMO_LIVE`, will turn it on, and a build stops when something it needs is missing.
 
 ### Changed
 
+- **A question no rule matches is handed to a person without asking the AI**. With nothing to quote it could only hand off too, so this is free and quicker.
 - **A call to the AI that gets lost is charged a little more to the daily budget**. The old estimate could come out under the real price for unusual text.
 - **The README and the 1.0.0 release note say what the interface is built on**: IBM's Carbon Design System, for components, icons, colors, spacing and type.
 

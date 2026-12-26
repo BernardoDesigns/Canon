@@ -107,9 +107,9 @@ export function escalationCause({ provider, grounding }: Pick<Answer, "provider"
   return grounding.problems.length > 0 ? "failedCheck" : "dailyBudget";
 }
 
-/** Only a "no clause" reason comes from the model, and the mock provider isn't one. */
+/** Only a "no clause" reason comes from the model, when it was asked at all, and the mock provider isn't one. */
 export function modelWroteReason(answer: Pick<Answer, "provider" | "grounding" | "escalate_reason">): boolean {
-  return escalationCause(answer) === "noClause" && answer.provider !== "mock" && Boolean(answer.escalate_reason);
+  return escalationCause(answer) === "noClause" && answer.provider !== "mock" && answer.grounding.attempts > 0 && Boolean(answer.escalate_reason);
 }
 
 /** The escalation's reason, or Canon's own words when none was given. */

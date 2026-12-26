@@ -68,6 +68,7 @@ export function fixtureClient(tenant: string, scenario: Scenario = "ok", error: 
           ? { ok: true, data: { ...hit.answer, clause_titles: clauseTitles(data.index.pages, hit.answer) } }
           : notFound(`the question "${input.question}"`);
       }),
+    demoLive: () => respond(() => ({ ok: true, data: { live: false } })),
     clause: (name: string) =>
       respond<ClauseView>(() => {
         const view = empty ? null : clauseView(data.index.pages, conflicts, `${tenant}/clauses/${name}`, new Date().toISOString().slice(0, 10));

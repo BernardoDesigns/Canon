@@ -29,6 +29,17 @@ export interface Answer {
   context_ids: string[];
 }
 
+/**
+ * What Canon does on the way to an answer, told as it happens, for someone watching (docs/specs/live-demo.md).
+ * `check` is the last one before an answer. After it, `write` comes again when the first answer failed.
+ */
+export type Step =
+  | { step: "search"; rules: number }
+  | { step: "pick"; rules: { id: string; title: string; quote: string }[] }
+  /** `failed` says why it is written again: a quote that isn't in its rule word for word, or anything else the check refused. */
+  | { step: "write"; failed?: "quote" | "other" }
+  | { step: "check" };
+
 /** An answer as saved in an eval run. Runs recorded before answers carried conflicts don't have them. */
 export type RecordedAnswer = Omit<Answer, "conflicts"> & { conflicts?: OpenConflict[] };
 
@@ -139,8 +150,8 @@ export function finalize(args: {
   };
 }
 
-export async function prepare(tenant: string, question: string, asOf: string, root = ROOT) {
-  const { context, openConflicts } = await retrieve(tenant, question, asOf, root);
+export async function prepare(tenant: string, question: string, asOf: string, root = ROOT, onSearch?: (considered: number) => void) {
+  const { context, openConflicts } = await retrieve(tenant, question, asOf, root, undefined, onSearch);
   const request: ModelRequest = { system: SYSTEM_PROMPT, prompt: renderPrompt(question, asOf, context), context };
   return { context, openConflicts, request };
 }
@@ -171,18 +182,27 @@ export function worstCaseUsage(r: ModelRequest, typed = ""): Usage {
   return { ...ZERO, cache_creation_input_tokens: Math.ceil(bytes / 2) + SCHEMA_TOKENS, output_tokens: MAX_OUTPUT_TOKENS };
 }
 
-const recent = new Map<string, { at: number; answer: Promise<Answer> }>();
+/** Why a question is handed off when no clause matched it. The model isn't asked: with nothing to quote, it could only hand off too. */
+export const NO_RULE_REASON = "No rule in the documents matches this question.";
+
+/** `steps` and `watchers` let someone who asks the same thing meanwhile see the same run from its start. */
+const recent = new Map<string, { at: number; answer: Promise<Answer>; steps: Step[]; watchers: Set<(step: Step) => void> }>();
 
 /**
  * Answers one question for one tenant. Retrieval, at most one retry (after a failed
- * grounding check or a temporary API error), then escalation. Live calls check and
- * record the daily budget. Identical questions within 30 seconds share one call. With
+ * grounding check or a temporary API error), then escalation. A question no clause
+ * matches is handed off without a call. Live calls check and record the daily budget. Identical questions within 30 seconds share one call. With
  * no readable reply to check, it throws FailedAttemptError after the cost is recorded.
  */
 export async function respond(
   tenant: string, question: string, asOf: string,
   /** `ledger` is what pays: a root with its own daily budget when it isn't the company's own, or a ledger kept elsewhere. */
-  opts: { root?: string; ledger?: string | Ledger; provider?: ModelProvider; now?: number } = {},
+  opts: { root?: string; ledger?: string | Ledger; provider?: ModelProvider; now?: number;
+    /** Hears each step as it happens, and the earlier ones at once when it joins a run that is under way. */
+    onStep?: (step: Step) => void;
+    /** Throw BudgetExceededError when there's no money for a first call, instead of handing the question to a person. */
+    throwWhenSpent?: boolean;
+  } = {},
 ): Promise<Answer> {
   const root = opts.root ?? ROOT;
   assertTenant(tenant, root);
@@ -190,9 +210,22 @@ export async function respond(
   const now = opts.now ?? Date.now();
   for (const [k, v] of recent) if (now - v.at > DEDUPE_WINDOW_MS) recent.delete(k);
   const hit = recent.get(key);
-  if (hit) return hit.answer;
-  const answer = run(tenant, question, asOf, root, typeof opts.ledger === "object" ? opts.ledger : fileLedger(opts.ledger ?? root), opts.provider);
-  recent.set(key, { at: now, answer });
+  if (hit) {
+    if (opts.onStep) {
+      hit.steps.forEach(opts.onStep);
+      hit.watchers.add(opts.onStep);
+    }
+    return hit.answer;
+  }
+  const steps: Step[] = [];
+  const watchers = new Set(opts.onStep ? [opts.onStep] : []);
+  const tell = (step: Step) => {
+    steps.push(step);
+    watchers.forEach((watch) => watch(step));
+  };
+  const ledger = typeof opts.ledger === "object" ? opts.ledger : fileLedger(opts.ledger ?? root);
+  const answer = run(tenant, question, asOf, root, ledger, tell, opts.throwWhenSpent ?? false, opts.provider);
+  recent.set(key, { at: now, answer, steps, watchers });
   answer.catch(() => {
     // A slow failure must not drop a newer attempt at the same question.
     if (recent.get(key)?.answer === answer) recent.delete(key);
@@ -200,10 +233,17 @@ export async function respond(
   return answer;
 }
 
-async function run(tenant: string, question: string, asOf: string, root: string, ledger: Ledger, given?: ModelProvider): Promise<Answer> {
+async function run(
+  tenant: string, question: string, asOf: string, root: string, ledger: Ledger, tell: (step: Step) => void, throwWhenSpent: boolean, given?: ModelProvider,
+): Promise<Answer> {
   const provider = given ?? (await getProvider());
   const live = provider.name !== "mock";
-  const { context, openConflicts, request } = await prepare(tenant, question, asOf, root);
+  const { context, openConflicts, request } = await prepare(tenant, question, asOf, root, (rules) => tell({ step: "search", rules }));
+  tell({ step: "pick", rules: context.map(({ id, title, quote }) => ({ id, title, quote })) });
+  if (!context.length) {
+    const handoff: AnswerDraft = { answer: null, citations: [], confidence: "low", escalate: true, escalate_reason: NO_RULE_REASON };
+    return finalize({ tenant, question, asOf, context, openConflicts, draft: handoff, problems: [], attempts: 0, usage: ZERO, batch: false, provider: provider.name });
+  }
   let usage = ZERO;
   let draft: AnswerDraft | null = null;
   let problems: string[] = [];
@@ -217,12 +257,14 @@ async function run(tenant: string, question: string, asOf: string, root: string,
       try {
         settle = await ledger.reserve(costUsd(worst));
       } catch (e) {
-        if (e instanceof BudgetExceededError) {
+        if (e instanceof BudgetExceededError && (attempts || !throwWhenSpent)) {
           return finalize({ tenant, question, asOf, context, openConflicts, draft: null, problems: [], attempts, usage, batch: false, provider: provider.name, escalateReason: DAILY_BUDGET_REASON });
         }
         throw e;
       }
     }
+    // A call the API refused for now is sent again as it was, which isn't a new step.
+    if (!attempts || feedback) tell({ step: "write", ...(feedback ? { failed: problems.some((p) => p.startsWith("Quote from")) ? "quote" : "other" } : {}) });
     attempts++;
     const charge = async (u: Usage) => {
       usage = addUsage(usage, u);
@@ -245,6 +287,7 @@ async function run(tenant: string, question: string, asOf: string, root: string,
     await charge(result.usage);
     if (!result.draft) throw new FailedAttemptError(result.unreadable ?? "The model's reply couldn't be read.", usage, attempts);
     draft = result.draft;
+    tell({ step: "check" });
     problems = checkGrounding(draft, context);
     if (!problems.length) break;
   }

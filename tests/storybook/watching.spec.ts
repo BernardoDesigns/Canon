@@ -9,7 +9,7 @@ const STATES = [
   "no-steps-yet", "searching", "picking", "writing", "one-rule", "long-rules", "longest-question", "writing-again", "writing-again-other", "writing-again-late", "checking",
   "no-rule-matched", "still-working", "answered", "answered-with-four", "answered-sources-disagree", "handed-off", "not-read", "failed-halfway", "lost-halfway", "limit-halfway",
 ] as const;
-type State = (typeof STATES)[number] | "play" | "all-at-once" | "held" | "held-failure";
+type State = (typeof STATES)[number] | "play" | "all-at-once" | "held" | "held-failure" | "late-on-news";
 const SOFA = "When will my sofa ship?";
 const RULE = "Processing times";
 
@@ -216,6 +216,26 @@ test("back while Canon works: the step it is on isn't said again", async ({ open
   await expect(line(root)).toHaveText("Reading 8 rules and writing an answer");
   await page.waitForTimeout(1000);
   expect((await heard(page)).slice(before).join()).not.toContain("Reading");
+});
+
+test("back when Canon is a step further: that step is said, once", async ({ open, page }) => {
+  const root = await open("play");
+  await ask(root);
+  await expect(line(root)).toHaveText("Searching 39 rules");
+  await menu(root, "Wiki");
+  await page.waitForTimeout(2000);
+  await menu(root, "Ask");
+  await expect(line(root)).toHaveText("Reading 8 rules and writing an answer");
+  await expect.poll(async () => (await heard(page)).filter((text) => text.startsWith("Reading")).length).toBe(1);
+});
+
+test("Still working isn't said over a step that is news", async ({ open, page }) => {
+  const root = await open("late-on-news");
+  await ask(root);
+  await expect(line(root)).toHaveText("A quote didn't match. Writing it again.");
+  await page.waitForTimeout(4500);
+  await expect(line(root)).toHaveText("A quote didn't match. Writing it again.");
+  expect((await heard(page)).join()).not.toContain("Still working");
 });
 
 test("an answer that came while the person was away is there at once, with nothing folding", async ({ open, page }) => {

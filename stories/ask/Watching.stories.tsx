@@ -143,6 +143,8 @@ export const NoRuleMatched = showing(["search", "pick none", "wait"], "No rule m
 export const StillWorking = showing(["search", "pick", "write", "wait"], /^Still working/, { stillWorkingAfterMs: 1500 });
 /** Late already when the first answer fails its check, which is news. */
 export const WritingAgainLate = showing(["search", "pick", "write", 300, "check", "again", "wait"], "A quote didn't match. Writing it again.", { stillWorkingAfterMs: 1 });
+/** The ten seconds run out while that news is on the page. */
+export const LateOnNews: Story = { args: { script: ["search", "pick", "write", "check", "again", "wait"], stillWorkingAfterMs: 4500 } };
 /** Every step at once, as from a server that needs no time: they share 1.2 seconds. */
 export const AllAtOnce: Story = { args: { script: ["search", "pick", "write", "check"] } };
 /** The day's money is gone, so Canon stops before it reads a rule. */

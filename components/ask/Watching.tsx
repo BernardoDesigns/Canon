@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Step } from "../../lib/kb/types.ts";
 import live from "./live.module.scss";
 import { ASKING, STILL_WORKING } from "./live.ts";
-import { pickedRules, stepText } from "./watch.ts";
+import { isNews, pickedRules, stepText } from "./watch.ts";
 import styles from "./watch.module.scss";
 
 type Rule = ReturnType<typeof pickedRules>[number];
@@ -25,14 +25,16 @@ type Props = {
 export function Watching({ question, steps, stillWorking, focus }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   const step = useRef<HTMLDivElement>(null);
+  /** Where the page put itself, to tell when the person has scrolled. */
+  const putAt = useRef<number | null>(null);
   useEffect(() => {
     if (!focus) return;
+    putAt.current = null;
     title.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, []);
   // A question longer than the screen would hide the step and the rules under it, so the page moves to them. Not once the person has scrolled.
   const picked = pickedRules(steps);
-  const putAt = useRef<number | null>(null);
   useEffect(() => {
     const moved = putAt.current !== null && Math.abs(window.scrollY - putAt.current) > 1;
     if (!focus || moved) return;
@@ -41,9 +43,7 @@ export function Watching({ question, steps, stillWorking, focus }: Props) {
   }, [picked.length]);
   // What was here when the person came back is there at once, and doesn't come in again.
   const [arriving] = useState(focus || !picked.length);
-  const now = steps.at(-1);
-  // A step that says something new isn't covered by it.
-  const late = stillWorking && now?.step !== "check" && !(now?.step === "write" && now.failed);
+  const late = stillWorking && !isNews(steps);
   return (
     <>
       <header>

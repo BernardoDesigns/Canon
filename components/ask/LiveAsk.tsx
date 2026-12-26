@@ -53,7 +53,7 @@ import { useAnswerStep } from "./useAnswerStep.ts";
 import { useArrival } from "./useArrival.ts";
 import { useAsk } from "./useAsk.ts";
 import { Watching } from "./Watching.tsx";
-import { stepText } from "./watch.ts";
+import { isNews, stepText } from "./watch.ts";
 
 type Props = {
   company: TenantOption;
@@ -173,6 +173,8 @@ export function LiveAsk({
   const watching = Boolean(asked && (checking || (asked.waiting && (!asked.outcome || asked.steps.length)))) && !stop;
   const openedWatching = useRef(watching);
   const doing = watching ? stepText(asked!.steps) : "";
+  const onNews = useRef(false);
+  onNews.current = watching && isNews(asked!.steps);
   /** The box still holds what the answer answers, on the same day. */
   const same = Boolean(asked?.outcome?.answer) && sent?.value === value && sent.date === date && (date !== null || sent.today === today);
   // Asking that opens the answer again. Not while documents are being read: the answer may be from before them.
@@ -236,7 +238,7 @@ export function LiveAsk({
     if (!waiting || left <= 0) return;
     const timer = setTimeout(() => {
       setStillWorking(true);
-      say(STILL_WORKING);
+      if (!onNews.current) say(STILL_WORKING);
     }, left);
     return () => clearTimeout(timer);
   }, [waiting, sentAt, stillWorkingAfterMs]);
@@ -280,11 +282,11 @@ export function LiveAsk({
     }
     wasWatching.current = watching;
   }, [watching]);
-  /** The step the page opened on, which was said before it was left. */
-  const saidBefore = useRef(doing);
+  // Said once, also when the person leaves and comes back on the same step.
   useEffect(() => {
-    if (doing && doing !== saidBefore.current) say(doing);
-    saidBefore.current = "";
+    if (doing === keep.saidStep) return;
+    keep.saidStep = doing;
+    if (doing) say(doing);
   }, [doing]);
   const wasOpen = useRef(step.open);
   useEffect(() => {

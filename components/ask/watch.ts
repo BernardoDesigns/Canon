@@ -12,6 +12,12 @@ export const MOST_HELD_MS = 1200;
 const rules = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "rule" : "rules"}`;
 const pickedOf = (steps: readonly Step[]) => steps.findLast((step) => step.step === "pick")?.rules;
 
+/** The answer is written, or has to be written again. "Still working" doesn't cover that. */
+export function isNews(steps: readonly Step[]): boolean {
+  const now = steps.at(-1);
+  return now?.step === "check" || (now?.step === "write" && Boolean(now.failed));
+}
+
 /** What the newest step says. */
 export function stepText(steps: readonly Step[]): string {
   const now = steps.at(-1);

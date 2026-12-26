@@ -170,7 +170,7 @@ export function LiveAsk({
   /** Whether the page opened on the answer, until the person goes back to the question. */
   const openedOnAnswer = useRef(step.open);
   /** The question is out, so what Canon does with it takes the place of the box. A failure that is asked again stays until there is something to show. */
-  const watching = Boolean(asked?.waiting && (!asked.outcome || asked.steps.length)) && !stop;
+  const watching = Boolean(asked && (checking || (asked.waiting && (!asked.outcome || asked.steps.length)))) && !stop;
   const openedWatching = useRef(watching);
   const doing = watching ? stepText(asked!.steps) : "";
   /** The box still holds what the answer answers, on the same day. */

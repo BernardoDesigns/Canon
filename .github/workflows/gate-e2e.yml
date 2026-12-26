@@ -26,7 +26,8 @@ jobs:
     # because on Linux it places text up to 0.65px differently, which fails the 0.5px
     # alignment check. `npm run test:storybook` still runs it on the owner's Mac.
     # To bring it back, add `- browser: webkit` with `os: macos-latest` and `part: 1/1` below.
-    # In two parts since 2026-12-26: the whole suite had grown to the 20 minutes a job may take. Every test runs in one of them.
+    # In three parts since 2026-12-26, as the whole suite had grown to the 20 minutes a job may take. Playwright splits by the
+    # number of tests, and the ones in network.spec.ts take a minute each, so they have a part of their own. Every test runs in one of them.
     strategy:
       fail-fast: false
       matrix:
@@ -34,9 +35,15 @@ jobs:
           - browser: chromium
             os: ubuntu-latest
             part: 1/2
+            tests: --grep-invert 'network\.spec\.ts' --shard=1/2
           - browser: chromium
             os: ubuntu-latest
             part: 2/2
+            tests: --grep-invert 'network\.spec\.ts' --shard=2/2
+          - browser: chromium
+            os: ubuntu-latest
+            part: outside requests
+            tests: tests/storybook/network.spec.ts
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -46,10 +53,21 @@ jobs:
           node-version-file: package.json
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      # The browser is kept between runs, by Playwright's version. One download took ten minutes. As in checks.yml,
+      # there is no --with-deps: the runner already has Chrome's system libraries.
+      - name: Playwright version
+        id: pw
+        run: echo "version=$(npx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: pw-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-${{ matrix.browser }}
+      - if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install ${{ matrix.browser }}
       # The two steps of `npm run test:storybook`, one browser per runner.
       - run: npm run build-storybook
-      - run: npx playwright test --project=${{ matrix.browser }} --shard=${{ matrix.part }}
+      - run: npx playwright test --project=${{ matrix.browser }} ${{ matrix.tests }}
 
   # The finished read-only demo, started the way Vercel runs it (docs/specs/demo-link.md).
   hosted-demo:
@@ -63,7 +81,17 @@ jobs:
           node-version-file: package.json
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # Kept between runs, as above.
+      - name: Playwright version
+        id: pw
+        run: echo "version=$(npx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: pw-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium
+      - if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
       - run: npm run build
         env:
           VERCEL: "1"

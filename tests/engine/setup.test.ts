@@ -14,7 +14,7 @@ vi.mock("../../engine/lint.ts", async (original) => {
   const actual = await original<typeof import("../../engine/lint.ts")>();
   return { ...actual, lintTenant: async (...a: Parameters<typeof actual.lintTenant>) => (badPages ? [{ level: "error", rule: "test", page: "x", message: "x" }] : actual.lintTenant(...a)) };
 });
-const { getSetup, isBusy, MAX_DOCUMENT_BYTES, ownCompany, ownFolder, SETUP_BUDGET_USD } = await import("../../engine/setup-state.ts");
+const { getSetup, isBusy, MAX_DOCUMENT_BYTES, ownCompany, ownFolder, SETUP_BUDGET_USD, shared } = await import("../../engine/setup-state.ts");
 const { startOver, startSetup } = await import("../../engine/setup.ts");
 const { respond } = await import("../../engine/respond.ts");
 const { loadWiki } = await import("../../engine/wiki.ts");
@@ -255,16 +255,23 @@ describe("spending", () => {
   it("keeps a reply that was already paid for when something else goes wrong", async () => {
     const ledger = path.join(root, ".canon-cache/usage", `${new Date().toISOString().slice(0, 10)}.json`);
     // The day's ledger can't be read while the second of two replies is still on its way.
+    let breakLedger = () => {};
+    const broken = new Promise<void>((resolve) => (breakLedger = resolve));
     const model = live(100, async (_, n) => {
-      if (n !== 2) return;
-      await new Promise((r) => setTimeout(r, 40));
+      if (n > 2) return;
+      const { asking } = shared;
+      await broken;
+      if (n === 1) return;
+      // Held until money was asked for the third document, which is what goes wrong here.
+      await vi.waitFor(() => expect(shared.asking).not.toBe(asking), { timeout: 10_000 });
+      await shared.asking;
       rmSync(ledger, { recursive: true });
     });
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
     const going = run(bikes(3));
-    await vi.waitFor(() => expect(model.requests).toHaveLength(2), { interval: 1 });
-    rmSync(ledger, { force: true });
+    await vi.waitFor(() => expect(model.requests).toHaveLength(2), { timeout: 10_000 });
     mkdirSync(ledger, { recursive: true });
+    breakLedger();
     await going;
     quiet.mockRestore();
     const before = model.reads();
@@ -365,10 +372,18 @@ describe("start over", () => {
   });
 
   it("doesn't try a refused document again once it is emptied", async () => {
-    const model = live(100, () => new ModelCallError("temporary", "busy", { retryAfterMs: 50 }));
+    // Refused only once the emptying has begun, so a slow machine can't try again before it.
+    let refuse = () => {};
+    const emptying = new Promise<void>((resolve) => (refuse = resolve));
+    const model = live(100, async () => {
+      await emptying;
+      return new ModelCallError("temporary", "busy", { retryAfterMs: 0 });
+    });
     const started = (await startSetup(dir, bikes(1), root)) as { done: Promise<void> };
-    await vi.waitFor(() => expect(model.requests).toHaveLength(1), { interval: 1 });
-    await startOver(dir);
+    await vi.waitFor(() => expect(model.requests).toHaveLength(1));
+    const emptied = startOver(dir);
+    refuse();
+    await emptied;
     await started.done;
     expect(model.requests).toHaveLength(1);
     expect(await spentToday(root)).toBe(0);

@@ -59,10 +59,10 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs();
 async function idle() {
   for (let i = 0; i < 50; i++) await new Promise((r) => setImmediate(r));
 }
-/** True until 4 real seconds pass, inside vitest's own 5. Real files are read here, so counting fake steps gives up early on a slow machine. */
+/** True until 15 real seconds pass, inside the 20 a test may take. Real files are read here, so counting fake steps gives up early on a slow machine. */
 function patience() {
   const start = performance.now(); // never faked in this file
-  return () => performance.now() - start < 4_000;
+  return () => performance.now() - start < 15_000;
 }
 async function firstRequest() {
   for (const waiting = patience(); !sent.length && waiting(); ) await idle();

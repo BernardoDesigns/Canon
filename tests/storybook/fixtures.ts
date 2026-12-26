@@ -46,7 +46,8 @@ export const test = base.extend<{ openStory: (id: string, mode?: keyof typeof TH
           res.writeHead(404).end();
           return;
         }
-        res.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream" });
+        // The files never change while the server runs, so a test that opens many stories loads them once.
+        res.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream", "cache-control": "max-age=3600" });
         res.end(readFileSync(file));
       });
       await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));

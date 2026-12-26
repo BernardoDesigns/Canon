@@ -1,5 +1,6 @@
 /** What the public demo says to someone with a question of their own (docs/specs/live-demo.md). No React. */
 import type { Result } from "../../lib/kb/client.ts";
+import type { AskInput } from "../../lib/kb/types.ts";
 import { demoFailureOf, type DemoQuestions } from "./demo.ts";
 import { liveFailureOf, type Failure, type Limits } from "./outcome.ts";
 
@@ -15,8 +16,9 @@ export const HINT = "Your question goes to Claude, an AI model made by Anthropic
 export const leadOf = (whose: string) =>
   `Ask about ${whose}${whose.endsWith("s") ? "'" : "'s"} policies. Canon answers only from its documents, and quotes them.`;
 
-/** Why a question got no answer. A visitor is never asked to sign in. */
-export function visitorFailureOf(reply: Result<unknown> | null, at: number): Failure {
+/** Why a question got no answer. A visitor is never asked to sign in, and a recorded answer uses up no question. */
+export function visitorFailureOf(reply: Result<unknown> | null, at: number, input?: AskInput): Failure {
+  if (input?.recorded) return demoFailureOf(reply, at);
   const failure = liveFailureOf(reply, at, LIMITS);
   return failure.signIn ? demoFailureOf(reply, at) : failure;
 }

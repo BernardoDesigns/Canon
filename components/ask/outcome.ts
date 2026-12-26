@@ -3,7 +3,7 @@
  * person who asked. No React, no fetching.
  */
 import type { Result } from "../../lib/kb/client.ts";
-import type { ApiError, TitledAnswer } from "../../lib/kb/types.ts";
+import type { ApiError, AskInput, TitledAnswer } from "../../lib/kb/types.ts";
 import { longDate } from "../answer/answer.ts";
 
 const DEFAULT_WAIT_SECONDS = 60;
@@ -96,7 +96,7 @@ export function outcomeOf(reply: Result<TitledAnswer> | null, at: number, failur
   return reply?.ok && isAnswer(reply.data) ? { answer: reply.data } : { failure: failureFor(reply, at) };
 }
 
-export type FailureOf = (reply: Result<unknown> | null, at: number) => Failure;
+export type FailureOf = (reply: Result<unknown> | null, at: number, input?: AskInput) => Failure;
 
 /** Why a reply is no use: there was none (null), it failed, or it isn't what was asked for. */
 export function failureOf(reply: Result<unknown> | null, at: number): Failure {

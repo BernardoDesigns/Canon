@@ -28,17 +28,22 @@ const ONE_OFF: Refusal = { status: 502, state: "server_error", error: "Canon cou
 const TOO_FAST: Refusal = { status: 429, state: "rate_limited", error: "Too many requests.", retry_after_seconds: 42 };
 const SIGNED_OUT: Refusal = { status: 401, state: "signed_out", error: "Sign in to use live answers." };
 
-type Args = { opens?: Refusal; replies: Refusal[]; listFails?: Refusal; onAsk: (input: AskInput) => void };
+type Args = { opens?: Refusal; /** What later looks hear, one each and then all is well. Without it they hear `opens`. */ then?: Refusal[]; recordedLost?: boolean; replies: Refusal[]; listFails?: Refusal; onAsk: (input: AskInput) => void };
 
-function scriptedClient({ opens, replies, listFails, onAsk }: Args): KbClient {
+function scriptedClient({ opens, then, recordedLost, replies, listFails, onAsk }: Args): KbClient {
   const recorded = fixtureClient(HALDEN);
   const left = [...replies];
+  let looks = 0;
   return {
     ...recorded,
-    demoLive: async () => (opens ? { ok: false, ...opens } : { ok: true, data: { live: true } }),
+    demoLive: async () => {
+      const refusal = looks++ && then ? then[looks - 2] : opens;
+      return refusal ? { ok: false, ...refusal } : { ok: true, data: { live: true } };
+    },
     demoQuestions: () => (listFails ? Promise.resolve({ ok: false, ...listFails }) : recorded.demoQuestions()),
     async ask(input, onStep) {
       onAsk(input);
+      if (input.recorded && recordedLost) throw new TypeError("network error");
       const reply = await recorded.ask({ ...input, as_of: input.as_of ?? TODAY });
       if (input.recorded || !reply.ok) return reply;
       const refusal = left.shift();
@@ -58,7 +63,7 @@ function Page(args: Args) {
     <KbClientProvider client={client}>
       <AskKeepProvider company={HALDEN}>
         <AppShell tenants={COMPANIES} tenant={HALDEN}>
-          <DemoLive company={fixtures(HALDEN).tenant} companies={COMPANIES} today={TODAY} />
+          <DemoLive company={fixtures(HALDEN).tenant} companies={COMPANIES} today={TODAY} lookAgainMs={args.then ? 1500 : undefined} />
         </AppShell>
       </AskKeepProvider>
     </KbClientProvider>
@@ -88,6 +93,11 @@ export const Answered: Story = { play: asks };
 export const UsedUp: Story = { args: { opens: USED_UP }, play: sees("You've asked today's 10 questions.") };
 export const NoMoney: Story = { args: { opens: NO_MONEY }, play: sees("The demo has used today's budget for live answers.") };
 export const NotWorking: Story = { args: { opens: NOT_WORKING }, play: sees("Live answers aren't working right now.") };
+/** The store was slow once. The next look finds all is well. */
+export const WorksAgain: Story = { args: { opens: NOT_WORKING, then: [] }, play: sees("Live answers aren't working right now.") };
+/** Then the day's money goes too. */
+export const NoMoneyLater: Story = { args: { replies: [NOT_WORKING], then: [NO_MONEY, NO_MONEY, NO_MONEY, NO_MONEY, NO_MONEY, NO_MONEY] }, play: asks };
+export const RecordedLost: Story = { args: { opens: USED_UP, recordedLost: true }, play: sees("You've asked today's 10 questions.") };
 export const UsedUpWhenAsked: Story = { args: { replies: [USED_UP] }, play: asks };
 export const NotWorkingWhenAsked: Story = { args: { replies: [NOT_WORKING] }, play: asks };
 export const OneOffError: Story = { args: { replies: [ONE_OFF] }, play: asks };

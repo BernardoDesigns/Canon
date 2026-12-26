@@ -5,6 +5,7 @@
  * focus has settled. A change in its words later ("tomorrow" going) is not announced.
  */
 import { InlineNotification } from "@carbon/react";
+import { useState } from "react";
 import answer from "../answer/answer.module.scss";
 import styles from "./live.module.scss";
 import { useAlerting } from "./RetryButton.tsx";
@@ -22,7 +23,9 @@ type Props = {
   quiet?: boolean;
 };
 
-export function LimitNotice({ id, title, rest, alertAfterMs, quiet }: Props) {
+export function LimitNotice({ id, title, rest, alertAfterMs, quiet: wasTold }: Props) {
+  // As it was when this message came.
+  const [quiet] = useState(wasTold);
   const alerting = useAlerting(alertAfterMs);
   const announced = useAlerting(alertAfterMs + ANNOUNCED_MS);
   return (

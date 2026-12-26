@@ -6,7 +6,7 @@ import { expect, type Locator } from "@playwright/test";
 import { test as base } from "./fixtures.ts";
 
 const STATES = ["default", "used-up", "no-money", "not-working", "one-off-error", "too-fast", "questions-not-loaded"] as const;
-type State = (typeof STATES)[number] | "answered" | "used-up-when-asked" | "not-working-when-asked" | "signed-out";
+type State = (typeof STATES)[number] | "answered" | "used-up-when-asked" | "not-working-when-asked" | "signed-out" | "works-again" | "no-money-later" | "recorded-lost";
 const TITLES = {
   "used-up": "You've asked today's 10 questions.",
   "no-money": "The demo has used today's budget for live answers.",
@@ -94,6 +94,44 @@ for (const [state, title] of [["used-up-when-asked", TITLES["used-up"]], ["not-w
     await expect(recorded(root).first()).toBeVisible();
   });
 }
+
+test("a limit that passes: the page finds out by itself, keeps what was typed, and Ask has the focus the list had", async ({ open }) => {
+  const root = await open("works-again");
+  await box(root).fill("When will my sofa ship?");
+  await recorded(root).first().focus();
+  await expect(root.locator(".cds--inline-notification")).toHaveCount(0);
+  await expect(tries(root)).toHaveCount(5);
+  await expect(askButton(root)).toBeFocused();
+  await askButton(root).click();
+  await expect(result(root)).toHaveAccessibleName("Answer to: When will my sofa ship?");
+});
+
+test("a newer limit takes the place of the one a question met", async ({ open }) => {
+  const root = await open("no-money-later");
+  await expect(root.locator(".cds--inline-notification")).toContainText(TITLES["no-money"]);
+  await expect(root.locator(".cds--inline-notification")).toHaveCount(1);
+});
+
+test("back from a recorded answer, the limit isn't announced again", async ({ page, open }) => {
+  const root = await open("no-money");
+  const alert = root.getByRole("alert").filter({ hasText: TITLES["no-money"] });
+  await expect(alert).toHaveCount(1);
+  await recorded(root).first().click();
+  await expect(result(root)).toBeFocused();
+  await root.getByRole("button", { name: "Ask another question" }).click();
+  await expect(recorded(root).first()).toBeFocused();
+  for (let i = 0; i < 10; i++) {
+    expect(await alert.count()).toBe(0);
+    await page.waitForTimeout(150);
+  }
+});
+
+test("a recorded answer that can't be fetched says nothing about using up a question", async ({ open }) => {
+  const root = await open("recorded-lost");
+  await recorded(root).first().click();
+  await expect(root).toContainText("The connection to Canon was lost.");
+  await expect(root).not.toContainText("may still count");
+});
 
 test("a one-off error keeps Ask again, and the suggestions", async ({ open }) => {
   const root = await open("one-off-error");

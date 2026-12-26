@@ -52,6 +52,8 @@ export function createKeep() {
     picked: null as { question: string; as_of: string; recorded_at: string } | null,
     /** Why no question can be asked for now, kept while a recorded answer is read. */
     stopped: null as Failure | null,
+    /** The one that was announced, so that coming back does not announce it again. */
+    toldLimit: null as Failure | null,
     setStopped(next: Failure | null) {
       keep.stopped = next;
       listeners.forEach((listener) => listener());

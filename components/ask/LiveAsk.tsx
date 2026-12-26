@@ -138,7 +138,6 @@ export function LiveAsk({
   // What the page showed when it was left comes back without being announced again: `quiet` while that outcome is the one on it.
   const [shown] = useState(() => (keep.seen && keep.seen === asked?.outcome ? keep.seen : null));
   const quiet = Boolean(shown) && shown === asked?.outcome;
-  const [stoppedBefore] = useState(keep.stopped);
   /** The newest UTC day the page has seen the limit lift on, so that "today" follows it from then on. */
   const rolledTo = useRef(loadedOn);
   const askButton = useRef<HTMLButtonElement>(null);
@@ -166,7 +165,7 @@ export function LiveAsk({
   // Or when the wait has passed on the browser's timer, so that a clock corrected meanwhile doesn't hold it back.
   // A limit is kept apart from the question it stopped, because a recorded one can be picked meanwhile.
   const stopped = useSyncExternalStore(keep.subscribe, () => keep.stopped, () => null);
-  const limit = failure?.limit ? failure : stopped;
+  const limit = stopped ?? (failure?.limit ? failure : null);
   const reachedNow = useReached(() => !limit || limitLifted(limit));
   // Once lifted it stays lifted for that failure, whatever the clock does after.
   const liftedFailure = useRef<unknown>(null);
@@ -276,7 +275,8 @@ export function LiveAsk({
   // The limit has no card to take the focus, so nothing waits for one. Its message is announced by its own alert.
   useEffect(() => {
     if (!failure?.limit) return;
-    if (openToAll) keep.setStopped(failure);
+    // Back on the page, what it has learned since is newer.
+    if (openToAll && !(keep.stopped && keep.stopped.at > failure.at)) keep.setStopped(failure);
     arrival.settle();
     say("");
   }, [failure]);
@@ -287,6 +287,16 @@ export function LiveAsk({
   }, [limited]);
   // "Copy for a person" goes when the limit lifts or the question comes back under 1,000. The button that went took the
   // focus with it: Ask is where it goes. Focus anywhere else stays.
+  // The questions to try and the recorded ones change places when a limit comes or goes. One that had the focus leaves it to Ask.
+  const lastFocus = useRef<Element | null>(null);
+  useEffect(() => {
+    const note = (e: FocusEvent) => void (lastFocus.current = e.target as Element);
+    document.addEventListener("focusin", note);
+    return () => document.removeEventListener("focusin", note);
+  }, []);
+  useEffect(() => {
+    if (document.activeElement === document.body && lastFocus.current?.isConnected === false) askButton.current?.focus();
+  }, [limited]);
   const copyShown = over || (limited && !openToAll);
   useEffect(() => {
     if (copyShown) return;
@@ -319,6 +329,10 @@ export function LiveAsk({
     keep.saidStep = doing;
     if (doing) say(doing);
   }, [doing]);
+  // Told once it is on the page, and not again to someone back from a recorded answer.
+  useEffect(() => {
+    if (limited && !step.open) keep.toldLimit = limit;
+  }, [limited, limit, step.open]);
   const wasOpen = useRef(step.open);
   useEffect(() => {
     if (step.open) {
@@ -478,7 +492,7 @@ export function LiveAsk({
             />
           </DatePicker>
         </div>
-        {limited && <LimitNotice id={ids.limit} title={limitTitle} rest={limitRest.slice(0, held ? 2 : 1).join(" ")} alertAfterMs={FOCUS_SETTLES_MS} quiet={quiet || limit === stoppedBefore} />}
+        {limited && <LimitNotice key={limit?.at} id={ids.limit} title={limitTitle} rest={limitRest.slice(0, held ? 2 : 1).join(" ")} alertAfterMs={FOCUS_SETTLES_MS} quiet={quiet || limit === keep.toldLimit} />}
         <div
           className={answer.actions}
           onFocus={(e) => (onCopy.current = (e.target as Element) !== askButton.current)}
@@ -520,6 +534,7 @@ export function LiveAsk({
         <Suggestions
           {...(openToAll ? { title: "Or try one of these", questions: openToAll.tries } : {})}
           onPick={(question) => {
+            if (waiting) return;
             change(question);
             box.current?.focus();
           }}

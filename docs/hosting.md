@@ -33,6 +33,10 @@ What each visitor gets is 10 questions a day, and all visitors together stop at 
 
 `CANON_DAILY_BUDGET_USD` lowers the $2 a day, after a redeploy. It can't raise it.
 
+### If it stops by itself
+
+Upstash [deletes a free database](https://upstash.com/docs/redis/help/faq) after about 30 days with no requests, and emails the owner 15 days in. Every visit to Ask is a request, so that takes a month with no visitors. The page then says "Live answers aren't working right now." and shows the recorded answers. Do steps 2 and 4 again: a new database is all it needs, because old counts don't matter.
+
 ### What is kept
 
 No question and no answer is stored or logged. The log has what a question cost, how long it took and how it ended. The store has the two counts, under a scrambled form of the address that changes every day, deleted by 2 AM UTC the next day. Questions go to Anthropic to be answered, which the page says under the box.
@@ -48,7 +52,7 @@ GitHub does the same for every pull request, with no right to write to disk, and
 
 ## Take it down
 
-In Vercel, open the project, then Settings, then the bottom of General, and delete the project. Nothing is kept there but the counts, so nothing is lost. Disable the API key too. To stop only new copies, disconnect GitHub under Settings, Git.
+In Vercel, open the project, then Settings, then the bottom of General, and delete the project. Then open Storage in the team and delete the Upstash database, which is a thing of its own and doesn't go with the project. It holds only the counts, so nothing is lost. Disable the API key too. To stop only new copies, disconnect GitHub under Settings, Git.
 
 ## Closing it again
 

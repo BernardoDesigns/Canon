@@ -1,6 +1,7 @@
 import { auth } from "../../../auth/config.ts";
-import { demoMode } from "../../../auth/env.ts";
+import { demoLive, demoMode } from "../../../auth/env.ts";
 import { DemoAsk } from "../../../components/ask/DemoAsk.tsx";
+import { DemoLive } from "../../../components/ask/DemoLive.tsx";
 import { LiveAsk } from "../../../components/ask/LiveAsk.tsx";
 import { NeedsDocuments } from "../../../components/documents/NeedsDocuments.tsx";
 import { SECTIONS } from "../../../components/shell/sections.ts";
@@ -9,7 +10,7 @@ import { tenantOptions, tenantOrNotFound } from "../tenant.ts";
 const section = SECTIONS.find((s) => s.id === "ask")!;
 export const metadata = { title: `${section.label} · Canon` };
 
-/** The recorded questions in read-only demo mode, and the question box outside it. */
+/** The question box, or the recorded questions in read-only demo mode with live questions off. */
 export default async function Page({ params }: { params: Promise<{ tenant: string }> }) {
   const tenant = tenantOrNotFound((await params).tenant);
   const company = { id: tenant.id, name: tenant.name };
@@ -27,7 +28,11 @@ export default async function Page({ params }: { params: Promise<{ tenant: strin
   }
   return (
     <NeedsDocuments key={tenant.id} company={company} section="ask">
-      <DemoAsk company={company} companies={tenantOptions()} today={today} />
+      {demoLive() ? (
+        <DemoLive company={company} companies={tenantOptions()} today={today} renderedAt={Date.now()} />
+      ) : (
+        <DemoAsk company={company} companies={tenantOptions()} today={today} />
+      )}
     </NeedsDocuments>
   );
 }

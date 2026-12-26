@@ -10,7 +10,8 @@
  * A reload clears them; only "Sign in" and "Reload page" keep the question through one.
  */
 import { Button, DatePicker, DatePickerInput, InlineLoading, TextArea } from "@carbon/react";
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent, type KeyboardEvent, type ReactNode } from "react";
+import type { AskInput } from "../../lib/kb/types.ts";
 import { longDate } from "../answer/answer.ts";
 import answer from "../answer/answer.module.scss";
 import { CopyForHuman } from "../answer/CopyForHuman.tsx";
@@ -42,7 +43,7 @@ import {
 } from "./live.ts";
 import { keep as keepThroughReload, takeKept } from "./kept.ts";
 import { LimitNotice } from "./LimitNotice.tsx";
-import { failureHandoff, limitLifted, limitMessage, serverNow } from "./outcome.ts";
+import { failureHandoff, limitLifted, limitMessage, serverNow, type FailureOf } from "./outcome.ts";
 import { useAnnouncement, useReached, useSecondsLeft, useWatched } from "./RetryButton.tsx";
 import { newest, serverDay } from "./serverRender.ts";
 import { PANELS, type Stop } from "./signIn.ts";
@@ -54,6 +55,24 @@ import { useArrival } from "./useArrival.ts";
 import { useAsk } from "./useAsk.ts";
 import { Watching } from "./Watching.tsx";
 import { isNews, stepText } from "./watch.ts";
+
+/** A question whose answer was recorded earlier. */
+type Recorded = Required<Pick<AskInput, "question" | "as_of">> & { recorded_at: string };
+/** What the page is when anyone can ask, with nobody signed in. */
+export type OpenToAll = {
+  lead: string;
+  /** Under the box: where a question goes. */
+  hint: string;
+  failureFor: FailureOf;
+  /** Questions to try. */
+  tries: readonly string[];
+  /** In place of those while no question can be asked: the recorded ones. `returnTo` gets the focus. */
+  recorded: (list: { disabled: boolean; onPick: (picked: Recorded) => void; returnTo: Recorded | null }) => ReactNode;
+  /** Under a recorded answer. */
+  note: (picked: Recorded, today: string) => ReactNode;
+  /** At the end of the page. */
+  foot: ReactNode;
+};
 
 type Props = {
   company: TenantOption;
@@ -72,6 +91,7 @@ type Props = {
   renderedAt?: number;
   /** Whether Auth.js's session says someone is signed in now. Asked once on a copy from the cache that shows the panel. Stories replace it. */
   checkSignedIn?: () => Promise<boolean>;
+  openToAll?: OpenToAll;
 };
 
 /** "2026-01-10" as the date field reads it. */
@@ -97,9 +117,10 @@ export function LiveAsk({
   reload = () => window.location.reload(),
   renderedAt,
   checkSignedIn = signedInNow,
+  openToAll,
 }: Props) {
   const keep = useAskKeep();
-  const { asked, ask, askAgain } = useAsk(undefined, keep);
+  const { asked, ask, askAgain } = useAsk(openToAll?.failureFor, keep);
   const links = useQuoteLinks(company.id);
   const { setup: documents, checking } = useDocuments();
   const isOwn = company.id === OWN_COMPANY;
@@ -117,6 +138,7 @@ export function LiveAsk({
   // What the page showed when it was left comes back without being announced again: `quiet` while that outcome is the one on it.
   const [shown] = useState(() => (keep.seen && keep.seen === asked?.outcome ? keep.seen : null));
   const quiet = Boolean(shown) && shown === asked?.outcome;
+  const [stoppedBefore] = useState(keep.stopped);
   /** The newest UTC day the page has seen the limit lift on, so that "today" follows it from then on. */
   const rolledTo = useRef(loadedOn);
   const askButton = useRef<HTMLButtonElement>(null);
@@ -142,16 +164,19 @@ export function LiveAsk({
   // The daily limit holds until the next UTC day starts, which the failure says.
   // It lifts when the device's clock reaches `liftsAt`, which a wrong clock puts away from the midnight the message names.
   // Or when the wait has passed on the browser's timer, so that a clock corrected meanwhile doesn't hold it back.
-  const reachedNow = useReached(() => !failure || limitLifted(failure));
+  // A limit is kept apart from the question it stopped, because a recorded one can be picked meanwhile.
+  const stopped = useSyncExternalStore(keep.subscribe, () => keep.stopped, () => null);
+  const limit = failure?.limit ? failure : stopped;
+  const reachedNow = useReached(() => !limit || limitLifted(limit));
   // Once lifted it stays lifted for that failure, whatever the clock does after.
   const liftedFailure = useRef<unknown>(null);
-  if (failure && reachedNow) liftedFailure.current = failure;
-  const limitReached = reachedNow || (Boolean(failure) && liftedFailure.current === failure);
-  const limited = Boolean(failure?.resetsAt) && !limitReached;
+  if (limit && reachedNow) liftedFailure.current = limit;
+  const limitReached = reachedNow || (Boolean(limit) && liftedFailure.current === limit);
+  const limited = Boolean(limit) && !limitReached;
   // When the limit lifts, "today" is the new UTC day, whether the page waited or the tab slept. Never back, and never
   // earlier than the day the limit lifts on: the server's time is the device's less the clock's error as the reply showed it.
-  if (failure?.resetsAt && limitReached) {
-    const day = new Date(Math.max(serverNow(failure), failure.resetsAt)).toISOString().slice(0, 10);
+  if (limit?.resetsAt && limitReached) {
+    const day = new Date(Math.max(serverNow(limit), limit.resetsAt)).toISOString().slice(0, 10);
     if (day > rolledTo.current) rolledTo.current = day;
   }
   const today = rolledTo.current > loadedOn ? rolledTo.current : loadedOn;
@@ -160,13 +185,18 @@ export function LiveAsk({
   const onCopy = useRef(false);
   // What the message says now, which "Copy for a person" copies too: "tomorrow" goes when the reader's own day turns, by
   // the server's time, so a wrong clock doesn't move it.
-  const [limitTitle, limitRest] = limited && failure?.resetsAt ? limitMessage(failure.resetsAt, serverNow(failure)) : ["", ""];
-  useWatched(() => (limited && failure?.resetsAt ? limitMessage(failure.resetsAt, serverNow(failure)).join(" ") : ""));
+  const limitWords = () => (limited && limit ? limitMessage(limit, serverNow(limit)) : [""]);
+  const [limitTitle = "", ...limitRest] = limitWords();
+  useWatched(() => limitWords().join(" "));
   const blocked = waiting || waitLeft > 0 || !value.trim() || over || badDate || limited;
   const status = useAnnouncement(said);
   // What Canon said stays said when the page is back, whatever was true on the way: a session that ended is still asked to sign in.
   const stop: Stop | null = failure?.signIn ?? (signedIn ? null : "start");
   const step = useAnswerStep(keep, Boolean(asked?.outcome?.answer) && !stop);
+  /** The recorded question picked, while what is asked is that one and not the box's. */
+  const picked = asked?.input.recorded ? keep.picked : null;
+  /** The one to put the focus on, once the person is back at the list. */
+  const [returnTo, setReturnTo] = useState<Recorded | null>(null);
   /** Whether the page opened on the answer, until the person goes back to the question. */
   const openedOnAnswer = useRef(step.open);
   /** The question is out, so what Canon does with it takes the place of the box. A failure that is asked again stays until there is something to show. */
@@ -176,13 +206,13 @@ export function LiveAsk({
   const onNews = useRef(false);
   onNews.current = watching && isNews(asked!.steps);
   /** The box still holds what the answer answers, on the same day. */
-  const same = Boolean(asked?.outcome?.answer) && sent?.value === value && sent.date === date && (date !== null || sent.today === today);
+  const same = Boolean(asked?.outcome?.answer) && !picked && sent?.value === value && sent.date === date && (date !== null || sent.today === today);
   // Asking that opens the answer again. Not while documents are being read: the answer may be from before them.
   const answered = same && !keep.changing && (asked?.about ?? keep.documents) === keep.documents;
   // What is in the box now, or the question that was sent when the box is empty. A date field holding text that
   // can't be read gives the date the question was last sent with, which is today when it was sent with none. A
   // field emptied on purpose is not that: it means today.
-  const lastAsked = asked?.input;
+  const lastAsked = picked ? undefined : asked?.input;
   const heldDate = badDate ? (lastAsked?.as_of ?? null) : date;
   const held = value.trim() ? { question: value, date: heldDate } : lastAsked && { question: lastAsked.question, date: lastAsked.as_of ?? null };
 
@@ -245,7 +275,8 @@ export function LiveAsk({
 
   // The limit has no card to take the focus, so nothing waits for one. Its message is announced by its own alert.
   useEffect(() => {
-    if (!failure?.resetsAt) return;
+    if (!failure?.limit) return;
+    if (openToAll) keep.setStopped(failure);
     arrival.settle();
     say("");
   }, [failure]);
@@ -256,7 +287,7 @@ export function LiveAsk({
   }, [limited]);
   // "Copy for a person" goes when the limit lifts or the question comes back under 1,000. The button that went took the
   // focus with it: Ask is where it goes. Focus anywhere else stays.
-  const copyShown = over || limited;
+  const copyShown = over || (limited && !openToAll);
   useEffect(() => {
     if (copyShown) return;
     if (onCopy.current && document.activeElement === document.body) askButton.current?.focus();
@@ -278,7 +309,7 @@ export function LiveAsk({
     else {
       openedWatching.current = false;
       // Nothing took the focus from the question that went: the daily limit has no card, and someone who scrolled isn't pulled to it.
-      if (wasWatching.current && failure && document.activeElement === document.body) askButton.current?.focus({ preventScroll: !failure.resetsAt });
+      if (wasWatching.current && failure && document.activeElement === document.body) askButton.current?.focus({ preventScroll: !failure.limit });
     }
     wasWatching.current = watching;
   }, [watching]);
@@ -296,7 +327,8 @@ export function LiveAsk({
       holdDate();
     } else {
       openedOnAnswer.current = false;
-      if (wasOpen.current && !stop) {
+      if (wasOpen.current && picked && limited) setReturnTo(picked);
+      else if (wasOpen.current && !stop) {
         box.current?.focus();
         if (same) box.current?.select();
       }
@@ -324,6 +356,15 @@ export function LiveAsk({
     ask({ question: value, ...(date ? { as_of: date } : {}) });
   }
 
+  /** Its answer is recorded, so this uses up nothing. */
+  function pick(next: Recorded) {
+    setReturnTo(null);
+    if (picked && picked.question === next.question && picked.as_of === next.as_of && asked?.outcome?.answer) return step.reopen();
+    arrival.sent();
+    keep.picked = next;
+    ask({ question: next.question, as_of: next.as_of, recorded: true });
+  }
+
   function arrive(result: HTMLDivElement) {
     if (quiet) return;
     arrival.arrive(result);
@@ -333,7 +374,7 @@ export function LiveAsk({
   const intro = (
     <header className={styles.intro}>
       <h1 className={styles.title}>Ask</h1>
-      <p className={styles.lead}>{isOwn ? "Ask a question. Every answer quotes the document it comes from." : `Ask ${company.name} a question. Every answer quotes the policy it comes from.`}</p>
+      <p className={styles.lead}>{openToAll ? openToAll.lead : isOwn ? "Ask a question. Every answer quotes the document it comes from." : `Ask ${company.name} a question. Every answer quotes the policy it comes from.`}</p>
     </header>
   );
   const statusRegion = (
@@ -364,13 +405,14 @@ export function LiveAsk({
         company={company}
         asked={asked}
         // What is on the page keeps the day it was asked on.
-        today={sent?.today ?? today}
+        today={picked ? today : (sent?.today ?? today)}
         links={links}
         back="Ask another question"
         onBack={step.back}
         withPage={openedOnAnswer.current}
         quiet={quiet}
         fresh={wasWatching.current}
+        note={picked && openToAll?.note(picked, today)}
         own={isOwn ? { href: sectionHref(company.id, "documents"), unread: documents && unreadLine(documents) } : undefined}
       />
     );
@@ -404,6 +446,7 @@ export function LiveAsk({
         <p id={ids.count} className={`${styles.meta} ${styles.count} ${over ? styles.over : ""}`}>
           {over ? overText(count) : count >= COUNT_FROM ? countText(count) : null}
         </p>
+        {openToAll && <p className={styles.meta}>{openToAll.hint}</p>}
         {/* Carbon's date field sends Tab into its calendar, and with no day picked it can't get the focus
             there, so the keyboard is trapped. Tab is left to the browser. A day is typed, or picked by mouse. */}
         <div className={styles.date} onKeyDownCapture={leaveDate}>
@@ -435,7 +478,7 @@ export function LiveAsk({
             />
           </DatePicker>
         </div>
-        {limited && <LimitNotice id={ids.limit} title={limitTitle} rest={limitRest} alertAfterMs={FOCUS_SETTLES_MS} quiet={quiet} />}
+        {limited && <LimitNotice id={ids.limit} title={limitTitle} rest={limitRest.slice(0, held ? 2 : 1).join(" ")} alertAfterMs={FOCUS_SETTLES_MS} quiet={quiet || limit === stoppedBefore} />}
         <div
           className={answer.actions}
           onFocus={(e) => (onCopy.current = (e.target as Element) !== askButton.current)}
@@ -452,12 +495,12 @@ export function LiveAsk({
           >
             Ask
           </Button>
-          {(over || limited) && (
+          {copyShown && (
             <CopyForHuman
               text={
                 over || !failure
                   ? failureHandoff(value, date ?? today, OVER_LIMIT)
-                  : failureHandoff(held?.question ?? value, held?.date ?? today, `${limitTitle} ${limitRest}`)
+                  : failureHandoff(held?.question ?? value, held?.date ?? today, limitWords().join(" "))
               }
               contents="the question, its date and what happened"
             />
@@ -473,8 +516,9 @@ export function LiveAsk({
         )}
         {statusRegion}
       </div>
-      {documents?.samples && !asked && (
+      {!limited && (openToAll ? openToAll.tries.length > 0 : documents?.samples && !asked) && (
         <Suggestions
+          {...(openToAll ? { title: "Or try one of these", questions: openToAll.tries } : {})}
           onPick={(question) => {
             change(question);
             box.current?.focus();
@@ -500,6 +544,8 @@ export function LiveAsk({
         }}
         alertAfterMs={FOCUS_SETTLES_MS}
       />
+      {limited && openToAll?.recorded({ disabled: waitLeft > 0, onPick: pick, returnTo })}
+      {openToAll?.foot}
     </div>
   );
 }

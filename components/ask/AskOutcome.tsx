@@ -46,15 +46,15 @@ export function AskOutcome({ asked, askAgain, today, note, onArrive, onReload, o
     const lostFocus = cameAfterFailure && document.activeElement === document.body;
     if (lostFocus) {
       // Over the daily limit there is no card to take it: the page says where it goes.
-      if (outcome?.failure?.resetsAt) onLimit?.();
+      if (outcome?.failure?.limit) onLimit?.();
       else result.current?.focus();
     }
     if (outcome && outcome !== before.current && result.current) onArrive?.(result.current);
     before.current = outcome;
   }, [outcome]);
 
-  // The daily limit is about the day and not this question: the page says it at the box, with no card.
-  if (!asked || !outcome || outcome.failure?.resetsAt) return null;
+  // A limit is about the day and not this question: the page says it at the box, with no card.
+  if (!asked || !outcome || outcome.failure?.limit) return null;
   const { question, as_of } = asked.input;
   return (
     <div ref={result} className={styles.result} role="group" aria-label={outcome.answer ? answerName(question) : "Result"} tabIndex={-1}>

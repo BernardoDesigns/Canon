@@ -290,7 +290,8 @@ Already done for it:
 
 ### Phase 4b: live questions in the public demo (after 1.0)
 
-- [ ] Anyone can ask in the hosted demo, 10 questions a day each and $2 a day for everyone, and watch Canon find the answer ([SPEC](specs/live-demo.md)). The recorded answers show when a limit is reached
+- [x] Anyone can ask in the hosted demo, 10 questions a day each and $2 a day for everyone, and watch Canon find the answer ([SPEC](specs/live-demo.md)). The recorded answers show when a limit is reached
+- [ ] The owner adds the AI key, the store and `DEMO_LIVE` in Vercel ([steps](hosting.md#live-questions)), and a few real questions are tried on the public address
 - [ ] Visitors' own documents, which need private storage
 
 Only needed if people are to sign in on the hosted copy:

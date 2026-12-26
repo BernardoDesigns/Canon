@@ -4,9 +4,9 @@
  * loads, in order. Every load after those gets the recorded questions.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { DemoList } from "../../components/ask/DemoList.tsx";
+import { DemoList as List, useDemoQuestions } from "../../components/ask/DemoList.tsx";
 import { KbClientProvider } from "../../components/providers/KbClientProvider.tsx";
 import type { KbClient } from "../../lib/kb/client.ts";
 import { FIXTURE_TENANTS, fixtureClient, fixtures } from "../../lib/kb/fixtures/index.ts";
@@ -32,6 +32,9 @@ const LIMIT_REACHED: Failed = {
   state: "limit_reached",
   error: "You've asked 25 questions today, the daily limit. It resets at midnight UTC.",
 };
+
+/** The list with its own questions, as each page loads them. */
+const DemoList = (props: Omit<ComponentProps<typeof List>, "list">) => <List {...props} list={useDemoQuestions()} />;
 
 type Args = {
   replies: Reply[];

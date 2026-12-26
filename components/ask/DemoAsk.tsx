@@ -18,7 +18,7 @@ import type { TenantOption } from "../shell/TenantSwitcher.tsx";
 import { AnswerStep } from "./AnswerStep.tsx";
 import { AskOutcome } from "./AskOutcome.tsx";
 import { demoFailureOf, isSame, recordedNote, type Dated } from "./demo.ts";
-import { DemoList } from "./DemoList.tsx";
+import { DemoList, useDemoQuestions } from "./DemoList.tsx";
 import styles from "./demo.module.scss";
 import { useSecondsLeft } from "./RetryButton.tsx";
 import steps from "./steps.module.scss";
@@ -34,6 +34,22 @@ type Props = {
   today: string;
 };
 
+export const RecordedNote = ({ picked, today }: { picked: Pick<DemoQuestion, "recorded_at" | "as_of">; today: string }) => (
+  <p className={styles.recorded}>{recordedNote(picked.recorded_at, picked.as_of, today)}</p>
+);
+
+/** The way from an example company to an empty one of the visitor's own. */
+export function YourCompany() {
+  const added = useSamplesAdded();
+  return (
+    <p className={styles.lead}>
+      {"Or "}
+      <CarbonLink as={Link} inline href={sectionHref(OWN_COMPANY, "documents")}>{added ? "go back to your company" : "start with an empty company"}</CarbonLink>
+      {added ? " and its documents." : " and add its documents."}
+    </p>
+  );
+}
+
 const intoView = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest" });
 
 export function DemoAsk({ company, companies, today }: Props) {
@@ -43,7 +59,6 @@ export function DemoAsk({ company, companies, today }: Props) {
   const links = useQuoteLinks(company.id);
   const isOwn = company.id === OWN_COMPANY;
   const { setup } = useDocuments();
-  const added = useSamplesAdded();
   const picked = asked ? keep.picked : null;
   const answer = asked?.outcome?.answer;
   const step = useAnswerStep(keep, Boolean(answer));
@@ -54,6 +69,7 @@ export function DemoAsk({ company, companies, today }: Props) {
     if (asked?.outcome) keep.seen = asked.outcome;
   }, [keep, asked?.outcome]);
   const arrival = useArrival();
+  const list = useDemoQuestions();
 
   // After too many requests, no question can be picked until "Ask again" can be pressed.
   const failure = asked?.outcome?.failure;
@@ -86,9 +102,7 @@ export function DemoAsk({ company, companies, today }: Props) {
 
   // Under the card, worded so it isn't read as the date the answer applies to. Left off
   // the replay's "not in the demo" card, since that question was never recorded.
-  const recorded = picked && answer?.provider !== "replay" && (
-    <p className={styles.recorded}>{recordedNote(picked.recorded_at, picked.as_of, today)}</p>
-  );
+  const recorded = picked && answer?.provider !== "replay" && <RecordedNote picked={picked} today={today} />;
 
   return (
     <>
@@ -131,14 +145,8 @@ export function DemoAsk({ company, companies, today }: Props) {
               quiet={quiet}
             />
           )}
-          <DemoList company={company} companies={companies} disabled={waitLeft > 0} onPick={pick} returnTo={returnTo} />
-          {!isOwn && (
-            <p className={styles.lead}>
-              {"Or "}
-              <CarbonLink as={Link} inline href={sectionHref(OWN_COMPANY, "documents")}>{added ? "go back to your company" : "start with an empty company"}</CarbonLink>
-              {added ? " and its documents." : " and add its documents."}
-            </p>
-          )}
+          <DemoList company={company} companies={companies} list={list} disabled={waitLeft > 0} onPick={pick} returnTo={returnTo} />
+          {!isOwn && <YourCompany />}
         </div>
       </div>
     </>

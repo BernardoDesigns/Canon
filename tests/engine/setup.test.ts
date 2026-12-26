@@ -326,9 +326,10 @@ describe("start over", () => {
 
   it("stops a reading that is going on, which can't write anything back", async () => {
     let go = () => {};
-    live(10_000, (_, n) => (n === 1 ? new Promise<void>((r) => (go = r)) : undefined));
+    const { requests } = live(10_000, (_, n) => (n === 1 ? new Promise<void>((r) => (go = r)) : undefined));
     const first = (await startSetup(dir, bikes(1), root)) as { done: Promise<void> };
-    await vi.waitFor(async () => expect((await getSetup(dir)).documents[0]!.state).toBe("reading"));
+    // Its state says "reading" a moment before the model is asked, and it is the first question that is held.
+    await vi.waitFor(() => expect(requests).toHaveLength(1));
     await startOver(dir);
     expect(existsSync(dir)).toBe(false);
     const { now } = await run(bikes(1, 5));

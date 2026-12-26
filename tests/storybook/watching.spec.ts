@@ -6,10 +6,10 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { sourcesLine, test as base, THEMES } from "./fixtures.ts";
 
 const STATES = [
-  "no-steps-yet", "searching", "picking", "writing", "one-rule", "long-rules", "writing-again", "writing-again-other", "checking",
-  "no-rule-matched", "still-working", "answered", "answered-with-four", "answered-sources-disagree", "handed-off", "failed-halfway", "lost-halfway", "limit-halfway",
+  "no-steps-yet", "searching", "picking", "writing", "one-rule", "long-rules", "longest-question", "writing-again", "writing-again-other", "writing-again-late", "checking",
+  "no-rule-matched", "still-working", "answered", "answered-with-four", "answered-sources-disagree", "handed-off", "not-read", "failed-halfway", "lost-halfway", "limit-halfway",
 ] as const;
-type State = (typeof STATES)[number] | "play" | "all-at-once" | "held";
+type State = (typeof STATES)[number] | "play" | "all-at-once" | "held" | "held-failure";
 const SOFA = "When will my sofa ship?";
 const RULE = "Processing times";
 
@@ -180,4 +180,45 @@ test("a date that was picked is still in its field after a failure", async ({ op
   await root.getByRole("button", { name: "Ask", exact: true }).click();
   await root.getByRole("button", { name: "Ask another question" }).click();
   await expect(root.getByLabel("Date")).toHaveValue("12/01/2026");
+});
+
+test("rules that were picked aren't called read when Canon stopped before it read them", async ({ open }) => {
+  await expect((await open("not-read")).getByText("39 rules searched, none read, none quoted", { exact: true })).toBeVisible();
+});
+
+test("a failure under someone who scrolled down the rules leaves the focus on Ask, and the page where it is", async ({ open, page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const root = await open("held-failure");
+  await ask(root);
+  await expect(line(root)).toHaveText("Reading 8 rules and writing an answer");
+  await page.mouse.move(180, 400);
+  await page.mouse.wheel(0, 450);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  await release(page);
+  await expect(root.getByRole("button", { name: "Ask", exact: true })).toBeFocused();
+  await expect(box(root)).toHaveValue(SOFA);
+});
+
+const menu = (root: Locator, name: "Wiki" | "Ask") => root.getByRole("link", { name, exact: true }).click();
+
+test("back while Canon works: the step it is on isn't said again", async ({ open, page }) => {
+  const root = await open("writing");
+  await menu(root, "Wiki");
+  const before = (await heard(page)).length;
+  await menu(root, "Ask");
+  await expect(line(root)).toHaveText("Reading 8 rules and writing an answer");
+  await page.waitForTimeout(1000);
+  expect((await heard(page)).slice(before).join()).not.toContain("Reading");
+});
+
+test("an answer that came while the person was away is there at once, with nothing folding", async ({ open, page }) => {
+  const root = await open("held");
+  await ask(root);
+  await expect(line(root)).toHaveText("Checking the quotes, word for word");
+  await menu(root, "Wiki");
+  await release(page);
+  await page.waitForTimeout(500);
+  await root.getByRole("link", { name: "Ask", exact: true }).click();
+  await expect(result(root)).toBeVisible();
+  await expect(root.getByText("Where Halden ships")).toHaveCount(0);
 });

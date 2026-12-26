@@ -37,12 +37,13 @@ export const pickedRules = (steps: readonly Step[]) => pickedOf(steps) ?? [];
 export const unquoted = (steps: readonly Step[], { citations }: Pick<TitledAnswer, "citations">) =>
   pickedRules(steps).filter(({ id }) => !citations.some(({ clause_id }) => clause_id === id));
 
-/** "39 rules searched, 8 read, 1 quoted". Null when nobody was told the steps, as with a recorded answer. */
+/** "39 rules searched, 8 read, 1 quoted". Rules that were picked count as read once an answer was being written from them. Null when nobody was told the steps, as with a recorded answer. */
 export function countLine(steps: readonly Step[], { citations }: Pick<TitledAnswer, "citations">): string | null {
   const search = steps.find((step) => step.step === "search");
   if (!search) return null;
+  const read = steps.some((step) => step.step === "write") ? pickedRules(steps).length : 0;
   const count = (n: number) => (n ? n.toLocaleString("en-US") : "none");
-  return `${rules(search.rules)} searched, ${count(pickedRules(steps).length)} read, ${count(new Set(citations.map((c) => c.clause_id)).size)} quoted`;
+  return `${rules(search.rules)} searched, ${count(read)} read, ${count(new Set(citations.map((c) => c.clause_id)).size)} quoted`;
 }
 
 /**

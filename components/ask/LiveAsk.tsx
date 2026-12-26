@@ -275,13 +275,16 @@ export function LiveAsk({
     if (watching) holdDate();
     else {
       openedWatching.current = false;
-      // The daily limit has no card to take the focus from the question that went.
-      if (wasWatching.current && failure?.resetsAt && document.activeElement === document.body) askButton.current?.focus();
+      // Nothing took the focus from the question that went: the daily limit has no card, and someone who scrolled isn't pulled to it.
+      if (wasWatching.current && failure && document.activeElement === document.body) askButton.current?.focus({ preventScroll: !failure.resetsAt });
     }
     wasWatching.current = watching;
   }, [watching]);
+  /** The step the page opened on, which was said before it was left. */
+  const saidBefore = useRef(doing);
   useEffect(() => {
-    if (doing) say(doing);
+    if (doing && doing !== saidBefore.current) say(doing);
+    saidBefore.current = "";
   }, [doing]);
   const wasOpen = useRef(step.open);
   useEffect(() => {
@@ -365,7 +368,7 @@ export function LiveAsk({
         onBack={step.back}
         withPage={openedOnAnswer.current}
         quiet={quiet}
-        fresh={keep.seen !== asked.outcome}
+        fresh={wasWatching.current}
         own={isOwn ? { href: sectionHref(company.id, "documents"), unread: documents && unreadLine(documents) } : undefined}
       />
     );

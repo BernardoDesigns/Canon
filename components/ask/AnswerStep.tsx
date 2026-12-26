@@ -31,7 +31,7 @@ type Props = {
   withPage: boolean;
   /** The answer was shown before the page was left. */
   quiet: boolean;
-  /** Nobody has seen this answer yet, so the rules it was written from are still on the page and fold away. */
+  /** The rules it was written from were on the page a moment ago, so they fold away. */
   fresh?: boolean;
   /** Shown under the answer. */
   note?: ReactNode;

@@ -6,6 +6,7 @@ import type { Step } from "../../lib/kb/types.ts";
 const rule = (id: string) => ({ id, title: `Rule ${id}`, quote: `Words of ${id}.` });
 const search: Step = { step: "search", rules: 1039 };
 const pick = (...ids: string[]): Step => ({ step: "pick", rules: ids.map(rule) });
+const write: Step = { step: "write" };
 const cites = (...ids: string[]) => ({ citations: ids.map((clause_id) => ({ clause_id })) }) as never;
 
 describe("what a step says", () => {
@@ -24,11 +25,12 @@ describe("what a step says", () => {
 });
 
 describe("the count under an answer", () => {
-  it("counts a rule quoted twice once", () => expect(countLine([search, pick("a", "b", "c")], cites("a", "a", "b"))).toBe("1,039 rules searched, 3 read, 2 quoted"));
+  it("counts a rule quoted twice once", () => expect(countLine([search, pick("a", "b", "c"), write], cites("a", "a", "b"))).toBe("1,039 rules searched, 3 read, 2 quoted"));
   it("says none for a handoff, and for no rule matched", () => {
-    expect(countLine([search, pick("a")], cites())).toBe("1,039 rules searched, 1 read, none quoted");
+    expect(countLine([search, pick("a"), write], cites())).toBe("1,039 rules searched, 1 read, none quoted");
     expect(countLine([search, pick()], cites())).toBe("1,039 rules searched, none read, none quoted");
   });
+  it("doesn't call a picked rule read when no answer was started, such as when the day's money is gone", () => expect(countLine([search, pick("a", "b")], cites())).toBe("1,039 rules searched, none read, none quoted"));
   it("isn't there for an answer whose steps nobody told, such as a recorded one", () => expect(countLine([], cites("a"))).toBeNull());
   it("the rules that fold away are the ones it doesn't quote", () => expect(unquoted([search, pick("a", "b", "c")], cites("b")).map((r) => r.id)).toEqual(["a", "c"]));
 });

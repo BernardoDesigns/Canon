@@ -31,7 +31,9 @@ export function Watching({ question, steps, stillWorking, focus }: Props) {
   }, []);
   // What was here when the person came back is there at once, and doesn't come in again.
   const [arriving] = useState(focus || !pickedRules(steps).length);
-  const late = stillWorking && steps.at(-1)?.step !== "check";
+  const now = steps.at(-1);
+  // A step that says something new isn't covered by it.
+  const late = stillWorking && now?.step !== "check" && !(now?.step === "write" && now.failed);
   return (
     <>
       <header>

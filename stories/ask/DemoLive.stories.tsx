@@ -28,7 +28,7 @@ const ONE_OFF: Refusal = { status: 502, state: "server_error", error: "Canon cou
 const TOO_FAST: Refusal = { status: 429, state: "rate_limited", error: "Too many requests.", retry_after_seconds: 42 };
 const SIGNED_OUT: Refusal = { status: 401, state: "signed_out", error: "Sign in to use live answers." };
 
-type Args = { opens?: Refusal; /** What later looks hear, one each and then all is well. Without it they hear `opens`. */ then?: Refusal[]; recordedLost?: boolean; replies: Refusal[]; listFails?: Refusal; onAsk: (input: AskInput) => void };
+type Args = { opens?: Refusal; /** What later looks hear, one each and then all is well. Without it they hear `opens`. */ then?: Refusal[]; recordedLost?: boolean; lookAgainMs?: number; replies: Refusal[]; listFails?: Refusal; onAsk: (input: AskInput) => void };
 
 function scriptedClient({ opens, then, recordedLost, replies, listFails, onAsk }: Args): KbClient {
   const recorded = fixtureClient(HALDEN);
@@ -63,7 +63,7 @@ function Page(args: Args) {
     <KbClientProvider client={client}>
       <AskKeepProvider company={HALDEN}>
         <AppShell tenants={COMPANIES} tenant={HALDEN}>
-          <DemoLive company={fixtures(HALDEN).tenant} companies={COMPANIES} today={TODAY} lookAgainMs={args.then ? 1500 : undefined} />
+          <DemoLive company={fixtures(HALDEN).tenant} companies={COMPANIES} today={TODAY} lookAgainMs={args.lookAgainMs ?? (args.then ? 1500 : undefined)} />
         </AppShell>
       </AskKeepProvider>
     </KbClientProvider>
@@ -95,6 +95,8 @@ export const NoMoney: Story = { args: { opens: NO_MONEY }, play: sees("The demo 
 export const NotWorking: Story = { args: { opens: NOT_WORKING }, play: sees("Live answers aren't working right now.") };
 /** The store was slow once. The next look finds all is well. */
 export const WorksAgain: Story = { args: { opens: NOT_WORKING, then: [] }, play: sees("Live answers aren't working right now.") };
+/** The same, and only coming back to the tab makes it look. */
+export const WorksAgainOnReturn: Story = { args: { opens: NOT_WORKING, then: [], lookAgainMs: 600_000 }, play: sees("Live answers aren't working right now.") };
 /** Then the day's money goes too. */
 export const NoMoneyLater: Story = { args: { replies: [NOT_WORKING], then: [NO_MONEY, NO_MONEY, NO_MONEY, NO_MONEY, NO_MONEY, NO_MONEY] }, play: asks };
 export const RecordedLost: Story = { args: { opens: USED_UP, recordedLost: true }, play: sees("You've asked today's 10 questions.") };

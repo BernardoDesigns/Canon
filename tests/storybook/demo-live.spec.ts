@@ -6,7 +6,7 @@ import { expect, type Locator } from "@playwright/test";
 import { test as base } from "./fixtures.ts";
 
 const STATES = ["default", "used-up", "no-money", "not-working", "one-off-error", "too-fast", "questions-not-loaded"] as const;
-type State = (typeof STATES)[number] | "answered" | "used-up-when-asked" | "not-working-when-asked" | "signed-out" | "works-again" | "no-money-later" | "recorded-lost";
+type State = (typeof STATES)[number] | "answered" | "used-up-when-asked" | "not-working-when-asked" | "signed-out" | "works-again" | "works-again-on-return" | "no-money-later" | "recorded-lost";
 const TITLES = {
   "used-up": "You've asked today's 10 questions.",
   "no-money": "The demo has used today's budget for live answers.",
@@ -104,6 +104,24 @@ test("a limit that passes: the page finds out by itself, keeps what was typed, a
   await expect(askButton(root)).toBeFocused();
   await askButton(root).click();
   await expect(result(root)).toHaveAccessibleName("Answer to: When will my sofa ship?");
+});
+
+test("a limit that passes while a recorded answer is read leaves the answer there, and the box is open after it", async ({ page, open }) => {
+  const root = await open("works-again");
+  await recorded(root).first().click();
+  await expect(result(root)).toBeFocused();
+  await page.waitForTimeout(2500);
+  await expect(result(root)).toBeVisible();
+  await root.getByRole("button", { name: "Ask another question" }).click();
+  await expect(tries(root)).toHaveCount(5);
+  await expect(root.locator(".cds--inline-notification")).toHaveCount(0);
+});
+
+test("coming back to the tab looks again", async ({ page, open }) => {
+  const root = await open("works-again-on-return");
+  await expect(tries(root)).toHaveCount(0);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(tries(root)).toHaveCount(5);
 });
 
 test("a newer limit takes the place of the one a question met", async ({ open }) => {

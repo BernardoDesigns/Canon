@@ -285,8 +285,6 @@ export function LiveAsk({
     if (wasLimited.current && !limited) say(ASK_AGAIN_NOW);
     wasLimited.current = limited;
   }, [limited]);
-  // "Copy for a person" goes when the limit lifts or the question comes back under 1,000. The button that went took the
-  // focus with it: Ask is where it goes. Focus anywhere else stays.
   // The questions to try and the recorded ones change places when a limit comes or goes. One that had the focus leaves it to Ask.
   const lastFocus = useRef<Element | null>(null);
   useEffect(() => {
@@ -296,7 +294,11 @@ export function LiveAsk({
   }, []);
   useEffect(() => {
     if (document.activeElement === document.body && lastFocus.current?.isConnected === false) askButton.current?.focus();
+    // The next list isn't the one they came back to.
+    if (!limited) setReturnTo(null);
   }, [limited]);
+  // "Copy for a person" goes when the limit lifts or the question comes back under 1,000. The button that went took the
+  // focus with it: Ask is where it goes. Focus anywhere else stays.
   const copyShown = over || (limited && !openToAll);
   useEffect(() => {
     if (copyShown) return;
@@ -530,11 +532,10 @@ export function LiveAsk({
         )}
         {statusRegion}
       </div>
-      {!limited && (openToAll ? openToAll.tries.length > 0 : documents?.samples && !asked) && (
+      {!limited && !waiting && (openToAll ? openToAll.tries.length > 0 : documents?.samples && !asked) && (
         <Suggestions
           {...(openToAll ? { title: "Or try one of these", questions: openToAll.tries } : {})}
           onPick={(question) => {
-            if (waiting) return;
             change(question);
             box.current?.focus();
           }}

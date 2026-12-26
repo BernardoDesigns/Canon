@@ -1,17 +1,16 @@
 "use client";
 /**
- * The wait between a question and its answer (docs/sketches/watch-canon-work/): the question, what Canon does now, and the rules it
- * picked to read. Afterwards the rules the answer doesn't quote fold away under it. The page announces the steps.
+ * The wait between a question and its answer (docs/sketches/slower-steps/): the question, what Canon does now, and the rules it
+ * picked to read, each with a spinner until it is read. Afterwards they fold away under the answer. The page announces the steps.
  */
+import { CheckmarkFilled } from "@carbon/icons-react";
 import { InlineLoading } from "@carbon/react";
 import { useEffect, useRef, useState } from "react";
 import type { Step } from "../../lib/kb/types.ts";
 import live from "./live.module.scss";
 import { ASKING, STILL_WORKING } from "./live.ts";
-import { isNews, pickedRules, stepText } from "./watch.ts";
+import { isNews, pickedRules, readingOf, stepText } from "./watch.ts";
 import styles from "./watch.module.scss";
-
-type Rule = ReturnType<typeof pickedRules>[number];
 
 type Props = {
   question: string;
@@ -43,6 +42,9 @@ export function Watching({ question, steps, stillWorking, focus }: Props) {
   }, [picked.length]);
   // What was here when the person came back is there at once, and doesn't come in again.
   const [arriving] = useState(focus || !picked.length);
+  const reading = readingOf(steps);
+  // Nor do the checks come again to someone who comes back while Canon reads.
+  const [backWhileReading] = useState(!focus && reading === "reading");
   const late = stillWorking && !isNews(steps);
   return (
     <>
@@ -52,30 +54,37 @@ export function Watching({ question, steps, stillWorking, focus }: Props) {
       </header>
       {/* Carbon's own spinner, but not its live region: the page has one announcement. */}
       <InlineLoading ref={step} className={late ? live.stillWorking : undefined} aria-live="off" description={late ? STILL_WORKING : stepText(steps) || ASKING} />
-      <Rules rules={picked} className={arriving ? styles.arriving : ""} />
+      <Rules rules={picked} reading={backWhileReading ? "read" : reading} className={arriving ? styles.arriving : ""} />
     </>
   );
 }
 
-/** The rules an answer didn't quote, folding away once. Nobody needs them read out: they are on their way off the page. */
-export function FoldingAway({ rules }: { rules: readonly Rule[] }) {
+/** The rules an answer was written from, folding away once. Nobody needs them read out: they are on their way off the page. */
+export function FoldingAway({ steps }: { steps: readonly Step[] }) {
   const [gone, setGone] = useState(false);
   if (gone) return null;
+  // Its own animation, and not one of a spinner inside it.
   return (
-    <div aria-hidden className={styles.fold} onAnimationEnd={() => setGone(true)}>
-      <Rules rules={rules} />
+    <div aria-hidden className={styles.fold} onAnimationEnd={(e) => e.target === e.currentTarget && setGone(true)}>
+      <Rules rules={pickedRules(steps)} reading={readingOf(steps) === "waiting" ? "waiting" : "read"} />
     </div>
   );
 }
 
-function Rules({ rules, className = "" }: { rules: readonly Rule[]; className?: string }) {
+type RulesProps = { rules: ReturnType<typeof pickedRules>; reading: ReturnType<typeof readingOf>; className?: string };
+
+function Rules({ rules, reading, className = "" }: RulesProps) {
   if (!rules.length) return null;
   return (
-    <ul className={`${styles.rules} ${className}`} aria-label="Rules Canon picked">
+    <ul className={`${styles.rules} ${styles[reading]} ${className}`} aria-label="Rules Canon picked">
       {rules.map(({ id, title, quote }) => (
         <li key={id}>
+          <span aria-hidden className={styles.mark}>
+            {reading !== "read" && <InlineLoading aria-live="off" />}
+            <CheckmarkFilled />
+          </span>
           <strong>{title}</strong>
-          <span>{quote}</span>
+          <span className={styles.quote}>{quote}</span>
         </li>
       ))}
     </ul>

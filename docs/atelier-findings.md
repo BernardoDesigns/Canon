@@ -57,6 +57,7 @@
 - 2026-12-23, logic: The answer "We just changed it to 7 days" reached the model without its question, and Sonnet 5.5 handed the question off. Instead: keep the question with the answer and show the model both. From PR 97. Kept by the owner. Offered 2026-12-23.
 - 2026-12-23, sketch first: The plan said mock mode would give the missed handoffs number for free, but the stand-in model can't choose to hand off. Instead: before promising a number, produce it once in the mode it names. From PR 94. Kept by the owner. Offered 2026-12-23.
 - 2026-12-26, quick fix: `network.spec.ts` takes over four minutes a run, so five runs in a row don't fit the new check's 12 minutes. It is left out by name, with a warning. Instead: rely on the nightly run for that file, or split it when it is next opened.
+- 2026-12-26, sketch first: A browser test looked for the rules folding away right after the answer took the focus. The fold lasts 0.4 seconds and Playwright looks again only every half second or so, so on a busy machine it was over before the test looked. The same test had been passing by luck. Instead: note a short animation as it starts, with an `animationstart` listener added before the press, and check the note.
 
 ## Reversals
 
@@ -88,3 +89,5 @@
 | 2026-12-22 | The sketch drew Canon's links in orange. They ship in blue, since Carbon's orange is too faint on white | Critic review, before merge | none |
 | 2026-12-22 | A Wiki search colored the matching policies on phones only. The owner wants it at every width | after S2b merged | one line and a test |
 | 2026-12-22 | The Graph view was four lanes joined by lines. The owner found it too complicated to read, so it is a table with a mark for each link | after S3b merged | two sketch rounds and one Builder pass |
+| 2026-12-26 | After someone watched Canon work, the quoted rule stayed open. The owner wants every answer to start with its sources closed | after live questions went on | one prop removed, tests turned round |
+| 2026-12-26 | The spinner was picked for each of the four steps. The owner changed it to each rule, because it shows that the AI works on several things at once | while it was being built | about ten minutes of work replaced, before any commit |

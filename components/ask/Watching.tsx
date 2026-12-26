@@ -24,13 +24,23 @@ type Props = {
 
 export function Watching({ question, steps, stillWorking, focus }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
+  const step = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!focus) return;
     title.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, []);
+  // A question longer than the screen would hide the step and the rules under it, so the page moves to them. Not once the person has scrolled.
+  const picked = pickedRules(steps);
+  const putAt = useRef<number | null>(null);
+  useEffect(() => {
+    const moved = putAt.current !== null && Math.abs(window.scrollY - putAt.current) > 1;
+    if (!focus || moved) return;
+    if (putAt.current || step.current!.getBoundingClientRect().bottom > window.innerHeight) step.current!.scrollIntoView({ block: "center" });
+    putAt.current = window.scrollY;
+  }, [picked.length]);
   // What was here when the person came back is there at once, and doesn't come in again.
-  const [arriving] = useState(focus || !pickedRules(steps).length);
+  const [arriving] = useState(focus || !picked.length);
   const now = steps.at(-1);
   // A step that says something new isn't covered by it.
   const late = stillWorking && now?.step !== "check" && !(now?.step === "write" && now.failed);
@@ -41,8 +51,8 @@ export function Watching({ question, steps, stillWorking, focus }: Props) {
         <h1 ref={title} tabIndex={-1} className={styles.question}>{question}</h1>
       </header>
       {/* Carbon's own spinner, but not its live region: the page has one announcement. */}
-      <InlineLoading className={late ? live.stillWorking : undefined} aria-live="off" description={late ? STILL_WORKING : stepText(steps) || ASKING} />
-      <Rules rules={pickedRules(steps)} className={arriving ? styles.arriving : ""} />
+      <InlineLoading ref={step} className={late ? live.stillWorking : undefined} aria-live="off" description={late ? STILL_WORKING : stepText(steps) || ASKING} />
+      <Rules rules={picked} className={arriving ? styles.arriving : ""} />
     </>
   );
 }

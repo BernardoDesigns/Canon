@@ -65,6 +65,13 @@ test("the question is the heading, has the focus, and the rules under the step h
   await expect(rules(root).first()).toContainText("Furniture and large items ship within 5 business days");
 });
 
+test("on a phone, a question longer than the screen still shows what Canon does", async ({ open, page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const root = await open("longest-question");
+  await expect(line(root)).toBeInViewport();
+  await expect(rules(root).first()).toBeInViewport();
+});
+
 test("a screen reader hears each step once and in order, and never the rules", async ({ open, page }) => {
   const root = await open("play");
   await ask(root);

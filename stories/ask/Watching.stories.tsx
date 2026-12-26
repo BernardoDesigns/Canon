@@ -44,7 +44,7 @@ function scriptedClient({ tenant, script }: Args): KbClient {
   return {
     ...recorded,
     async ask(input: AskInput, onStep?: (step: Step) => void) {
-      const reply = await recorded.ask({ ...input, as_of: TODAY });
+      const reply = await recorded.ask({ ...input, question: input.question === LONGEST ? SOFA : input.question, as_of: TODAY });
       if (!reply.ok || asked++) return reply;
       const rules = rulesOf(tenant, reply.data);
       const long = rules.map((rule) => ({ ...rule, quote: `${rule.quote} `.repeat(4).trim() }));

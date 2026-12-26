@@ -32,7 +32,7 @@ The locks live in two files, and `tests/locks/locks.test.ts` keeps them matching
 
 Changing a protected path, including regenerating `lib/kb/fixtures/` with `npm run fixtures:build`, needs a plain Claude Code session and the owner's OK.
 
-A pull request that changes a protected path, or the check itself, quotes that OK on a line that names each rule: `Locked files: engine/, lib/kb/ | "<the owner's words>" | <yyyy-mm-dd hh:mm>`. GitHub refuses it without one, however the files were edited.
+A pull request that changes a protected path, or the check itself, quotes that OK on a line that names each rule: `Locked files: engine/, lib/kb/ | asked: "<the question, which names each rule>" | "<the owner's words>" | <yyyy-mm-dd hh:mm>`. GitHub refuses it without one, however the files were edited.
 
 ## Every build runs two reviews
 

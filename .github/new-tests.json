@@ -1,0 +1,6 @@
+{
+  "suites": [
+    { "config": "playwright.config.ts", "before": "npm run build-storybook", "args": "--project=chromium" },
+    { "config": "playwright.hosted.config.ts", "before": "npm run build", "env": { "DEMO_MODE": "readonly", "VERCEL": "1" } }
+  ]
+}

@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **New browser tests have to pass five times before they merge**. A nightly run repeats the older ones and lists any that fail now and then, and GitHub warns when a check is close to its time limit. Pull requests also keep their findings, undone decisions and hand checks in the repo's own lists. All of it comes from Atelier 2.15.0.
 - **A question no rule matches is handed to a person without asking the AI**. With nothing to quote it could only hand off too, so this is free and quicker. An eval run sent as a batch still asks.
 - **A call to the AI that gets lost is charged a little more to the daily budget**. The old estimate could come out under the real price for unusual text.
 - **The browser checks on GitHub are quicker, and catch more**. The test that opens every story to look for requests to other sites no longer waits for the network to go quiet. It winds the page's clock forward five seconds instead, which also catches a request made after the story is drawn. The old wait missed those. The browser is kept between runs, and two tests of the setup no longer race a timer.

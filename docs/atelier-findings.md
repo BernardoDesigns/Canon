@@ -56,6 +56,7 @@
 - 2026-12-23, sketch first: Test runs side by side failed once each: one read a file another run had just removed, one measured a panel while it moved. Instead: give each run its own folder, and wait for the movement to end before measuring. From PR 96. Kept by the owner. Offered 2026-12-23.
 - 2026-12-23, logic: The answer "We just changed it to 7 days" reached the model without its question, and Sonnet 5.5 handed the question off. Instead: keep the question with the answer and show the model both. From PR 97. Kept by the owner. Offered 2026-12-23.
 - 2026-12-23, sketch first: The plan said mock mode would give the missed handoffs number for free, but the stand-in model can't choose to hand off. Instead: before promising a number, produce it once in the mode it names. From PR 94. Kept by the owner. Offered 2026-12-23.
+- 2026-12-26, quick fix: `network.spec.ts` takes over four minutes a run, so five runs in a row don't fit the new check's 12 minutes. It is left out by name, with a warning. Instead: rely on the nightly run for that file, or split it when it is next opened.
 - 2026-12-26, sketch first: A browser test looked for the rules folding away right after the answer took the focus. The fold lasts 0.4 seconds and Playwright looks again only every half second or so, so on a busy machine it was over before the test looked. The same test had been passing by luck. Instead: note a short animation as it starts, with an `animationstart` listener added before the press, and check the note.
 
 ## Reversals

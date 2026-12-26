@@ -114,3 +114,8 @@
 - npm run check:evals and bash tests/release-notes/check.sh have to pass too, beside the commands above.
 - Every change is added under Unreleased in CHANGELOG.md, and no tag is made or pushed without the owner's go.
 - Release notes and interface copy are plain English with no em dashes.
+
+## Saved data
+
+- Live site: the public demo keeps two counts in an Upstash Redis store, and nothing else is saved (docs/hosting.md)
+- Previews: can't save | the store is connected to `canon` for Production only, and live questions are on there only

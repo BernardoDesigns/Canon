@@ -18,8 +18,10 @@ export function costUsd(u: Usage, batch = false): number {
 }
 
 export function dailyBudgetUsd(): number {
-  const v = Number(process.env.CANON_DAILY_BUDGET_USD);
-  return Number.isFinite(v) && v > 0 ? v : DEFAULT_DAILY_BUDGET_USD;
+  const set = process.env.CANON_DAILY_BUDGET_USD?.trim();
+  const v = Number(set);
+  // 0 is a limit too: nothing live runs.
+  return set && Number.isFinite(v) && v >= 0 ? v : DEFAULT_DAILY_BUDGET_USD;
 }
 
 function ledgerFile(root: string, day: string): string {

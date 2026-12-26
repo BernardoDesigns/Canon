@@ -163,8 +163,8 @@ const MAX_RETRY_WAIT_MS = 5_000;
 
 /**
  * The most a call can cost, and what a timed-out or dropped one is charged: the whole prompt at its dearest rate plus a
- * full-length answer. Recorded prompts ran at 2.9 bytes a token or more, so two bytes a token is more than any of them
- * used. `typed` is the part Canon didn't write, which can be anything, so there every byte counts as a token.
+ * full-length answer. At two bytes a token it comes out above what every recorded prompt used, by 15% at the closest.
+ * `typed` is the part Canon didn't write, which can be anything, so there every byte counts as a token.
  */
 export function worstCaseUsage(r: ModelRequest, typed = ""): Usage {
   const bytes = Buffer.byteLength(r.system + r.prompt) + Buffer.byteLength(typed);

@@ -62,6 +62,8 @@ describe("the day's money", () => {
     await expect(ledger().reserve(2.01)).rejects.toThrow(BudgetExceededError);
     vi.stubEnv("CANON_DAILY_BUDGET_USD", "1");
     await expect(ledger().reserve(1.01)).rejects.toThrow(BudgetExceededError);
+    vi.stubEnv("CANON_DAILY_BUDGET_USD", "0");
+    await expect(ledger().reserve(0.01)).rejects.toThrow(BudgetExceededError);
   });
 
   it("starts again at midnight UTC, and settles a question from before midnight on its own day", async () => {
@@ -87,6 +89,23 @@ describe("a store that can't be used", () => {
     await expect(ledger().covers(0.01)).rejects.toThrow();
     await expect(visitorQuestions(counts(), "s").take("1.2.3.4")).rejects.toThrow();
     expect(redis.requests).toHaveLength(3);
+  });
+
+  it.each(["no count", "too low"] as const)("%s in reply to adding: nothing is let through", async (down) => {
+    redis.down = down;
+    await expect(ledger().reserve(0.01)).rejects.toThrow("The store didn't return the new count.");
+    await expect(visitorQuestions(counts(), "s").take("1.2.3.4")).rejects.toThrow("The store didn't return the new count.");
+  });
+
+  it("gone between a refusal and giving back: still says the limit is reached", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await ledger().reserve(1.98);
+    redis.down = "after the next one";
+    await expect(ledger().reserve(0.06)).rejects.toThrow(BudgetExceededError);
+    redis.down = null;
+    for (let i = 0; i < 10; i++) await visitorQuestions(counts(), "s").take("1.2.3.4");
+    redis.down = "after the next one";
+    expect(await visitorQuestions(counts(), "s").take("1.2.3.4")).toBeNull();
   });
 
   it("gone after the answer: the answer stands, and the higher price stays counted", async () => {
@@ -180,6 +199,10 @@ describe("a visitor's questions", () => {
     await visitorQuestions(counts(), "other", () => clock).take("203.0.113.7");
     expect(redis.requests.some((r) => r.body.includes("203.0.113"))).toBe(false);
     expect(new Set([...redis.data.keys()].map((k) => k.split(":").at(-1))).size).toBe(3);
+  });
+
+  it("can't be counted without a secret, because a plain hash of an address can be guessed back", () => {
+    expect(() => visitorQuestions(counts(), "")).toThrow(/without a secret/);
   });
 
   it.each([

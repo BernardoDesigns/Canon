@@ -41,7 +41,10 @@ export function redisCounts(url: string, token: string): Counts {
   };
   return {
     async add(key, by, expiresAt) {
-      return count((await send([["INCRBY", key, by], ["PEXPIREAT", key, expiresAt]]))[0]);
+      const [total] = await send([["INCRBY", key, by], ["PEXPIREAT", key, expiresAt]]);
+      // Less than what was just added can't be the count, and a wrong count would let a question through.
+      if (typeof total !== "number" || total < by) throw new Error("The store didn't return the new count.");
+      return count(total);
     },
     async read(key) {
       return count((await send([["GET", key]]))[0]);
@@ -54,6 +57,11 @@ const day = (now: number) => new Date(now).toISOString().slice(0, 10);
 /** Two hours into the next day, so a question asked at midnight can still be settled. */
 const expiry = (now: number) => (Math.floor(now / DAY_MS) + 1) * DAY_MS + 2 * 3_600_000;
 
+/** Takes `n` off a count. If the store is gone by then, the higher count stays: that only ever refuses more. */
+const giveBackTo = (counts: Counts) => async (key: string, n: number, now: number): Promise<void> => {
+  if (n) await counts.add(key, -n, expiry(now)).catch((e: unknown) => console.error("A count for live questions couldn't be given back:", e));
+};
+
 /** Money is counted in millionths of a dollar, so it adds up exactly. */
 const micro = (usd: number) => Math.ceil(Math.round(usd * 1e9) / 1e3);
 
@@ -63,6 +71,7 @@ const micro = (usd: number) => Math.ceil(Math.round(usd * 1e9) / 1e3);
  */
 export function demoLedger(counts: Counts, now: () => number = Date.now): Ledger & { /** False when today's money can't cover `usd` more. Sets nothing aside. */ covers(usd: number): Promise<boolean> } {
   const budget = () => Math.min(dailyBudgetUsd(), DEMO_DAILY_BUDGET_USD);
+  const giveBack = giveBackTo(counts);
   return {
     async reserve(usd) {
       const t = now();
@@ -70,13 +79,11 @@ export function demoLedger(counts: Counts, now: () => number = Date.now): Ledger
       const aside = micro(usd);
       const total = await counts.add(key, aside, expiry(t));
       if (total > micro(budget())) {
-        await counts.add(key, -aside, expiry(t));
+        await giveBack(key, aside, t);
         throw new BudgetExceededError((total - aside) / 1e6, budget());
       }
       return async (actual) => {
-        const over = aside - micro(actual);
-        // The answer is already paid for. If the store is gone now, the higher price stays counted.
-        if (over) await counts.add(key, -over, expiry(t)).catch((e: unknown) => console.error("A live question's cost couldn't be settled:", e));
+        await giveBack(key, aside - micro(actual), t);
       };
     },
     async covers(usd) {
@@ -102,12 +109,14 @@ export function visitorAddress(ip: string): string {
 
 /** Live questions per visitor. Only a scrambled form of the address is kept, and it changes every day. `secret` keys the scrambling. */
 export function visitorQuestions(counts: Counts, secret: string, now: () => number = Date.now) {
+  if (!secret) throw new Error("Visitors' addresses can't be scrambled without a secret.");
+  const giveBack = giveBackTo(counts);
   const key = (ip: string, t: number) => `asked:${day(t)}:${createHmac("sha256", secret).update(`${day(t)}|${visitorAddress(ip)}`).digest("hex").slice(0, 32)}`;
   return {
     /** Counts one question. Null when today's are used up, else a way to give it back. */
     async take(ip: string): Promise<(() => Promise<void>) | null> {
       const t = now();
-      const back = async () => void (await counts.add(key(ip, t), -1, expiry(t)));
+      const back = () => giveBack(key(ip, t), 1, t);
       if ((await counts.add(key(ip, t), 1, expiry(t))) <= QUESTIONS_PER_VISITOR_PER_DAY) return back;
       await back();
       return null;

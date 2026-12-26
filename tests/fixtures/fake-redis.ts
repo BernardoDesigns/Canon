@@ -10,7 +10,7 @@ export const STORE_TOKEN = "store-token";
 export function fakeRedis(now = Date.now()) {
   const data = new Map<string, { n: number; until: number }>();
   const redis = {
-    data, now, down: null as null | "no reply" | "error" | "refuses" | "nonsense",
+    data, now, down: null as null | "no reply" | "error" | "refuses" | "nonsense" | "no count" | "too low" | "after the next one",
     requests: [] as { url: string; authorization: string | null; body: string }[],
   };
   const alive = (key: string) => {
@@ -34,7 +34,9 @@ export function fakeRedis(now = Date.now()) {
     if (redis.down === "error") return new Response("{}", { status: 503 });
     const commands = JSON.parse(String(init.body)) as [string, string?, number?][];
     if (redis.down === "refuses") return Response.json(commands.map(() => ({ error: "ERR quota" })));
-    if (redis.down === "nonsense") return Response.json(commands.map(() => ({ result: "soon" })));
+    const wrong = { nonsense: "soon", "no count": null, "too low": 0 } as Record<string, unknown>;
+    if (redis.down && redis.down in wrong) return Response.json(commands.map(() => ({ result: wrong[redis.down!] })));
+    if (redis.down === "after the next one") redis.down = "error";
     return Response.json(commands.map((c) => ({ result: run(c) })));
   }));
   return redis;

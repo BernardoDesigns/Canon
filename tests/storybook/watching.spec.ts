@@ -52,8 +52,14 @@ const release = (page: Page) => page.evaluate(() => (window as unknown as { rele
 test("no state scrolls sideways at 375px", async ({ page, open }) => {
   test.setTimeout(STATES.length * 10_000);
   await page.setViewportSize({ width: 375, height: 667 });
+  // Only the look counts here, so the page's clock is hurried through the steps.
+  await page.clock.install();
   for (const state of STATES) {
-    await open(state);
+    let there = false;
+    const opened = open(state).finally(() => (there = true));
+    // The clock can't be moved while the page is changing.
+    while (!there) await page.clock.runFor(200).catch(() => {});
+    await opened;
     expect(await page.evaluate(() => document.scrollingElement!.scrollWidth), state).toBeLessThanOrEqual(375);
   }
 });

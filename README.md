@@ -4,9 +4,9 @@
 
 Canon turns a pile of documents (policies, terms of service, handbooks, product docs) into a knowledge base that people and AI can answer from. Every answer quotes its source word for word. When the documents don't say, Canon hands the question to a person instead of guessing.
 
-![Six documents from a made-up climbing gym are added to an empty company. Canon then answers a question about cancelling, and shows that two of the documents disagree.](docs/readme/documents.gif)
+![Six documents from a made-up climbing gym are added to an empty company. Asked how much notice it takes to cancel, Canon searches 195 rules, reads eight of them at once and checks each one off. It then answers with five quotes, and shows that two of the documents disagree.](docs/readme/documents.gif)
 
-<sub>From an empty company to a quoted answer. The documents disagree about the notice period, so Canon shows both.</sub>
+<sub>From an empty company to a quoted answer. Canon reads the rules that could answer, then checks its quotes word for word. The documents disagree about the notice period, so it shows both.</sub>
 
 **[Open the demo](https://canon-theta-peach.vercel.app).** No account needed. Type your own question and watch Canon find the answer, up to 10 a day. When the day's budget runs out, it shows recorded answers instead. To add your own documents, [run Canon yourself](#run-it).
 

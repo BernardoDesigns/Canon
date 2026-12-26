@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The GIF at the top of the README shows Canon at work**. It searches the rules, reads eight of them at once, checks each one off and then answers with its quotes. The old one went straight to the answer.
 - **New browser tests have to pass five times before they merge**. A nightly run repeats the older ones and lists any that fail now and then, and GitHub warns when a check is close to its time limit. Pull requests also keep their findings, undone decisions and hand checks in the repo's own lists. All of it comes from Atelier 2.15.0.
 - **Watching Canon work is slower, and each rule shows that it is being read**. Every rule Canon picks has a spinner, all at once, and gets a green check when it has been read. A step stays for at least 1.2 seconds, and the reading and writing for at least 3.6. The answer then comes with its sources closed, like every other answer, and all the rules fold away under it.
 - **A question no rule matches is handed to a person without asking the AI**. With nothing to quote it could only hand off too, so this is free and quicker. An eval run sent as a batch still asks.

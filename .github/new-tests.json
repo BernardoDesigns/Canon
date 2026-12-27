@@ -1,6 +1,6 @@
 {
   "suites": [
     { "config": "playwright.config.ts", "before": "npm run build-storybook", "args": "--project=chromium" },
-    { "config": "playwright.hosted.config.ts", "before": "npm run build", "env": { "DEMO_MODE": "readonly", "VERCEL": "1" } }
+    { "config": "playwright.hosted.config.ts", "before": "npm run build && if [ -n \"$GITHUB_ACTIONS\" ]; then find . -path ./.git -prune -o ! -type l -exec chmod a-w {} +; fi", "env": { "DEMO_MODE": "readonly", "VERCEL": "1" } }
   ]
 }

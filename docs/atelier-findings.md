@@ -58,6 +58,7 @@
 - 2026-12-23, sketch first: The plan said mock mode would give the missed handoffs number for free, but the stand-in model can't choose to hand off. Instead: before promising a number, produce it once in the mode it names. From PR 94. Kept by the owner. Offered 2026-12-23.
 - 2026-12-26, quick fix: `network.spec.ts` takes over four minutes a run, so five runs in a row don't fit the new check's 12 minutes. It is left out by name, with a warning. Instead: rely on the nightly run for that file, or split it when it is next opened.
 - 2026-12-26, sketch first: A browser test looked for the rules folding away right after the answer took the focus. The fold lasts 0.4 seconds and Playwright looks again only every half second or so, so on a busy machine it was over before the test looked. The same test had been passing by luck. Instead: note a short animation as it starts, with an `animationstart` listener added before the press, and check the note.
+- 2026-12-27, quick fix: The nightly hunt ended green with "0 broken" while the demo suite's setup failed on every run. That suite needs a folder it can't write to, which only `gate-e2e.yml` set up, and the hunt took the tests Playwright skipped after the failure for a run cut off by the clock. Instead: read the first run's own log before trusting its last line, and give a new check everything the old check sets up.
 
 ## Reversals
 

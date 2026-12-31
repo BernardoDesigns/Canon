@@ -280,7 +280,7 @@ Someone's own documents on the hosted copy wait for hosted storage (Phase 4b). T
 
 **4. The front window, then 1.0**
 - [x] README: the metaphor table, a GIF of each surface, a quickstart, the grounding guarantee, architecture diagram
-- [ ] Case study draft for bellwetherdesigns.io
+- [ ] Case study draft for bernardodesigns.com
 - [x] The public web address, release notes, and the owner's go for 1.0
 
 Already done for it:

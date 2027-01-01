@@ -14,7 +14,7 @@ Canon turns a pile of documents (policies, terms of service, handbooks, product 
 
 **Design:** the interface is built entirely on IBM's [Carbon Design System](https://carbondesignsystem.com/): its components, icons, colors, spacing and IBM Plex type.
 
-Built by [Bernardo Garcia](https://www.bellwetherdesigns.io), a product designer who builds with AI every day.
+Built by [Bernardo Garcia](https://bernardodesigns.com), a product designer who builds with AI every day.
 
 ---
 
